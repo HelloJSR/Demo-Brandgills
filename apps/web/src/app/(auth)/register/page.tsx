@@ -269,7 +269,7 @@ function RegisterForm() {
           <span style={{ color: "var(--color-gold)", fontWeight: 600 }}>Privacy Policy</span>
         </label>
 
-        <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={pending}>
+        <button className="btn btn-gold btn-block btn-lg" type="submit" disabled={pending}>
           {pending ? <span className="spinner" /> : null}
           {pending ? "Creating account…" : "Create Account"}
         </button>

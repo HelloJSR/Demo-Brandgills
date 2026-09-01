@@ -152,7 +152,7 @@ export default function LoginPage() {
                 </Link>
               </div>
               <button
-                className="btn btn-primary btn-block btn-lg"
+                className="btn btn-gold btn-block btn-lg"
                 type="submit"
                 disabled={pending}
                 style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
