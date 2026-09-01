@@ -253,14 +253,15 @@ button {
   color: var(--color-text);
 }
 
-/* Split-panel login — fills the whole browser window as one screen,
-   not a card floating on a page. */
+/* Split-panel login — always fills the entire browser window, 50/50,
+   at any window size. No max-width cap, no visible page behind it. */
 .auth-wrap.full-bleed {
   padding: 0;
+  min-height: 100vh;
 }
 .auth-wrap.full-bleed .auth-split-card {
   width: 100%;
-  max-width: 1360px;
+  max-width: none;
   min-height: 100vh;
   border-radius: 0;
   box-shadow: none;
@@ -268,7 +269,7 @@ button {
 }
 .auth-split-card {
   display: grid;
-  grid-template-columns: minmax(380px, 680px) 1fr;
+  grid-template-columns: minmax(380px, 1fr) minmax(380px, 1fr);
   align-items: stretch;
   width: 100%;
   max-width: 900px;
@@ -597,7 +598,9 @@ button {
   }
   .auth-split-card {
     grid-template-columns: 1fr;
-    max-width: 440px;
+  }
+  .auth-form-panel {
+    padding: 32px 20px;
   }
 }
 .auth-error {
