@@ -1,0 +1,66 @@
+import type { IconName } from "@/components/icons/Icon";
+import type { AccountType } from "@brandgills/shared";
+
+export interface NavItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  href: string;
+}
+export interface NavSection {
+  section: string;
+  items: NavItem[];
+}
+
+// Only the Creator Portal (Phase 2) is fully wired up. Other roles keep the
+// single Dashboard entry until their phases land — matches the actual set of
+// routes that exist today rather than linking to screens that don't.
+export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
+  creator: [
+    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/creator/dashboard" }] },
+    {
+      section: "Opportunities",
+      items: [
+        { id: "campaigns", label: "Campaigns", icon: "campaigns", href: "/creator/campaigns" },
+        { id: "collaborations", label: "Collaborations", icon: "collab", href: "/creator/collaborations" },
+        { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/creator/chat" },
+        { id: "agreements", label: "Agreements", icon: "agreement", href: "/creator/agreements" },
+        { id: "calendar", label: "Calendar & Deliverables", icon: "calendar", href: "/creator/calendar" },
+      ],
+    },
+    {
+      section: "Profile",
+      items: [
+        { id: "myProfile", label: "My Profile", icon: "creators", href: "/creator/profile" },
+        { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
+      ],
+    },
+    {
+      section: "AI Marketing",
+      items: [
+        { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/creator/ai-studio" },
+        { id: "social", label: "Social Accounts", icon: "social", href: "/creator/social" },
+      ],
+    },
+    {
+      section: "Finance",
+      items: [
+        { id: "wallet", label: "Wallet, Credits & Membership", icon: "wallet", href: "/creator/wallet" },
+        { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
+      ],
+    },
+    { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" }] },
+  ],
+  brand: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] }],
+  agency: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/agency/dashboard" }] }],
+  admin: [{ section: "Overview", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/admin/dashboard" }] }],
+  sales: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] }],
+};
+
+export const ROLE_LABEL: Record<AccountType, string> = {
+  creator: "Content Creator",
+  brand: "Brand",
+  agency: "Agency",
+  admin: "Administrator",
+  sales: "Sales Team",
+};

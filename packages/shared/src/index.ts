@@ -1,0 +1,80 @@
+// Shared account/role model — single source of truth for both apps/web and apps/api.
+// Keep in sync with supabase/migrations (account_type / account_status enums).
+
+export const ACCOUNT_TYPES = ["creator", "brand", "agency", "sales", "admin"] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+export const ACCOUNT_STATUSES = [
+  "pending_verification",
+  "pending_approval",
+  "active",
+  "suspended",
+  "rejected",
+  "deactivated",
+] as const;
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
+// Account types selectable during public self-registration.
+// Admin accounts are provisioned separately, never through public signup.
+export const REGISTRABLE_ACCOUNT_TYPES = ["creator", "brand", "agency", "sales"] as const;
+export type RegistrableAccountType = (typeof REGISTRABLE_ACCOUNT_TYPES)[number];
+
+export const ACCOUNT_TYPE_META: Record<
+  RegistrableAccountType,
+  { label: string; description: string }
+> = {
+  creator: { label: "Content Creator", description: "Get discovered & paid for content" },
+  brand: { label: "Brand", description: "Run influencer campaigns" },
+  agency: { label: "Agency", description: "Manage brands & creators together" },
+  sales: { label: "Agent / Individual", description: "Refer & earn commissions" },
+};
+
+// Account types that require administrator approval after email verification
+// before they can access their dashboard.
+export const APPROVAL_REQUIRED_TYPES: AccountType[] = ["brand", "agency"];
+
+export function dashboardPathFor(accountType: AccountType): string {
+  switch (accountType) {
+    case "creator":
+      return "/creator/dashboard";
+    case "brand":
+      return "/brand/dashboard";
+    case "agency":
+      return "/agency/dashboard";
+    case "sales":
+      return "/sales/dashboard";
+    case "admin":
+      return "/admin/dashboard";
+  }
+}
+
+export interface Profile {
+  id: string;
+  account_type: AccountType;
+  status: AccountStatus;
+  full_name: string | null;
+  business_name: string | null;
+  username: string | null;
+  mobile: string | null;
+  category: string | null;
+  metadata: Record<string, unknown>;
+  wallet_balance: number;
+  credits: number;
+  membership_plan: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatorProfile {
+  profile_id: string;
+  bio: string | null;
+  about: string | null;
+  categories: string[];
+  location: string | null;
+  languages: string[];
+  availability: "Available" | "Busy" | "Not Available";
+  price_from: number | null;
+  is_public: boolean;
+  verified: boolean;
+  updated_at: string;
+}

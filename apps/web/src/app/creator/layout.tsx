@@ -1,0 +1,33 @@
+import type { ReactNode } from "react";
+import { requireRole } from "@/lib/auth/require-role";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
+
+export default async function CreatorLayout({ children }: { children: ReactNode }) {
+  const profile = await requireRole("creator");
+  const supabase = await createClient();
+
+  const { data: notifRows } = await supabase
+    .from("notifications")
+    .select("id, category, title, sub, unread, created_at")
+    .eq("profile_id", profile.id)
+    .order("created_at", { ascending: false })
+    .limit(6);
+
+  const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
+    id: n.id,
+    category: n.category,
+    title: n.title,
+    sub: n.sub,
+    unread: n.unread,
+    time: new Date(n.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+  }));
+
+  const name = profile.full_name || profile.username || "Creator";
+
+  return (
+    <AppShell role="creator" name={name} walletBalance={profile.wallet_balance ?? 0} notifications={notifications}>
+      {children}
+    </AppShell>
+  );
+}
