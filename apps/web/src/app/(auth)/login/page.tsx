@@ -87,9 +87,14 @@ export default function LoginPage() {
         </aside>
 
         <div className="auth-form-panel">
-          <div className="auth-form-inner">
-            <div className="auth-form-title">Welcome Back</div>
-            <div className="auth-form-sub">Sign in to your account to continue</div>
+          <div className="auth-form-card">
+            <div className="auth-form-avatar">
+              <Icon name="creators" size={24} />
+            </div>
+            <div className="auth-form-title center">Welcome Back</div>
+            <div className="auth-form-sub center">
+              Sign in to your account to continue managing campaigns and creators.
+            </div>
 
             {state?.error && <div className="auth-error">{state.error}</div>}
 
@@ -146,14 +151,31 @@ export default function LoginPage() {
                   Forgot Password?
                 </Link>
               </div>
-              <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={pending}>
+              <button
+                className="btn btn-primary btn-block btn-lg"
+                type="submit"
+                disabled={pending}
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              >
                 {pending ? <span className="spinner" /> : null}
                 {pending ? "Signing in…" : "Sign In"}
+                {!pending && <Icon name="arrowRight" size={16} />}
               </button>
             </form>
 
+            <div className="auth-divider">OR</div>
+
             <div className="auth-footer">
-              Don&apos;t have an account? <Link href="/register">Request an Account</Link>
+              Don&apos;t have an account?{" "}
+              <Link href="/register" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                Request an Account
+                <Icon name="arrowRight" size={12} />
+              </Link>
+            </div>
+
+            <div className="auth-trust-line">
+              <Icon name="lock" size={11} />
+              Secure login&nbsp;&nbsp;·&nbsp;&nbsp;Encrypted connection
             </div>
           </div>
         </div>

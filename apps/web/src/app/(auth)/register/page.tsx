@@ -131,7 +131,7 @@ function RegisterForm() {
                     </span>
                   )}
                   <div className="role-icon">
-                    <Icon name={ROLE_ICONS[r]} size={16} />
+                    <Icon name={ROLE_ICONS[r]} size={14} />
                   </div>
                   <div className="role-name">{ACCOUNT_TYPE_META[r].label}</div>
                   <div className="role-desc">{ACCOUNT_TYPE_META[r].description}</div>
