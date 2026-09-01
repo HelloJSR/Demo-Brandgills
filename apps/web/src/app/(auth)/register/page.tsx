@@ -3,7 +3,7 @@
 import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AuthShell } from "@/components/auth/AuthShell";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { registerAction, type ActionState } from "../actions";
 import {
   ACCOUNT_TYPE_META,
@@ -13,6 +13,13 @@ import {
 
 const CREATOR_CATEGORIES = ["Beauty", "Technology", "Food", "Fashion", "Fitness", "Gaming"];
 const BRAND_INDUSTRIES = ["Beauty & Personal Care", "Apparel", "F&B", "Electronics", "FinTech"];
+
+const ROLE_ICONS: Record<RegistrableAccountType, IconName> = {
+  creator: "creators",
+  brand: "brands",
+  agency: "building",
+  sales: "users",
+};
 
 function isRegistrableAccountType(value: string | null): value is RegistrableAccountType {
   return (REGISTRABLE_ACCOUNT_TYPES as readonly string[]).includes(value ?? "");
@@ -30,25 +37,109 @@ function RegisterForm() {
   );
 
   return (
-    <AuthShell wide>
-      <div className="auth-title">Create your account</div>
-      <div className="auth-sub">I&apos;m joining BrandGills as</div>
+    <div className="auth-wrap full-bleed">
+      <div className="auth-split-card">
+        <aside className="auth-brand-panel">
+          <div className="auth-brand-visual" aria-hidden="true">
+            <span className="orbit o1">
+              <span className="node" />
+            </span>
+            <span className="orbit o2">
+              <span className="node" />
+            </span>
+            <span className="orbit o3">
+              <span className="node" />
+            </span>
+            <span className="core-glow" />
+          </div>
+          <div className="auth-brand-logo">
+            <div className="mark">BG</div>
+            <div className="name">
+              BrandGills<span>.</span>
+            </div>
+          </div>
+          <div className="auth-tagline">AI Powered Marketing Platform</div>
+          <h1 className="auth-brand-headline tight">
+            Create your
+            <br />
+            <em>account</em>
+          </h1>
+          <p className="auth-brand-sub">
+            Join thousands of creators, brands and agencies growing together with AI.
+          </p>
+          <div className="auth-feature-list">
+            {REGISTRABLE_ACCOUNT_TYPES.map((r) => (
+              <div className="auth-feature" key={r}>
+                <div className="auth-feature-icon">
+                  <Icon name={ROLE_ICONS[r]} size={18} />
+                </div>
+                <div>
+                  <b>{ACCOUNT_TYPE_META[r].label}</b>
+                  <span>{ACCOUNT_TYPE_META[r].description}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="auth-trust-row">
+            <div className="auth-trust-item">
+              <span className="auth-trust-icon">
+                <Icon name="shield" size={16} />
+              </span>
+              <div>
+                <b>Secure &amp; Trusted</b>
+                <span>Your data is protected</span>
+              </div>
+            </div>
+            <div className="auth-trust-item">
+              <span className="auth-trust-icon">
+                <Icon name="lock" size={16} />
+              </span>
+              <div>
+                <b>Escrow Protected</b>
+                <span>Safe payments &amp; agreements</span>
+              </div>
+            </div>
+            <div className="auth-trust-item">
+              <span className="auth-trust-icon">
+                <Icon name="ai" size={16} />
+              </span>
+              <div>
+                <b>AI Powered</b>
+                <span>Work smarter, grow faster</span>
+              </div>
+            </div>
+          </div>
+          <div className="auth-brand-footer tight">© 2026 BrandGills Ventures FZE. All rights reserved.</div>
+        </aside>
 
-      <div className="role-select-grid">
-        {REGISTRABLE_ACCOUNT_TYPES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            className={`role-opt${role === r ? " active" : ""}`}
-            onClick={() => setRole(r)}
-          >
-            <div className="role-name">{ACCOUNT_TYPE_META[r].label}</div>
-            <div className="role-desc">{ACCOUNT_TYPE_META[r].description}</div>
-          </button>
-        ))}
-      </div>
+        <div className="auth-form-panel">
+          <div className="auth-form-inner" style={{ maxWidth: 440 }}>
+            <div className="auth-form-title">Create your account</div>
+            <div className="auth-form-sub">I&apos;m joining BrandGills as</div>
 
-      {state?.error && <div className="auth-error">{state.error}</div>}
+            <div className="role-select-grid">
+              {REGISTRABLE_ACCOUNT_TYPES.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={`role-opt${role === r ? " active" : ""}`}
+                  onClick={() => setRole(r)}
+                >
+                  {role === r && (
+                    <span className="role-check">
+                      <Icon name="check" size={11} />
+                    </span>
+                  )}
+                  <div className="role-icon">
+                    <Icon name={ROLE_ICONS[r]} size={16} />
+                  </div>
+                  <div className="role-name">{ACCOUNT_TYPE_META[r].label}</div>
+                  <div className="role-desc">{ACCOUNT_TYPE_META[r].description}</div>
+                </button>
+              ))}
+            </div>
+
+            {state?.error && <div className="auth-error">{state.error}</div>}
 
       <form action={formAction}>
         <input type="hidden" name="account_type" value={role} />
@@ -184,10 +275,13 @@ function RegisterForm() {
         </button>
       </form>
 
-      <div className="auth-footer">
-        Already have an account? <Link href="/login">Log in</Link>
+            <div className="auth-footer">
+              Already have an account? <Link href="/login">Log in</Link>
+            </div>
+          </div>
+        </div>
       </div>
-    </AuthShell>
+    </div>
   );
 }
 

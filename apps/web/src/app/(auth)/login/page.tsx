@@ -16,6 +16,18 @@ export default function LoginPage() {
     <div className="auth-wrap full-bleed">
       <div className="auth-split-card">
         <aside className="auth-brand-panel">
+          <div className="auth-brand-visual" aria-hidden="true">
+            <span className="orbit o1">
+              <span className="node" />
+            </span>
+            <span className="orbit o2">
+              <span className="node" />
+            </span>
+            <span className="orbit o3">
+              <span className="node" />
+            </span>
+            <span className="core-glow" />
+          </div>
           <div className="auth-brand-logo">
             <div className="mark">BG</div>
             <div className="name">
