@@ -253,7 +253,8 @@ button {
   color: var(--color-text);
 }
 
-/* Split-panel login */
+/* Split-panel login — fills the whole browser window as one screen,
+   not a card floating on a page. */
 .auth-wrap.full-bleed {
   padding: 0;
 }
@@ -261,7 +262,6 @@ button {
   width: 100%;
   max-width: 1360px;
   min-height: 100vh;
-  height: auto;
   border-radius: 0;
   box-shadow: none;
   border: 0;
