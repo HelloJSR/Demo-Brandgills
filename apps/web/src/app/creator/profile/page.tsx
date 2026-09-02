@@ -49,7 +49,7 @@ export default async function CreatorProfilePage() {
 
   const coverStyle = creatorProfile?.cover_url
     ? {
-        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.78),rgba(7,7,8,.28) 52%,rgba(7,7,8,.08)),url('${creatorProfile.cover_url}')`,
+        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.4),rgba(7,7,8,.15) 52%,rgba(7,7,8,.02)),url('${creatorProfile.cover_url}')`,
       }
     : {
         backgroundImage:

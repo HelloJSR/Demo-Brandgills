@@ -39,7 +39,7 @@ export default async function CreatorMediaKitPage() {
 
   const heroStyle = creatorProfile?.cover_url
     ? {
-        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.94),rgba(7,7,8,.54) 58%,rgba(7,7,8,.16)),url('${creatorProfile.cover_url}')`,
+        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.6),rgba(7,7,8,.32) 55%,rgba(7,7,8,.08)),url('${creatorProfile.cover_url}')`,
       }
     : {
         backgroundImage:
