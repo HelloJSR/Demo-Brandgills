@@ -82,6 +82,7 @@ export interface CreatorProfile {
   is_public: boolean;
   verified: boolean;
   cover_url: string | null;
+  avatar_url: string | null;
   trust_line: string | null;
   gender_female_pct: number | null;
   age_bands: AgeBand[] | null;

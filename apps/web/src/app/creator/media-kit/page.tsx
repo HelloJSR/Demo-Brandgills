@@ -58,8 +58,8 @@ export default async function CreatorMediaKitPage() {
         <div className="mk-eyebrow">OFFICIAL CREATOR MEDIA KIT · {new Date().getFullYear()}</div>
         <div className="flex items-center gap-16">
           <div className="creator-photo mk-photo">
-            {creatorProfile?.cover_url ? (
-              <img src={creatorProfile.cover_url} alt={name} />
+            {creatorProfile?.avatar_url ? (
+              <img src={creatorProfile.avatar_url} alt={name} />
             ) : (
               <div className="avatar">{initialsOf(name)}</div>
             )}

@@ -3003,6 +3003,50 @@ small,
 .profile-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 11px; padding: 0 3px; }
 .profile-section-heading h2 { margin-top: 2px; font-size: 20px; letter-spacing: -0.025em; }
 .section-kicker { color: var(--color-gold-light); font-size: 8.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
+
+.form-section {
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+.form-section:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+.form-section-title {
+  margin-bottom: 14px;
+}
+.form-section-title h4 {
+  margin-top: 2px;
+  font-size: 14px;
+}
+.photo-upload-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 20px;
+}
+.photo-upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.photo-preview {
+  background-size: cover;
+  background-position: center;
+  background-color: var(--color-neutral-bg);
+  border: 1px solid var(--color-border);
+}
+.photo-preview.avatar-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+}
+.photo-preview.cover-preview {
+  width: 100%;
+  height: 120px;
+  border-radius: var(--radius-sm);
+}
 .section-note { color: var(--color-muted); font-size: 10px; }
 .profile-status-dot { padding: 6px 9px; border-radius: 999px; color: var(--color-success); background: var(--color-success-bg); font-size: 10px; font-weight: 700; }
 .profile-status-dot::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }

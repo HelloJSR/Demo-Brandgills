@@ -4,9 +4,7 @@ import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
-import { ProfileForm } from "./ProfileForm";
-import { PortfolioSection } from "./PortfolioSection";
-import { ServicesSection } from "./ServicesSection";
+import { EditProfileModal } from "./EditProfileModal";
 import type { CreatorProfile } from "@brandgills/shared";
 import { fmtCurrency, fmtNumber, fmtDate, initialsOf } from "@/lib/format";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
@@ -72,7 +70,7 @@ export default async function CreatorProfilePage() {
           <div className="flex justify-between creator-identity-row">
             <div className="flex gap-16 creator-identity">
               <div className="creator-photo">
-                {creatorProfile?.cover_url ? <img src={creatorProfile.cover_url} alt={name} /> : <div className="avatar">{initialsOf(name)}</div>}
+                {creatorProfile?.avatar_url ? <img src={creatorProfile.avatar_url} alt={name} /> : <div className="avatar">{initialsOf(name)}</div>}
               </div>
               <div>
                 <div className="flex items-center gap-8">
@@ -94,9 +92,7 @@ export default async function CreatorProfilePage() {
               </div>
             </div>
             <div className="flex gap-10" style={{ alignItems: "flex-start" }}>
-              <a href="#edit-settings" className="btn btn-secondary">
-                <Icon name="edit" size={15} /> Edit Profile
-              </a>
+              <EditProfileModal creatorProfile={creatorProfile ?? null} portfolioItems={portfolioItems ?? []} services={services ?? []} />
               <Link href="/creator/media-kit" className="btn btn-gold">
                 <Icon name="mediakit" size={15} /> Preview Media Kit
               </Link>
@@ -371,21 +367,6 @@ export default async function CreatorProfilePage() {
                 <span>Across your time on BrandGills.</span>
               </div>
             )}
-          </section>
-
-          <section className="profile-rich-section" id="edit-settings">
-            <div className="profile-section-heading">
-              <div>
-                <span className="section-kicker">Settings</span>
-                <h2>Edit Profile</h2>
-              </div>
-              <span className="section-note">Only you can see this section</span>
-            </div>
-            <div className="card">
-              <ProfileForm creatorProfile={creatorProfile ?? null} />
-            </div>
-            <PortfolioSection items={portfolioItems ?? []} />
-            <ServicesSection items={services ?? []} />
           </section>
         </div>
       </div>

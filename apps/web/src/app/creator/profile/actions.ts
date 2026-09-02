@@ -6,6 +6,29 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
+async function uploadPhoto(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  formData: FormData,
+  fileField: string,
+  removeField: string,
+  slug: string,
+): Promise<{ url?: string | null; error?: string }> {
+  const file = formData.get(fileField);
+  if (file instanceof File && file.size > 0) {
+    if (!file.type.startsWith("image/")) return { error: `${slug === "cover" ? "Cover" : "Profile"} photo must be an image file.` };
+    if (file.size > 5 * 1024 * 1024) return { error: `${slug === "cover" ? "Cover" : "Profile"} photo must be under 5MB.` };
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${profileId}/${slug}-${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("creator-media").upload(path, file, { upsert: true, contentType: file.type });
+    if (uploadError) return { error: uploadError.message };
+    const { data: publicUrlData } = supabase.storage.from("creator-media").getPublicUrl(path);
+    return { url: publicUrlData.publicUrl };
+  }
+  if (formData.get(removeField) === "on") return { url: null };
+  return {};
+}
+
 export async function updateCreatorProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -36,24 +59,14 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
     .map((k) => ({ k, v: Number(String(formData.get(`age_band_${k}`) ?? "").trim() || 0) }))
     .filter((b) => b.v > 0);
 
-  // Cover photo: only touch the column if a new file was picked or the
+  // Cover + avatar: only touch a column if a new file was picked or the
   // creator asked to remove it — otherwise leave the existing one alone.
-  let coverUrlUpdate: { cover_url?: string | null } = {};
-  const coverPhoto = formData.get("cover_photo");
-  if (coverPhoto instanceof File && coverPhoto.size > 0) {
-    if (!coverPhoto.type.startsWith("image/")) return { error: "Cover photo must be an image file." };
-    if (coverPhoto.size > 5 * 1024 * 1024) return { error: "Cover photo must be under 5MB." };
-    const ext = coverPhoto.name.split(".").pop() || "jpg";
-    const path = `${profile.id}/cover-${Date.now()}.${ext}`;
-    const { error: uploadError } = await supabase.storage
-      .from("creator-media")
-      .upload(path, coverPhoto, { upsert: true, contentType: coverPhoto.type });
-    if (uploadError) return { error: uploadError.message };
-    const { data: publicUrlData } = supabase.storage.from("creator-media").getPublicUrl(path);
-    coverUrlUpdate = { cover_url: publicUrlData.publicUrl };
-  } else if (formData.get("remove_cover") === "on") {
-    coverUrlUpdate = { cover_url: null };
-  }
+  const cover = await uploadPhoto(supabase, profile.id, formData, "cover_photo", "remove_cover", "cover");
+  if (cover.error) return { error: cover.error };
+  const avatar = await uploadPhoto(supabase, profile.id, formData, "avatar_photo", "remove_avatar", "avatar");
+  if (avatar.error) return { error: avatar.error };
+  const coverUrlUpdate = "url" in cover ? { cover_url: cover.url } : {};
+  const avatarUrlUpdate = "url" in avatar ? { avatar_url: avatar.url } : {};
 
   const { error } = await supabase
     .from("creator_profiles")
@@ -71,11 +84,13 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
       gender_female_pct: genderFemaleRaw ? Number(genderFemaleRaw) : null,
       age_bands: ageBands.length ? ageBands : null,
       ...coverUrlUpdate,
+      ...avatarUrlUpdate,
     })
     .eq("profile_id", profile.id);
 
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
+  revalidatePath("/creator/media-kit");
   return { success: "Profile updated." };
 }
 
