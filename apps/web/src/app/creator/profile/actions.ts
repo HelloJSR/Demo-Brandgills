@@ -16,7 +16,6 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
   const priceFromRaw = String(formData.get("price_from") ?? "").trim();
   const availability = String(formData.get("availability") ?? "Available");
   const isPublic = formData.get("is_public") === "on";
-  const coverUrl = String(formData.get("cover_url") ?? "").trim();
   const trustLine = String(formData.get("trust_line") ?? "").trim();
   const categories = String(formData.get("categories") ?? "")
     .split(",")
@@ -37,6 +36,25 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
     .map((k) => ({ k, v: Number(String(formData.get(`age_band_${k}`) ?? "").trim() || 0) }))
     .filter((b) => b.v > 0);
 
+  // Cover photo: only touch the column if a new file was picked or the
+  // creator asked to remove it — otherwise leave the existing one alone.
+  let coverUrlUpdate: { cover_url?: string | null } = {};
+  const coverPhoto = formData.get("cover_photo");
+  if (coverPhoto instanceof File && coverPhoto.size > 0) {
+    if (!coverPhoto.type.startsWith("image/")) return { error: "Cover photo must be an image file." };
+    if (coverPhoto.size > 5 * 1024 * 1024) return { error: "Cover photo must be under 5MB." };
+    const ext = coverPhoto.name.split(".").pop() || "jpg";
+    const path = `${profile.id}/cover-${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from("creator-media")
+      .upload(path, coverPhoto, { upsert: true, contentType: coverPhoto.type });
+    if (uploadError) return { error: uploadError.message };
+    const { data: publicUrlData } = supabase.storage.from("creator-media").getPublicUrl(path);
+    coverUrlUpdate = { cover_url: publicUrlData.publicUrl };
+  } else if (formData.get("remove_cover") === "on") {
+    coverUrlUpdate = { cover_url: null };
+  }
+
   const { error } = await supabase
     .from("creator_profiles")
     .update({
@@ -48,11 +66,11 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
       is_public: isPublic,
       categories,
       languages,
-      cover_url: coverUrl || null,
       trust_line: trustLine || null,
       top_cities: topCities.length ? topCities : null,
       gender_female_pct: genderFemaleRaw ? Number(genderFemaleRaw) : null,
       age_bands: ageBands.length ? ageBands : null,
+      ...coverUrlUpdate,
     })
     .eq("profile_id", profile.id);
 

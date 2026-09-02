@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
 import type { CreatorProfile } from "@brandgills/shared";
 
@@ -9,6 +9,8 @@ const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
 export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile | null }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
   const ageBandValue = (label: string) => creatorProfile?.age_bands?.find((b) => b.k === label)?.v ?? "";
+  const [preview, setPreview] = useState<string | null>(creatorProfile?.cover_url ?? null);
+  const [removeCover, setRemoveCover] = useState(false);
 
   return (
     <form action={formAction}>
@@ -27,22 +29,54 @@ export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile
         <label htmlFor="about">About</label>
         <textarea id="about" name="about" defaultValue={creatorProfile?.about ?? ""} placeholder="Tell brands about your content, audience and style" />
       </div>
-      <div className="input-row">
-        <div className="field">
-          <label htmlFor="cover_url">Cover Photo URL</label>
-          <input id="cover_url" name="cover_url" type="url" defaultValue={creatorProfile?.cover_url ?? ""} placeholder="https://…" />
-          <div className="hint">Paste a link to a hosted image — shown behind your profile header.</div>
-        </div>
-        <div className="field">
-          <label htmlFor="trust_line">Trust Line</label>
-          <input
-            id="trust_line"
-            name="trust_line"
-            type="text"
-            defaultValue={creatorProfile?.trust_line ?? ""}
-            placeholder="Trusted by 18+ premium brands"
+      <div className="field">
+        <label htmlFor="cover_photo">Cover Photo</label>
+        {preview && !removeCover && (
+          <div
+            className="img-placeholder mb-8"
+            style={{ width: "100%", height: 140, borderRadius: "var(--radius-sm)", backgroundImage: `url('${preview}')`, backgroundSize: "cover", backgroundPosition: "center" }}
           />
-        </div>
+        )}
+        <input
+          id="cover_photo"
+          name="cover_photo"
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setRemoveCover(false);
+            const reader = new FileReader();
+            reader.onload = () => setPreview(reader.result as string);
+            reader.readAsDataURL(file);
+          }}
+        />
+        <div className="hint">JPG or PNG, up to 5MB — shown behind your profile header.</div>
+        {creatorProfile?.cover_url && (
+          <label className="checkbox-row mt-8">
+            <input
+              type="checkbox"
+              name="remove_cover"
+              checked={removeCover}
+              onChange={(e) => {
+                setRemoveCover(e.target.checked);
+                if (e.target.checked) setPreview(null);
+                else setPreview(creatorProfile?.cover_url ?? null);
+              }}
+            />
+            Remove current cover photo
+          </label>
+        )}
+      </div>
+      <div className="field">
+        <label htmlFor="trust_line">Trust Line</label>
+        <input
+          id="trust_line"
+          name="trust_line"
+          type="text"
+          defaultValue={creatorProfile?.trust_line ?? ""}
+          placeholder="Trusted by 18+ premium brands"
+        />
       </div>
       <div className="input-row">
         <div className="field">
