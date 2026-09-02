@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
+import { Icon } from "@/components/icons/Icon";
 import type { CreatorProfile } from "@brandgills/shared";
 
 const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
@@ -23,29 +24,43 @@ function PhotoField({
 }) {
   const [preview, setPreview] = useState<string | null>(currentUrl ?? null);
   const [remove, setRemove] = useState(false);
+  const hasImage = !!preview && !remove;
 
   return (
     <div className="photo-upload-field">
-      <label htmlFor={name}>{label}</label>
-      {preview && !remove ? (
-        <div className={`photo-preview ${previewClassName}`} style={{ backgroundImage: `url('${preview}')` }} />
-      ) : (
-        <div className={`photo-preview ${previewClassName}`} />
-      )}
-      <input
-        id={name}
-        name={name}
-        type="file"
-        accept="image/*"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          setRemove(false);
-          const reader = new FileReader();
-          reader.onload = () => setPreview(reader.result as string);
-          reader.readAsDataURL(file);
-        }}
-      />
+      <span>{label}</span>
+      <label
+        htmlFor={name}
+        className={`photo-dropzone ${previewClassName}${hasImage ? " has-image" : ""}`}
+        style={hasImage ? { backgroundImage: `url('${preview}')` } : undefined}
+      >
+        {hasImage ? (
+          <span className="photo-dropzone-hint">
+            <Icon name="upload" size={16} />
+            Change
+          </span>
+        ) : (
+          <span className="photo-dropzone-hint">
+            <Icon name="upload" size={18} />
+            Upload
+          </span>
+        )}
+        <input
+          id={name}
+          name={name}
+          type="file"
+          accept="image/*"
+          className="visually-hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setRemove(false);
+            const reader = new FileReader();
+            reader.onload = () => setPreview(reader.result as string);
+            reader.readAsDataURL(file);
+          }}
+        />
+      </label>
       <div className="hint">{hint}</div>
       {currentUrl && (
         <label className="checkbox-row">
