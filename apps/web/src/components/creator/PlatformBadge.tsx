@@ -1,9 +1,23 @@
 import { PLATFORM_COLORS } from "@/lib/creator-stats";
 
+const PLATFORM_ICON_FILES: Record<string, string> = {
+  Instagram: "instagram.png",
+  YouTube: "youtube.png",
+  Facebook: "facebook.png",
+  TikTok: "tiktok.png",
+};
+
 export function PlatformBadge({ name }: { name: string }) {
+  const iconFile = PLATFORM_ICON_FILES[name];
+
   return (
     <span className="platform-badge">
-      <span className="pb-dot" style={{ background: PLATFORM_COLORS[name] ?? "#888" }} />
+      {iconFile ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="platform-icon" src={`/icons/${iconFile}`} alt="" aria-hidden="true" />
+      ) : (
+        <span className="pb-dot" style={{ background: PLATFORM_COLORS[name] ?? "#888" }} />
+      )}
       {name}
     </span>
   );
