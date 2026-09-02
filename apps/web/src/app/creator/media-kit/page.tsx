@@ -18,7 +18,7 @@ export default async function CreatorMediaKitPage() {
   const [{ data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, { data: reviews }] =
     await Promise.all([
       supabase.from("creator_profiles").select("*").eq("profile_id", profile.id).maybeSingle<CreatorProfile>(),
-      supabase.from("social_accounts").select("platform, handle, followers, engagement").eq("creator_id", profile.id),
+      supabase.from("social_accounts").select("platform, handle, followers, engagement, last_synced_at").eq("creator_id", profile.id),
       supabase
         .from("portfolio_items")
         .select("brand_name, campaign_name, platform, result_text")
