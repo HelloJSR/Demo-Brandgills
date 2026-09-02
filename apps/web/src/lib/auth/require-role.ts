@@ -1,15 +1,36 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PROFILE_HEADER } from "@/lib/supabase/middleware";
 import { dashboardPathFor, type AccountType, type Profile } from "@brandgills/shared";
 
 // A layout and every page it renders each need the signed-in user's profile.
-// Without this, requireRole() (layout) and getCurrentProfile() (page) each
-// did their own auth.getUser() + profiles fetch — two full network
-// round-trips to Supabase on every single page load. React's cache()
-// de-dupes calls with the same arguments within one request/render pass, so
-// both call sites now share a single fetch.
+// Two optimizations here, both aimed at the same problem: this used to be a
+// fresh auth.getUser() + profiles fetch on every single call, and
+// requireRole() (layout) + getCurrentProfile() (every page under it) each
+// called it — two full Supabase round-trips on top of what middleware
+// already did.
+//
+// 1. React's cache() de-dupes calls within one request/render pass, so the
+//    layout and page calls now share a single fetch.
+// 2. Middleware already fetched and verified this exact profile for this
+//    exact request (see updateSession()) — read it from the header it set
+//    instead of re-querying. Re-checked for status === "active" here too,
+//    so a stale/malformed header just falls through to a real DB fetch
+//    rather than being trusted blindly.
 const fetchCurrentProfile = cache(async (): Promise<Profile | null> => {
+  const headerList = await headers();
+  const fromMiddleware = headerList.get(PROFILE_HEADER);
+  if (fromMiddleware) {
+    try {
+      const parsed = JSON.parse(fromMiddleware) as Profile;
+      if (parsed.status === "active") return parsed;
+    } catch {
+      // Malformed — fall through to a real fetch below.
+    }
+  }
+
   const supabase = await createClient();
   const {
     data: { user },

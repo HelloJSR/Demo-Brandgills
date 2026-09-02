@@ -1,6 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { dashboardPathFor, type AccountType, type AccountStatus } from "@brandgills/shared";
+import { dashboardPathFor, type AccountType, type Profile } from "@brandgills/shared";
+
+// Header used to hand the profile row middleware already fetched down to the
+// Server Component render, so requireRole()/getCurrentProfile() don't redo
+// the same auth.getUser() + profiles query a second time on every page load.
+// Only ever set here (never left as whatever a client sent) and re-verified
+// on the read side, so it can't be spoofed.
+export const PROFILE_HEADER = "x-bg-profile";
 
 const ROLE_PREFIXES: Record<string, AccountType> = {
   creator: "creator",
@@ -51,12 +58,13 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  let profile: Profile | null = null;
+
   if (user && (requestedRole || pathname === "/")) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("account_type, status")
-      .eq("id", user.id)
-      .single<{ account_type: AccountType; status: AccountStatus }>();
+    // Full row (not just account_type/status) so the fast-path below can
+    // hand the whole thing to the Server Component render.
+    const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single<Profile>();
+    profile = data ?? null;
 
     if (profile) {
       if (profile.status === "pending_approval" && requestedRole) {
@@ -90,6 +98,18 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(url);
       }
     }
+  }
+
+  // Only reachable once none of the redirects above fired, i.e. an active
+  // profile whose role matches the route (or no role-gated route at all).
+  // Re-verified again on the read side (requireRole/getCurrentProfile), so
+  // this is a performance fast-path, not a trust boundary by itself.
+  if (profile && profile.status === "active") {
+    const headers = new Headers(request.headers);
+    headers.set(PROFILE_HEADER, JSON.stringify(profile));
+    const augmented = NextResponse.next({ request: { headers } });
+    supabaseResponse.cookies.getAll().forEach((cookie) => augmented.cookies.set(cookie));
+    supabaseResponse = augmented;
   }
 
   return supabaseResponse;
