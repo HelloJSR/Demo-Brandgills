@@ -4,8 +4,11 @@ import { useActionState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
 import type { CreatorProfile } from "@brandgills/shared";
 
+const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
+
 export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile | null }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
+  const ageBandValue = (label: string) => creatorProfile?.age_bands?.find((b) => b.k === label)?.v ?? "";
 
   return (
     <form action={formAction}>
@@ -23,6 +26,23 @@ export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile
       <div className="field">
         <label htmlFor="about">About</label>
         <textarea id="about" name="about" defaultValue={creatorProfile?.about ?? ""} placeholder="Tell brands about your content, audience and style" />
+      </div>
+      <div className="input-row">
+        <div className="field">
+          <label htmlFor="cover_url">Cover Photo URL</label>
+          <input id="cover_url" name="cover_url" type="url" defaultValue={creatorProfile?.cover_url ?? ""} placeholder="https://…" />
+          <div className="hint">Paste a link to a hosted image — shown behind your profile header.</div>
+        </div>
+        <div className="field">
+          <label htmlFor="trust_line">Trust Line</label>
+          <input
+            id="trust_line"
+            name="trust_line"
+            type="text"
+            defaultValue={creatorProfile?.trust_line ?? ""}
+            placeholder="Trusted by 18+ premium brands"
+          />
+        </div>
       </div>
       <div className="input-row">
         <div className="field">
@@ -72,6 +92,53 @@ export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile
             <input type="checkbox" name="is_public" defaultChecked={creatorProfile?.is_public ?? true} />
             Make my profile publicly searchable
           </label>
+        </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="top_cities">Top Audience Cities</label>
+        <input
+          id="top_cities"
+          name="top_cities"
+          type="text"
+          defaultValue={(creatorProfile?.top_cities ?? []).join(", ")}
+          placeholder="Mumbai, Pune, Delhi, Bengaluru"
+        />
+        <div className="hint">Comma-separated.</div>
+      </div>
+      <div className="field">
+        <label htmlFor="gender_female_pct">Female Audience %</label>
+        <input
+          id="gender_female_pct"
+          name="gender_female_pct"
+          type="number"
+          min="0"
+          max="100"
+          defaultValue={creatorProfile?.gender_female_pct ?? ""}
+          placeholder="78"
+          style={{ maxWidth: 160 }}
+        />
+        <div className="hint">From your platform insights (Instagram/YouTube analytics).</div>
+      </div>
+      <div className="field">
+        <label>Age Band Split (%)</label>
+        <div className="input-row" style={{ flexWrap: "wrap" }}>
+          {AGE_BAND_LABELS.map((label) => (
+            <div key={label} style={{ flex: "1 1 100px" }}>
+              <input
+                name={`age_band_${label}`}
+                type="number"
+                min="0"
+                max="100"
+                defaultValue={ageBandValue(label)}
+                placeholder={label}
+                aria-label={`Age ${label}`}
+              />
+              <div className="hint" style={{ textAlign: "center" }}>
+                {label}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

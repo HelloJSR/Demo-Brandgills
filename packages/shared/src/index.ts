@@ -65,6 +65,11 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface AgeBand {
+  k: string;
+  v: number;
+}
+
 export interface CreatorProfile {
   profile_id: string;
   bio: string | null;
@@ -76,5 +81,10 @@ export interface CreatorProfile {
   price_from: number | null;
   is_public: boolean;
   verified: boolean;
+  cover_url: string | null;
+  trust_line: string | null;
+  gender_female_pct: number | null;
+  age_bands: AgeBand[] | null;
+  top_cities: string[] | null;
   updated_at: string;
 }

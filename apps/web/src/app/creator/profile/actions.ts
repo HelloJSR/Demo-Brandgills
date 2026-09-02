@@ -16,6 +16,8 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
   const priceFromRaw = String(formData.get("price_from") ?? "").trim();
   const availability = String(formData.get("availability") ?? "Available");
   const isPublic = formData.get("is_public") === "on";
+  const coverUrl = String(formData.get("cover_url") ?? "").trim();
+  const trustLine = String(formData.get("trust_line") ?? "").trim();
   const categories = String(formData.get("categories") ?? "")
     .split(",")
     .map((c) => c.trim())
@@ -24,6 +26,16 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
     .split(",")
     .map((l) => l.trim())
     .filter(Boolean);
+  const topCities = String(formData.get("top_cities") ?? "")
+    .split(",")
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  const genderFemaleRaw = String(formData.get("gender_female_pct") ?? "").trim();
+  const ageBandLabels = ["18-24", "25-34", "35-44", "45+"];
+  const ageBands = ageBandLabels
+    .map((k) => ({ k, v: Number(String(formData.get(`age_band_${k}`) ?? "").trim() || 0) }))
+    .filter((b) => b.v > 0);
 
   const { error } = await supabase
     .from("creator_profiles")
@@ -36,6 +48,11 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
       is_public: isPublic,
       categories,
       languages,
+      cover_url: coverUrl || null,
+      trust_line: trustLine || null,
+      top_cities: topCities.length ? topCities : null,
+      gender_female_pct: genderFemaleRaw ? Number(genderFemaleRaw) : null,
+      age_bands: ageBands.length ? ageBands : null,
     })
     .eq("profile_id", profile.id);
 
