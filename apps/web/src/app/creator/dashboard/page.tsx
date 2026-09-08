@@ -22,10 +22,10 @@ export default async function CreatorDashboardPage() {
         sub="Here's what's happening across your collaborations today."
         actions={
           <>
-            <Link href="/creator/calendar" className="btn btn-secondary">
+            <Link href="/creator/calendar" className="btn btn-secondary" prefetch={false}>
               <Icon name="calendar" size={15} /> View Calendar
             </Link>
-            <Link href="/creator/campaigns" className="btn btn-gold">
+            <Link href="/creator/campaigns" className="btn btn-gold" prefetch={false}>
               <Icon name="plus" size={15} /> Browse Campaigns
             </Link>
           </>
@@ -50,7 +50,7 @@ export default async function CreatorDashboardPage() {
                 <p>Connected channel snapshot</p>
               </div>
               <div className="performance-actions">
-                <Link href="/creator/social" className="card-link">
+                <Link href="/creator/social" className="card-link" prefetch={false}>
                   Manage accounts <Icon name="chevronRight" size={12} />
                 </Link>
               </div>
@@ -62,7 +62,7 @@ export default async function CreatorDashboardPage() {
                   title="No social accounts connected"
                   desc="Connect Instagram, YouTube or other platforms so brands can see your reach."
                   action={
-                    <Link href="/creator/social" className="btn btn-gold btn-sm">
+                    <Link href="/creator/social" className="btn btn-gold btn-sm" prefetch={false}>
                       Connect an account
                     </Link>
                   }
@@ -123,7 +123,7 @@ export default async function CreatorDashboardPage() {
               <span className="text-sm text-muted">Membership</span>
               <span className="badge badge-gold">{profile.membership_plan || "None"}</span>
             </div>
-            <Link href="/creator/wallet" className="btn btn-secondary btn-block">
+            <Link href="/creator/wallet" className="btn btn-secondary btn-block" prefetch={false}>
               Manage Wallet
             </Link>
           </div>
@@ -139,7 +139,7 @@ export default async function CreatorDashboardPage() {
               {data.profileCompletionPct < 100 && (
                 <>
                   {" "}
-                  — <Link href="/creator/profile">finish your profile</Link>.
+                  — <Link href="/creator/profile" prefetch={false}>finish your profile</Link>.
                 </>
               )}
             </div>
@@ -168,7 +168,7 @@ export default async function CreatorDashboardPage() {
           <div className="card">
             <div className="card-header">
               <h3>Earnings Breakdown</h3>
-              <Link href="/creator/wallet" className="card-link">
+              <Link href="/creator/wallet" className="card-link" prefetch={false}>
                 Full report
               </Link>
             </div>

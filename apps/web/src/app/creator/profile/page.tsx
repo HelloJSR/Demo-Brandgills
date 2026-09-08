@@ -91,10 +91,10 @@ export default async function CreatorProfilePage() {
               </div>
             </div>
             <div className="flex gap-10" style={{ alignItems: "flex-start" }}>
-              <Link href="/creator/profile/edit" className="btn btn-secondary">
+              <Link href="/creator/profile/edit" className="btn btn-secondary" prefetch={false}>
                 <Icon name="edit" size={15} /> Edit Profile
               </Link>
-              <Link href="/creator/media-kit" className="btn btn-gold">
+              <Link href="/creator/media-kit" className="btn btn-gold" prefetch={false}>
                 <Icon name="mediakit" size={15} /> Preview Media Kit
               </Link>
             </div>
@@ -151,7 +151,7 @@ export default async function CreatorProfilePage() {
             <Icon name="star" size={15} />
             <span>Ratings &amp; Reviews</span>
           </a>
-          <Link className="profile-media-kit" href="/creator/media-kit">
+          <Link className="profile-media-kit" href="/creator/media-kit" prefetch={false}>
             <Icon name="mediakit" size={16} />
             <span>
               <b>Media Kit</b>

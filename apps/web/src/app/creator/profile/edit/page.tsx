@@ -29,7 +29,7 @@ export default async function EditCreatorProfilePage() {
   return (
     <div>
       <div className="breadcrumb">
-        <Link className="bc-link" href="/creator/profile">
+        <Link className="bc-link" href="/creator/profile" prefetch={false}>
           My Profile
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -39,7 +39,7 @@ export default async function EditCreatorProfilePage() {
         title="Edit Profile"
         sub="This is what brands see when they view your profile."
         actions={
-          <Link href="/creator/profile" className="btn btn-secondary">
+          <Link href="/creator/profile" className="btn btn-secondary" prefetch={false}>
             <Icon name="close" size={15} /> Close
           </Link>
         }

@@ -273,13 +273,13 @@ export default async function CreatorMediaKitPage() {
           <h2>Let&apos;s build your next campaign</h2>
           <p>Reach out through BrandGills to start a conversation.</p>
         </div>
-        <Link href="/creator/chat" className="btn btn-gold">
+        <Link href="/creator/chat" className="btn btn-gold" prefetch={false}>
           <Icon name="chat" size={15} /> Start a conversation
         </Link>
       </div>
 
       <div className="auth-footer" style={{ marginTop: 24 }}>
-        <Link href="/creator/profile">&larr; Back to profile</Link>
+        <Link href="/creator/profile" prefetch={false}>&larr; Back to profile</Link>
       </div>
     </div>
   );
