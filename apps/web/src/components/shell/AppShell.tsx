@@ -65,6 +65,7 @@ export function AppShell({
                     href={item.href}
                     className={`nav-item${active ? " active" : ""}`}
                     onClick={() => setMobileOpen(false)}
+                    prefetch={false}
                   >
                     <Icon name={item.icon} size={18} className="nav-ic" />
                     <span className="label">{item.label}</span>
@@ -101,7 +102,7 @@ export function AppShell({
             </div>
           </div>
           <div className="topbar-actions">
-            <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">
+            <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits" prefetch={false}>
               <span className="coin">₹</span>
               <span>{fmtNumber(walletBalance)}</span>
             </Link>
@@ -147,6 +148,7 @@ export function AppShell({
                       href={`/${role}/notifications`}
                       className="link"
                       onClick={() => setOpenPanel(null)}
+                      prefetch={false}
                     >
                       View all notifications
                     </Link>
@@ -172,10 +174,10 @@ export function AppShell({
                   <div className="dropdown-header">
                     <h4>{name}</h4>
                   </div>
-                  <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                  <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)} prefetch={false}>
                     <Icon name="creators" size={15} /> My Profile
                   </Link>
-                  <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                  <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)} prefetch={false}>
                     <Icon name="wallet" size={15} /> Wallet & Billing
                   </Link>
                   <div className="menu-divider" />
