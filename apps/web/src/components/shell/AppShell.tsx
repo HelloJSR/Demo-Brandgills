@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
+import { ThemeToggle } from "./ThemeToggle";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -102,6 +103,7 @@ export function AppShell({
             </div>
           </div>
           <div className="topbar-actions">
+            <ThemeToggle />
             <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits" prefetch={false}>
               <span className="coin">₹</span>
               <span>{fmtNumber(walletBalance)}</span>

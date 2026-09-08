@@ -74,6 +74,7 @@ const ICONS: Record<string, string> = {
   shield: '<path d="M12 2l7 4v6c0 5-3.4 8.4-7 10-3.6-1.6-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/>',
   flag: '<path d="M5 3v18"/><path d="M5 4h13l-3 4 3 4H5"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   moreHoriz: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   trendUp: '<path d="M4 16l6-6 4 4 6-8"/><path d="M15 6h5v5"/>',
   trendDown: '<path d="M4 8l6 6 4-4 6 8"/><path d="M15 18h5v-5"/>',
