@@ -4,7 +4,6 @@ import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
-import { EditProfileModal } from "./EditProfileModal";
 import type { CreatorProfile } from "@brandgills/shared";
 import { fmtCurrency, fmtNumber, fmtDate, initialsOf } from "@/lib/format";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
@@ -92,7 +91,9 @@ export default async function CreatorProfilePage() {
               </div>
             </div>
             <div className="flex gap-10" style={{ alignItems: "flex-start" }}>
-              <EditProfileModal creatorProfile={creatorProfile ?? null} portfolioItems={portfolioItems ?? []} services={services ?? []} />
+              <Link href="/creator/profile/edit" className="btn btn-secondary">
+                <Icon name="edit" size={15} /> Edit Profile
+              </Link>
               <Link href="/creator/media-kit" className="btn btn-gold">
                 <Icon name="mediakit" size={15} /> Preview Media Kit
               </Link>

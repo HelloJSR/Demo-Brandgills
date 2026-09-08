@@ -90,6 +90,7 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
 
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
+  revalidatePath("/creator/profile/edit");
   revalidatePath("/creator/media-kit");
   return { success: "Profile updated." };
 }
@@ -114,6 +115,7 @@ export async function addPortfolioItem(_prev: ActionState, formData: FormData): 
   });
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
+  revalidatePath("/creator/profile/edit");
   return { success: "Portfolio item added." };
 }
 
@@ -122,6 +124,7 @@ export async function deletePortfolioItem(id: string) {
   const supabase = await createClient();
   await supabase.from("portfolio_items").delete().eq("id", id).eq("creator_id", profile.id);
   revalidatePath("/creator/profile");
+  revalidatePath("/creator/profile/edit");
 }
 
 export async function addService(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -144,6 +147,7 @@ export async function addService(_prev: ActionState, formData: FormData): Promis
   });
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
+  revalidatePath("/creator/profile/edit");
   return { success: "Service package added." };
 }
 
@@ -152,4 +156,5 @@ export async function deleteService(id: string) {
   const supabase = await createClient();
   await supabase.from("creator_services").delete().eq("id", id).eq("creator_id", profile.id);
   revalidatePath("/creator/profile");
+  revalidatePath("/creator/profile/edit");
 }
