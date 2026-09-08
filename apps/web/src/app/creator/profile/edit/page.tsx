@@ -45,7 +45,7 @@ export default async function EditCreatorProfilePage() {
         }
       />
       <div className="card" style={{ maxWidth: 760 }}>
-        <ProfileForm creatorProfile={creatorProfile ?? null} />
+        <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} />
       </div>
       <div style={{ maxWidth: 760 }}>
         <PortfolioSection items={portfolioItems ?? []} />

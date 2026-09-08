@@ -1,11 +1,5 @@
-import { ComingSoon } from "@/components/ui/ComingSoon";
+import { CollaborationList } from "@/components/collaboration/CollaborationList";
 
 export default function CreatorCollaborationsPage() {
-  return (
-    <ComingSoon
-      title="Collaborations"
-      icon="collab"
-      note="Track every collaboration through its full lifecycle — invitation to completion. Coming with the Campaigns module."
-    />
-  );
+  return <CollaborationList viewerRole="creator" />;
 }

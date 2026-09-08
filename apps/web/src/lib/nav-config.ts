@@ -51,7 +51,21 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     },
     { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" }] },
   ],
-  brand: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] }],
+  brand: [
+    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] },
+    {
+      section: "Collaborations",
+      items: [
+        { id: "collaborations", label: "Collaborations", icon: "collab", href: "/brand/collaborations" },
+        { id: "inviteCreator", label: "Invite a Creator", icon: "plus", href: "/brand/collaborations/new" },
+      ],
+    },
+    {
+      section: "Finance",
+      items: [{ id: "wallet", label: "Wallet & Credits", icon: "wallet", href: "/brand/wallet" }],
+    },
+    { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" }] },
+  ],
   agency: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/agency/dashboard" }] }],
   admin: [{ section: "Overview", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/admin/dashboard" }] }],
   sales: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] }],

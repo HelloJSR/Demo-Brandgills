@@ -3305,3 +3305,180 @@ small,
   .mk-channel-row { grid-template-columns: 120px 1fr 62px; }
   .mk-trust { display: none; }
 }
+
+/* ============================================================
+   Collaboration & Escrow workflow
+   ============================================================ */
+.stage-timeline {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  gap: 0;
+}
+.stage-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex: 1 0 92px;
+  min-width: 92px;
+}
+.stage-dot {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-neutral-bg);
+  border: 1.5px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  z-index: 1;
+}
+.stage-step.done .stage-dot {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-black);
+}
+.stage-step.active .stage-dot {
+  border-color: var(--color-gold);
+  color: var(--color-gold-light);
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.16);
+}
+.stage-label {
+  margin-top: 8px;
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  line-height: 1.3;
+  padding: 0 4px;
+}
+.stage-step.active .stage-label {
+  color: var(--color-gold-light);
+  font-weight: 600;
+}
+.stage-step.done .stage-label {
+  color: var(--color-text);
+}
+.stage-line {
+  position: absolute;
+  top: 13px;
+  left: calc(50% + 20px);
+  right: calc(-50% + 20px);
+  height: 1.5px;
+  background: var(--color-border-strong);
+}
+.stage-step.done .stage-line {
+  background: var(--color-gold);
+}
+
+.collab-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 0.15s var(--ease-premium);
+}
+.collab-row:last-child {
+  border-bottom: 0;
+}
+.collab-row:hover {
+  background: var(--color-surface-alt);
+}
+.collab-row .cr-party {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.collab-row .cr-meta {
+  font-size: 12px;
+  color: var(--color-muted);
+  margin-top: 2px;
+}
+.collab-row .cr-amount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.collab-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px 2px 14px;
+}
+.collab-msg {
+  align-self: flex-start;
+  max-width: 78%;
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+.collab-msg.mine {
+  align-self: flex-end;
+  background: var(--color-gold-soft);
+}
+.collab-msg-body {
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.collab-msg-time {
+  font-size: 10px;
+  color: var(--color-muted);
+  margin-top: 4px;
+}
+.collab-chat-form {
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+
+.escrow-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden;
+  border: 1px solid #343538;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #121315, #242528);
+  color: #fff;
+  margin-bottom: 16px;
+}
+.escrow-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 18px;
+  border-right: 1px solid #38393c;
+}
+.escrow-strip > div:last-child {
+  border-right: 0;
+}
+.escrow-strip span {
+  color: #9d9e99;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.escrow-strip b {
+  font-size: 18px;
+}
+@media (max-width: 640px) {
+  .escrow-strip {
+    grid-template-columns: 1fr;
+  }
+  .escrow-strip > div {
+    border-right: 0;
+    border-bottom: 1px solid #38393c;
+  }
+  .escrow-strip > div:last-child {
+    border-bottom: 0;
+  }
+}

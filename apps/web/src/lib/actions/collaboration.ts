@@ -1,0 +1,426 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/auth/require-role";
+import { findCreatorByUsername } from "@/lib/collaboration-data";
+import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
+
+export type ActionState = { error?: string; success?: string } | undefined;
+
+function revalidateCollab(id?: string) {
+  revalidatePath("/creator/collaborations");
+  revalidatePath("/creator/agreements");
+  revalidatePath("/creator/wallet");
+  revalidatePath("/brand/collaborations");
+  revalidatePath("/brand/wallet");
+  revalidatePath("/brand/dashboard");
+  revalidatePath("/creator/dashboard");
+  if (id) {
+    revalidatePath(`/creator/collaborations/${id}`);
+    revalidatePath(`/brand/collaborations/${id}`);
+  }
+}
+
+async function notify(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  category: string,
+  title: string,
+  sub: string,
+  linkRoute: string,
+) {
+  await supabase.from("notifications").insert({ profile_id: profileId, category, title, sub, link_route: linkRoute, unread: true });
+}
+
+// -----------------------------------------------------------------------
+// Brand: invite a creator into a new collaboration. Spends credits the
+// first time this brand works with this creator (see creator_unlocks).
+// -----------------------------------------------------------------------
+export async function createCollaboration(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brands can start a collaboration." };
+  const supabase = await createClient();
+
+  const creatorUsername = String(formData.get("creator_username") ?? "").trim().replace(/^@/, "");
+  const platform = String(formData.get("platform") ?? "").trim();
+  const amountRaw = String(formData.get("amount") ?? "").trim();
+  const deadlineRaw = String(formData.get("deadline") ?? "").trim();
+  const deliverablesText = String(formData.get("deliverables_text") ?? "").trim();
+  const paymentTerms = String(formData.get("payment_terms") ?? "").trim();
+  const usageRights = String(formData.get("usage_rights") ?? "").trim();
+  const message = String(formData.get("message") ?? "").trim();
+
+  if (!creatorUsername) return { error: "Enter the creator's username." };
+  const amount = Number(amountRaw);
+  if (!amount || amount <= 0) return { error: "Enter a valid offer amount." };
+
+  const creator = await findCreatorByUsername(creatorUsername);
+  if (!creator) return { error: `No creator found with username @${creatorUsername}.` };
+
+  const { data: existingUnlock } = await supabase
+    .from("creator_unlocks")
+    .select("brand_id")
+    .eq("brand_id", profile.id)
+    .eq("creator_id", creator.id)
+    .maybeSingle();
+
+  if (!existingUnlock) {
+    if ((profile.credits ?? 0) < UNLOCK_CREATOR_CREDITS) {
+      return { error: `You need ${UNLOCK_CREATOR_CREDITS} credits to start with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
+    }
+    const { error: creditError } = await supabase.from("credit_transactions").insert({
+      profile_id: profile.id,
+      type: "unlock_creator",
+      description: `Unlocked @${creator.username}`,
+      amount: UNLOCK_CREATOR_CREDITS,
+      direction: "debit",
+    });
+    if (creditError) return { error: creditError.message };
+    await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: creator.id });
+  }
+
+  const { data: collab, error: collabError } = await supabase
+    .from("collaborations")
+    .insert({
+      brand_id: profile.id,
+      creator_id: creator.id,
+      stage: "invitation",
+      amount,
+      deadline: deadlineRaw || null,
+      platform: platform || null,
+    })
+    .select("id")
+    .single();
+  if (collabError || !collab) return { error: collabError?.message ?? "Could not create the collaboration." };
+
+  await supabase.from("agreements").insert({
+    collaboration_id: collab.id,
+    amount,
+    status: "draft",
+    deliverables_text: deliverablesText || null,
+    payment_terms: paymentTerms || null,
+    usage_rights: usageRights || null,
+  });
+
+  const { data: thread } = await supabase
+    .from("chat_threads")
+    .insert({ collaboration_id: collab.id, brand_id: profile.id, creator_id: creator.id })
+    .select("id")
+    .single();
+  if (thread && message) {
+    await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "text", body: message });
+  }
+
+  await notify(
+    supabase,
+    creator.id,
+    "collaboration",
+    "New collaboration invitation",
+    `${profile.business_name || profile.full_name || "A brand"} invited you to collaborate.`,
+    "/creator/collaborations",
+  );
+
+  revalidateCollab(collab.id);
+  redirect(`/brand/collaborations/${collab.id}`);
+}
+
+// -----------------------------------------------------------------------
+// Creator: accept or decline an invitation.
+// -----------------------------------------------------------------------
+export async function respondToInvitation(collaborationId: string, accept: boolean) {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, stage")
+    .eq("id", collaborationId)
+    .eq("creator_id", profile.id)
+    .single();
+  if (!collab || collab.stage !== "invitation") return;
+
+  const nextStage = accept ? "agreement" : "declined";
+  await supabase.from("collaborations").update({ stage: nextStage }).eq("id", collaborationId);
+
+  await notify(
+    supabase,
+    collab.brand_id,
+    "collaboration",
+    accept ? "Invitation accepted" : "Invitation declined",
+    accept ? "The creator accepted — review and sign the agreement." : "The creator declined this invitation.",
+    "/brand/collaborations",
+  );
+  revalidateCollab(collaborationId);
+}
+
+// -----------------------------------------------------------------------
+// Either party: e-sign the agreement. Advances to escrow once both have
+// signed.
+// -----------------------------------------------------------------------
+export async function signAgreement(collaborationId: string) {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, stage")
+    .eq("id", collaborationId)
+    .single();
+  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return;
+  const isBrand = collab.brand_id === profile.id;
+
+  const { data: agreement } = await supabase
+    .from("agreements")
+    .select("id, signed_brand_at, signed_creator_at")
+    .eq("collaboration_id", collaborationId)
+    .single();
+  if (!agreement) return;
+
+  const update = isBrand ? { signed_brand_at: new Date().toISOString() } : { signed_creator_at: new Date().toISOString() };
+  const bothSigned = isBrand ? !!agreement.signed_creator_at : !!agreement.signed_brand_at;
+  if (bothSigned) (update as Record<string, unknown>).status = "signed";
+
+  await supabase.from("agreements").update(update).eq("id", agreement.id);
+
+  if (bothSigned) {
+    await supabase.from("collaborations").update({ stage: "scheduling" }).eq("id", collaborationId);
+    const otherParty = isBrand ? collab.creator_id : collab.brand_id;
+    await notify(supabase, otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — next, escrow funding.", "/creator/agreements");
+  } else {
+    const otherParty = isBrand ? collab.creator_id : collab.brand_id;
+    await notify(supabase, otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", "/creator/agreements");
+  }
+  revalidateCollab(collaborationId);
+}
+
+// -----------------------------------------------------------------------
+// Brand: fund escrow from their wallet balance. Work can start once funded.
+// -----------------------------------------------------------------------
+export async function fundEscrow(collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, amount, stage")
+    .eq("id", collaborationId)
+    .eq("brand_id", profile.id)
+    .single();
+  if (!collab) return { error: "Collaboration not found." };
+  if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for escrow funding yet." };
+
+  const amount = Number(collab.amount ?? 0);
+  if ((profile.wallet_balance ?? 0) < amount) {
+    return { error: `Insufficient wallet balance. You need ${amount} but have ${profile.wallet_balance ?? 0} — top up from Wallet.` };
+  }
+
+  const { error: txError } = await supabase.from("wallet_transactions").insert({
+    profile_id: profile.id,
+    type: "escrow_hold",
+    description: "Escrow funded for collaboration",
+    amount,
+    direction: "debit",
+  });
+  if (txError) return { error: txError.message };
+
+  await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
+  await notify(supabase, collab.creator_id, "payment", "Escrow funded", "The brand funded escrow — you can start creating content.", "/creator/collaborations");
+  revalidateCollab(collaborationId);
+  return { success: "Escrow funded." };
+}
+
+// -----------------------------------------------------------------------
+// Creator: submit a deliverable (link to the posted/finished content).
+// -----------------------------------------------------------------------
+export async function submitDeliverable(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const type = String(formData.get("type") ?? "").trim();
+  const submissionUrl = String(formData.get("submission_url") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!type || !submissionUrl) return { error: "Deliverable type and link are required." };
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, stage")
+    .eq("id", collaborationId)
+    .eq("creator_id", profile.id)
+    .single();
+  if (!collab) return { error: "Collaboration not found." };
+  if (collab.stage !== "escrow_funded" && collab.stage !== "revision") {
+    return { error: "This collaboration isn't ready for a deliverable submission." };
+  }
+
+  const { error } = await supabase.from("deliverables").insert({
+    collaboration_id: collaborationId,
+    type,
+    status: "submitted",
+    submission_url: submissionUrl,
+    feedback: notes || null,
+  });
+  if (error) return { error: error.message };
+
+  await supabase.from("collaborations").update({ stage: "content_submission" }).eq("id", collaborationId);
+  await notify(supabase, collab.brand_id, "collaboration", "Deliverable submitted", "The creator submitted content for review.", "/brand/collaborations");
+  revalidateCollab(collaborationId);
+  redirect(`/creator/collaborations/${collaborationId}`);
+}
+
+// -----------------------------------------------------------------------
+// Brand: approve the latest deliverable, or send it back for revision.
+// -----------------------------------------------------------------------
+export async function reviewDeliverable(deliverableId: string, decision: "approve" | "revise", feedback?: string) {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: deliverable } = await supabase
+    .from("deliverables")
+    .select("id, collaboration_id")
+    .eq("id", deliverableId)
+    .single();
+  if (!deliverable) return;
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id")
+    .eq("id", deliverable.collaboration_id)
+    .eq("brand_id", profile.id)
+    .single();
+  if (!collab) return;
+
+  await supabase
+    .from("deliverables")
+    .update({ status: decision === "approve" ? "approved" : "revision_requested", feedback: feedback || null })
+    .eq("id", deliverableId);
+
+  await supabase
+    .from("collaborations")
+    .update({ stage: decision === "approve" ? "approval" : "revision" })
+    .eq("id", collab.id);
+
+  await notify(
+    supabase,
+    collab.creator_id,
+    "collaboration",
+    decision === "approve" ? "Deliverable approved" : "Revision requested",
+    decision === "approve" ? "Your content was approved — payout is next." : feedback || "The brand requested changes.",
+    "/creator/collaborations",
+  );
+  revalidateCollab(collab.id);
+}
+
+// -----------------------------------------------------------------------
+// Brand: release the payout — creator gets amount minus the platform fee,
+// funds move out of escrow.
+// -----------------------------------------------------------------------
+export async function releasePayout(collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, amount, stage")
+    .eq("id", collaborationId)
+    .eq("brand_id", profile.id)
+    .single();
+  if (!collab) return { error: "Collaboration not found." };
+  if (collab.stage !== "approval") return { error: "Content must be approved before releasing payout." };
+
+  const amount = Number(collab.amount ?? 0);
+  const fee = Math.round(amount * (PLATFORM_FEE_PCT / 100) * 100) / 100;
+  const payout = Math.round((amount - fee) * 100) / 100;
+
+  const { error: payoutError } = await supabase.from("wallet_transactions").insert({
+    profile_id: collab.creator_id,
+    type: "collaboration_payout",
+    description: `Payout for collaboration (${PLATFORM_FEE_PCT}% platform fee deducted)`,
+    amount: payout,
+    direction: "credit",
+  });
+  if (payoutError) return { error: payoutError.message };
+
+  await supabase.from("collaborations").update({ stage: "completion" }).eq("id", collaborationId);
+  await notify(supabase, collab.creator_id, "payment", "Payout released", `You received ${payout} for this collaboration.`, "/creator/wallet");
+  revalidateCollab(collaborationId);
+  return { success: "Payout released." };
+}
+
+// -----------------------------------------------------------------------
+// Either party: rate the other after completion.
+// -----------------------------------------------------------------------
+export async function rateCollaboration(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const ratingRaw = String(formData.get("rating") ?? "");
+  const comment = String(formData.get("comment") ?? "").trim();
+  const rating = Number(ratingRaw);
+  if (!rating || rating < 1 || rating > 5) return { error: "Choose a rating from 1 to 5." };
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, stage")
+    .eq("id", collaborationId)
+    .single();
+  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
+
+  const revieweeId = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
+
+  const { error } = await supabase.from("reviews").insert({
+    collaboration_id: collaborationId,
+    reviewer_id: profile.id,
+    reviewee_id: revieweeId,
+    rating,
+    comment: comment || null,
+  });
+  if (error) return { error: error.message };
+
+  await supabase.from("collaborations").update({ stage: "rating" }).eq("id", collaborationId);
+  revalidateCollab(collaborationId);
+  const basePath = collab.brand_id === profile.id ? "/brand/collaborations" : "/creator/collaborations";
+  redirect(`${basePath}/${collaborationId}`);
+}
+
+// -----------------------------------------------------------------------
+// Either party: send a chat message tied to this collaboration.
+// -----------------------------------------------------------------------
+export async function sendCollabMessage(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const body = String(formData.get("body") ?? "").trim();
+  if (!body) return { error: "Write a message first." };
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id")
+    .eq("id", collaborationId)
+    .single();
+  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
+
+  let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!thread) {
+    const { data: created } = await supabase
+      .from("chat_threads")
+      .insert({ collaboration_id: collaborationId, brand_id: collab.brand_id, creator_id: collab.creator_id })
+      .select("id")
+      .single();
+    thread = created ?? null;
+  }
+  if (!thread) return { error: "Could not open the chat thread." };
+
+  const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "text", body });
+  if (error) return { error: error.message };
+
+  const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
+  await notify(supabase, otherParty, "message", "New message", body.slice(0, 80), "/creator/collaborations");
+  revalidateCollab(collaborationId);
+  return { success: undefined };
+}

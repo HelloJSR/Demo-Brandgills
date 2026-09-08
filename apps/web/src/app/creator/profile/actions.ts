@@ -89,6 +89,12 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
     .eq("profile_id", profile.id);
 
   if (error) return { error: error.message };
+
+  const country = String(formData.get("country") ?? "").trim();
+  if (country) {
+    await supabase.from("profiles").update({ country }).eq("id", profile.id);
+  }
+
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
   revalidatePath("/creator/media-kit");

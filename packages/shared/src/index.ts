@@ -57,6 +57,7 @@ export interface Profile {
   username: string | null;
   mobile: string | null;
   category: string | null;
+  country: string | null;
   metadata: Record<string, unknown>;
   wallet_balance: number;
   credits: number;
@@ -64,6 +65,82 @@ export interface Profile {
   created_at: string;
   updated_at: string;
 }
+
+export const COLLAB_STAGES = [
+  "invitation",
+  "application",
+  "negotiation",
+  "agreement",
+  "scheduling",
+  "escrow_funded",
+  "content_creation",
+  "content_submission",
+  "review",
+  "revision",
+  "approval",
+  "payment",
+  "completion",
+  "rating",
+  "declined",
+  "cancelled",
+] as const;
+export type CollabStage = (typeof COLLAB_STAGES)[number];
+
+/** The linear "happy path" a collaboration moves through — used to render progress. */
+export const COLLAB_STAGE_SEQUENCE: CollabStage[] = [
+  "invitation",
+  "agreement",
+  "escrow_funded",
+  "content_submission",
+  "approval",
+  "payment",
+  "completion",
+];
+
+export const COLLAB_STAGE_LABEL: Record<CollabStage, string> = {
+  invitation: "Invitation Sent",
+  application: "Applied",
+  negotiation: "Negotiating",
+  agreement: "Agreement Pending",
+  scheduling: "Scheduling",
+  escrow_funded: "Escrow Funded",
+  content_creation: "Content Creation",
+  content_submission: "Content Submitted",
+  review: "In Review",
+  revision: "Revision Requested",
+  approval: "Approved",
+  payment: "Payout Released",
+  completion: "Completed",
+  rating: "Rated",
+  declined: "Declined",
+  cancelled: "Cancelled",
+};
+
+export const DELIVERABLE_STATUSES = [
+  "pending",
+  "submitted",
+  "under_review",
+  "revision_requested",
+  "approved",
+  "rejected",
+] as const;
+export type DeliverableStatus = (typeof DELIVERABLE_STATUSES)[number];
+
+export const AGREEMENT_STATUSES = [
+  "draft",
+  "pending_review",
+  "pending_signature",
+  "signed",
+  "cancelled",
+  "expired",
+] as const;
+export type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
+
+/** Platform's cut of a collaboration's amount, held back at payout. */
+export const PLATFORM_FEE_PCT = 10;
+
+/** Credits a brand spends the first time they start a collaboration with a given creator. */
+export const UNLOCK_CREATOR_CREDITS = 5;
 
 export interface AgeBand {
   k: string;

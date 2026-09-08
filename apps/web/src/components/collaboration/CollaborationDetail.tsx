@@ -1,0 +1,312 @@
+import Link from "next/link";
+import { Icon } from "@/components/icons/Icon";
+import { StageBadge } from "./StageBadge";
+import { StageTimeline } from "./StageTimeline";
+import { ChatBox } from "./ChatBox";
+import { EscrowActionButton } from "./EscrowActionButton";
+import { respondToInvitation, signAgreement, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
+import { fmtCurrencyLocalized } from "@/lib/currency";
+import { fmtDate } from "@/lib/format";
+import { PLATFORM_FEE_PCT, type CollabStage } from "@brandgills/shared";
+import type { CollabDetail } from "@/lib/collaboration-data";
+
+export function CollaborationDetail({
+  collab,
+  viewerId,
+  viewerRole,
+  currencyCountry,
+}: {
+  collab: CollabDetail;
+  viewerId: string;
+  viewerRole: "creator" | "brand";
+  currencyCountry: string | null;
+}) {
+  const isBrand = viewerRole === "brand";
+  const otherParty = isBrand
+    ? collab.creator?.full_name || collab.creator?.username || "Creator"
+    : collab.brand?.business_name || collab.brand?.full_name || "Brand";
+
+  const amount = Number(collab.amount ?? 0);
+  const fee = Math.round(amount * (PLATFORM_FEE_PCT / 100) * 100) / 100;
+  const payout = Math.round((amount - fee) * 100) / 100;
+
+  const myRating = collab.reviews.find((r) => r.reviewer_id === viewerId);
+  const theirRating = collab.reviews.find((r) => r.reviewer_id !== viewerId);
+
+  const iSigned = isBrand ? !!collab.agreement?.signed_brand_at : !!collab.agreement?.signed_creator_at;
+  const theySigned = isBrand ? !!collab.agreement?.signed_creator_at : !!collab.agreement?.signed_brand_at;
+
+  const basePath = isBrand ? "/brand/collaborations" : "/creator/collaborations";
+
+  return (
+    <div>
+      <div className="breadcrumb">
+        <Link className="bc-link" href={basePath} prefetch={false}>
+          Collaborations
+        </Link>
+        <Icon name="chevronRight" size={11} />
+        <span>{otherParty}</span>
+      </div>
+
+      <div className="card mb-16">
+        <div className="flex justify-between items-center" style={{ flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <h2 style={{ marginBottom: 4 }}>{otherParty}</h2>
+            <div className="text-sm text-muted">
+              {collab.platform || "No platform set"}
+              {collab.deadline ? ` · Due ${fmtDate(collab.deadline)}` : ""}
+            </div>
+          </div>
+          <StageBadge stage={collab.stage} />
+        </div>
+        <div className="mt-16">
+          <StageTimeline stage={collab.stage} />
+        </div>
+      </div>
+
+      <div className="escrow-strip">
+        <div>
+          <span>Offer Amount</span>
+          <b>{fmtCurrencyLocalized(amount, currencyCountry)}</b>
+        </div>
+        <div>
+          <span>Platform Fee ({PLATFORM_FEE_PCT}%)</span>
+          <b>{fmtCurrencyLocalized(fee, currencyCountry)}</b>
+        </div>
+        <div>
+          <span>Creator Receives</span>
+          <b>{fmtCurrencyLocalized(payout, currencyCountry)}</b>
+        </div>
+      </div>
+
+      <div className="grid grid-12 gap-16 mb-16">
+        <div className="col-span-8">
+          <div className="card mb-16">
+            <div className="card-header">
+              <h3>Next Step</h3>
+            </div>
+            <StageActions
+              collab={collab}
+              isBrand={isBrand}
+              basePath={basePath}
+              iSigned={iSigned}
+              theySigned={theySigned}
+              myRating={myRating}
+            />
+          </div>
+
+          {collab.agreement && (
+            <div className="card mb-16">
+              <div className="card-header">
+                <h3>Agreement</h3>
+                <span className={`badge badge-${collab.agreement.status === "signed" ? "success" : "warning"}`}>
+                  {collab.agreement.status === "signed" ? "Signed" : "Pending signature"}
+                </span>
+              </div>
+              <div className="grid grid-2 gap-16">
+                <div>
+                  <div className="text-xs text-muted mb-4">Deliverables</div>
+                  <div className="text-sm">{collab.agreement.deliverables_text || "Not specified"}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted mb-4">Payment Terms</div>
+                  <div className="text-sm">{collab.agreement.payment_terms || "Not specified"}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted mb-4">Usage Rights</div>
+                  <div className="text-sm">{collab.agreement.usage_rights || "Not specified"}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted mb-4">Signatures</div>
+                  <div className="text-sm">
+                    Brand: {collab.agreement.signed_brand_at ? `Signed ${fmtDate(collab.agreement.signed_brand_at)}` : "Pending"}
+                    <br />
+                    Creator: {collab.agreement.signed_creator_at ? `Signed ${fmtDate(collab.agreement.signed_creator_at)}` : "Pending"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {collab.deliverables.length > 0 && (
+            <div className="card">
+              <div className="card-header">
+                <h3>Deliverables</h3>
+              </div>
+              {collab.deliverables.map((d) => (
+                <div className="partner-row" key={d.id}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="pr-id">{d.type}</div>
+                    <div className="pr-name">
+                      {d.submission_url ? (
+                        <a href={d.submission_url} target="_blank" rel="noreferrer" style={{ color: "var(--color-gold-light)" }}>
+                          {d.submission_url}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                    {d.feedback && <div className="text-xs text-muted mt-8">{d.feedback}</div>}
+                  </div>
+                  <span className={`badge badge-${d.status === "approved" ? "success" : d.status === "revision_requested" ? "warning" : "info"}`}>
+                    {d.status.replace("_", " ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="col-span-4">
+          <ChatBox collaborationId={collab.id} messages={collab.messages} viewerId={viewerId} otherPartyName={otherParty} />
+          {theirRating && (
+            <div className="card mt-16">
+              <div className="card-header">
+                <h3>Their Rating of You</h3>
+              </div>
+              <div className="flex items-center gap-8">
+                <span style={{ fontSize: 22, fontWeight: 700 }}>{theirRating.rating}</span>
+                <Icon name="star" size={16} />
+              </div>
+              {theirRating.comment && <p className="text-sm text-muted mt-8">{theirRating.comment}</p>}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StageActions({
+  collab,
+  isBrand,
+  basePath,
+  iSigned,
+  theySigned,
+  myRating,
+}: {
+  collab: CollabDetail;
+  isBrand: boolean;
+  basePath: string;
+  iSigned: boolean;
+  theySigned: boolean;
+  myRating?: { rating: number; comment: string | null };
+}) {
+  const stage: CollabStage = collab.stage;
+
+  if (stage === "declined") return <p className="text-sm text-muted">This invitation was declined.</p>;
+  if (stage === "cancelled") return <p className="text-sm text-muted">This collaboration was cancelled.</p>;
+
+  if (stage === "invitation") {
+    if (!isBrand) {
+      return (
+        <div className="flex gap-10">
+          <form action={respondToInvitation.bind(null, collab.id, true)}>
+            <button className="btn btn-gold" type="submit">
+              Accept Invitation
+            </button>
+          </form>
+          <form action={respondToInvitation.bind(null, collab.id, false)}>
+            <button className="btn btn-secondary" type="submit">
+              Decline
+            </button>
+          </form>
+        </div>
+      );
+    }
+    return <p className="text-sm text-muted">Waiting for the creator to respond to your invitation.</p>;
+  }
+
+  if (stage === "agreement") {
+    if (iSigned) return <p className="text-sm text-muted">You&apos;ve signed — waiting for the other party to sign.</p>;
+    return (
+      <div>
+        <p className="text-sm text-muted mb-12">Review the agreement terms below, then sign to move forward.</p>
+        <form action={signAgreement.bind(null, collab.id)}>
+          <button className="btn btn-gold" type="submit">
+            {theySigned ? "Sign & Finalize Agreement" : "Sign Agreement"}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  if (stage === "scheduling") {
+    if (isBrand) {
+      return (
+        <div>
+          <p className="text-sm text-muted mb-12">Fund escrow so the creator can start work — funds are held securely until you approve the content.</p>
+          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label="Fund Escrow" pendingLabel="Funding…" />
+        </div>
+      );
+    }
+    return <p className="text-sm text-muted">Waiting for the brand to fund escrow before you start.</p>;
+  }
+
+  if (stage === "escrow_funded") {
+    if (!isBrand) {
+      return (
+        <Link href={`${basePath}/${collab.id}/submit`} className="btn btn-gold" prefetch={false}>
+          Submit Deliverable
+        </Link>
+      );
+    }
+    return <p className="text-sm text-muted">Escrow is funded — waiting for the creator to submit content.</p>;
+  }
+
+  if (stage === "content_submission" || stage === "review") {
+    if (isBrand) {
+      return (
+        <Link href={`${basePath}/${collab.id}/review`} className="btn btn-gold" prefetch={false}>
+          Review Submission
+        </Link>
+      );
+    }
+    return <p className="text-sm text-muted">Your submission is with the brand for review.</p>;
+  }
+
+  if (stage === "revision") {
+    if (!isBrand) {
+      return (
+        <div>
+          <p className="text-sm text-muted mb-12">The brand asked for changes — see feedback below, then resubmit.</p>
+          <Link href={`${basePath}/${collab.id}/submit`} className="btn btn-gold" prefetch={false}>
+            Resubmit Deliverable
+          </Link>
+        </div>
+      );
+    }
+    return <p className="text-sm text-muted">Waiting for the creator to resubmit.</p>;
+  }
+
+  if (stage === "approval") {
+    if (isBrand) {
+      return (
+        <div>
+          <p className="text-sm text-muted mb-12">Content approved — release the payout to complete this collaboration.</p>
+          <EscrowActionButton action={releasePayout.bind(null, collab.id)} label="Release Payout" pendingLabel="Releasing…" />
+        </div>
+      );
+    }
+    return <p className="text-sm text-muted">Your content was approved — payout is on its way.</p>;
+  }
+
+  if (stage === "payment" || stage === "completion" || stage === "rating") {
+    if (!myRating) {
+      return (
+        <Link href={`${basePath}/${collab.id}/rate`} className="btn btn-gold" prefetch={false}>
+          Rate This Collaboration
+        </Link>
+      );
+    }
+    return (
+      <div className="flex items-center gap-8">
+        <span style={{ fontSize: 20, fontWeight: 700 }}>{myRating.rating}</span>
+        <Icon name="star" size={15} />
+        <span className="text-sm text-muted">You rated this collaboration.</span>
+      </div>
+    );
+  }
+
+  return <p className="text-sm text-muted">In progress — {stage.replace("_", " ")}.</p>;
+}

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
 import { Icon } from "@/components/icons/Icon";
+import { COUNTRY_OPTIONS } from "@/lib/currency";
 import type { CreatorProfile } from "@brandgills/shared";
 
 const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
@@ -80,7 +81,7 @@ function PhotoField({
   );
 }
 
-export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile | null }) {
+export function ProfileForm({ creatorProfile, country }: { creatorProfile: CreatorProfile | null; country: string | null }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
   const ageBandValue = (label: string) => creatorProfile?.age_bands?.find((b) => b.k === label)?.v ?? "";
 
@@ -172,9 +173,22 @@ export function ProfileForm({ creatorProfile }: { creatorProfile: CreatorProfile
             <div className="hint">Comma-separated.</div>
           </div>
         </div>
-        <div className="field">
-          <label htmlFor="location">Location</label>
-          <input id="location" name="location" type="text" defaultValue={creatorProfile?.location ?? ""} placeholder="Mumbai, India" />
+        <div className="input-row">
+          <div className="field">
+            <label htmlFor="location">Location</label>
+            <input id="location" name="location" type="text" defaultValue={creatorProfile?.location ?? ""} placeholder="Mumbai, India" />
+          </div>
+          <div className="field">
+            <label htmlFor="country">Country</label>
+            <select id="country" name="country" defaultValue={country ?? "IN"}>
+              {COUNTRY_OPTIONS.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <div className="hint">Sets which currency amounts are shown in.</div>
+          </div>
         </div>
       </div>
 
