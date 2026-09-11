@@ -1,0 +1,55 @@
+name: brandgills-web
+region: blr
+services:
+  - name: web
+    github:
+      repo: updates-bot/brandgills-saas
+      branch: main
+      deploy_on_push: true
+    source_dir: /
+    build_command: npm install && npm run build:web
+    run_command: npm run start --workspace=web
+    environment_slug: node-js
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    http_port: 3000
+    envs:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: CRON_SECRET
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: NEXT_PUBLIC_APP_URL
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: YOUTUBE_API_KEY
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: META_APP_ID
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: META_APP_SECRET
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: INSTAGRAM_APP_ID
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: INSTAGRAM_APP_SECRET
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: META_REDIRECT_URI
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: INSTAGRAM_REDIRECT_URI
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: META_TUNNEL_BASE_URL
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
