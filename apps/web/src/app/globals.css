@@ -5319,18 +5319,27 @@ small,
 .profile-insight-strip div { display: flex; flex-direction: column; gap: 5px; padding: 17px; border-right: 1px solid var(--panel-strip-border-inner); }
 .profile-insight-strip div:last-child { border-right: 0; }
 .profile-insight-strip b { font-size: 16px; }
-.service-profile-card { display: flex; align-items: flex-start; gap: 12px; }
-.service-icon { width: 34px; height: 34px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 9px; color: var(--color-gold-light); background: var(--color-gold-soft); }
-.service-profile-card > div:nth-child(2) { flex: 1; }
-.service-profile-card h3 { font-size: 13px; }
-.service-profile-card p { margin-top: 5px; color: var(--color-text-secondary); font-size: 10.5px; }
-.service-profile-card span { color: var(--color-muted); font-size: 9.5px; }
-.service-profile-card > b { white-space: nowrap; font-size: 14px; }
+/* Rate card (Services & Pricing / Media Kit) */
+.rate-card { padding: 16px; }
+.rate-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.rate-card-price { font-size: 17px; color: var(--color-gold-light); white-space: nowrap; }
+.rate-card h3 { font-size: 14px; }
+.rate-card-turnaround { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; color: var(--color-muted); font-size: 10px; }
+.rate-card-deliverables { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 0; list-style: none; }
+.rate-card-deliverables li { display: flex; align-items: center; gap: 7px; color: var(--color-text-secondary); font-size: 11px; }
+.rate-card-deliverables li svg { flex-shrink: 0; color: var(--color-success); }
+.rate-card-gear { margin-top: 14px; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); }
+.rate-card-gear-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-gold-light); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.rate-card-gear-specs { margin-top: 8px; color: var(--color-text-secondary); font-size: 10.5px; font-style: italic; }
 .profile-rating-summary { font-size: 12px; }
 .profile-rating-summary b { font-size: 22px; }
 .profile-rating-summary span { margin-left: 4px; color: var(--color-muted); font-size: 9.5px; }
-.review-profile-card p { margin: 14px 0; line-height: 1.6; color: var(--color-text-secondary); font-size: 11px; }
-.review-profile-card small { color: var(--color-muted); font-size: 9px; }
+.brand-review-card p { margin: 14px 0 0; line-height: 1.6; color: var(--color-text-secondary); font-size: 11px; }
+.brand-review-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand-review-who { display: flex; align-items: center; gap: 10px; }
+.brand-review-who b { display: block; font-size: 12.5px; }
+.brand-review-who .text-xs { margin-top: 1px; }
+.brand-review-badge { width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 11px; font-weight: 700; }
 .profile-collab-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 13px 16px; border: 1px solid var(--color-border); border-radius: 11px; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 10.5px; }
 .profile-collab-note span { margin-left: auto; color: var(--color-text-secondary); }
 .audience-story-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
@@ -5412,6 +5421,12 @@ small,
 .channel-share > span { height: 7px; display: block; overflow: hidden; margin-bottom: 4px; border-radius: 999px; background: var(--color-neutral-bg); }
 .channel-share i { height: 100%; display: block; min-width: 5px; border-radius: inherit; background: linear-gradient(90deg, rgba(201, 162, 39, 0.3), var(--color-gold)); }
 .mk-channel-card .mk-card-insight { margin-top: 13px; }
+.mk-rate-stats { display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); box-shadow: 0 7px 22px rgba(18, 17, 10, 0.045); }
+.mk-rate-stats > div { display: flex; flex-direction: column; gap: 4px; padding: 16px 19px; border-right: 1px solid var(--color-border); }
+.mk-rate-stats > div:last-child { border-right: 0; }
+.mk-rate-stats span { color: var(--color-muted); font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+.mk-rate-stats b { font-size: 21px; }
+.mk-rate-stats small { color: var(--color-text-secondary); font-size: 9.5px; }
 .mk-commercial-grid { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 20px; }
 .mk-review-stack { display: grid; gap: 12px; }
 .mk-cta { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 25px 28px; border: 1px solid var(--panel-cta-border); border-radius: 16px; color: var(--panel-cta-text); background: var(--panel-cta-bg); box-shadow: 0 14px 30px rgba(11, 11, 12, 0.16); }
@@ -5438,6 +5453,9 @@ small,
   .profile-insight-strip div:nth-child(2) { border-right: 0; }
   .profile-insight-strip div:nth-child(-n + 2) { border-bottom: 1px solid var(--panel-strip-border-inner); }
   .audience-story-grid, .mk-performance-grid, .mk-commercial-grid { grid-template-columns: 1fr; }
+  .mk-rate-stats { grid-template-columns: 1fr; }
+  .mk-rate-stats > div { border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .mk-rate-stats > div:last-child { border-bottom: 0; }
   .gender-insight-body { grid-template-columns: 125px 1fr; }
   .gender-donut { width: 118px; height: 118px; }
   .gender-donut::after { width: 76px; height: 76px; }

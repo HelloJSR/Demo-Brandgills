@@ -246,6 +246,23 @@ export interface CampaignContentRequirement {
 
 export const CAMPAIGN_PLATFORMS = ["Instagram", "TikTok", "YouTube", "Facebook"] as const;
 
+export const SERVICE_CATEGORIES = ["Reel", "Story", "Highlight", "Post", "Live Post", "Shoutout", "Custom"] as const;
+export const SERVICE_EQUIPMENT_OPTIONS = ["Camera", "Drone", "Gimbal", "Lighting Kit", "Mic", "iPhone", "Android"] as const;
+
+export interface CreatorService {
+  id: string;
+  name: string;
+  price: number;
+  deliverables: string | null;
+  turnaround_days: number | null;
+  category: string | null;
+  platforms: string[];
+  equipment: string[];
+  gear_specs: string | null;
+  addon_label: string | null;
+  addon_price: number | null;
+}
+
 export const APPLICATION_STATUSES = ["applied", "under_review", "selected", "rejected", "withdrawn"] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {

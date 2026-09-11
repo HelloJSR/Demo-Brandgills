@@ -21,7 +21,7 @@ export default async function EditCreatorProfilePage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("creator_services")
-      .select("id, name, price, deliverables, turnaround_days")
+      .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
       .eq("creator_id", profile.id)
       .order("created_at", { ascending: false }),
   ]);

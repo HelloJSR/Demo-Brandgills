@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { totalFollowers, weightedEngagement, ratingSummary, type SocialAccountStat } from "@/lib/creator-stats";
+import { getReviewsWithReviewers, getOnTimePostingRate } from "@/lib/media-kit-data";
 import type { MediaKitData } from "@/components/creator/MediaKitContent";
-import type { CreatorProfile } from "@brandgills/shared";
+import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
 export type { DiscoveryCreator } from "@/lib/discovery-types";
@@ -86,14 +87,18 @@ export async function getUnlockedCreatorMediaKit(
   if (!unlock) return null;
 
   const admin = createAdminClient();
-  const [{ data: base }, { data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, { data: reviews }] =
+  const [{ data: base }, { data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate] =
     await Promise.all([
-      admin.from("profiles").select("full_name, username").eq("id", creatorId).maybeSingle(),
+      admin.from("profiles").select("full_name, username, membership_plan").eq("id", creatorId).maybeSingle(),
       supabase.from("creator_profiles").select("*").eq("profile_id", creatorId).maybeSingle<CreatorProfile>(),
       supabase.from("social_accounts").select("platform, handle, followers, engagement, last_synced_at").eq("creator_id", creatorId),
       supabase.from("portfolio_items").select("brand_name, campaign_name, platform, result_text").eq("creator_id", creatorId).order("created_at", { ascending: false }),
-      supabase.from("creator_services").select("name, price, deliverables, turnaround_days").eq("creator_id", creatorId),
-      supabase.from("reviews").select("rating, comment").eq("reviewee_id", creatorId).order("created_at", { ascending: false }),
+      supabase
+        .from("creator_services")
+        .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
+        .eq("creator_id", creatorId),
+      getReviewsWithReviewers(creatorId),
+      getOnTimePostingRate(creatorId),
     ]);
   if (!base) return null;
 
@@ -105,8 +110,10 @@ export async function getUnlockedCreatorMediaKit(
       creatorProfile: creatorProfile ?? null,
       socialAccounts: socialAccounts ?? [],
       portfolioItems: portfolioItems ?? [],
-      services: services ?? [],
-      reviews: reviews ?? [],
+      services: (services ?? []) as CreatorService[],
+      reviews,
+      onTimeRate,
+      membershipPlan: base.membership_plan,
     },
   };
 }

@@ -141,6 +141,12 @@ export async function addService(_prev: ActionState, formData: FormData): Promis
   const priceRaw = String(formData.get("price") ?? "").trim();
   const deliverables = String(formData.get("deliverables") ?? "").trim();
   const turnaroundRaw = String(formData.get("turnaround_days") ?? "").trim();
+  const category = String(formData.get("category") ?? "").trim();
+  const platforms = formData.getAll("platforms").map(String);
+  const equipment = formData.getAll("equipment").map(String);
+  const gearSpecs = String(formData.get("gear_specs") ?? "").trim();
+  const addonLabel = String(formData.get("addon_label") ?? "").trim();
+  const addonPriceRaw = String(formData.get("addon_price") ?? "").trim();
 
   if (!name || !priceRaw) return { error: "Name and price are required." };
 
@@ -150,10 +156,17 @@ export async function addService(_prev: ActionState, formData: FormData): Promis
     price: Number(priceRaw),
     deliverables: deliverables || null,
     turnaround_days: turnaroundRaw ? Number(turnaroundRaw) : null,
+    category: category || null,
+    platforms,
+    equipment,
+    gear_specs: gearSpecs || null,
+    addon_label: addonLabel || null,
+    addon_price: addonPriceRaw ? Number(addonPriceRaw) : null,
   });
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
+  revalidatePath("/creator/media-kit");
   return { success: "Service package added." };
 }
 

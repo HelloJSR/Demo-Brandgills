@@ -1,24 +1,28 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Icon } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
+import { RateCardSection } from "@/components/creator/RateCardSection";
+import { BrandReviewCard } from "@/components/creator/BrandReviewCard";
 import { fmtCurrency, fmtNumber, initialsOf } from "@/lib/format";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
-import type { CreatorProfile } from "@brandgills/shared";
+import type { CreatorProfile, CreatorService } from "@brandgills/shared";
+import type { ReviewWithReviewer } from "@/lib/media-kit-data";
 
 export interface MediaKitData {
   name: string;
   creatorProfile: CreatorProfile | null;
   socialAccounts: { platform: string; handle: string | null; followers: number; engagement: number; last_synced_at: string | null }[];
   portfolioItems: { brand_name: string; campaign_name: string | null; platform: string | null; result_text: string | null }[];
-  services: { name: string; price: number; deliverables: string | null; turnaround_days: number | null }[];
-  reviews: { rating: number; comment: string | null }[];
+  services: CreatorService[];
+  reviews: ReviewWithReviewer[];
+  onTimeRate: { pct: number | null; total: number };
+  membershipPlan: string | null;
 }
 
 export function MediaKitContent({ data, footerAction }: { data: MediaKitData; footerAction: ReactNode }) {
-  const { name, creatorProfile, portfolioItems, services, reviews } = data;
+  const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan } = data;
   const accounts = data.socialAccounts;
   const followers = totalFollowers(accounts);
   const engagement = weightedEngagement(accounts);
@@ -194,6 +198,32 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
         )}
       </section>
 
+      <section className="mk-section">
+        <div className="mk-section-head">
+          <div>
+            <span>PACKAGES &amp; PRICING</span>
+            <h2>Rate card at a glance</h2>
+          </div>
+        </div>
+        <div className="mk-rate-stats">
+          <div>
+            <span>Posting timeline rate</span>
+            <b>{onTimeRate.pct !== null ? `${onTimeRate.pct}%` : "—"}</b>
+            <small>{onTimeRate.total > 0 ? `From ${onTimeRate.total} completed deliverable${onTimeRate.total === 1 ? "" : "s"}` : "No completed deliverables yet"}</small>
+          </div>
+          <div>
+            <span>Active packages</span>
+            <b>{services.length}</b>
+            <small>Membership: {membershipPlan || "None"}</small>
+          </div>
+          <div>
+            <span>Active social channels</span>
+            <b>{accounts.length}</b>
+            <small>{accounts.length > 0 ? accounts.map((a) => a.platform).join(" · ") : "None connected"}</small>
+          </div>
+        </div>
+      </section>
+
       <section className="mk-section mk-commercial-grid">
         <div>
           <div className="mk-section-head">
@@ -202,27 +232,7 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
               <h2>Services &amp; pricing</h2>
             </div>
           </div>
-          {services.length === 0 ? (
-            <div className="card">
-              <EmptyState icon="wallet" title="No packages listed" compact />
-            </div>
-          ) : (
-            <div className="grid grid-2 gap-16">
-              {services.map((s) => (
-                <div className="card service-profile-card" key={s.name}>
-                  <div className="service-icon">
-                    <Icon name="star" size={16} />
-                  </div>
-                  <div>
-                    <h3>{s.name}</h3>
-                    <p>{s.deliverables || "—"}</p>
-                    {s.turnaround_days && <span>{s.turnaround_days} day turnaround</span>}
-                  </div>
-                  <b>{fmtCurrency(s.price)}</b>
-                </div>
-              ))}
-            </div>
-          )}
+          <RateCardSection services={services} />
         </div>
         <div>
           <div className="mk-section-head">
@@ -238,12 +248,7 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
           ) : (
             <div className="mk-review-stack">
               {reviews.map((r, i) => (
-                <div className="card review-profile-card" key={i}>
-                  <div className="flex justify-between">
-                    <b>{r.rating} ★</b>
-                  </div>
-                  {r.comment && <p>&ldquo;{r.comment}&rdquo;</p>}
-                </div>
+                <BrandReviewCard reviewerName={r.reviewerName} rating={r.rating} comment={r.comment} createdAt={r.created_at} key={i} />
               ))}
             </div>
           )}

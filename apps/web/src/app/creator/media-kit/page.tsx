@@ -4,14 +4,15 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { MediaKitActions } from "@/components/creator/MediaKitActions";
 import { MediaKitContent } from "@/components/creator/MediaKitContent";
-import type { CreatorProfile } from "@brandgills/shared";
+import { getReviewsWithReviewers, getOnTimePostingRate } from "@/lib/media-kit-data";
+import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import Link from "next/link";
 
 export default async function CreatorMediaKitPage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  const [{ data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, { data: reviews }] =
+  const [{ data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate] =
     await Promise.all([
       supabase.from("creator_profiles").select("*").eq("profile_id", profile.id).maybeSingle<CreatorProfile>(),
       supabase.from("social_accounts").select("platform, handle, followers, engagement, last_synced_at").eq("creator_id", profile.id),
@@ -20,8 +21,12 @@ export default async function CreatorMediaKitPage() {
         .select("brand_name, campaign_name, platform, result_text")
         .eq("creator_id", profile.id)
         .order("created_at", { ascending: false }),
-      supabase.from("creator_services").select("name, price, deliverables, turnaround_days").eq("creator_id", profile.id),
-      supabase.from("reviews").select("rating, comment").eq("reviewee_id", profile.id).order("created_at", { ascending: false }),
+      supabase
+        .from("creator_services")
+        .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
+        .eq("creator_id", profile.id),
+      getReviewsWithReviewers(profile.id),
+      getOnTimePostingRate(profile.id),
     ]);
 
   const name = profile.full_name || profile.username || "Creator";
@@ -35,8 +40,10 @@ export default async function CreatorMediaKitPage() {
           creatorProfile: creatorProfile ?? null,
           socialAccounts: socialAccounts ?? [],
           portfolioItems: portfolioItems ?? [],
-          services: services ?? [],
-          reviews: reviews ?? [],
+          services: (services ?? []) as CreatorService[],
+          reviews,
+          onTimeRate,
+          membershipPlan: profile.membership_plan,
         }}
         footerAction={
           <Link prefetch={false} href="/creator/chat" className="btn btn-gold">

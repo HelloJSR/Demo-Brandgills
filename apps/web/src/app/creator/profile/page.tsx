@@ -4,8 +4,11 @@ import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
-import type { CreatorProfile } from "@brandgills/shared";
-import { fmtCurrency, fmtNumber, fmtDate, initialsOf } from "@/lib/format";
+import { RateCardSection } from "@/components/creator/RateCardSection";
+import { BrandReviewCard } from "@/components/creator/BrandReviewCard";
+import { getReviewsWithReviewers } from "@/lib/media-kit-data";
+import type { CreatorProfile, CreatorService } from "@brandgills/shared";
+import { fmtCurrency, fmtNumber, initialsOf } from "@/lib/format";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
 import Link from "next/link";
 import Image from "next/image";
@@ -19,7 +22,7 @@ export default async function CreatorProfilePage() {
     { data: socialAccounts },
     { data: portfolioItems },
     { data: services },
-    { data: reviews },
+    reviews,
     { count: collabCount },
   ] = await Promise.all([
     supabase.from("creator_profiles").select("*").eq("profile_id", profile.id).maybeSingle<CreatorProfile>(),
@@ -31,10 +34,10 @@ export default async function CreatorProfilePage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("creator_services")
-      .select("id, name, price, deliverables, turnaround_days")
+      .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
       .eq("creator_id", profile.id)
       .order("created_at", { ascending: false }),
-    supabase.from("reviews").select("rating, comment, created_at").eq("reviewee_id", profile.id).order("created_at", { ascending: false }),
+    getReviewsWithReviewers(profile.id),
     supabase.from("collaborations").select("id", { count: "exact", head: true }).eq("creator_id", profile.id),
   ]);
 
@@ -42,7 +45,7 @@ export default async function CreatorProfilePage() {
   const accounts = socialAccounts ?? [];
   const followers = totalFollowers(accounts);
   const engagement = weightedEngagement(accounts);
-  const { avg: rating, count: ratingCount } = ratingSummary(reviews ?? []);
+  const { avg: rating, count: ratingCount } = ratingSummary(reviews);
   const categories = creatorProfile?.categories ?? [];
   const niche = categories[0] || "Creator";
   const topCities = creatorProfile?.top_cities ?? [];
@@ -312,27 +315,7 @@ export default async function CreatorProfilePage() {
                 {creatorProfile?.price_from ? `Starting at ${fmtCurrency(creatorProfile.price_from)}` : "No starting price set"}
               </span>
             </div>
-            {(services ?? []).length === 0 ? (
-              <div className="card">
-                <EmptyState icon="wallet" title="No service packages yet" desc="Add pricing below for reels, posts, videos or custom work." compact />
-              </div>
-            ) : (
-              <div className="grid grid-2 gap-16">
-                {(services ?? []).map((s) => (
-                  <div className="card service-profile-card" key={s.id}>
-                    <div className="service-icon">
-                      <Icon name="star" size={16} />
-                    </div>
-                    <div>
-                      <h3>{s.name}</h3>
-                      <p>{s.deliverables || "—"}</p>
-                      {s.turnaround_days && <span>{s.turnaround_days} day turnaround</span>}
-                    </div>
-                    <b>{fmtCurrency(s.price)}</b>
-                  </div>
-                ))}
-              </div>
-            )}
+            <RateCardSection services={(services ?? []) as CreatorService[]} />
           </section>
 
           <section className="profile-rich-section" id="profile-reviews">
@@ -347,20 +330,14 @@ export default async function CreatorProfilePage() {
                 </div>
               )}
             </div>
-            {(reviews ?? []).length === 0 ? (
+            {reviews.length === 0 ? (
               <div className="card">
                 <EmptyState icon="star" title="No reviews yet" desc="Reviews appear here after your first completed collaboration." compact />
               </div>
             ) : (
               <div className="grid grid-2 gap-16">
-                {(reviews ?? []).map((r, i) => (
-                  <div className="card review-profile-card" key={i}>
-                    <div className="flex justify-between">
-                      <b>{r.rating} ★</b>
-                      <span>{fmtDate(r.created_at)}</span>
-                    </div>
-                    {r.comment && <p>&ldquo;{r.comment}&rdquo;</p>}
-                  </div>
+                {reviews.map((r, i) => (
+                  <BrandReviewCard reviewerName={r.reviewerName} rating={r.rating} comment={r.comment} createdAt={r.created_at} key={i} />
                 ))}
               </div>
             )}
