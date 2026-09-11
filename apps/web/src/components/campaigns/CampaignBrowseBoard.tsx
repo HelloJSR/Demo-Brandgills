@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { COLLAB_STAGE_LABEL } from "@brandgills/shared";
@@ -34,7 +35,11 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
   return (
     <div className="camp-card">
       <div className="camp-card-media" style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
-        {!c.cover_url && <span className="camp-media-fallback">{initialsOf(item.brandName)}</span>}
+        {!c.cover_url && (
+          <span className="camp-media-fallback">
+            <span className="camp-media-fallback-badge">{initialsOf(item.brandName)}</span>
+          </span>
+        )}
         <div className="camp-media-top">
           {c.category && <span className="camp-media-tag">{c.category}</span>}
           <StatusBadge status={item.status} stage={item.collabStage} />
@@ -96,7 +101,7 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
 }
 
 export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardItem[]; country: string | null }) {
-  const [search, setSearch] = useState("");
+  const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [platform, setPlatform] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
 
@@ -114,10 +119,13 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
 
   return (
     <div>
-      <div className="discovery-toolbar">
-        <div className="topbar-search discovery-search">
-          <Icon name="search" size={16} />
-          <input type="text" placeholder="Search campaigns, brands or categories" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="deliv-toolbar">
+        <div className="deliv-filter-tabs">
+          {TABS.map((t) => (
+            <button type="button" key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+              {t.label} ({t.key === "all" ? items.length : items.filter((i) => i.status === t.key).length})
+            </button>
+          ))}
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <CustomSelect
@@ -141,14 +149,6 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
         </div>
       </div>
 
-      <div className="deliv-filter-tabs mb-16">
-        {TABS.map((t) => (
-          <button type="button" key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-            {t.label} ({t.key === "all" ? items.length : items.filter((i) => i.status === t.key).length})
-          </button>
-        ))}
-      </div>
-
       {filtered.length === 0 ? (
         <div className="empty-state">
           <div className="es-icon">
@@ -158,7 +158,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
           <p>Try a different tab, or clear your search and filters.</p>
         </div>
       ) : (
-        <div className="grid grid-2 gap-16">
+        <div className="card-grid-auto">
           {filtered.map((i) => (
             <CampaignCard item={i} country={country} key={i.campaign.id} />
           ))}

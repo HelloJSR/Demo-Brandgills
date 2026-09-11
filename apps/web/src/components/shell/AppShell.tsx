@@ -5,10 +5,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { ThemeToggle } from "./ThemeToggle";
+import { SearchProvider, useGlobalSearch } from "./SearchContext";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
 import { logoutAction } from "@/app/(auth)/actions";
 import type { AccountType } from "@brandgills/shared";
+
+const SEARCH_PLACEHOLDER: Record<string, string> = {
+  "/creator/campaigns": "Search campaigns, brands or categories",
+  "/creator/chat": "Search people or campaigns",
+  "/brand/discovery": "Search creators by niche, location, or keywords",
+};
 
 export interface ShellNotification {
   id: string;
@@ -19,7 +26,21 @@ export interface ShellNotification {
   time: string;
 }
 
-export function AppShell({
+export function AppShell(props: {
+  role: AccountType;
+  name: string;
+  walletBalance: number;
+  notifications: ShellNotification[];
+  children: ReactNode;
+}) {
+  return (
+    <SearchProvider>
+      <AppShellInner {...props} />
+    </SearchProvider>
+  );
+}
+
+function AppShellInner({
   role,
   name,
   walletBalance,
@@ -36,6 +57,8 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
+  const { query, setQuery } = useGlobalSearch();
+  const searchPlaceholder = SEARCH_PLACEHOLDER[pathname] ?? "Search campaigns, creators, conversations…";
 
   const sections = NAV_CONFIG[role];
   const initials = initialsOf(name);
@@ -95,6 +118,10 @@ export function AppShell({
           >
             <Icon name="menu" size={18} />
           </button>
+          <div className="topbar-search">
+            <Icon name="search" size={15} />
+            <input type="text" placeholder={searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
           <div className="topbar-actions">
             <ThemeToggle />
             <Link prefetch={false} href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">

@@ -15,6 +15,12 @@ export function fmtDate(d: string | Date): string {
   return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+export function fmtDateTime(d: string | Date): string {
+  const dt = typeof d === "string" ? new Date(d) : d;
+  if (isNaN(dt.getTime())) return String(d);
+  return dt.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 export function fmtRelativeTime(d: string | Date): string {
   const dt = typeof d === "string" ? new Date(d) : d;
   const diffMs = Date.now() - dt.getTime();

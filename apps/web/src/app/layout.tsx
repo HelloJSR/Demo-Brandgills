@@ -6,7 +6,7 @@ import "./globals.css";
 // @import (a render-blocking cross-origin request to fonts.googleapis.com
 // before any text could paint).
 const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-ibm-plex",
   display: "swap",

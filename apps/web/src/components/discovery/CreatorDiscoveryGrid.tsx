@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
+import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { unlockCreator } from "@/lib/actions/discovery";
 import { initialsOf, fmtNumber } from "@/lib/format";
 import { getMockRecommendations, MATCH_TIER_LABEL, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
@@ -105,7 +106,7 @@ function RecommendedCard({ c, currencySymbol }: { c: RecommendedCreator; currenc
 
 export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: DiscoveryCreator[]; currencySymbol: string }) {
   const [view, setView] = useState<ViewMode>("grid");
-  const [search, setSearch] = useState("");
+  const { query: search } = useGlobalSearch();
   const [filters, setFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
   const [refreshSeed, setRefreshSeed] = useState(0);
 
@@ -139,16 +140,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
 
   return (
     <div>
-      <div className="discovery-toolbar">
-        <div className="topbar-search discovery-search">
-          <Icon name="search" size={16} />
-          <input
-            type="text"
-            placeholder="Search creators by niche, location, or keywords…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <div className="discovery-toolbar" style={{ justifyContent: "flex-end" }}>
         <div className="view-toggle">
           <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
             Grid

@@ -213,25 +213,40 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
         <div className="deliv-kanban">
           {(
             [
-              ["To Start", (g: DeliverableGroup) => KANBAN_TO_START.has(g.stage)],
-              ["In Progress", (g: DeliverableGroup) => KANBAN_IN_PROGRESS.has(g.stage)],
-              ["Completed", (g: DeliverableGroup) => COMPLETED_STAGES.has(g.stage)],
+              ["To Start", "tone-info", (g: DeliverableGroup) => KANBAN_TO_START.has(g.stage)],
+              ["In Progress", "tone-warning", (g: DeliverableGroup) => KANBAN_IN_PROGRESS.has(g.stage)],
+              ["Completed", "tone-success", (g: DeliverableGroup) => COMPLETED_STAGES.has(g.stage)],
             ] as const
-          ).map(([label, match]) => {
+          ).map(([label, tone, match]) => {
             const items = filtered.filter(match);
             return (
-              <div className="deliv-kanban-col" key={label}>
+              <div className={`deliv-kanban-col ${tone}`} key={label}>
                 <div className="deliv-kanban-col-head">
-                  <span>{label}</span>
+                  <span className="deliv-kanban-col-head-label">
+                    <span className={`deliv-kanban-col-dot ${tone}`} />
+                    {label}
+                  </span>
                   <span className="badge badge-neutral">{items.length}</span>
                 </div>
                 {items.map((g) => (
                   <Link prefetch={false} href={`/creator/collaborations/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
-                    <b>{g.brandName}</b>
-                    <span className="deliv-campaign">{g.campaignTitle}</span>
-                    <div className="deliv-kanban-card-footer">
-                      <span>{fmtCurrencyLocalized(g.payout, country)}</span>
-                      <span>{g.deadline ? fmtDate(g.deadline) : "No deadline"}</span>
+                    <div className="deliv-kanban-card-media" style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
+                      {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.brandName)}</span>}
+                    </div>
+                    <div className="deliv-kanban-card-body">
+                      <b>{g.brandName}</b>
+                      <span className="deliv-campaign">{g.campaignTitle}</span>
+                      <div className="deliv-kanban-card-meta-row">
+                        <Icon name="wallet" size={11} />
+                        <span>{fmtCurrencyLocalized(g.payout, country)}</span>
+                      </div>
+                      <div className="deliv-kanban-card-meta-row">
+                        <Icon name="calendar" size={11} />
+                        <span>{g.deadline ? fmtDate(g.deadline) : "No deadline"}</span>
+                      </div>
+                      <span className="btn btn-secondary btn-sm deliv-kanban-card-btn">
+                        View Details <Icon name="chevronRight" size={12} />
+                      </span>
                     </div>
                   </Link>
                 ))}

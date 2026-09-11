@@ -19,7 +19,9 @@ export function MetricCard({
     <div className="metric-card">
       <div className="m-top">
         <div className="m-title">
-          <Icon name={icon} size={15} />
+          <span className="m-icon-badge">
+            <Icon name={icon} size={16} />
+          </span>
           <span className="m-label">{label}</span>
         </div>
       </div>

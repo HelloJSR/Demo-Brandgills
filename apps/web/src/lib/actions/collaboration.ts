@@ -18,9 +18,11 @@ function revalidateCollab(id?: string) {
   revalidatePath("/brand/wallet");
   revalidatePath("/brand/dashboard");
   revalidatePath("/creator/dashboard");
+  revalidatePath("/creator/chat");
   if (id) {
     revalidatePath(`/creator/collaborations/${id}`);
     revalidatePath(`/brand/collaborations/${id}`);
+    revalidatePath(`/creator/chat/${id}`);
   }
 }
 
@@ -423,4 +425,117 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
   await notify(otherParty, "message", "New message", body.slice(0, 80), "/creator/collaborations");
   revalidateCollab(collaborationId);
   return { success: undefined };
+}
+
+// -----------------------------------------------------------------------
+// Either party: propose (or counter-propose) budget/deliverables/deadline
+// terms as a structured message in the chat thread, instead of a plain
+// text message. Sending a new offer implicitly supersedes any earlier
+// pending offer in the same thread (only the latest one is respondable).
+// -----------------------------------------------------------------------
+export interface ChatOffer {
+  amount: number;
+  deliverables: string;
+  deadline: string | null;
+  status: "pending" | "accepted" | "rejected" | "superseded";
+  by: string;
+}
+
+export async function sendChatOffer(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const amount = Number(formData.get("amount") ?? "");
+  const deliverables = String(formData.get("deliverables") ?? "").trim();
+  const deadline = String(formData.get("deadline") ?? "").trim() || null;
+  if (!amount || amount <= 0) return { error: "Enter a valid budget amount." };
+  if (!deliverables) return { error: "Describe what's included in this offer." };
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, stage")
+    .eq("id", collaborationId)
+    .single();
+  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
+  if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is already closed." };
+
+  let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!thread) {
+    const { data: created } = await supabase
+      .from("chat_threads")
+      .insert({ collaboration_id: collaborationId, brand_id: collab.brand_id, creator_id: collab.creator_id })
+      .select("id")
+      .single();
+    thread = created ?? null;
+  }
+  if (!thread) return { error: "Could not open the chat thread." };
+
+  // Mark any earlier still-pending offer in this thread as superseded —
+  // only the newest offer should ever be actionable.
+  const { data: pendingOffers } = await supabase
+    .from("chat_messages")
+    .select("id, offer")
+    .eq("thread_id", thread.id)
+    .eq("type", "offer");
+  for (const m of pendingOffers ?? []) {
+    const o = m.offer as ChatOffer | null;
+    if (o?.status === "pending") {
+      await supabase.from("chat_messages").update({ offer: { ...o, status: "superseded" } }).eq("id", m.id);
+    }
+  }
+
+  const offer: ChatOffer = { amount, deliverables, deadline, status: "pending", by: profile.id };
+  const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "offer", offer });
+  if (error) return { error: error.message };
+
+  const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
+  await notify(otherParty, "message", "New offer sent", `₹${amount.toLocaleString("en-IN")} — ${deliverables.slice(0, 60)}`, "/creator/chat");
+  revalidateCollab(collaborationId);
+  return { success: undefined };
+}
+
+// -----------------------------------------------------------------------
+// Either party: accept or reject the latest offer sent by the OTHER party.
+// Accepting locks the terms into the collaboration + its draft agreement
+// and, if this is still the first-ever offer, advances the collaboration
+// out of "invitation" the same way respondToInvitation's accept path does.
+// -----------------------------------------------------------------------
+export async function respondToChatOffer(messageId: string, decision: "accept" | "reject") {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: message } = await supabase
+    .from("chat_messages")
+    .select("id, thread_id, sender_id, type, offer")
+    .eq("id", messageId)
+    .single();
+  if (!message || message.type !== "offer") return;
+  const offer = message.offer as ChatOffer | null;
+  if (!offer || offer.status !== "pending" || offer.by === profile.id) return;
+
+  const { data: thread } = await supabase.from("chat_threads").select("collaboration_id, brand_id, creator_id").eq("id", message.thread_id).single();
+  if (!thread || (thread.brand_id !== profile.id && thread.creator_id !== profile.id)) return;
+
+  await supabase.from("chat_messages").update({ offer: { ...offer, status: decision === "accept" ? "accepted" : "rejected" } }).eq("id", messageId);
+
+  const otherParty = offer.by;
+  if (decision === "reject") {
+    await notify(otherParty, "message", "Offer declined", "Your offer was not accepted — you can send a new one.", "/creator/chat");
+    revalidateCollab(thread.collaboration_id);
+    return;
+  }
+
+  const { data: collab } = await supabase.from("collaborations").select("id, stage").eq("id", thread.collaboration_id).single();
+  await supabase.from("collaborations").update({ amount: offer.amount, deadline: offer.deadline }).eq("id", thread.collaboration_id);
+  await supabase
+    .from("agreements")
+    .update({ amount: offer.amount, deliverables_text: offer.deliverables })
+    .eq("collaboration_id", thread.collaboration_id);
+  if (collab?.stage === "invitation") {
+    await supabase.from("collaborations").update({ stage: "agreement" }).eq("id", thread.collaboration_id);
+  }
+
+  await notify(otherParty, "message", "Offer accepted", "Terms agreed — the agreement has been updated.", "/creator/agreements");
+  revalidateCollab(thread.collaboration_id);
 }

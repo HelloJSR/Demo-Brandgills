@@ -15,6 +15,7 @@ export interface DeliverableGroup {
   brandName: string;
   brandCategory: string | null;
   campaignTitle: string;
+  coverUrl: string | null;
   contractId: string;
   stage: CollabStage;
   deliverables: DeliverableRow[];
@@ -47,8 +48,8 @@ export async function getCreatorDeliverableGroups(creatorId: string): Promise<De
   const [{ data: deliverableRows }, campaignsResult, brandById, { data: agreements }] = await Promise.all([
     supabase.from("deliverables").select("id, collaboration_id, type, status, due_date").in("collaboration_id", collabIds),
     campaignIds.length
-      ? supabase.from("campaigns").select("id, title, deliverables").in("id", campaignIds)
-      : Promise.resolve({ data: [] as { id: string; title: string; deliverables: string[] }[] }),
+      ? supabase.from("campaigns").select("id, title, deliverables, cover_url").in("id", campaignIds)
+      : Promise.resolve({ data: [] as { id: string; title: string; deliverables: string[]; cover_url: string | null }[] }),
     getPublicProfilesByIds(brandIds),
     supabase.from("agreements").select("collaboration_id, deliverables_text").in("collaboration_id", collabIds),
   ]);
@@ -79,6 +80,7 @@ export async function getCreatorDeliverableGroups(creatorId: string): Promise<De
       brandName: brand?.business_name || brand?.full_name || "Brand",
       brandCategory: brand?.category ?? null,
       campaignTitle: campaign?.title || "Direct Collaboration",
+      coverUrl: campaign?.cover_url ?? null,
       contractId: synthesizeContractId(c.id, c.created_at),
       stage: c.stage as CollabStage,
       deliverables: ds,

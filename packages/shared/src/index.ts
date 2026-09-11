@@ -142,6 +142,42 @@ export const PLATFORM_FEE_PCT = 10;
 /** Credits a brand spends the first time they start a collaboration with a given creator. */
 export const UNLOCK_CREATOR_CREDITS = 5;
 
+/**
+ * Credit top-up packages. No payment gateway is wired up yet, so "buying" a
+ * package credits the account directly — swap the purchase action's insert
+ * for a real payment-confirmed one once Razorpay/Stripe keys are available;
+ * this list and the UI around it don't need to change.
+ */
+export interface CreditPackage {
+  id: string;
+  label: string;
+  credits: number;
+  priceInr: number;
+  tag?: "popular" | "best_value" | "max_savings";
+}
+export const CREDIT_PACKAGES: CreditPackage[] = [
+  { id: "starter", label: "Starter Pack", credits: 50, priceInr: 499 },
+  { id: "growth", label: "Growth Pack", credits: 120, priceInr: 999, tag: "popular" },
+  { id: "pro", label: "Pro Pack", credits: 300, priceInr: 2199, tag: "best_value" },
+  { id: "agency", label: "Agency Pack", credits: 600, priceInr: 3999, tag: "max_savings" },
+];
+
+/**
+ * Real, currently-live actions that spend credits — kept as one list so the
+ * "what do credits pay for" rate sheet on the Buy Credits screen can render
+ * straight from here instead of a hand-written copy that could drift out of
+ * sync with what the app actually charges.
+ */
+export interface CreditRateSheetItem {
+  label: string;
+  credits: number;
+}
+export const CREDIT_RATE_SHEET: CreditRateSheetItem[] = [
+  { label: "Unlock a Creator (Discovery / Invite)", credits: UNLOCK_CREATOR_CREDITS },
+  { label: "Apply to a Campaign", credits: 0 },
+  { label: "Live Media Kit Link", credits: 0 },
+];
+
 // -----------------------------------------------------------------------
 // Campaign briefs — a brand posts a broadcast brief (budget, creator slots,
 // platform/follower requirements); creators discover it and apply. Distinct

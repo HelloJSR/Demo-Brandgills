@@ -46,7 +46,7 @@ export default async function BrandCampaignsPage() {
           }
         />
       ) : (
-        <div className="grid grid-2 gap-16">
+        <div className="card-grid-auto">
           {campaigns.map((c) => {
             const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
             return (

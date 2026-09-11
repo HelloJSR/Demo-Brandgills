@@ -33,7 +33,11 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
       </div>
 
       <div className="camp-detail-hero" style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
-        {!c.cover_url && <span className="camp-detail-hero-fallback">{initialsOf(item.brandName)}</span>}
+        {!c.cover_url && (
+          <span className="camp-detail-hero-fallback">
+            <span className="camp-detail-hero-fallback-badge">{initialsOf(item.brandName)}</span>
+          </span>
+        )}
         <div className="camp-detail-hero-top">
           {c.category && <span className="camp-media-tag">{c.category}</span>}
           <StatusBadge status={item.status} stage={item.collabStage} />

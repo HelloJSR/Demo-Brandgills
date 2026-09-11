@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
+import { BuyCreditsForm } from "@/components/wallet/BuyCreditsForm";
 import { fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 
@@ -52,6 +53,10 @@ export async function WalletPage() {
         <MetricCard label="Wallet Balance" value={fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} icon="wallet" />
         <MetricCard label="Available Credits" value={profile.credits ?? 0} icon="ai" />
         <MetricCard label="Membership" value={profile.membership_plan || "None"} icon="loyalty" />
+      </div>
+
+      <div className="mb-16">
+        <BuyCreditsForm country={profile.country} />
       </div>
 
       <div className="card mb-16">
