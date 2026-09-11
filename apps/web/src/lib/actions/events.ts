@@ -1,0 +1,25 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/auth/require-role";
+
+export type ActionState = { error?: string; success?: string } | undefined;
+
+export async function registerForEvent(eventId: string): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const { error } = await supabase.from("event_registrations").insert({ event_id: eventId, creator_id: profile.id });
+  if (error && !error.message.includes("duplicate")) return { error: error.message };
+  revalidatePath("/creator/calendar");
+  return { success: "Registered." };
+}
+
+export async function unregisterFromEvent(eventId: string): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const { error } = await supabase.from("event_registrations").delete().eq("event_id", eventId).eq("creator_id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/creator/calendar");
+  return { success: "Registration cancelled." };
+}

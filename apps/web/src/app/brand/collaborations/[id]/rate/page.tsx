@@ -15,9 +15,9 @@ export default async function BrandRateCollaborationPage({ params }: { params: P
   const creatorName = collab.creator?.full_name || collab.creator?.username || "the creator";
 
   return (
-    <div>
+    <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link className="bc-link" href={`/brand/collaborations/${id}`} prefetch={false}>
+        <Link prefetch={false} className="bc-link" href={`/brand/collaborations/${id}`}>
           {creatorName}
         </Link>
         <Icon name="chevronRight" size={11} />

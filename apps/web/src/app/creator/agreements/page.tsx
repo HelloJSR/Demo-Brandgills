@@ -17,7 +17,11 @@ export default async function CreatorAgreementsPage() {
 
   const [{ data: agreements }, brandById] = await Promise.all([
     collabIds.length
-      ? supabase.from("agreements").select("*").in("collaboration_id", collabIds).order("created_at", { ascending: false })
+      ? supabase
+          .from("agreements")
+          .select("id, collaboration_id, amount, status, created_at")
+          .in("collaboration_id", collabIds)
+          .order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
     getPublicProfilesByIds(brandIds),
   ]);
@@ -38,7 +42,7 @@ export default async function CreatorAgreementsPage() {
             const brand = brandId ? brandById.get(brandId) : null;
             const brandName = brand?.business_name || brand?.full_name || "Brand";
             return (
-              <Link href={`/creator/collaborations/${a.collaboration_id}`} className="collab-row" key={a.id} prefetch={false}>
+              <Link prefetch={false} href={`/creator/collaborations/${a.collaboration_id}`} className="collab-row" key={a.id}>
                 <div style={{ minWidth: 0 }}>
                   <div className="fw-600">{brandName}</div>
                   <div className="cr-meta">Created {fmtDate(a.created_at)}</div>

@@ -25,7 +25,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/creator/collaborations" },
         { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/creator/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/creator/agreements" },
-        { id: "calendar", label: "Calendar & Deliverables", icon: "calendar", href: "/creator/calendar" },
+        { id: "deliverables", label: "Deliverables", icon: "upload", href: "/creator/deliverables" },
+        { id: "calendar", label: "Events & Calendar", icon: "calendar", href: "/creator/calendar" },
       ],
     },
     {
@@ -53,6 +54,14 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
   ],
   brand: [
     { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] },
+    {
+      section: "Campaigns",
+      items: [
+        { id: "campaignBriefs", label: "Create Campaign", icon: "campaigns", href: "/brand/campaigns" },
+        { id: "creatorDiscovery", label: "Creator Discovery", icon: "discovery", href: "/brand/discovery" },
+        { id: "campaignApplications", label: "Creators Applications", icon: "users", href: "/brand/campaigns/applications" },
+      ],
+    },
     {
       section: "Collaborations",
       items: [

@@ -142,6 +142,84 @@ export const PLATFORM_FEE_PCT = 10;
 /** Credits a brand spends the first time they start a collaboration with a given creator. */
 export const UNLOCK_CREATOR_CREDITS = 5;
 
+// -----------------------------------------------------------------------
+// Campaign briefs — a brand posts a broadcast brief (budget, creator slots,
+// platform/follower requirements); creators discover it and apply. Distinct
+// from a Collaboration, which is a 1:1 invite already tied to one creator.
+// -----------------------------------------------------------------------
+export const CAMPAIGN_TYPES = ["paid", "barter"] as const;
+export type CampaignBriefType = (typeof CAMPAIGN_TYPES)[number];
+
+export const CAMPAIGN_TYPE_META: Record<CampaignBriefType, { label: string; sub: string }> = {
+  paid: { label: "Paid Campaign", sub: "Monetary payout" },
+  barter: { label: "Barter Campaign", sub: "Product / Service Exchange" },
+};
+
+export const CAMPAIGN_CATEGORIES = [
+  "Beauty & Personal Care",
+  "Fashion & Apparel",
+  "Hospitality & Food",
+  "Health & Fitness",
+  "Tech & Gadgets",
+  "Travel",
+  "Home & Lifestyle",
+  "Finance",
+  "Parenting & Family",
+  "Other",
+] as const;
+
+export const FOLLOWER_TIERS = [
+  { value: "nano", label: "Nano (1K – 10K)" },
+  { value: "micro", label: "Micro (10K – 50K)" },
+  { value: "mid", label: "Mid (50K – 250K)" },
+  { value: "macro", label: "Macro (250K – 1M)" },
+  { value: "mega", label: "Mega (1M+)" },
+] as const;
+
+export const EXECUTION_MODES = [
+  { value: "onsite", label: "On-site Visit Required", sub: "Creator visits venue location", icon: "building" as const },
+  { value: "remote", label: "Product Shipment / Online", sub: "Remote creation or product sample", icon: "globe" as const },
+] as const;
+export type ExecutionMode = (typeof EXECUTION_MODES)[number]["value"];
+
+export const CAMPAIGN_CONTENT_FORMATS = ["Reel", "Photo Post", "Story mentions with tag", "Carousel Post"] as const;
+
+/** Per-format follow-up fields shown once a content format is selected —
+ *  e.g. picking "Reel" reveals duration + how many reels are needed. */
+export interface ContentFormatField {
+  key: string;
+  label: string;
+  type: "select" | "number";
+  options?: string[];
+  defaultValue: string;
+}
+export const CONTENT_FORMAT_FIELDS: Record<(typeof CAMPAIGN_CONTENT_FORMATS)[number], ContentFormatField[]> = {
+  Reel: [
+    { key: "reel_duration", label: "Reel Duration", type: "select", options: ["15 Seconds", "30 Seconds", "60 Seconds", "90+ Seconds"], defaultValue: "30 Seconds" },
+    { key: "reel_count", label: "Number of Reels Required", type: "number", defaultValue: "1" },
+  ],
+  "Photo Post": [{ key: "photo_count", label: "How Many Photo Posts Required", type: "number", defaultValue: "1" }],
+  "Story mentions with tag": [{ key: "story_count", label: "Number of Story Frames Required", type: "number", defaultValue: "1" }],
+  "Carousel Post": [{ key: "carousel_slides", label: "Number of Carousel Slides", type: "number", defaultValue: "3" }],
+};
+
+export interface CampaignContentRequirement {
+  format: string;
+  [fieldKey: string]: string;
+}
+
+export const CAMPAIGN_PLATFORMS = ["Instagram", "TikTok", "YouTube", "Facebook"] as const;
+
+export const APPLICATION_STATUSES = ["applied", "under_review", "selected", "rejected", "withdrawn"] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {
+  applied: "Applied",
+  under_review: "Under Review",
+  selected: "Selected",
+  rejected: "Not Selected",
+  withdrawn: "Withdrawn",
+};
+
 export interface AgeBand {
   k: string;
   v: number;

@@ -6,6 +6,7 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StageBadge } from "@/components/collaboration/StageBadge";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { getBrandCampaigns, summarizeCampaigns } from "@/lib/campaign-data";
 import { CountrySettingCard } from "@/components/account/CountrySettingCard";
 import { Icon } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -33,6 +34,10 @@ export default async function BrandDashboardPage() {
   const otherIds = Array.from(new Set(rows.slice(0, 6).map((r) => r.creator_id)));
   const creatorById = await getPublicProfilesByIds(otherIds);
 
+  const campaigns = await getBrandCampaigns(profile.id);
+  const campaignMetrics = summarizeCampaigns(campaigns);
+  const recentCampaigns = campaigns.slice(0, 3);
+
   const firstName = (profile.business_name || profile.full_name || profile.username || "there").split(" ")[0];
 
   return (
@@ -41,9 +46,14 @@ export default async function BrandDashboardPage() {
         title={`Welcome back, ${firstName}`}
         sub="Here's how your creator collaborations are progressing."
         actions={
-          <Link href="/brand/collaborations/new" className="btn btn-gold" prefetch={false}>
-            <Icon name="plus" size={15} /> Invite a Creator
-          </Link>
+          <>
+            <Link prefetch={false} href="/brand/campaigns/new" className="btn btn-gold">
+              <Icon name="plus" size={15} /> Post Campaign Brief
+            </Link>
+            <Link prefetch={false} href="/brand/collaborations/new" className="btn btn-secondary">
+              <Icon name="plus" size={15} /> Invite a Creator
+            </Link>
+          </>
         }
       />
 
@@ -54,12 +64,58 @@ export default async function BrandDashboardPage() {
         <MetricCard label="Total Committed" value={fmtCurrencyLocalized(totalCommitted, profile.country)} icon="wallet" />
       </div>
 
+      <div className="card mb-16">
+        <div className="card-header">
+          <h3>Campaign Briefs</h3>
+          <Link prefetch={false} href="/brand/campaigns" className="card-link">
+            View all
+          </Link>
+        </div>
+        <div className="grid grid-3 mb-16">
+          <MetricCard label="Active Campaigns" value={`${campaignMetrics.activeCount} Published`} icon="campaigns" />
+          <MetricCard label="Escrow Vault Locked" value={fmtCurrencyLocalized(campaignMetrics.escrowLocked, profile.country)} icon="lock" />
+          <MetricCard label="Creator Slots Allocated" value={campaignMetrics.slotsTotal} icon="users" />
+        </div>
+        {recentCampaigns.length === 0 ? (
+          <EmptyState
+            icon="campaigns"
+            title="No campaign briefs yet"
+            desc="Post a campaign brief to open it up to creator applications."
+            action={
+              <Link prefetch={false} href="/brand/campaigns/new" className="btn btn-gold btn-sm">
+                Post Campaign Brief
+              </Link>
+            }
+            compact
+          />
+        ) : (
+          recentCampaigns.map((c) => (
+            <Link prefetch={false} href="/brand/campaigns" className="collab-row" key={c.id}>
+              <div className="cr-party">
+                <div className="avatar sz-36">
+                  <Icon name="campaigns" size={16} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="fw-600">{c.title}</div>
+                  <div className="cr-meta">
+                    {c.category || "Uncategorized"} · {c.creator_slots} slots
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-16">
+                <span className="cr-amount">{fmtCurrencyLocalized(c.budget, profile.country)}</span>
+              </div>
+            </Link>
+          ))
+        )}
+      </div>
+
       <div className="grid grid-12 gap-16 mb-16">
         <div className="col-span-8">
           <div className="card">
             <div className="card-header">
               <h3>Recent Collaborations</h3>
-              <Link href="/brand/collaborations" className="card-link" prefetch={false}>
+              <Link prefetch={false} href="/brand/collaborations" className="card-link">
                 View all
               </Link>
             </div>
@@ -69,7 +125,7 @@ export default async function BrandDashboardPage() {
                 title="No collaborations yet"
                 desc="Invite your first creator to get started."
                 action={
-                  <Link href="/brand/collaborations/new" className="btn btn-gold btn-sm" prefetch={false}>
+                  <Link prefetch={false} href="/brand/collaborations/new" className="btn btn-gold btn-sm">
                     Invite a Creator
                   </Link>
                 }
@@ -80,7 +136,7 @@ export default async function BrandDashboardPage() {
                 const creator = creatorById.get(c.creator_id);
                 const name = creator?.full_name || creator?.username || "Creator";
                 return (
-                  <Link href={`/brand/collaborations/${c.id}`} className="collab-row" key={c.id} prefetch={false}>
+                  <Link prefetch={false} href={`/brand/collaborations/${c.id}`} className="collab-row" key={c.id}>
                     <div className="cr-party">
                       <div className="avatar sz-36">{initialsOf(name)}</div>
                       <div style={{ minWidth: 0 }}>
@@ -115,7 +171,7 @@ export default async function BrandDashboardPage() {
               <span className="text-sm text-muted">Available Credits</span>
               <span className="fw-600">{profile.credits ?? 0}</span>
             </div>
-            <Link href="/brand/wallet" className="btn btn-secondary btn-block" prefetch={false}>
+            <Link prefetch={false} href="/brand/wallet" className="btn btn-secondary btn-block">
               Manage Wallet
             </Link>
           </div>

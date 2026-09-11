@@ -18,9 +18,9 @@ export default async function ReviewDeliverablePage({ params }: { params: Promis
   const creatorName = collab.creator?.full_name || collab.creator?.username || "the creator";
 
   return (
-    <div>
+    <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link className="bc-link" href={`/brand/collaborations/${id}`} prefetch={false}>
+        <Link prefetch={false} className="bc-link" href={`/brand/collaborations/${id}`}>
           {creatorName}
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -30,7 +30,7 @@ export default async function ReviewDeliverablePage({ params }: { params: Promis
         title="Review Submission"
         sub={`Approve ${creatorName}'s content, or send it back with feedback.`}
         actions={
-          <Link href={`/brand/collaborations/${id}`} className="btn btn-secondary" prefetch={false}>
+          <Link prefetch={false} href={`/brand/collaborations/${id}`} className="btn btn-secondary">
             <Icon name="close" size={15} /> Cancel
           </Link>
         }

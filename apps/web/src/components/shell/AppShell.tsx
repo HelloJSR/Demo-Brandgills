@@ -61,12 +61,11 @@ export function AppShell({
               {sec.items.map((item) => {
                 const active = pathname === item.href;
                 return (
-                  <Link
+                  <Link prefetch={false}
                     key={item.id}
                     href={item.href}
                     className={`nav-item${active ? " active" : ""}`}
                     onClick={() => setMobileOpen(false)}
-                    prefetch={false}
                   >
                     <Icon name={item.icon} size={18} className="nav-ic" />
                     <span className="label">{item.label}</span>
@@ -88,23 +87,17 @@ export function AppShell({
 
       <div className="main-col">
         <header className="topbar">
-          <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1, minWidth: 0 }}>
-            <button
-              className="icon-btn mobile-menu-btn"
-              style={{ display: "none" }}
-              onClick={() => setMobileOpen((v) => !v)}
-              type="button"
-            >
-              <Icon name="menu" size={18} />
-            </button>
-            <div className="topbar-search">
-              <Icon name="search" size={16} />
-              <input type="text" placeholder="Search creators, campaigns, brands, agreements…" />
-            </div>
-          </div>
+          <button
+            className="icon-btn mobile-menu-btn"
+            style={{ display: "none" }}
+            onClick={() => setMobileOpen((v) => !v)}
+            type="button"
+          >
+            <Icon name="menu" size={18} />
+          </button>
           <div className="topbar-actions">
             <ThemeToggle />
-            <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits" prefetch={false}>
+            <Link prefetch={false} href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">
               <span className="coin">₹</span>
               <span>{fmtNumber(walletBalance)}</span>
             </Link>
@@ -146,11 +139,10 @@ export function AppShell({
                     className="dropdown-header"
                     style={{ borderBottom: "none", borderTop: "1px solid var(--color-border)", justifyContent: "center" }}
                   >
-                    <Link
+                    <Link prefetch={false}
                       href={`/${role}/notifications`}
                       className="link"
                       onClick={() => setOpenPanel(null)}
-                      prefetch={false}
                     >
                       View all notifications
                     </Link>
@@ -176,10 +168,10 @@ export function AppShell({
                   <div className="dropdown-header">
                     <h4>{name}</h4>
                   </div>
-                  <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)} prefetch={false}>
+                  <Link prefetch={false} href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
                     <Icon name="creators" size={15} /> My Profile
                   </Link>
-                  <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)} prefetch={false}>
+                  <Link prefetch={false} href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
                     <Icon name="wallet" size={15} /> Wallet & Billing
                   </Link>
                   <div className="menu-divider" />

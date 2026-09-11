@@ -15,9 +15,9 @@ export default async function SubmitDeliverablePage({ params }: { params: Promis
   const brandName = collab.brand?.business_name || collab.brand?.full_name || "the brand";
 
   return (
-    <div>
+    <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link className="bc-link" href={`/creator/collaborations/${id}`} prefetch={false}>
+        <Link prefetch={false} className="bc-link" href={`/creator/collaborations/${id}`}>
           {brandName}
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -27,7 +27,7 @@ export default async function SubmitDeliverablePage({ params }: { params: Promis
         title="Submit Deliverable"
         sub={`Send your finished content to ${brandName} for review.`}
         actions={
-          <Link href={`/creator/collaborations/${id}`} className="btn btn-secondary" prefetch={false}>
+          <Link prefetch={false} href={`/creator/collaborations/${id}`} className="btn btn-secondary">
             <Icon name="close" size={15} /> Cancel
           </Link>
         }

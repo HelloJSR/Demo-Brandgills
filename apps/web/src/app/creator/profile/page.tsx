@@ -8,6 +8,7 @@ import type { CreatorProfile } from "@brandgills/shared";
 import { fmtCurrency, fmtNumber, fmtDate, initialsOf } from "@/lib/format";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
 import Link from "next/link";
+import Image from "next/image";
 
 export default async function CreatorProfilePage() {
   const profile = await getCurrentProfile();
@@ -69,7 +70,11 @@ export default async function CreatorProfilePage() {
           <div className="flex justify-between creator-identity-row">
             <div className="flex gap-16 creator-identity">
               <div className="creator-photo">
-                {creatorProfile?.avatar_url ? <img src={creatorProfile.avatar_url} alt={name} /> : <div className="avatar">{initialsOf(name)}</div>}
+                {creatorProfile?.avatar_url ? (
+                  <Image src={creatorProfile.avatar_url} alt={name} fill sizes="132px" />
+                ) : (
+                  <div className="avatar">{initialsOf(name)}</div>
+                )}
               </div>
               <div>
                 <div className="flex items-center gap-8">
@@ -91,10 +96,10 @@ export default async function CreatorProfilePage() {
               </div>
             </div>
             <div className="flex gap-10" style={{ alignItems: "flex-start" }}>
-              <Link href="/creator/profile/edit" className="btn btn-secondary" prefetch={false}>
+              <Link prefetch={false} href="/creator/profile/edit" className="btn btn-secondary">
                 <Icon name="edit" size={15} /> Edit Profile
               </Link>
-              <Link href="/creator/media-kit" className="btn btn-gold" prefetch={false}>
+              <Link prefetch={false} href="/creator/media-kit" className="btn btn-gold">
                 <Icon name="mediakit" size={15} /> Preview Media Kit
               </Link>
             </div>
@@ -151,7 +156,7 @@ export default async function CreatorProfilePage() {
             <Icon name="star" size={15} />
             <span>Ratings &amp; Reviews</span>
           </a>
-          <Link className="profile-media-kit" href="/creator/media-kit" prefetch={false}>
+          <Link prefetch={false} className="profile-media-kit" href="/creator/media-kit">
             <Icon name="mediakit" size={16} />
             <span>
               <b>Media Kit</b>

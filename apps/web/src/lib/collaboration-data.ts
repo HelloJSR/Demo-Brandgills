@@ -50,8 +50,16 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
     await Promise.all([
       admin.from("profiles").select("id, full_name, business_name, username").eq("id", collab.brand_id).single(),
       admin.from("profiles").select("id, full_name, username, country").eq("id", collab.creator_id).single(),
-      supabase.from("agreements").select("*").eq("collaboration_id", id).maybeSingle(),
-      supabase.from("deliverables").select("*").eq("collaboration_id", id).order("created_at", { ascending: false }),
+      supabase
+        .from("agreements")
+        .select("id, amount, status, deliverables_text, payment_terms, usage_rights, signed_brand_at, signed_creator_at")
+        .eq("collaboration_id", id)
+        .maybeSingle(),
+      supabase
+        .from("deliverables")
+        .select("id, type, status, submission_url, feedback, created_at")
+        .eq("collaboration_id", id)
+        .order("created_at", { ascending: false }),
       supabase.from("chat_threads").select("id").eq("collaboration_id", id).maybeSingle(),
       supabase.from("reviews").select("reviewer_id, rating, comment").eq("collaboration_id", id),
     ]);
@@ -80,10 +88,10 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
 /** Public-safe fields for "the other party" in a list of collaborations — never wallet_balance/credits. */
 export async function getPublicProfilesByIds(
   ids: string[],
-): Promise<Map<string, { id: string; full_name: string | null; business_name: string | null; username: string | null }>> {
+): Promise<Map<string, { id: string; full_name: string | null; business_name: string | null; username: string | null; category: string | null }>> {
   if (ids.length === 0) return new Map();
   const admin = createAdminClient();
-  const { data } = await admin.from("profiles").select("id, full_name, business_name, username").in("id", ids);
+  const { data } = await admin.from("profiles").select("id, full_name, business_name, username, category").in("id", ids);
   return new Map((data ?? []).map((p) => [p.id, p]));
 }
 

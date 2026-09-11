@@ -15,6 +15,20 @@ export function fmtDate(d: string | Date): string {
   return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+export function fmtRelativeTime(d: string | Date): string {
+  const dt = typeof d === "string" ? new Date(d) : d;
+  const diffMs = Date.now() - dt.getTime();
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return fmtDate(dt);
+}
+
 export function initialsOf(name: string): string {
   return name
     .split(" ")

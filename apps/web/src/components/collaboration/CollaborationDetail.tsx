@@ -41,7 +41,7 @@ export function CollaborationDetail({
   return (
     <div>
       <div className="breadcrumb">
-        <Link className="bc-link" href={basePath} prefetch={false}>
+        <Link prefetch={false} className="bc-link" href={basePath}>
           Collaborations
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -246,7 +246,7 @@ function StageActions({
   if (stage === "escrow_funded") {
     if (!isBrand) {
       return (
-        <Link href={`${basePath}/${collab.id}/submit`} className="btn btn-gold" prefetch={false}>
+        <Link prefetch={false} href={`${basePath}/${collab.id}/submit`} className="btn btn-gold">
           Submit Deliverable
         </Link>
       );
@@ -257,7 +257,7 @@ function StageActions({
   if (stage === "content_submission" || stage === "review") {
     if (isBrand) {
       return (
-        <Link href={`${basePath}/${collab.id}/review`} className="btn btn-gold" prefetch={false}>
+        <Link prefetch={false} href={`${basePath}/${collab.id}/review`} className="btn btn-gold">
           Review Submission
         </Link>
       );
@@ -270,7 +270,7 @@ function StageActions({
       return (
         <div>
           <p className="text-sm text-muted mb-12">The brand asked for changes — see feedback below, then resubmit.</p>
-          <Link href={`${basePath}/${collab.id}/submit`} className="btn btn-gold" prefetch={false}>
+          <Link prefetch={false} href={`${basePath}/${collab.id}/submit`} className="btn btn-gold">
             Resubmit Deliverable
           </Link>
         </div>
@@ -294,7 +294,7 @@ function StageActions({
   if (stage === "payment" || stage === "completion" || stage === "rating") {
     if (!myRating) {
       return (
-        <Link href={`${basePath}/${collab.id}/rate`} className="btn btn-gold" prefetch={false}>
+        <Link prefetch={false} href={`${basePath}/${collab.id}/rate`} className="btn btn-gold">
           Rate This Collaboration
         </Link>
       );

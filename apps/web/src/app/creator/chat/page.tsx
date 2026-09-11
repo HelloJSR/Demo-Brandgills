@@ -43,7 +43,7 @@ export default async function CreatorChatPage() {
             const brand = brandById.get(t.brand_id);
             const name = brand?.business_name || brand?.full_name || "Brand";
             return (
-              <Link href={`/creator/collaborations/${t.collaboration_id}`} className="collab-row" key={t.id} prefetch={false}>
+              <Link prefetch={false} href={`/creator/collaborations/${t.collaboration_id}`} className="collab-row" key={t.id}>
                 <div className="cr-party">
                   <div className="avatar sz-36">{initialsOf(name)}</div>
                   <div style={{ minWidth: 0 }}>

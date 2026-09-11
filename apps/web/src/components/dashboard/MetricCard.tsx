@@ -5,11 +5,15 @@ export function MetricCard({
   value,
   icon,
   trend,
+  note,
 }: {
   label: string;
   value: string | number;
   icon: IconName;
   trend?: { label: string; up: boolean };
+  /** Plain informational sub-line (e.g. "2 due soon") — for counts that
+      aren't a performance trend and shouldn't get up/down styling. */
+  note?: string;
 }) {
   return (
     <div className="metric-card">
@@ -27,7 +31,7 @@ export function MetricCard({
             {trend.label}
           </span>
         ) : (
-          <span className="m-trend-neutral">Live overview</span>
+          <span className="m-trend-neutral">{note || "Live overview"}</span>
         )}
       </div>
     </div>

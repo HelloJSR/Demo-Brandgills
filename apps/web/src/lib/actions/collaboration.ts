@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { findCreatorByUsername } from "@/lib/collaboration-data";
 import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
@@ -23,15 +24,11 @@ function revalidateCollab(id?: string) {
   }
 }
 
-async function notify(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  profileId: string,
-  category: string,
-  title: string,
-  sub: string,
-  linkRoute: string,
-) {
-  await supabase.from("notifications").insert({ profile_id: profileId, category, title, sub, link_route: linkRoute, unread: true });
+// notifications RLS only allows a row's own owner to insert it — every call
+// here targets the OTHER party (the caller notifying them), which can never
+// satisfy that check, so this has to run on the service-role client.
+async function notify(profileId: string, category: string, title: string, sub: string, linkRoute: string) {
+  await createAdminClient().from("notifications").insert({ profile_id: profileId, category, title, sub, link_route: linkRoute, unread: true });
 }
 
 // -----------------------------------------------------------------------
@@ -114,7 +111,6 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
   }
 
   await notify(
-    supabase,
     creator.id,
     "collaboration",
     "New collaboration invitation",
@@ -145,7 +141,6 @@ export async function respondToInvitation(collaborationId: string, accept: boole
   await supabase.from("collaborations").update({ stage: nextStage }).eq("id", collaborationId);
 
   await notify(
-    supabase,
     collab.brand_id,
     "collaboration",
     accept ? "Invitation accepted" : "Invitation declined",
@@ -187,10 +182,10 @@ export async function signAgreement(collaborationId: string) {
   if (bothSigned) {
     await supabase.from("collaborations").update({ stage: "scheduling" }).eq("id", collaborationId);
     const otherParty = isBrand ? collab.creator_id : collab.brand_id;
-    await notify(supabase, otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — next, escrow funding.", "/creator/agreements");
+    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — next, escrow funding.", "/creator/agreements");
   } else {
     const otherParty = isBrand ? collab.creator_id : collab.brand_id;
-    await notify(supabase, otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", "/creator/agreements");
+    await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", "/creator/agreements");
   }
   revalidateCollab(collaborationId);
 }
@@ -216,7 +211,10 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
     return { error: `Insufficient wallet balance. You need ${amount} but have ${profile.wallet_balance ?? 0} — top up from Wallet.` };
   }
 
-  const { error: txError } = await supabase.from("wallet_transactions").insert({
+  // wallet_transactions is admin-insert-only under RLS — this action has
+  // already validated ownership and balance above, so route the actual
+  // ledger write through the service-role client.
+  const { error: txError } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: profile.id,
     type: "escrow_hold",
     description: "Escrow funded for collaboration",
@@ -226,7 +224,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   if (txError) return { error: txError.message };
 
   await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
-  await notify(supabase, collab.creator_id, "payment", "Escrow funded", "The brand funded escrow — you can start creating content.", "/creator/collaborations");
+  await notify(collab.creator_id, "payment", "Escrow funded", "The brand funded escrow — you can start creating content.", "/creator/collaborations");
   revalidateCollab(collaborationId);
   return { success: "Escrow funded." };
 }
@@ -266,7 +264,7 @@ export async function submitDeliverable(_prev: ActionState, formData: FormData):
   if (error) return { error: error.message };
 
   await supabase.from("collaborations").update({ stage: "content_submission" }).eq("id", collaborationId);
-  await notify(supabase, collab.brand_id, "collaboration", "Deliverable submitted", "The creator submitted content for review.", "/brand/collaborations");
+  await notify(collab.brand_id, "collaboration", "Deliverable submitted", "The creator submitted content for review.", "/brand/collaborations");
   revalidateCollab(collaborationId);
   redirect(`/creator/collaborations/${collaborationId}`);
 }
@@ -304,7 +302,6 @@ export async function reviewDeliverable(deliverableId: string, decision: "approv
     .eq("id", collab.id);
 
   await notify(
-    supabase,
     collab.creator_id,
     "collaboration",
     decision === "approve" ? "Deliverable approved" : "Revision requested",
@@ -335,7 +332,10 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
   const fee = Math.round(amount * (PLATFORM_FEE_PCT / 100) * 100) / 100;
   const payout = Math.round((amount - fee) * 100) / 100;
 
-  const { error: payoutError } = await supabase.from("wallet_transactions").insert({
+  // Crediting the CREATOR's wallet while the BRAND is the caller — this can
+  // never satisfy an owner-only RLS check, so it has to go through the
+  // service-role client (business rules are already enforced above).
+  const { error: payoutError } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: collab.creator_id,
     type: "collaboration_payout",
     description: `Payout for collaboration (${PLATFORM_FEE_PCT}% platform fee deducted)`,
@@ -345,7 +345,7 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
   if (payoutError) return { error: payoutError.message };
 
   await supabase.from("collaborations").update({ stage: "completion" }).eq("id", collaborationId);
-  await notify(supabase, collab.creator_id, "payment", "Payout released", `You received ${payout} for this collaboration.`, "/creator/wallet");
+  await notify(collab.creator_id, "payment", "Payout released", `You received ${payout} for this collaboration.`, "/creator/wallet");
   revalidateCollab(collaborationId);
   return { success: "Payout released." };
 }
@@ -420,7 +420,7 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
   if (error) return { error: error.message };
 
   const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
-  await notify(supabase, otherParty, "message", "New message", body.slice(0, 80), "/creator/collaborations");
+  await notify(otherParty, "message", "New message", body.slice(0, 80), "/creator/collaborations");
   revalidateCollab(collaborationId);
   return { success: undefined };
 }

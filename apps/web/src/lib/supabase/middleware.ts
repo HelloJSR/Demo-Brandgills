@@ -44,12 +44,19 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
+  const { pathname } = request.nextUrl;
+  const requestedRole = roleForPath(pathname);
+
+  // Pure public pages (login, register, forgot-password, ...) never read
+  // `user` or `profile` below — skip the auth network round-trip entirely
+  // instead of paying for it on every anonymous visit to a public page.
+  if (!requestedRole && pathname !== "/") {
+    return supabaseResponse;
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const { pathname } = request.nextUrl;
-  const requestedRole = roleForPath(pathname);
 
   // Not signed in and trying to reach a role-gated route -> bounce to login.
   if (!user && requestedRole) {

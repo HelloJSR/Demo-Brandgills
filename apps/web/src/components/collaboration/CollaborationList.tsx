@@ -33,7 +33,7 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
         sub="Track every collaboration through its full lifecycle — invitation to completion."
         actions={
           isBrand ? (
-            <Link href="/brand/collaborations/new" className="btn btn-gold" prefetch={false}>
+            <Link prefetch={false} href="/brand/collaborations/new" className="btn btn-gold">
               Invite a Creator
             </Link>
           ) : undefined
@@ -47,7 +47,7 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
             desc={isBrand ? "Invite a creator to start your first collaboration." : "Invitations from brands will show up here."}
             action={
               isBrand ? (
-                <Link href="/brand/collaborations/new" className="btn btn-gold btn-sm" prefetch={false}>
+                <Link prefetch={false} href="/brand/collaborations/new" className="btn btn-gold btn-sm">
                   Invite a Creator
                 </Link>
               ) : undefined
@@ -58,7 +58,7 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
             const other = otherById.get(isBrand ? c.creator_id : c.brand_id);
             const otherName = isBrand ? other?.full_name || other?.username : other?.business_name || other?.full_name;
             return (
-              <Link href={`${basePath}/${c.id}`} className="collab-row" key={c.id} prefetch={false}>
+              <Link prefetch={false} href={`${basePath}/${c.id}`} className="collab-row" key={c.id}>
                 <div className="cr-party">
                   <div className="avatar sz-36">{initialsOf(otherName || "?")}</div>
                   <div style={{ minWidth: 0 }}>

@@ -27,9 +27,9 @@ export default async function EditCreatorProfilePage() {
   ]);
 
   return (
-    <div>
+    <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link className="bc-link" href="/creator/profile" prefetch={false}>
+        <Link prefetch={false} className="bc-link" href="/creator/profile">
           My Profile
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -39,15 +39,15 @@ export default async function EditCreatorProfilePage() {
         title="Edit Profile"
         sub="This is what brands see when they view your profile."
         actions={
-          <Link href="/creator/profile" className="btn btn-secondary" prefetch={false}>
+          <Link prefetch={false} href="/creator/profile" className="btn btn-secondary">
             <Icon name="close" size={15} /> Close
           </Link>
         }
       />
-      <div className="card" style={{ maxWidth: 760 }}>
+      <div className="card">
         <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} />
       </div>
-      <div style={{ maxWidth: 760 }}>
+      <div>
         <PortfolioSection items={portfolioItems ?? []} />
         <ServicesSection items={services ?? []} />
       </div>

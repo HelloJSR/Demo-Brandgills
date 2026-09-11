@@ -2,9 +2,10 @@
 
 import { useActionState } from "react";
 import { createCollaboration, type ActionState } from "@/lib/actions/collaboration";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
 
-export function InviteCreatorForm({ availableCredits }: { availableCredits: number }) {
+export function InviteCreatorForm({ availableCredits, defaultUsername }: { availableCredits: number; defaultUsername?: string }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(createCollaboration, undefined);
 
   return (
@@ -20,7 +21,7 @@ export function InviteCreatorForm({ availableCredits }: { availableCredits: numb
         <label htmlFor="creator_username">
           Creator Username <span className="req">*</span>
         </label>
-        <input id="creator_username" name="creator_username" type="text" placeholder="@ananya.creates" required />
+        <input id="creator_username" name="creator_username" type="text" placeholder="@ananya.creates" defaultValue={defaultUsername} required />
         <div className="hint">Ask the creator for their BrandGills username, or find it on their media kit link.</div>
       </div>
 
@@ -39,7 +40,7 @@ export function InviteCreatorForm({ availableCredits }: { availableCredits: numb
 
       <div className="field">
         <label htmlFor="deadline">Deadline</label>
-        <input id="deadline" name="deadline" type="date" />
+        <DatePicker id="deadline" name="deadline" />
       </div>
 
       <div className="field">
