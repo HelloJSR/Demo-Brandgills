@@ -84,15 +84,31 @@ function AppShellInner({
               {sec.items.map((item) => {
                 const active = pathname === item.href;
                 return (
-                  <Link prefetch={false}
-                    key={item.id}
-                    href={item.href}
-                    className={`nav-item${active ? " active" : ""}`}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    <Icon name={item.icon} size={18} className="nav-ic" />
-                    <span className="label">{item.label}</span>
-                  </Link>
+                  <div key={item.id}>
+                    <Link prefetch={false}
+                      href={item.href}
+                      className={`nav-item${active ? " active" : ""}`}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <Icon name={item.icon} size={18} className="nav-ic" />
+                      <span className="label">{item.label}</span>
+                    </Link>
+                    {item.subItems && active && !collapsed && (
+                      <div className="nav-subitems">
+                        {item.subItems.map((sub) => (
+                          <Link prefetch={false}
+                            key={sub.id}
+                            href={`${item.href}#${sub.hash}`}
+                            className="nav-subitem"
+                            onClick={() => setMobileOpen(false)}
+                          >
+                            <Icon name={sub.icon} size={14} className="nav-ic" />
+                            <span className="label">{sub.label}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

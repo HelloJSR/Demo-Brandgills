@@ -29,6 +29,25 @@ async function uploadPhoto(
   return {};
 }
 
+/** Uploads to the private creator-licenses bucket — no public URL, since
+    government ID/license documents shouldn't be guessable/readable by URL. */
+async function uploadLicenseDocument(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  formData: FormData,
+): Promise<{ path?: string; error?: string }> {
+  const file = formData.get("license_document");
+  if (!(file instanceof File) || file.size === 0) return {};
+  const okTypes = ["application/pdf", "image/jpeg", "image/png"];
+  if (!okTypes.includes(file.type)) return { error: "License document must be a PDF, JPG or PNG." };
+  if (file.size > 10 * 1024 * 1024) return { error: "License document must be under 10MB." };
+  const ext = file.name.split(".").pop() || "pdf";
+  const path = `${profileId}/license-${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage.from("creator-licenses").upload(path, file, { contentType: file.type });
+  if (uploadError) return { error: uploadError.message };
+  return { path };
+}
+
 export async function updateCreatorProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -112,16 +131,22 @@ export async function addPortfolioItem(_prev: ActionState, formData: FormData): 
 
   if (!brandName) return { error: "Brand name is required." };
 
+  const cover = await uploadPhoto(supabase, profile.id, formData, "cover_photo", "remove_cover", "portfolio");
+  if (cover.error) return { error: cover.error };
+
   const { error } = await supabase.from("portfolio_items").insert({
     creator_id: profile.id,
     brand_name: brandName,
     campaign_name: campaignName || null,
     platform: platform || null,
     result_text: resultText || null,
+    cover_url: cover.url ?? null,
   });
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
+  revalidatePath("/creator/profile/portfolio");
+  revalidatePath("/creator/media-kit");
   return { success: "Portfolio item added." };
 }
 
@@ -130,50 +155,118 @@ export async function deletePortfolioItem(id: string) {
   const supabase = await createClient();
   await supabase.from("portfolio_items").delete().eq("id", id).eq("creator_id", profile.id);
   revalidatePath("/creator/profile");
-  revalidatePath("/creator/profile/edit");
+  revalidatePath("/creator/profile/portfolio");
+  revalidatePath("/creator/media-kit");
+}
+
+function parseServiceFields(formData: FormData) {
+  return {
+    name: String(formData.get("name") ?? "").trim(),
+    priceRaw: String(formData.get("price") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim(),
+    deliverables: String(formData.get("deliverables") ?? "").trim(),
+    turnaroundRaw: String(formData.get("turnaround_days") ?? "").trim(),
+    category: String(formData.get("category") ?? "").trim(),
+    platforms: formData.getAll("platforms").map(String),
+    equipment: formData.getAll("equipment").map(String),
+    gearSpecs: String(formData.get("gear_specs") ?? "").trim(),
+    addonLabel: String(formData.get("addon_label") ?? "").trim(),
+    addonPriceRaw: String(formData.get("addon_price") ?? "").trim(),
+  };
+}
+
+function revalidatePackagePaths() {
+  revalidatePath("/creator/profile");
+  revalidatePath("/creator/profile/packages");
+  revalidatePath("/creator/media-kit");
 }
 
 export async function addService(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
+  const f = parseServiceFields(formData);
 
-  const name = String(formData.get("name") ?? "").trim();
-  const priceRaw = String(formData.get("price") ?? "").trim();
-  const deliverables = String(formData.get("deliverables") ?? "").trim();
-  const turnaroundRaw = String(formData.get("turnaround_days") ?? "").trim();
-  const category = String(formData.get("category") ?? "").trim();
-  const platforms = formData.getAll("platforms").map(String);
-  const equipment = formData.getAll("equipment").map(String);
-  const gearSpecs = String(formData.get("gear_specs") ?? "").trim();
-  const addonLabel = String(formData.get("addon_label") ?? "").trim();
-  const addonPriceRaw = String(formData.get("addon_price") ?? "").trim();
-
-  if (!name || !priceRaw) return { error: "Name and price are required." };
+  if (!f.name || !f.priceRaw) return { error: "Name and price are required." };
 
   const { error } = await supabase.from("creator_services").insert({
     creator_id: profile.id,
-    name,
-    price: Number(priceRaw),
-    deliverables: deliverables || null,
-    turnaround_days: turnaroundRaw ? Number(turnaroundRaw) : null,
-    category: category || null,
-    platforms,
-    equipment,
-    gear_specs: gearSpecs || null,
-    addon_label: addonLabel || null,
-    addon_price: addonPriceRaw ? Number(addonPriceRaw) : null,
+    name: f.name,
+    price: Number(f.priceRaw),
+    description: f.description || null,
+    deliverables: f.deliverables || null,
+    turnaround_days: f.turnaroundRaw ? Number(f.turnaroundRaw) : null,
+    category: f.category || null,
+    platforms: f.platforms,
+    equipment: f.equipment,
+    gear_specs: f.gearSpecs || null,
+    addon_label: f.addonLabel || null,
+    addon_price: f.addonPriceRaw ? Number(f.addonPriceRaw) : null,
   });
   if (error) return { error: error.message };
-  revalidatePath("/creator/profile");
-  revalidatePath("/creator/profile/edit");
-  revalidatePath("/creator/media-kit");
+  revalidatePackagePaths();
   return { success: "Service package added." };
+}
+
+export async function updateService(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const id = String(formData.get("id") ?? "");
+  const f = parseServiceFields(formData);
+
+  if (!id) return { error: "Missing package id." };
+  if (!f.name || !f.priceRaw) return { error: "Name and price are required." };
+
+  const { error } = await supabase
+    .from("creator_services")
+    .update({
+      name: f.name,
+      price: Number(f.priceRaw),
+      description: f.description || null,
+      deliverables: f.deliverables || null,
+      turnaround_days: f.turnaroundRaw ? Number(f.turnaroundRaw) : null,
+      category: f.category || null,
+      platforms: f.platforms,
+      equipment: f.equipment,
+      gear_specs: f.gearSpecs || null,
+      addon_label: f.addonLabel || null,
+      addon_price: f.addonPriceRaw ? Number(f.addonPriceRaw) : null,
+    })
+    .eq("id", id)
+    .eq("creator_id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePackagePaths();
+  return { success: "Package updated." };
 }
 
 export async function deleteService(id: string) {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   await supabase.from("creator_services").delete().eq("id", id).eq("creator_id", profile.id);
+  revalidatePackagePaths();
+}
+
+export async function submitVerification(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const licenseNumber = String(formData.get("license_number") ?? "").trim();
+  if (!licenseNumber) return { error: "License number is required." };
+
+  const doc = await uploadLicenseDocument(supabase, profile.id, formData);
+  if (doc.error) return { error: doc.error };
+  if (!doc.path) return { error: "License document is required." };
+
+  const { error } = await supabase
+    .from("creator_profiles")
+    .update({
+      license_number: licenseNumber,
+      license_document_url: doc.path,
+      verification_status: "pending",
+    })
+    .eq("profile_id", profile.id);
+  if (error) return { error: error.message };
+
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
+  return { success: "Submitted for review. We'll notify you once it's approved." };
 }

@@ -14,7 +14,7 @@ export interface MediaKitData {
   name: string;
   creatorProfile: CreatorProfile | null;
   socialAccounts: { platform: string; handle: string | null; followers: number; engagement: number; last_synced_at: string | null }[];
-  portfolioItems: { brand_name: string; campaign_name: string | null; platform: string | null; result_text: string | null }[];
+  portfolioItems: { brand_name: string; campaign_name: string | null; platform: string | null; result_text: string | null; cover_url: string | null }[];
   services: CreatorService[];
   reviews: ReviewWithReviewer[];
   onTimeRate: { pct: number | null; total: number };
@@ -180,9 +180,14 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
           <div className="grid grid-3">
             {portfolioItems.map((p, i) => (
               <div className="card card-tight" key={i}>
-                <div className="img-placeholder" style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}>
-                  {initialsOf(p.brand_name)}
-                </div>
+                {p.cover_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.cover_url} alt="" style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", objectFit: "cover" }} />
+                ) : (
+                  <div className="img-placeholder" style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}>
+                    {initialsOf(p.brand_name)}
+                  </div>
+                )}
                 <div className="mt-12 fw-600 text-sm">{p.campaign_name || p.brand_name}</div>
                 <div className="text-xs text-muted">
                   {p.brand_name} · {p.platform || "—"}

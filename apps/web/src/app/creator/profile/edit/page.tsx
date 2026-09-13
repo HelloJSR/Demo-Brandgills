@@ -4,27 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { ProfileForm } from "../ProfileForm";
-import { PortfolioSection } from "../PortfolioSection";
-import { ServicesSection } from "../ServicesSection";
+import { VerificationSection } from "../VerificationSection";
 import type { CreatorProfile } from "@brandgills/shared";
 
 export default async function EditCreatorProfilePage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  const [{ data: creatorProfile }, { data: portfolioItems }, { data: services }] = await Promise.all([
-    supabase.from("creator_profiles").select("*").eq("profile_id", profile.id).maybeSingle<CreatorProfile>(),
-    supabase
-      .from("portfolio_items")
-      .select("id, brand_name, campaign_name, platform, result_text")
-      .eq("creator_id", profile.id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("creator_services")
-      .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
-      .eq("creator_id", profile.id)
-      .order("created_at", { ascending: false }),
-  ]);
+  const { data: creatorProfile } = await supabase
+    .from("creator_profiles")
+    .select("*")
+    .eq("profile_id", profile.id)
+    .maybeSingle<CreatorProfile>();
 
   return (
     <div className="form-page-centered">
@@ -47,9 +38,25 @@ export default async function EditCreatorProfilePage() {
       <div className="card">
         <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} />
       </div>
-      <div>
-        <PortfolioSection items={portfolioItems ?? []} />
-        <ServicesSection items={services ?? []} />
+      <VerificationSection
+        licenseNumber={creatorProfile?.license_number ?? null}
+        verificationStatus={creatorProfile?.verification_status ?? "unverified"}
+      />
+      <div className="input-row mt-16">
+        <Link prefetch={false} href="/creator/profile/portfolio" className="card card-interactive card-link-row">
+          <div>
+            <div className="fw-600">Portfolio</div>
+            <div className="text-xs text-muted mt-8">Add and manage your past brand work</div>
+          </div>
+          <Icon name="chevronRight" size={14} />
+        </Link>
+        <Link prefetch={false} href="/creator/profile/packages" className="card card-interactive card-link-row">
+          <div>
+            <div className="fw-600">Packages &amp; Pricing</div>
+            <div className="text-xs text-muted mt-8">Manage your official rate card</div>
+          </div>
+          <Icon name="chevronRight" size={14} />
+        </Link>
       </div>
     </div>
   );

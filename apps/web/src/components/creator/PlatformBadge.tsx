@@ -7,17 +7,20 @@ const PLATFORM_ICON_FILES: Record<string, string> = {
   TikTok: "tiktok.png",
 };
 
-export function PlatformBadge({ name }: { name: string }) {
+export function PlatformBadge({ name, iconOnly }: { name: string; iconOnly?: boolean }) {
   const iconFile = PLATFORM_ICON_FILES[name];
+  const icon = iconFile ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="platform-icon" src={`/icons/${iconFile}`} alt="" aria-hidden="true" crossOrigin="anonymous" />
+  ) : (
+    <span className="pb-dot" style={{ background: PLATFORM_COLORS[name] ?? "#888" }} />
+  );
+
+  if (iconOnly) return icon;
 
   return (
     <span className="platform-badge">
-      {iconFile ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="platform-icon" src={`/icons/${iconFile}`} alt="" aria-hidden="true" />
-      ) : (
-        <span className="pb-dot" style={{ background: PLATFORM_COLORS[name] ?? "#888" }} />
-      )}
+      {icon}
       {name}
     </span>
   );

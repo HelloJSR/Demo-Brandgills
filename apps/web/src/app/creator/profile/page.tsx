@@ -29,12 +29,12 @@ export default async function CreatorProfilePage() {
     supabase.from("social_accounts").select("platform, handle, followers, engagement").eq("creator_id", profile.id),
     supabase
       .from("portfolio_items")
-      .select("id, brand_name, campaign_name, platform, result_text")
+      .select("id, brand_name, campaign_name, platform, result_text, cover_url")
       .eq("creator_id", profile.id)
       .order("created_at", { ascending: false }),
     supabase
       .from("creator_services")
-      .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
+      .select("id, name, price, description, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
       .eq("creator_id", profile.id)
       .order("created_at", { ascending: false }),
     getReviewsWithReviewers(profile.id),
@@ -132,43 +132,7 @@ export default async function CreatorProfilePage() {
         </div>
       </div>
 
-      <div className="creator-profile-layout">
-        <aside className="profile-section-nav" aria-label="Profile sections">
-          <div className="profile-nav-label">Profile</div>
-          <a className="profile-nav-link" href="#profile-overview">
-            <Icon name="dashboard" size={15} />
-            <span>Overview</span>
-          </a>
-          <a className="profile-nav-link" href="#profile-social">
-            <Icon name="social" size={15} />
-            <span>Social Accounts</span>
-          </a>
-          <a className="profile-nav-link" href="#profile-audience">
-            <Icon name="reports" size={15} />
-            <span>Audience &amp; Analytics</span>
-          </a>
-          <a className="profile-nav-link" href="#profile-portfolio">
-            <Icon name="image" size={15} />
-            <span>Portfolio</span>
-          </a>
-          <a className="profile-nav-link" href="#profile-services">
-            <Icon name="wallet" size={15} />
-            <span>Services &amp; Pricing</span>
-          </a>
-          <a className="profile-nav-link" href="#profile-reviews">
-            <Icon name="star" size={15} />
-            <span>Ratings &amp; Reviews</span>
-          </a>
-          <Link prefetch={false} className="profile-media-kit" href="/creator/media-kit">
-            <Icon name="mediakit" size={16} />
-            <span>
-              <b>Media Kit</b>
-              <small>View shareable profile</small>
-            </span>
-            <Icon name="chevronRight" size={13} />
-          </Link>
-        </aside>
-
+      <div className="creator-profile-layout creator-profile-layout-full">
         <div className="creator-profile-content profile-rich-stack">
           <section className="profile-rich-section" id="profile-overview">
             <div className="profile-section-heading">
@@ -274,7 +238,9 @@ export default async function CreatorProfilePage() {
                 <span className="section-kicker">04 · Selected work</span>
                 <h2>Portfolio</h2>
               </div>
-              <span className="section-note">Recent brand campaigns</span>
+              <Link prefetch={false} href="/creator/profile/portfolio" className="btn btn-secondary btn-sm">
+                <Icon name="edit" size={13} /> Manage Portfolio
+              </Link>
             </div>
             {(portfolioItems ?? []).length === 0 ? (
               <div className="card">
@@ -284,12 +250,21 @@ export default async function CreatorProfilePage() {
               <div className="grid grid-3">
                 {(portfolioItems ?? []).map((p) => (
                   <div className="card card-tight" key={p.id}>
-                    <div
-                      className="img-placeholder"
-                      style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}
-                    >
-                      {initialsOf(p.brand_name)}
-                    </div>
+                    {p.cover_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={p.cover_url}
+                        alt=""
+                        style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <div
+                        className="img-placeholder"
+                        style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}
+                      >
+                        {initialsOf(p.brand_name)}
+                      </div>
+                    )}
                     <div className="mt-12 fw-600 text-sm">{p.campaign_name || p.brand_name}</div>
                     <div className="text-xs text-muted">
                       {p.brand_name} · {p.platform || "—"}
@@ -310,12 +285,15 @@ export default async function CreatorProfilePage() {
               <div>
                 <span className="section-kicker">05 · Work together</span>
                 <h2>Services &amp; Pricing</h2>
+                <span className="section-note">
+                  {creatorProfile?.price_from ? `Starting at ${fmtCurrency(creatorProfile.price_from)}` : "No starting price set"}
+                </span>
               </div>
-              <span className="section-note">
-                {creatorProfile?.price_from ? `Starting at ${fmtCurrency(creatorProfile.price_from)}` : "No starting price set"}
-              </span>
+              <Link prefetch={false} href="/creator/profile/packages" className="btn btn-secondary btn-sm">
+                <Icon name="edit" size={13} /> Manage Packages
+              </Link>
             </div>
-            <RateCardSection services={(services ?? []) as CreatorService[]} />
+            <RateCardSection services={(services ?? []) as CreatorService[]} editable />
           </section>
 
           <section className="profile-rich-section" id="profile-reviews">

@@ -1,11 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/icons/Icon";
 import { ServicePackageCard } from "./ServicePackageCard";
+import { deleteService } from "@/app/creator/profile/actions";
 import type { CreatorService } from "@brandgills/shared";
 
-export function RateCardSection({ services }: { services: CreatorService[] }) {
+export function RateCardSection({ services, editable }: { services: CreatorService[]; editable?: boolean }) {
   const categories = useMemo(() => Array.from(new Set(services.map((s) => s.category).filter(Boolean))) as string[], [services]);
   const [active, setActive] = useState("all");
 
@@ -33,9 +36,26 @@ export function RateCardSection({ services }: { services: CreatorService[] }) {
           ))}
         </div>
       )}
-      <div className="grid grid-2 gap-16">
+      <div className="card-grid-auto">
         {filtered.map((s) => (
-          <ServicePackageCard service={s} key={s.id} />
+          <ServicePackageCard
+            service={s}
+            key={s.id}
+            footer={
+              editable ? (
+                <>
+                  <Link prefetch={false} href={`/creator/profile/packages?edit=${s.id}`} className="btn btn-secondary btn-sm">
+                    <Icon name="edit" size={13} /> Edit Package
+                  </Link>
+                  <form action={deleteService.bind(null, s.id)}>
+                    <button type="submit" className="icon-btn" title="Remove" style={{ width: 34, height: 34 }}>
+                      <Icon name="trash" size={14} />
+                    </button>
+                  </form>
+                </>
+              ) : undefined
+            }
+          />
         ))}
       </div>
     </div>

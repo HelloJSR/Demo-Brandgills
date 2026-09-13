@@ -253,6 +253,7 @@ export interface CreatorService {
   id: string;
   name: string;
   price: number;
+  description: string | null;
   deliverables: string | null;
   turnaround_days: number | null;
   category: string | null;
@@ -295,5 +296,8 @@ export interface CreatorProfile {
   gender_female_pct: number | null;
   age_bands: AgeBand[] | null;
   top_cities: string[] | null;
+  license_number: string | null;
+  license_document_url: string | null;
+  verification_status: "unverified" | "pending" | "verified" | "rejected";
   updated_at: string;
 }

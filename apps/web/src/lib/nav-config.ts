@@ -1,11 +1,18 @@
 import type { IconName } from "@/components/icons/Icon";
 import type { AccountType } from "@brandgills/shared";
 
+export interface NavSubItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  hash: string;
+}
 export interface NavItem {
   id: string;
   label: string;
   icon: IconName;
   href: string;
+  subItems?: NavSubItem[];
 }
 export interface NavSection {
   section: string;
@@ -33,7 +40,20 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Profile",
       items: [
-        { id: "myProfile", label: "My Profile", icon: "creators", href: "/creator/profile" },
+        {
+          id: "myProfile",
+          label: "My Profile",
+          icon: "creators",
+          href: "/creator/profile",
+          subItems: [
+            { id: "overview", label: "Overview", icon: "dashboard", hash: "profile-overview" },
+            { id: "social", label: "Social Accounts", icon: "social", hash: "profile-social" },
+            { id: "audience", label: "Audience & Analytics", icon: "reports", hash: "profile-audience" },
+            { id: "portfolio", label: "Portfolio", icon: "image", hash: "profile-portfolio" },
+            { id: "services", label: "Services & Pricing", icon: "wallet", hash: "profile-services" },
+            { id: "reviews", label: "Ratings & Reviews", icon: "star", hash: "profile-reviews" },
+          ],
+        },
         { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
       ],
     },
@@ -77,7 +97,10 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" }] },
   ],
   agency: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/agency/dashboard" }] }],
-  admin: [{ section: "Overview", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/admin/dashboard" }] }],
+  admin: [
+    { section: "Overview", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/admin/dashboard" }] },
+    { section: "Moderation", items: [{ id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" }] },
+  ],
   sales: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] }],
 };
 

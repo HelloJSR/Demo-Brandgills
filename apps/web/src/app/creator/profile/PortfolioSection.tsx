@@ -11,6 +11,7 @@ interface PortfolioItem {
   campaign_name: string | null;
   platform: string | null;
   result_text: string | null;
+  cover_url: string | null;
 }
 
 export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
@@ -28,13 +29,27 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
         <div className="mb-16">
           {items.map((item) => (
             <div className="partner-row" key={item.id}>
-              <div style={{ minWidth: 0 }}>
-                <div className="pr-id">{item.platform || "—"}</div>
-                <div className="pr-name">
-                  {item.brand_name}
-                  {item.campaign_name ? ` · ${item.campaign_name}` : ""}
+              <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                {item.cover_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.cover_url}
+                    alt=""
+                    style={{ width: 44, height: 44, borderRadius: "var(--radius-sm)", objectFit: "cover", flexShrink: 0 }}
+                  />
+                ) : (
+                  <div className="avatar sz-44" style={{ flexShrink: 0 }}>
+                    {item.brand_name.charAt(0)}
+                  </div>
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div className="pr-id">{item.platform || "—"}</div>
+                  <div className="pr-name">
+                    {item.brand_name}
+                    {item.campaign_name ? ` · ${item.campaign_name}` : ""}
+                  </div>
+                  {item.result_text && <div className="text-xs text-muted mt-8">{item.result_text}</div>}
                 </div>
-                {item.result_text && <div className="text-xs text-muted mt-8">{item.result_text}</div>}
               </div>
               <form action={deletePortfolioItem.bind(null, item.id)}>
                 <button type="submit" className="icon-btn" title="Remove" style={{ width: 30, height: 30 }}>
@@ -69,6 +84,10 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
             <label htmlFor="result_text">Result</label>
             <input id="result_text" name="result_text" type="text" placeholder="220K reach, 8.4% engagement" />
           </div>
+        </div>
+        <div className="field">
+          <label htmlFor="cover_photo">Banner Photo</label>
+          <input id="cover_photo" name="cover_photo" type="file" accept="image/*" />
         </div>
         <button className="btn btn-secondary btn-sm" type="submit" disabled={pending}>
           {pending ? "Adding…" : "Add Portfolio Item"}

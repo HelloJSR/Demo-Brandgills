@@ -92,7 +92,11 @@ export async function getUnlockedCreatorMediaKit(
       admin.from("profiles").select("full_name, username, membership_plan").eq("id", creatorId).maybeSingle(),
       supabase.from("creator_profiles").select("*").eq("profile_id", creatorId).maybeSingle<CreatorProfile>(),
       supabase.from("social_accounts").select("platform, handle, followers, engagement, last_synced_at").eq("creator_id", creatorId),
-      supabase.from("portfolio_items").select("brand_name, campaign_name, platform, result_text").eq("creator_id", creatorId).order("created_at", { ascending: false }),
+      supabase
+        .from("portfolio_items")
+        .select("brand_name, campaign_name, platform, result_text, cover_url")
+        .eq("creator_id", creatorId)
+        .order("created_at", { ascending: false }),
       supabase
         .from("creator_services")
         .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
