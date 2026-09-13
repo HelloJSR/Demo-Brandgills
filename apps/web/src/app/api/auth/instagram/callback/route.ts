@@ -77,6 +77,7 @@ export async function GET(request: Request) {
     }
 
     const expiresAt = expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
+    const roundedEngagement = Math.round(engagementPct * 100) / 100;
 
     const { error: dbError } = await supabase.from("social_accounts").upsert(
       {
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
         platform: "Instagram",
         handle: profile.username ? `@${profile.username}` : String(profile.user_id),
         followers,
-        engagement: Math.round(engagementPct * 100) / 100,
+        engagement: roundedEngagement,
         connected: true,
         last_synced_at: new Date().toISOString(),
         access_token: accessToken,
@@ -94,6 +95,8 @@ export async function GET(request: Request) {
       { onConflict: "creator_id,platform" },
     );
     if (dbError) throw new Error(dbError.message);
+
+    await supabase.from("social_engagement_snapshots").insert({ creator_id: user.id, platform: "Instagram", followers, engagement: roundedEngagement });
 
     return NextResponse.redirect(
       `${appUrl}/creator/social?meta_success=${encodeURIComponent(`@${profile.username} connected — ${followers.toLocaleString("en-IN")} followers.`)}`,

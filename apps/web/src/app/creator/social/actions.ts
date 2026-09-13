@@ -9,6 +9,20 @@ export type ActionState = { error?: string; success?: string } | undefined;
 
 const PLATFORMS = ["Instagram", "Facebook", "YouTube", "LinkedIn", "TikTok", "X", "Pinterest", "Snapchat", "Website"];
 
+/** Appends a point to the creator's engagement history — this is what lets
+    the Social Performance chart show a real month-by-month trend instead of
+    only ever having "now". Called from every path that sets followers/
+    engagement (manual entry, YouTube fetch, Meta OAuth connect/refresh). */
+async function logEngagementSnapshot(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  creatorId: string,
+  platform: string,
+  followers: number,
+  engagement: number,
+) {
+  await supabase.from("social_engagement_snapshots").insert({ creator_id: creatorId, platform, followers, engagement });
+}
+
 export async function upsertSocialAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -21,13 +35,16 @@ export async function upsertSocialAccount(_prev: ActionState, formData: FormData
   if (!PLATFORMS.includes(platform)) return { error: "Choose a valid platform." };
   if (!handle) return { error: "Enter a handle or URL." };
 
+  const followers = Number(followersRaw) || 0;
+  const engagement = Number(engagementRaw) || 0;
+
   const { error } = await supabase.from("social_accounts").upsert(
     {
       creator_id: profile.id,
       platform,
       handle,
-      followers: Number(followersRaw) || 0,
-      engagement: Number(engagementRaw) || 0,
+      followers,
+      engagement,
       connected: true,
       last_synced_at: new Date().toISOString(),
     },
@@ -35,7 +52,9 @@ export async function upsertSocialAccount(_prev: ActionState, formData: FormData
   );
 
   if (error) return { error: error.message };
+  await logEngagementSnapshot(supabase, profile.id, platform, followers, engagement);
   revalidatePath("/creator/social");
+  revalidatePath("/creator/dashboard");
   return { success: `${platform} connected.` };
 }
 
@@ -75,8 +94,10 @@ export async function connectYoutubeChannel(_prev: ActionState, formData: FormDa
     { onConflict: "creator_id,platform" },
   );
   if (error) return { error: error.message };
+  await logEngagementSnapshot(supabase, profile.id, "YouTube", stats.subscriberCount, stats.engagementPct);
 
   revalidatePath("/creator/social");
+  revalidatePath("/creator/dashboard");
   return { success: `${stats.title} connected — ${stats.subscriberCount.toLocaleString("en-IN")} subscribers.` };
 }
 
@@ -93,7 +114,9 @@ export async function refreshYoutubeChannel(id: string, handle: string) {
     })
     .eq("id", id)
     .eq("creator_id", profile.id);
+  await logEngagementSnapshot(supabase, profile.id, "YouTube", stats.subscriberCount, stats.engagementPct);
   revalidatePath("/creator/social");
+  revalidatePath("/creator/dashboard");
 }
 
 // Re-pulls stats for an already-connected Instagram/Facebook account using
@@ -131,22 +154,24 @@ export async function refreshMetaAccount(id: string) {
         engagementPct = (total / items.length / followers) * 100;
       }
 
+      const roundedEngagement = Math.round(engagementPct * 100) / 100;
       await supabase
         .from("social_accounts")
-        .update({ followers, engagement: Math.round(engagementPct * 100) / 100, last_synced_at: new Date().toISOString() })
+        .update({ followers, engagement: roundedEngagement, last_synced_at: new Date().toISOString() })
         .eq("id", id);
+      await logEngagementSnapshot(supabase, profile.id, "Instagram", followers, roundedEngagement);
     } else if (account.platform === "Facebook") {
       const res = await fetch(
         `https://graph.facebook.com/v19.0/${account.platform_account_id}?fields=fan_count&access_token=${account.access_token}`,
       );
       const detail = await res.json();
-      await supabase
-        .from("social_accounts")
-        .update({ followers: Number(detail.fan_count ?? 0), last_synced_at: new Date().toISOString() })
-        .eq("id", id);
+      const followers = Number(detail.fan_count ?? 0);
+      await supabase.from("social_accounts").update({ followers, last_synced_at: new Date().toISOString() }).eq("id", id);
+      await logEngagementSnapshot(supabase, profile.id, "Facebook", followers, 0);
     }
   } catch {
     // Best-effort refresh — leave the last known good numbers in place on failure.
   }
   revalidatePath("/creator/social");
+  revalidatePath("/creator/dashboard");
 }

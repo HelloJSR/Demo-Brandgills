@@ -4,9 +4,11 @@ import { getCreatorDashboardData } from "./data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { RingGauge } from "@/components/dashboard/RingGauge";
+import { SocialPerformanceCard } from "@/components/dashboard/SocialPerformanceCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrency, fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { getEngagementSnapshots } from "@/lib/social-performance-data";
 
 const ACTIVITY_ICON: Record<string, IconName> = {
   payment: "wallet",
@@ -17,7 +19,7 @@ const ACTIVITY_ICON: Record<string, IconName> = {
 
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
-  const data = await getCreatorDashboardData(profile.id);
+  const [data, snapshots] = await Promise.all([getCreatorDashboardData(profile.id), getEngagementSnapshots(profile.id)]);
   const firstName = (profile.full_name || profile.username || "there").split(" ")[0];
   const cp = data.creatorProfile;
   const name = profile.full_name || profile.username || "Creator";
@@ -200,73 +202,43 @@ export default async function CreatorDashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-12 gap-16 mt-16">
-        <div className="col-span-7">
-          <div className="card performance-card">
-            <div className="card-header performance-header">
-              <div>
-                <div className="performance-title">
-                  <h3>Social Performance</h3>
-                </div>
-                <p>Connected channel snapshot</p>
-              </div>
-              <div className="performance-actions">
-                <Link prefetch={false} href="/creator/social" className="card-link">
-                  Manage accounts <Icon name="chevronRight" size={12} />
-                </Link>
-              </div>
-            </div>
-            {data.socialAccounts.length === 0 ? (
-              <div style={{ padding: "16px 22px 22px" }}>
-                <EmptyState
-                  icon="social"
-                  title="No social accounts connected"
-                  desc="Connect Instagram, YouTube or other platforms so brands can see your reach."
-                  action={
-                    <Link prefetch={false} href="/creator/social" className="btn btn-gold btn-sm">
-                      Connect an account
-                    </Link>
-                  }
-                  compact
-                />
-              </div>
-            ) : (
-              <div className="dash-social-grid">
-                {data.socialAccounts.map((s) => (
-                  <div className="dash-social-tile" key={s.platform}>
-                    <div className="dash-social-top">
-                      <span className="dash-social-platform">{s.platform}</span>
-                      {s.connected && <span className="dash-social-dot" />}
-                    </div>
-                    <div className="dash-social-followers">{fmtNumber(s.followers)}</div>
-                    <div className="dash-social-sub">Followers</div>
-                    <span className="dash-social-engagement">
-                      <Icon name="trendUp" size={11} /> {s.engagement}% engagement
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+      {data.socialAccounts.length === 0 ? (
+        <div className="card mt-16">
+          <div className="card-header">
+            <h3>Social Performance</h3>
           </div>
+          <EmptyState
+            icon="social"
+            title="No social accounts connected"
+            desc="Connect Instagram, YouTube or other platforms so brands can see your reach."
+            action={
+              <Link prefetch={false} href="/creator/social" className="btn btn-gold btn-sm">
+                Connect an account
+              </Link>
+            }
+            compact
+          />
         </div>
+      ) : (
+        <div className="mt-16">
+          <SocialPerformanceCard snapshots={snapshots} accounts={data.socialAccounts} />
+        </div>
+      )}
 
-        <div className="col-span-5">
-          <div className="card">
-            <div className="card-header">
-              <h3>Performance Snapshot</h3>
-            </div>
-            <div className="gauge-row" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
-              <RingGauge pct={data.profileCompletionPct} color="var(--color-gold)" label="Profile" sub="complete" />
-              <RingGauge
-                pct={data.ratingCount > 0 ? (data.avgRating / 5) * 100 : 0}
-                color="var(--color-success)"
-                label="Rating"
-                sub={data.ratingCount > 0 ? `${data.ratingCount} reviews` : "No reviews"}
-                displayText={data.ratingCount > 0 ? `${data.avgRating.toFixed(1)}★` : "—"}
-              />
-              <RingGauge pct={data.onTimeDeliveryPct} color="#b15fe0" label="On-time Delivery" sub="of deliverables" />
-            </div>
-          </div>
+      <div className="card mt-16">
+        <div className="card-header">
+          <h3>Performance Snapshot</h3>
+        </div>
+        <div className="gauge-row" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
+          <RingGauge pct={data.profileCompletionPct} color="var(--color-gold)" label="Profile" sub="complete" />
+          <RingGauge
+            pct={data.ratingCount > 0 ? (data.avgRating / 5) * 100 : 0}
+            color="var(--color-success)"
+            label="Rating"
+            sub={data.ratingCount > 0 ? `${data.ratingCount} reviews` : "No reviews"}
+            displayText={data.ratingCount > 0 ? `${data.avgRating.toFixed(1)}★` : "—"}
+          />
+          <RingGauge pct={data.onTimeDeliveryPct} color="#b15fe0" label="On-time Delivery" sub="of deliverables" />
         </div>
       </div>
     </div>

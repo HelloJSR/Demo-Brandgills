@@ -98,6 +98,8 @@ export async function GET(request: Request) {
 
     const expiresAt = expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
 
+    const roundedEngagement = Math.round(engagementPct * 100) / 100;
+
     // 7. Save Instagram (primary — this is what the connect flow is for).
     const { error: igError } = await supabase.from("social_accounts").upsert(
       {
@@ -105,7 +107,7 @@ export async function GET(request: Request) {
         platform: "Instagram",
         handle: igDetail.username ? `@${igDetail.username}` : igAccountId,
         followers,
-        engagement: Math.round(engagementPct * 100) / 100,
+        engagement: roundedEngagement,
         connected: true,
         last_synced_at: new Date().toISOString(),
         access_token: pageToken,
@@ -132,6 +134,11 @@ export async function GET(request: Request) {
       },
       { onConflict: "creator_id,platform" },
     );
+
+    await supabase.from("social_engagement_snapshots").insert([
+      { creator_id: user.id, platform: "Instagram", followers, engagement: roundedEngagement },
+      { creator_id: user.id, platform: "Facebook", followers: pageFanCount, engagement: 0 },
+    ]);
 
     return NextResponse.redirect(
       `${appUrl}/creator/social?meta_success=${encodeURIComponent(`${igDetail.username ?? "Instagram"} connected — ${followers.toLocaleString("en-IN")} followers.`)}`,
