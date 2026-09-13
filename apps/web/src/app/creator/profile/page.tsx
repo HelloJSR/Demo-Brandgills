@@ -50,19 +50,17 @@ export default async function CreatorProfilePage() {
   const niche = categories[0] || "Creator";
   const topCities = creatorProfile?.top_cities ?? [];
 
-  const coverStyle = creatorProfile?.cover_url
+  const hasCoverPhoto = !!creatorProfile?.cover_url;
+  const coverStyle = hasCoverPhoto
     ? {
-        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.4),rgba(7,7,8,.15) 52%,rgba(7,7,8,.02)),url('${creatorProfile.cover_url}')`,
+        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.4),rgba(7,7,8,.15) 52%,rgba(7,7,8,.02)),url('${creatorProfile!.cover_url}')`,
       }
-    : {
-        backgroundImage:
-          "radial-gradient(circle at 85% 10%,rgba(201,162,39,.28),transparent 45%),linear-gradient(135deg,#17181a,#0a0a0a)",
-      };
+    : undefined;
 
   return (
     <div>
       <div className="creator-profile-shell">
-        <div className="creator-cover" style={coverStyle}>
+        <div className={`creator-cover${hasCoverPhoto ? "" : " creator-cover-fallback"}`} style={coverStyle}>
           {creatorProfile?.verified && (
             <div className="cover-badge">
               <Icon name="checkCircle" size={12} /> Verified Creator

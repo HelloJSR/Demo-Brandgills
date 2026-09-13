@@ -10,12 +10,17 @@
 :root {
   --color-black: #0a0a0a;
   --color-black-soft: #1a1a1d;
+  /* Text color for anything sitting ON a colored fill (gold/success/info/
+     danger buttons, badges, tags). Dark mode's accent colors are all bright
+     enough for black text; light mode's are deliberately deep/muted (so
+     they also work as plain text elsewhere), which flips this to white. */
+  --color-on-accent: var(--color-black);
   --color-gold: #c9a227;
   --color-gold-light: #e4c55e;
   --color-gold-soft: rgba(201, 162, 39, 0.16);
   --color-white: #ffffff;
 
-  --color-background: #050505;
+  --color-background: #0b0b0d;
   --color-surface: #111113;
   --color-surface-alt: #1a1a1d;
   --color-border: #26262a;
@@ -132,16 +137,17 @@
 :root[data-theme="light"] {
   --color-black: #1c1913;
   --color-black-soft: #2c2820;
-  --color-gold: #a3791a;
-  --color-gold-light: #8a6414;
+  --color-on-accent: #ffffff;
+  --color-gold: #92660f;
+  --color-gold-light: #7a530d;
   --color-gold-soft: rgba(163, 121, 26, 0.1);
   --color-white: #ffffff;
 
-  --color-background: #f7f4ec;
+  --color-background: #faf9f5;
   --color-surface: #ffffff;
-  --color-surface-alt: #f1ede1;
-  --color-border: #e6e0cf;
-  --color-border-strong: #d4cbaf;
+  --color-surface-alt: #f3f1ea;
+  --color-border: #ddd4bc;
+  --color-border-strong: #c7b997;
   --color-text: #211d15;
   --color-text-secondary: #5d5646;
   --color-muted: #8c8471;
@@ -149,17 +155,19 @@
 
   --color-success: #1f7a52;
   --color-success-bg: rgba(31, 122, 82, 0.1);
-  --color-warning: #966418;
-  --color-warning-bg: rgba(150, 100, 24, 0.1);
+  /* Kept distinctly orange (not gold-brown) so a "pending" status badge
+     never blends into the page's own gold accent. */
+  --color-warning: #b8631a;
+  --color-warning-bg: rgba(184, 99, 26, 0.14);
   --color-danger: #b13a2c;
   --color-danger-bg: rgba(177, 58, 44, 0.1);
   --color-info: #2f5e9c;
   --color-info-bg: rgba(47, 94, 156, 0.1);
-  --color-neutral-bg: #efe9d9;
+  --color-neutral-bg: #f1eee4;
 
-  --shadow-sm: 0 1px 2px rgba(90, 74, 24, 0.06);
-  --shadow: 0 4px 14px rgba(90, 74, 24, 0.08);
-  --shadow-lg: 0 14px 36px rgba(90, 74, 24, 0.12);
+  --shadow-sm: 0 1px 3px rgba(90, 74, 24, 0.09);
+  --shadow: 0 6px 18px rgba(90, 74, 24, 0.11);
+  --shadow-lg: 0 16px 40px rgba(90, 74, 24, 0.15);
   --shadow-gold: 0 10px 28px rgba(163, 121, 26, 0.16);
 
   /* Sidebar becomes a clean paper surface, matching the rest of the light
@@ -582,7 +590,7 @@ button {
   height: 34px;
   border-radius: 9px;
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -831,7 +839,7 @@ button {
   height: 18px;
   border-radius: 50%;
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1214,7 +1222,7 @@ input:-webkit-autofill:focus {
   height: 32px;
   border-radius: 8px;
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1322,7 +1330,7 @@ input:-webkit-autofill:focus {
 .nav-item .nav-badge {
   margin-left: auto;
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   font-size: 10.5px;
   font-weight: 700;
   padding: 1px 6px;
@@ -1496,7 +1504,7 @@ input:-webkit-autofill:focus {
   height: 24px;
   border-radius: 50%;
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1568,6 +1576,10 @@ input:-webkit-autofill:focus {
   color: var(--color-gold-light);
   font-weight: 600;
   flex-shrink: 0;
+}
+:root[data-theme="light"] .avatar {
+  background: var(--color-gold);
+  color: #fff;
 }
 .avatar.sz-28 {
   width: 28px;
@@ -2786,7 +2798,7 @@ input:-webkit-autofill:focus {
 }
 .btn-gold {
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .btn-gold:hover:not(:disabled) {
   background: var(--color-gold-light);
@@ -2864,7 +2876,7 @@ input:-webkit-autofill:focus {
 .chip-opt:has(input:checked) {
   background: var(--color-gold);
   border-color: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
@@ -2932,7 +2944,7 @@ input:-webkit-autofill:focus {
 }
 .custom-select-option.selected {
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 
@@ -3050,7 +3062,7 @@ input:-webkit-autofill:focus {
 }
 .date-picker-day.selected {
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
   font-weight: 700;
 }
 .date-picker-footer {
@@ -3347,7 +3359,7 @@ input:-webkit-autofill:focus {
 }
 .view-toggle button.active {
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 
 .disco-avatar {
@@ -3513,7 +3525,7 @@ input:-webkit-autofill:focus {
 .deliv-filter-tabs button.active {
   background: var(--color-gold);
   border-color: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .deliv-card {
   display: flex;
@@ -4538,7 +4550,7 @@ input:-webkit-autofill:focus {
 .theme-checkbox input:checked + .theme-checkbox-box {
   background: var(--color-gold);
   border-color: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .theme-checkbox input:focus-visible + .theme-checkbox-box {
   box-shadow: 0 0 0 3px var(--color-gold-soft);
@@ -4663,7 +4675,7 @@ input:-webkit-autofill:focus {
 }
 .tier-top .ai-tier-badge {
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .tier-rising {
   border-color: var(--color-success);
@@ -5216,6 +5228,7 @@ small,
 
 .creator-profile-shell { margin-bottom: 14px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: 0 10px 30px rgba(18, 17, 10, 0.07); }
 .creator-cover { height: 178px; position: relative; background-size: cover; background-position: center 39%; }
+.creator-cover-fallback { background: var(--panel-band-bg); }
 .creator-cover::after { content: ""; position: absolute; inset: auto 0 0; height: 55px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.18)); }
 .cover-badge { position: absolute; z-index: 2; top: 18px; right: 18px; display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; background: rgba(11, 11, 12, 0.66); backdrop-filter: blur(8px); color: var(--color-gold-light); font-size: 10px; font-weight: 700; }
 .creator-profile-main { padding: 0 24px 20px; }
@@ -5430,6 +5443,15 @@ small,
 .media-kit-hero { min-height: 255px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 30px; overflow: hidden; border-radius: 17px; background-size: cover; background-position: center 36%; color: #fff; box-shadow: 0 16px 38px rgba(11, 11, 12, 0.2); }
 .media-kit-hero::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(228, 197, 94, 0.23); border-radius: inherit; pointer-events: none; }
 .media-kit-hero > * { position: relative; z-index: 2; }
+.mk-hero-sub { color: #c9c9c5; }
+/* No cover photo — the dark scrim-over-photo look only makes sense with a
+   real photo underneath it, so the fallback uses the theme's own warm
+   accent band and normal text colors instead of staying hardcoded dark. */
+.media-kit-hero-fallback {
+  background: var(--panel-band-bg);
+  color: var(--color-text);
+}
+.media-kit-hero-fallback .mk-hero-sub { color: var(--color-text-secondary); }
 .mk-eyebrow { position: absolute; top: 26px; left: 30px; color: var(--color-gold-light); font-size: 9px; font-weight: 700; letter-spacing: 0.14em; }
 .mk-photo { width: 116px; height: 116px; border-radius: 24px; border-color: rgba(255, 255, 255, 0.9); }
 .mk-trust { position: absolute; right: 28px; bottom: 28px; padding: 8px 11px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; background: rgba(11, 11, 12, 0.48); backdrop-filter: blur(7px); color: #e3e2dc; font-size: 9.5px; }
@@ -5550,7 +5572,7 @@ small,
 .stage-step.done .stage-dot {
   background: var(--color-gold);
   border-color: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .stage-step.active .stage-dot {
   border-color: var(--color-gold);
@@ -6222,7 +6244,7 @@ small,
 .chat-progress-step.done .chat-progress-dot {
   background: var(--color-success);
   border-color: var(--color-success);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .chat-progress-step.done span {
   color: var(--color-text);
@@ -6691,15 +6713,15 @@ small,
 }
 .credit-pkg-tag.popular {
   background: var(--color-gold);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .credit-pkg-tag.best_value {
   background: var(--color-success);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .credit-pkg-tag.max_savings {
   background: var(--color-info);
-  color: var(--color-black);
+  color: var(--color-on-accent);
 }
 .credit-pkg-name {
   font-size: 10.5px;

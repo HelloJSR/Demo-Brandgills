@@ -31,17 +31,16 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
   const niche = categories[0] || "Creator";
   const location = creatorProfile?.location;
 
-  const heroStyle = creatorProfile?.cover_url
+  const hasCoverPhoto = !!creatorProfile?.cover_url;
+  const heroStyle = hasCoverPhoto
     ? {
-        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.6),rgba(7,7,8,.32) 55%,rgba(7,7,8,.08)),url('${creatorProfile.cover_url}')`,
+        backgroundImage: `linear-gradient(90deg,rgba(7,7,8,.6),rgba(7,7,8,.32) 55%,rgba(7,7,8,.08)),url('${creatorProfile!.cover_url}')`,
       }
-    : {
-        backgroundImage: "radial-gradient(circle at 80% 10%,rgba(201,162,39,.22),transparent 40%),linear-gradient(135deg,#17181a,#0a0a0a)",
-      };
+    : undefined;
 
   return (
     <>
-      <div className="media-kit-hero mb-16" style={heroStyle}>
+      <div className={`media-kit-hero mb-16${hasCoverPhoto ? "" : " media-kit-hero-fallback"}`} style={heroStyle}>
         <div className="mk-eyebrow">OFFICIAL CREATOR MEDIA KIT · {new Date().getFullYear()}</div>
         <div className="flex items-center gap-16">
           <div className="creator-photo mk-photo">
@@ -52,10 +51,10 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
             )}
           </div>
           <div>
-            <h2 style={{ color: "#fff", fontSize: 22 }}>
+            <h2 className="mk-hero-name" style={{ fontSize: 22 }}>
               {name} {creatorProfile?.verified && <span className="verified-tick">{"✓"}</span>}
             </h2>
-            <div style={{ color: "#C9C9C5" }}>
+            <div className="mk-hero-sub">
               {niche}
               {location ? ` · ${location}` : ""}
             </div>
