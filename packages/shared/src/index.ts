@@ -62,8 +62,25 @@ export interface Profile {
   wallet_balance: number;
   credits: number;
   membership_plan: string | null;
+  payout_method: "upi" | "bank" | null;
+  payout_upi_id: string | null;
+  payout_bank_account: string | null;
+  payout_bank_ifsc: string | null;
+  payout_bank_holder_name: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface WithdrawalRequest {
+  id: string;
+  creator_id: string;
+  amount: number;
+  payout_method: "upi" | "bank";
+  payout_details: Record<string, string>;
+  status: "pending" | "paid" | "rejected";
+  admin_note: string | null;
+  requested_at: string;
+  processed_at: string | null;
 }
 
 export const COLLAB_STAGES = [

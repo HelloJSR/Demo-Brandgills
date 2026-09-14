@@ -99,7 +99,13 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
   agency: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/agency/dashboard" }] }],
   admin: [
     { section: "Overview", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/admin/dashboard" }] },
-    { section: "Moderation", items: [{ id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" }] },
+    {
+      section: "Moderation",
+      items: [
+        { id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" },
+        { id: "withdrawals", label: "Withdrawal Requests", icon: "wallet", href: "/admin/withdrawals" },
+      ],
+    },
   ],
   sales: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] }],
 };

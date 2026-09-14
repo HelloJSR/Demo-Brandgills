@@ -4,8 +4,16 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { BuyCreditsForm } from "@/components/wallet/BuyCreditsForm";
+import { WithdrawSection } from "@/components/wallet/WithdrawSection";
 import { fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import type { WithdrawalRequest } from "@brandgills/shared";
+
+const WITHDRAWAL_STATUS_TONE: Record<WithdrawalRequest["status"], string> = {
+  pending: "warning",
+  paid: "success",
+  rejected: "danger",
+};
 
 interface WalletTxRow {
   id: string;
@@ -27,7 +35,8 @@ interface CreditTxRow {
 export async function WalletPage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const [{ data: transactions }, { data: creditTx }] = await Promise.all([
+  const isCreator = profile.account_type === "creator";
+  const [{ data: transactions }, { data: creditTx }, { data: withdrawals }] = await Promise.all([
     supabase
       .from("wallet_transactions")
       .select("id, type, description, amount, direction, created_at")
@@ -40,10 +49,19 @@ export async function WalletPage() {
       .eq("profile_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(50),
+    isCreator
+      ? supabase
+          .from("withdrawal_requests")
+          .select("id, amount, payout_method, status, requested_at, processed_at")
+          .eq("creator_id", profile.id)
+          .order("requested_at", { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [] as WithdrawalRequest[] }),
   ]);
 
   const rows = (transactions ?? []) as WalletTxRow[];
   const creditRows = (creditTx ?? []) as CreditTxRow[];
+  const withdrawalRows = (withdrawals ?? []) as WithdrawalRequest[];
 
   return (
     <div>
@@ -58,6 +76,31 @@ export async function WalletPage() {
       <div className="mb-16">
         <BuyCreditsForm country={profile.country} />
       </div>
+
+      {isCreator && (
+        <>
+          <WithdrawSection profile={profile} />
+          {withdrawalRows.length > 0 && (
+            <div className="card mb-16">
+              <div className="card-header">
+                <h3>Withdrawal Requests</h3>
+              </div>
+              <DataTable
+                columns={[
+                  { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
+                  { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : "Bank Account") },
+                  { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
+                  {
+                    label: "Status",
+                    render: (r) => <span className={`badge badge-${WITHDRAWAL_STATUS_TONE[r.status]}`}>{r.status}</span>,
+                  },
+                ]}
+                rows={withdrawalRows}
+              />
+            </div>
+          )}
+        </>
+      )}
 
       <div className="card mb-16">
         <div className="card-header">
