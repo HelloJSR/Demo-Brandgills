@@ -83,13 +83,13 @@ export default async function CreatorMediaKitPage() {
           membershipPlan: profile.membership_plan,
         }}
         footerAction={
-          <Link prefetch={false} href="/creator/chat" className="btn btn-gold">
+          <Link href="/creator/chat" className="btn btn-gold">
             <Icon name="chat" size={15} /> Start a conversation
           </Link>
         }
       />
       <div className="auth-footer" style={{ marginTop: 24 }}>
-        <Link prefetch={false} href="/creator/profile">
+        <Link href="/creator/profile">
           &larr; Back to profile
         </Link>
       </div>

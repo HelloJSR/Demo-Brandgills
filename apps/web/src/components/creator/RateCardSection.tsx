@@ -44,7 +44,7 @@ export function RateCardSection({ services, editable }: { services: CreatorServi
             footer={
               editable ? (
                 <>
-                  <Link prefetch={false} href={`/creator/profile/packages?edit=${s.id}`} className="btn btn-secondary btn-sm">
+                  <Link href={`/creator/profile/packages?edit=${s.id}`} className="btn btn-secondary btn-sm">
                     <Icon name="edit" size={13} /> Edit Package
                   </Link>
                   <form action={deleteService.bind(null, s.id)}>

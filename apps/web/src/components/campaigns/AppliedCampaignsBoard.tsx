@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -39,13 +40,20 @@ function viewHrefFor(i: AppliedCampaignRow) {
   return `/creator/campaigns/${i.campaign.id}`;
 }
 
+const SORT_OPTIONS = [
+  { label: "Recently Applied", value: "recent" },
+  { label: "Budget: High to Low", value: "budget_high" },
+  { label: "Deadline: Soonest", value: "deadline_soon" },
+];
+
 export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampaignRow[]; country: string | null }) {
   const { query: search } = useGlobalSearch();
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
   const [view, setView] = useState<ViewMode>("grid");
+  const [sort, setSort] = useState("recent");
 
   const filtered = useMemo(() => {
-    return items.filter((i) => {
+    const rows = items.filter((i) => {
       if (tab !== "all" && i.displayStatus !== tab) return false;
       if (search) {
         const haystack = `${i.campaign.title} ${i.brandName} ${i.campaign.category ?? ""}`.toLowerCase();
@@ -53,7 +61,16 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
       }
       return true;
     });
-  }, [items, search, tab]);
+    return [...rows].sort((a, b) => {
+      if (sort === "budget_high") return Number(b.campaign.budget ?? 0) - Number(a.campaign.budget ?? 0);
+      if (sort === "deadline_soon") {
+        const ad = a.campaign.application_deadline ? new Date(a.campaign.application_deadline).getTime() : Infinity;
+        const bd = b.campaign.application_deadline ? new Date(b.campaign.application_deadline).getTime() : Infinity;
+        return ad - bd;
+      }
+      return new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime();
+    });
+  }, [items, search, tab, sort]);
 
   return (
     <div>
@@ -65,16 +82,19 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
             </button>
           ))}
         </div>
-        <div className="view-toggle">
-          <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-            Grid
-          </button>
-          <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
-            Table
-          </button>
-          <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
-            Kanban
-          </button>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          <div className="view-toggle">
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
+              Grid
+            </button>
+            <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
+              Table
+            </button>
+            <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
+              Kanban
+            </button>
+          </div>
         </div>
       </div>
 

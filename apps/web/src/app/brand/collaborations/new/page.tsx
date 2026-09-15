@@ -11,7 +11,7 @@ export default async function InviteCreatorPage({ searchParams }: { searchParams
   return (
     <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href="/brand/collaborations">
+        <Link className="bc-link" href="/brand/collaborations">
           Collaborations
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -21,7 +21,7 @@ export default async function InviteCreatorPage({ searchParams }: { searchParams
         title="Invite a Creator"
         sub="Start a new collaboration — sends an invitation the creator can accept or decline."
         actions={
-          <Link prefetch={false} href="/brand/collaborations" className="btn btn-secondary">
+          <Link href="/brand/collaborations" className="btn btn-secondary">
             <Icon name="close" size={15} /> Cancel
           </Link>
         }

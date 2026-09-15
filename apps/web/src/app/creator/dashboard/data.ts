@@ -74,55 +74,60 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
   const weekFromNow = new Date();
   weekFromNow.setDate(weekFromNow.getDate() + 7);
 
-  const [
-    { data: creatorProfile },
-    { data: socialAccounts },
-    { count: portfolioCount },
-    { count: servicesCount },
-    { data: collaborations },
-    { data: walletTx },
-    { data: walletTxLastMonth },
-    { data: reviews },
-    { data: calendarEvents },
-    { data: notifications },
-  ] = await Promise.all([
-    supabase.from("creator_profiles").select("*").eq("profile_id", profileId).maybeSingle<CreatorProfile>(),
-    supabase.from("social_accounts").select("platform, followers, engagement, connected").eq("creator_id", profileId),
-    supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("creator_id", profileId),
-    supabase.from("creator_services").select("id", { count: "exact", head: true }).eq("creator_id", profileId),
-    supabase.from("collaborations").select("id, campaign_id, brand_id, stage, amount, deadline").eq("creator_id", profileId),
-    supabase
-      .from("wallet_transactions")
-      .select("type, amount, direction")
-      .eq("profile_id", profileId)
-      .gte("created_at", startOfMonth.toISOString()),
-    supabase
-      .from("wallet_transactions")
-      .select("amount, direction")
-      .eq("profile_id", profileId)
-      .gte("created_at", startOfLastMonth.toISOString())
-      .lt("created_at", startOfMonth.toISOString()),
-    supabase.from("reviews").select("rating").eq("reviewee_id", profileId),
-    supabase
-      .from("calendar_events")
-      .select("event_date, title, event_type")
-      .eq("profile_id", profileId)
-      .gte("event_date", today)
-      .order("event_date", { ascending: true })
-      .limit(5),
-    supabase
-      .from("notifications")
-      .select("id, category, title, sub, created_at")
-      .eq("profile_id", profileId)
-      .order("created_at", { ascending: false })
-      .limit(4),
-  ]);
+  // Single round-trip: the 10 independent reads this page needs are bundled
+  // server-side into one RPC (see supabase/migrations/0015_dashboard_bundle_rpc.sql)
+  // instead of firing 10 separate PostgREST requests. SECURITY INVOKER, so
+  // RLS applies exactly as it did per-table before.
+  const { data: bundle, error: bundleError } = await supabase.rpc("get_creator_dashboard_bundle", {
+    p_profile_id: profileId,
+    p_start_of_month: startOfMonth.toISOString(),
+    p_start_of_last_month: startOfLastMonth.toISOString(),
+    p_today: today,
+  });
+  if (bundleError) throw bundleError;
+
+  const creatorProfile = (bundle?.creatorProfile ?? null) as CreatorProfile | null;
+  const socialAccounts = (bundle?.socialAccounts ?? []) as { platform: string; followers: number; engagement: number; connected: boolean }[];
+  const portfolioCount = (bundle?.portfolioCount ?? 0) as number;
+  const servicesCount = (bundle?.servicesCount ?? 0) as number;
+  const collaborations = (bundle?.collaborations ?? []) as {
+    id: string;
+    campaign_id: string | null;
+    brand_id: string;
+    stage: CollabStage;
+    amount: number;
+    deadline: string | null;
+  }[];
+  const walletTx = (bundle?.walletTx ?? []) as { type: string; amount: number; direction: string }[];
+  const walletTxLastMonth = (bundle?.walletTxLastMonth ?? []) as { amount: number; direction: string }[];
+  const reviews = (bundle?.reviews ?? []) as { rating: number }[];
+  const calendarEvents = (bundle?.calendarEvents ?? []) as { event_date: string; title: string; event_type: string }[];
+  const notifications = (bundle?.notifications ?? []) as {
+    id: string;
+    category: string;
+    title: string;
+    sub: string | null;
+    created_at: string;
+  }[];
 
   const collabRows = collaborations ?? [];
   const collabIds = collabRows.map((c) => c.id);
-  const { data: deliverables } = collabIds.length
-    ? await supabase.from("deliverables").select("id, type, status, due_date, collaboration_id").in("collaboration_id", collabIds)
-    : { data: [] as DeliverableRow[] };
+
+  // Both only depend on collabRows (already in hand), so they overlap
+  // instead of adding two more sequential round-trips.
+  const ongoing = collabRows.filter((c) => ONGOING_STAGES.has(c.stage)).slice(0, 4);
+  const campaignIds = ongoing.map((c) => c.campaign_id).filter((id): id is string => !!id);
+  const brandIds = Array.from(new Set(ongoing.map((c) => c.brand_id)));
+
+  const [{ data: deliverables }, { data: campaignRows }, brandById] = await Promise.all([
+    collabIds.length
+      ? supabase.from("deliverables").select("id, type, status, due_date, collaboration_id").in("collaboration_id", collabIds)
+      : Promise.resolve({ data: [] as DeliverableRow[] }),
+    campaignIds.length
+      ? supabase.from("campaigns").select("id, title").in("id", campaignIds)
+      : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+    getPublicProfilesByIds(brandIds),
+  ]);
 
   const activeCollaborations = collabRows.filter((c) => ACTIVE_STAGES.includes(c.stage)).length;
   const invitations = collabRows.filter((c) => c.stage === "invitation").length;
@@ -172,7 +177,6 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
   // Ongoing collaborations (accepted, not yet completed/declined) drive the
   // dashboard's action list — deliberately broader than ACTIVE_STAGES above,
   // which only counts the content-production sub-stages for the stat tile.
-  const ongoing = collabRows.filter((c) => ONGOING_STAGES.has(c.stage)).slice(0, 4);
   const deliverableByCollab = new Map<string, DeliverableRow>();
   for (const d of deliverables ?? []) {
     const existing = deliverableByCollab.get(d.collaboration_id);
@@ -181,14 +185,7 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
     }
   }
 
-  const campaignIds = ongoing.map((c) => c.campaign_id).filter((id): id is string => !!id);
-  const { data: campaignRows } = campaignIds.length
-    ? await supabase.from("campaigns").select("id, title").in("id", campaignIds)
-    : { data: [] as { id: string; title: string }[] };
   const campaignTitleById = new Map((campaignRows ?? []).map((c) => [c.id, c.title]));
-
-  const brandIds = Array.from(new Set(ongoing.map((c) => c.brand_id)));
-  const brandById = await getPublicProfilesByIds(brandIds);
 
   const activeCampaignCards: ActiveCampaignCard[] = ongoing.map((c) => {
     const brand = brandById.get(c.brand_id);

@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { COLLAB_STAGE_LABEL } from "@brandgills/shared";
+import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
 import { mockMatchScore } from "@/lib/campaign-match";
 
@@ -57,12 +58,12 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
           </span>
         </div>
 
+        <span className="badge badge-neutral camp-type-badge">{CAMPAIGN_TYPE_META[c.campaign_type]?.label ?? c.campaign_type}</span>
+
         {c.platforms.length > 0 && (
           <div className="camp-platforms">
             {c.platforms.map((p) => (
-              <span className="badge-platform" key={p}>
-                {p}
-              </span>
+              <PlatformBadge name={p} key={p} />
             ))}
           </div>
         )}
@@ -85,11 +86,11 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
             {item.applicantCount} applicant{item.applicantCount === 1 ? "" : "s"}
           </span>
           <div className="camp-card-actions">
-            <Link prefetch={false} href={`/creator/campaigns/${c.id}`} className="btn btn-secondary btn-sm">
+            <Link href={`/creator/campaigns/${c.id}`} className="btn btn-secondary btn-sm">
               View
             </Link>
             {item.status === "open" && (
-              <Link prefetch={false} href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold btn-sm">
+              <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold btn-sm">
                 Apply Now
               </Link>
             )}
@@ -100,21 +101,44 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
   );
 }
 
+const SORT_OPTIONS = [
+  { label: "Newest First", value: "newest" },
+  { label: "Budget: High to Low", value: "budget_high" },
+  { label: "Deadline: Soonest", value: "deadline_soon" },
+];
+
 export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardItem[]; country: string | null }) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [platform, setPlatform] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("newest");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
 
   const platformOptions = useMemo(() => Array.from(new Set(items.flatMap((i) => i.campaign.platforms))).sort(), [items]);
+  const categoryOptions = useMemo(
+    () => Array.from(new Set(items.map((i) => i.campaign.category).filter((c): c is string => !!c))).sort(),
+    [items],
+  );
 
   const filtered = items.filter((i) => {
     if (tab !== "all" && i.status !== tab) return false;
     if (platform && !i.campaign.platforms.includes(platform)) return false;
+    if (category && i.campaign.category !== category) return false;
     if (search) {
       const haystack = `${i.campaign.title} ${i.brandName} ${i.campaign.category ?? ""}`.toLowerCase();
       if (!haystack.includes(search.toLowerCase())) return false;
     }
     return true;
+  });
+
+  const sorted = [...filtered].sort((a, b) => {
+    if (sort === "budget_high") return Number(b.campaign.budget ?? 0) - Number(a.campaign.budget ?? 0);
+    if (sort === "deadline_soon") {
+      const ad = a.campaign.application_deadline ? new Date(a.campaign.application_deadline).getTime() : Infinity;
+      const bd = b.campaign.application_deadline ? new Date(b.campaign.application_deadline).getTime() : Infinity;
+      return ad - bd;
+    }
+    return new Date(b.campaign.created_at).getTime() - new Date(a.campaign.created_at).getTime();
   });
 
   return (
@@ -127,20 +151,29 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
             </button>
           ))}
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <CustomSelect
+            ariaLabel="Category"
+            value={category}
+            onChange={setCategory}
+            options={[{ label: "All Categories", value: "" }, ...categoryOptions.map((c) => ({ label: c, value: c }))]}
+          />
           <CustomSelect
             ariaLabel="Platform"
             value={platform}
             onChange={setPlatform}
             options={[{ label: "All Platforms", value: "" }, ...platformOptions.map((p) => ({ label: p, value: p }))]}
           />
-          {(search || platform) && (
+          <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          {(search || platform || category || sort !== "newest") && (
             <button
               type="button"
               className="filter-clear-link"
               onClick={() => {
                 setSearch("");
                 setPlatform("");
+                setCategory("");
+                setSort("newest");
               }}
             >
               Reset
@@ -149,7 +182,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {sorted.length === 0 ? (
         <div className="empty-state">
           <div className="es-icon">
             <Icon name="campaigns" size={26} />
@@ -159,7 +192,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
         </div>
       ) : (
         <div className="card-grid-auto">
-          {filtered.map((i) => (
+          {sorted.map((i) => (
             <CampaignCard item={i} country={country} key={i.campaign.id} />
           ))}
         </div>

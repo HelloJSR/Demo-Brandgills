@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCampaignDetailForCreator } from "@/lib/creator-campaigns-data";
 import { StatusBadge } from "@/components/campaigns/CampaignBrowseBoard";
+import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { mockMatchScore } from "@/lib/campaign-match";
 import { Icon } from "@/components/icons/Icon";
 import { fmtDate, initialsOf } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
+import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
@@ -25,7 +26,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
   return (
     <div>
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href="/creator/campaigns">
+        <Link className="bc-link" href="/creator/campaigns">
           Campaigns
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -49,9 +50,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             {c.platforms.length > 0 && (
               <div className="camp-platforms" style={{ marginTop: 8 }}>
                 {c.platforms.map((p) => (
-                  <span className="badge-platform" key={p}>
-                    {p}
-                  </span>
+                  <PlatformBadge name={p} key={p} />
                 ))}
               </div>
             )}
@@ -120,6 +119,10 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             <div className="camp-opportunity-sub">Estimated payout per creator</div>
             <div className="camp-detail-grid">
               <div>
+                <span>Campaign Type</span>
+                <b>{CAMPAIGN_TYPE_META[c.campaign_type]?.label ?? c.campaign_type}</b>
+              </div>
+              <div>
                 <span>Follower Tier</span>
                 <b>{c.follower_tier ? FOLLOWER_LABEL[c.follower_tier] : "Any"}</b>
               </div>
@@ -138,12 +141,12 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             </div>
 
             {item.status === "open" && (
-              <Link prefetch={false} href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold camp-sidebar-cta">
+              <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold camp-sidebar-cta">
                 <Icon name="send" size={15} /> Apply to This Campaign
               </Link>
             )}
             {(item.status === "active" || item.status === "completed") && item.collaborationId && (
-              <Link prefetch={false} href={`/creator/collaborations/${item.collaborationId}`} className="btn btn-secondary camp-sidebar-cta">
+              <Link href={`/creator/collaborations/${item.collaborationId}`} className="btn btn-secondary camp-sidebar-cta">
                 View Collaboration
               </Link>
             )}

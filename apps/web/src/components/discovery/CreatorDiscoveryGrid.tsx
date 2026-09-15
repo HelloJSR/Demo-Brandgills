@@ -93,7 +93,7 @@ function RecommendedCard({ c, currencySymbol }: { c: RecommendedCreator; currenc
       <div className="cdc-actions">
         <ShortlistButton />
         {c.unlocked ? (
-          <Link prefetch={false} href={`/brand/discovery/${c.id}`} className="btn btn-black btn-sm">
+          <Link href={`/brand/discovery/${c.id}`} className="btn btn-black btn-sm">
             View Profile
           </Link>
         ) : (
@@ -234,13 +234,13 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                   </div>
                   <div className="cdc-actions">
                     {c.unlocked ? (
-                      <Link prefetch={false} href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm">
+                      <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm">
                         <Icon name="eye" size={13} /> Profile
                       </Link>
                     ) : (
                       <UnlockButton creatorId={c.id} size="btn-sm" />
                     )}
-                    <Link prefetch={false} href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
+                    <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
                       <Icon name="send" size={13} /> Send Offer
                     </Link>
                   </div>
@@ -287,13 +287,13 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                     <td>
                       <div className="cdc-actions">
                         {c.unlocked ? (
-                          <Link prefetch={false} href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm">
+                          <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm">
                             View Full Profile
                           </Link>
                         ) : (
                           <UnlockButton creatorId={c.id} size="btn-sm" />
                         )}
-                        <Link prefetch={false} href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
+                        <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
                           Send Offer
                         </Link>
                       </div>
@@ -319,7 +319,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                   <StartingRate price={c.price_from} symbol={currencySymbol} />
                 </div>
                 {c.unlocked ? (
-                  <Link prefetch={false} href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm btn-block">
+                  <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm btn-block">
                     Full Profile
                   </Link>
                 ) : (

@@ -15,7 +15,7 @@ export default async function BrandCreatorProfilePage({ params }: { params: Prom
   return (
     <div className="media-kit-rich">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href="/brand/discovery">
+        <Link className="bc-link" href="/brand/discovery">
           Creator Discovery
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -25,7 +25,7 @@ export default async function BrandCreatorProfilePage({ params }: { params: Prom
         title={result.name}
         sub="Full media kit — unlocked from your Creator Discovery roster."
         actions={
-          <Link prefetch={false} href="/brand/discovery" className="btn btn-secondary">
+          <Link href="/brand/discovery" className="btn btn-secondary">
             <Icon name="chevronLeft" size={15} /> Back to Discovery
           </Link>
         }
@@ -33,7 +33,7 @@ export default async function BrandCreatorProfilePage({ params }: { params: Prom
       <MediaKitContent
         data={result.mediaKit}
         footerAction={
-          <Link prefetch={false} href={`/brand/collaborations/new?creator=${result.username ?? ""}`} className="btn btn-gold">
+          <Link href={`/brand/collaborations/new?creator=${result.username ?? ""}`} className="btn btn-gold">
             <Icon name="send" size={15} /> Send Offer
           </Link>
         }

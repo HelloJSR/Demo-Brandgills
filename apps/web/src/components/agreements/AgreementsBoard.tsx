@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { DataTable } from "@/components/ui/DataTable";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import type { AgreementRow, AgreementDisplayStatus } from "@/lib/agreement-data";
@@ -32,18 +33,36 @@ const TABS: { key: "all" | AgreementDisplayStatus; label: string }[] = [
   { key: "cancelled", label: "Cancelled" },
 ];
 
+const SORT_OPTIONS = [
+  { label: "Newest First", value: "newest" },
+  { label: "Oldest First", value: "oldest" },
+  { label: "Amount: High to Low", value: "amount_high" },
+];
+
 export function AgreementsBoard({ agreements, country }: { agreements: AgreementRow[]; country: string | null }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
-  const filtered = tab === "all" ? agreements : agreements.filter((a) => a.displayStatus === tab);
+  const [sort, setSort] = useState("newest");
+
+  const filtered = useMemo(() => {
+    const rows = tab === "all" ? agreements : agreements.filter((a) => a.displayStatus === tab);
+    return [...rows].sort((a, b) => {
+      if (sort === "amount_high") return Number(b.amount ?? 0) - Number(a.amount ?? 0);
+      if (sort === "oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [agreements, tab, sort]);
 
   return (
     <div>
-      <div className="deliv-filter-tabs mb-16">
-        {TABS.map((t) => (
-          <button type="button" key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-            {t.label} ({t.key === "all" ? agreements.length : agreements.filter((a) => a.displayStatus === t.key).length})
-          </button>
-        ))}
+      <div className="deliv-toolbar mb-16">
+        <div className="deliv-filter-tabs">
+          {TABS.map((t) => (
+            <button type="button" key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+              {t.label} ({t.key === "all" ? agreements.length : agreements.filter((a) => a.displayStatus === t.key).length})
+            </button>
+          ))}
+        </div>
+        <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
       </div>
 
       <div className="table-wrap">

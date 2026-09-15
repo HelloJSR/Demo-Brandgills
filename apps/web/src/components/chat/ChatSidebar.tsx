@@ -4,19 +4,26 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { StageBadge } from "@/components/collaboration/StageBadge";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtRelativeTime } from "@/lib/format";
 import type { ChatConversation, ChatStats } from "@/lib/chat-data";
 
 const TERMINAL_STAGES = new Set(["declined", "cancelled", "completion", "rating"]);
 
+const SORT_OPTIONS = [
+  { label: "Most Recent", value: "recent" },
+  { label: "Brand: A to Z", value: "az" },
+];
+
 export function ChatSidebar({ conversations, stats }: { conversations: ChatConversation[]; stats: ChatStats }) {
   const pathname = usePathname();
   const { query: search } = useGlobalSearch();
   const [tab, setTab] = useState<"all" | "open" | "closed">("all");
+  const [sort, setSort] = useState("recent");
 
   const filtered = useMemo(() => {
-    return conversations.filter((c) => {
+    const rows = conversations.filter((c) => {
       const isTerminal = TERMINAL_STAGES.has(c.stage);
       if (tab === "open" && isTerminal) return false;
       if (tab === "closed" && !isTerminal) return false;
@@ -26,12 +33,18 @@ export function ChatSidebar({ conversations, stats }: { conversations: ChatConve
       }
       return true;
     });
-  }, [conversations, search, tab]);
+    return [...rows].sort((a, b) => {
+      if (sort === "az") return a.brandName.localeCompare(b.brandName);
+      const at = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+      const bt = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+      return bt - at;
+    });
+  }, [conversations, search, tab, sort]);
 
   return (
     <div className="chat-sidebar">
       <div className="chat-sidebar-top">
-        <div className="deliv-filter-tabs mb-16">
+        <div className="deliv-filter-tabs mb-8">
           <button type="button" className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>
             All ({conversations.length})
           </button>
@@ -41,6 +54,9 @@ export function ChatSidebar({ conversations, stats }: { conversations: ChatConve
           <button type="button" className={tab === "closed" ? "active" : ""} onClick={() => setTab("closed")}>
             Closed ({conversations.filter((c) => TERMINAL_STAGES.has(c.stage)).length})
           </button>
+        </div>
+        <div className="mb-16">
+          <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
         </div>
       </div>
 

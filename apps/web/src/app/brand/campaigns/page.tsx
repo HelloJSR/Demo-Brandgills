@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
+import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 
@@ -22,7 +23,7 @@ export default async function BrandCampaignsPage() {
         title="Create Campaign & Brief Desk"
         sub="Post campaign briefs with custom requirements, target platforms, follower tiers, delivery modes, and locked escrow budgets."
         actions={
-          <Link prefetch={false} href="/brand/campaigns/new" className="btn btn-gold">
+          <Link href="/brand/campaigns/new" className="btn btn-gold">
             <Icon name="plus" size={15} /> Create New Campaign
           </Link>
         }
@@ -40,7 +41,7 @@ export default async function BrandCampaignsPage() {
           title="No campaign briefs yet"
           desc="Post your first campaign brief to start receiving creator applications."
           action={
-            <Link prefetch={false} href="/brand/campaigns/new" className="btn btn-gold btn-sm">
+            <Link href="/brand/campaigns/new" className="btn btn-gold btn-sm">
               Create New Campaign
             </Link>
           }
@@ -55,9 +56,7 @@ export default async function BrandCampaignsPage() {
                 <div className="cbc-top">
                   <div className="cbc-badges">
                     {c.platforms.map((p) => (
-                      <span className="badge-platform" key={p}>
-                        {p}
-                      </span>
+                      <PlatformBadge name={p} key={p} />
                     ))}
                     {c.location && <span className="badge-location">📍 {c.location}</span>}
                   </div>

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
-import type { ChatOffer } from "@/lib/actions/collaboration";
+import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
 
 export interface ChatConversation {
   collaborationId: string;
@@ -129,18 +129,21 @@ export async function getCreatorChatConversations(creatorId: string): Promise<{ 
 export interface ChatMessageRow {
   id: string;
   sender_id: string | null;
-  type: "text" | "offer" | "system";
+  type: "text" | "offer" | "system" | "file";
   body: string | null;
   offer: ChatOffer | null;
+  file: ChatFile | null;
   created_at: string;
 }
 
 export interface ChatThreadDetail {
   collaborationId: string;
+  campaignId: string | null;
   brandId: string;
   brandName: string;
   brandCategory: string | null;
   campaignTitle: string | null;
+  campaignCoverUrl: string | null;
   stage: CollabStage;
   amount: number | null;
   deadline: string | null;
@@ -171,7 +174,9 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
   const [{ data: thread }, brandById, { data: campaign }, { data: deliverables }] = await Promise.all([
     supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle(),
     getPublicProfilesByIds([collab.brand_id]),
-    collab.campaign_id ? supabase.from("campaigns").select("title").eq("id", collab.campaign_id).maybeSingle() : Promise.resolve({ data: null }),
+    collab.campaign_id
+      ? supabase.from("campaigns").select("id, title, cover_url").eq("id", collab.campaign_id).maybeSingle()
+      : Promise.resolve({ data: null }),
     supabase
       .from("deliverables")
       .select("id, type, submission_url, created_at")
@@ -184,7 +189,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
   if (thread) {
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, sender_id, type, body, offer, created_at")
+      .select("id, sender_id, type, body, offer, file, created_at")
       .eq("thread_id", thread.id)
       .order("created_at", { ascending: true });
     messages = data ?? [];
@@ -198,18 +203,32 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
       done: currentIdx >= 0 && COLLAB_STAGE_SEQUENCE.indexOf(s) <= currentIdx,
     }));
 
-  const sharedFiles = (deliverables ?? []).map((d) => ({
+  const deliverableFiles = (deliverables ?? []).map((d) => ({
     label: `${d.type} submission`,
     url: d.submission_url as string,
     sourceLabel: new Date(d.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+    at: d.created_at,
   }));
+  const chatFiles = messages
+    .filter((m) => m.type === "file" && m.file)
+    .map((m) => ({
+      label: m.file!.name,
+      url: m.file!.url,
+      sourceLabel: new Date(m.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+      at: m.created_at,
+    }));
+  const sharedFiles = [...deliverableFiles, ...chatFiles]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map(({ label, url, sourceLabel }) => ({ label, url, sourceLabel }));
 
   return {
     collaborationId: collab.id,
+    campaignId: collab.campaign_id,
     brandId: collab.brand_id,
     brandName: brand?.business_name || brand?.full_name || "A brand",
     brandCategory: brand?.category ?? null,
     campaignTitle: campaign?.title ?? null,
+    campaignCoverUrl: campaign?.cover_url ?? null,
     stage: collab.stage as CollabStage,
     amount: collab.amount,
     deadline: collab.deadline,

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { fmtDate } from "@/lib/format";
+import { fmtCurrency, fmtDate } from "@/lib/format";
 import { markWithdrawalPaid, rejectWithdrawal } from "./actions";
 import type { WithdrawalRequest } from "@brandgills/shared";
 
@@ -39,7 +39,7 @@ export default async function AdminWithdrawalsPage() {
               <div className="partner-row" key={r.id}>
                 <div style={{ minWidth: 0 }}>
                   <div className="pr-name">
-                    {name} <span className="pr-value" style={{ marginLeft: 8 }}>₹{r.amount}</span>
+                    {name} <span className="pr-value" style={{ marginLeft: 8 }}>{fmtCurrency(r.amount)}</span>
                   </div>
                   <div className="text-xs text-muted mt-8">Requested {fmtDate(r.requested_at)}</div>
                   <div className="text-xs mt-8">
@@ -82,7 +82,7 @@ export default async function AdminWithdrawalsPage() {
               <div className="partner-row" key={r.id}>
                 <div style={{ minWidth: 0 }}>
                   <div className="pr-name">
-                    {name} <span className="pr-value" style={{ marginLeft: 8 }}>₹{r.amount}</span>
+                    {name} <span className="pr-value" style={{ marginLeft: 8 }}>{fmtCurrency(r.amount)}</span>
                   </div>
                   <div className="text-xs text-muted mt-8">
                     {r.processed_at ? fmtDate(r.processed_at) : fmtDate(r.requested_at)}

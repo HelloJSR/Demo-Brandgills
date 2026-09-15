@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { fmtCurrency } from "@/lib/format";
 import type { CreatorService } from "@brandgills/shared";
 
@@ -22,33 +23,35 @@ export function ServicePackageCard({ service, footer }: { service: CreatorServic
         <b className="rate-card-price">{fmtCurrency(service.price)}</b>
       </div>
       <h3>{service.name}</h3>
-      {service.turnaround_days && (
-        <span className="rate-card-turnaround">
-          <Icon name="clock" size={11} /> {service.turnaround_days} day delivery
-        </span>
-      )}
-      {service.description && <p className="rate-card-desc">{service.description}</p>}
-      {service.platforms.length > 0 && (
-        <div className="flex gap-8 mt-8" style={{ flexWrap: "nowrap", overflowX: "auto" }}>
-          {service.platforms.map((p) => (
-            <span className="badge-platform" key={p} style={{ flexShrink: 0 }}>
-              {p}
-            </span>
-          ))}
-        </div>
-      )}
-      {deliverableLines.length > 0 && (
-        <>
-          <div className="rate-card-deliverables-label">Deliverables</div>
-          <ul className="rate-card-deliverables">
-            {deliverableLines.map((d) => (
-              <li key={d}>
-                <Icon name="checkCircle" size={12} /> {d}
-              </li>
+      <div className="rate-card-mid">
+        {service.turnaround_days && (
+          <span className="rate-card-turnaround">
+            <Icon name="clock" size={11} /> {service.turnaround_days} day delivery
+          </span>
+        )}
+        {service.description && <p className="rate-card-desc">{service.description}</p>}
+        {service.platforms.length > 0 && (
+          <div className="flex gap-8 mt-8" style={{ flexWrap: "nowrap", overflowX: "auto" }}>
+            {service.platforms.map((p) => (
+              <span key={p} style={{ flexShrink: 0 }}>
+                <PlatformBadge name={p} />
+              </span>
             ))}
-          </ul>
-        </>
-      )}
+          </div>
+        )}
+        {deliverableLines.length > 0 && (
+          <>
+            <div className="rate-card-deliverables-label">Deliverables</div>
+            <ul className="rate-card-deliverables">
+              {deliverableLines.map((d) => (
+                <li key={d}>
+                  <Icon name="checkCircle" size={12} /> {d}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
       {(service.equipment.length > 0 || service.gear_specs || service.addon_label) && (
         <div className="rate-card-gear">
           <div className="rate-card-gear-head">

@@ -23,7 +23,7 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
   return (
     <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href="/creator/campaigns">
+        <Link className="bc-link" href="/creator/campaigns">
           Campaigns
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -33,7 +33,7 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
         title={campaign.title}
         sub={`Apply to ${brandName}'s campaign brief — ${fmtCurrencyLocalized(payoutPerCreator, profile.country)} per creator.`}
         actions={
-          <Link prefetch={false} href="/creator/campaigns" className="btn btn-secondary">
+          <Link href="/creator/campaigns" className="btn btn-secondary">
             <Icon name="close" size={15} /> Cancel
           </Link>
         }

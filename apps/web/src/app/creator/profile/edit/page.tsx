@@ -20,7 +20,7 @@ export default async function EditCreatorProfilePage() {
   return (
     <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href="/creator/profile">
+        <Link className="bc-link" href="/creator/profile">
           My Profile
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -30,7 +30,7 @@ export default async function EditCreatorProfilePage() {
         title="Edit Profile"
         sub="This is what brands see when they view your profile."
         actions={
-          <Link prefetch={false} href="/creator/profile" className="btn btn-secondary">
+          <Link href="/creator/profile" className="btn btn-secondary">
             <Icon name="close" size={15} /> Close
           </Link>
         }
@@ -43,14 +43,14 @@ export default async function EditCreatorProfilePage() {
         verificationStatus={creatorProfile?.verification_status ?? "unverified"}
       />
       <div className="input-row mt-16">
-        <Link prefetch={false} href="/creator/profile/portfolio" className="card card-interactive card-link-row">
+        <Link href="/creator/profile/portfolio" className="card card-interactive card-link-row">
           <div>
             <div className="fw-600">Portfolio</div>
             <div className="text-xs text-muted mt-8">Add and manage your past brand work</div>
           </div>
           <Icon name="chevronRight" size={14} />
         </Link>
-        <Link prefetch={false} href="/creator/profile/packages" className="card card-interactive card-link-row">
+        <Link href="/creator/profile/packages" className="card card-interactive card-link-row">
           <div>
             <div className="fw-600">Packages &amp; Pricing</div>
             <div className="text-xs text-muted mt-8">Manage your official rate card</div>

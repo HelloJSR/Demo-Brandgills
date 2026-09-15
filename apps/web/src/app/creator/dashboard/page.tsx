@@ -38,22 +38,39 @@ export default async function CreatorDashboardPage() {
       <PageHeader title={`Good Morning, ${firstName}`} sub="Here's what's happening with your brand deals today." />
 
       <div className="card dash-profile-card mb-16">
-        <div className="avatar sz-64 dash-profile-avatar" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
-          {!cp?.avatar_url && initialsOf(name)}
+        <div className="dash-profile-avatar-wrap">
+          <div className="avatar sz-64 dash-profile-avatar" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
+            {!cp?.avatar_url && initialsOf(name)}
+          </div>
+          <span className="dash-profile-online-dot" title="Online" />
         </div>
         <div className="dash-profile-info">
-          <div className="dash-profile-name">{name}</div>
-          <div className="dash-profile-meta">{categoryLine}</div>
+          <div className="dash-profile-name-row">
+            <span className="dash-profile-name">{name}</span>
+            {cp?.verified && <Icon name="checkCircle" size={15} className="dash-profile-verified" />}
+          </div>
+          <div className="dash-profile-meta">
+            📍 {categoryLine}
+          </div>
           <div className="dash-profile-badges">
-            {data.totalFollowers > 0 && <span className="badge badge-neutral">{fmtNumber(data.totalFollowers)} Followers</span>}
-            {data.avgEngagement > 0 && <span className="badge badge-neutral">{data.avgEngagement.toFixed(1)}% Engagement</span>}
+            {data.totalFollowers > 0 && (
+              <span className="badge badge-neutral">
+                <Icon name="users" size={11} /> {fmtNumber(data.totalFollowers)} Followers
+              </span>
+            )}
+            {data.avgEngagement > 0 && (
+              <span className="badge badge-neutral">
+                <Icon name="trendUp" size={11} /> {data.avgEngagement.toFixed(1)}% Engagement
+              </span>
+            )}
             {data.totalFollowers === 0 && data.avgEngagement === 0 && (
-              <Link prefetch={false} href="/creator/social" className="badge badge-gold">
+              <Link href="/creator/social" className="badge badge-gold">
                 Connect your socials
               </Link>
             )}
           </div>
         </div>
+        {cp?.trust_line && <div className="dash-profile-quote">&ldquo;{cp.trust_line}&rdquo;</div>}
         <div className="dash-profile-completion">
           <div className="dash-profile-completion-top">
             <span>Profile Completion</span>
@@ -62,45 +79,115 @@ export default async function CreatorDashboardPage() {
           <div className="progress">
             <div className="progress-bar" style={{ width: `${data.profileCompletionPct}%` }} />
           </div>
+          {data.profileCompletionPct >= 100 && (
+            <div className="dash-profile-complete-line">
+              <Icon name="checkCircle" size={12} /> Great! Your profile is complete.
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="dash-quick-actions">
-        <Link prefetch={false} href="/creator/campaigns" className="dash-quick-tile">
+      <div className="dash-quick-actions-row">
+        <Link href="/creator/campaigns" className="dash-quick-tile tone-gold">
           <div className="dash-quick-tile-icon">
-            <Icon name="campaigns" size={18} />
+            <Icon name="discovery" size={18} />
           </div>
-          <span className="dash-quick-tile-label">Find Campaigns</span>
+          <div className="dash-quick-tile-text">
+            <div className="dash-quick-tile-label">Find Campaigns</div>
+            <div className="dash-quick-tile-sub">Discover brand deals that match your style</div>
+          </div>
+          <span className="dash-quick-tile-chevron">
+            <Icon name="chevronRight" size={13} />
+          </span>
         </Link>
-        <Link prefetch={false} href="/creator/ai-studio" className="dash-quick-tile">
+        <Link href="/creator/ai-studio" className="dash-quick-tile tone-purple">
           <div className="dash-quick-tile-icon">
             <Icon name="ai" size={18} />
           </div>
-          <span className="dash-quick-tile-label">AI Content Studio</span>
+          <div className="dash-quick-tile-text">
+            <div className="dash-quick-tile-label">AI Content Studio</div>
+            <div className="dash-quick-tile-sub">Generate captions, ideas, scripts &amp; more</div>
+          </div>
+          <span className="dash-quick-tile-chevron">
+            <Icon name="chevronRight" size={13} />
+          </span>
         </Link>
-        <Link prefetch={false} href="/creator/media-kit" className="dash-quick-tile">
+        <Link href="/creator/media-kit" className="dash-quick-tile tone-green">
           <div className="dash-quick-tile-icon">
             <Icon name="upload" size={18} />
           </div>
-          <span className="dash-quick-tile-label">Upload Portfolio</span>
+          <div className="dash-quick-tile-text">
+            <div className="dash-quick-tile-label">Upload Portfolio</div>
+            <div className="dash-quick-tile-sub">Showcase your best work to get noticed</div>
+          </div>
+          <span className="dash-quick-tile-chevron">
+            <Icon name="chevronRight" size={13} />
+          </span>
         </Link>
-        <Link prefetch={false} href="/creator/wallet" className="dash-quick-tile">
+        <Link href="/creator/wallet" className="dash-quick-tile tone-peach">
           <div className="dash-quick-tile-icon">
             <Icon name="wallet" size={18} />
           </div>
-          <span className="dash-quick-tile-label">Withdraw Money</span>
+          <div className="dash-quick-tile-text">
+            <div className="dash-quick-tile-label">Withdraw Money</div>
+            <div className="dash-quick-tile-sub">Access your earnings quickly and securely</div>
+          </div>
+          <span className="dash-quick-tile-chevron">
+            <Icon name="chevronRight" size={13} />
+          </span>
+        </Link>
+        <Link href="/creator/collaborations" className="dash-quick-tile tone-blue">
+          <div className="dash-quick-tile-icon">
+            <Icon name="collab" size={18} />
+          </div>
+          <div className="dash-quick-tile-text">
+            <div className="dash-quick-tile-label">Collaborations</div>
+            <div className="dash-quick-tile-sub">Track deals from invite to completion</div>
+          </div>
+          <span className="dash-quick-tile-chevron">
+            <Icon name="chevronRight" size={13} />
+          </span>
+        </Link>
+        <Link href="/creator/chat" className="dash-quick-tile tone-pink">
+          <div className="dash-quick-tile-icon">
+            <Icon name="chat" size={18} />
+          </div>
+          <div className="dash-quick-tile-text">
+            <div className="dash-quick-tile-label">Chat &amp; Negotiation</div>
+            <div className="dash-quick-tile-sub">Reply to brands and manage offers</div>
+          </div>
+          <span className="dash-quick-tile-chevron">
+            <Icon name="chevronRight" size={13} />
+          </span>
         </Link>
       </div>
 
       <div className="dash-locked-banner">
         <div className="dash-locked-icon">
-          <Icon name="trendUp" size={20} />
+          <Icon name="ai" size={20} />
         </div>
         <div className="dash-locked-body">
-          <div className="dash-locked-title">AI Growth Coach — Coming Soon</div>
-          <div className="dash-locked-sub">Audience retention analysis and content ideas, personalized to your niche. In development.</div>
+          <div className="dash-locked-title-row">
+            <span className="dash-locked-title">AI Growth Coach — Coming Soon</span>
+            <span className="dash-locked-ai-badge">Powered by AI</span>
+          </div>
+          <div className="dash-locked-sub">Get audience insights, content ideas, and personalized growth tips for your niche.</div>
         </div>
-        <span className="btn btn-secondary btn-sm" style={{ pointerEvents: "none", opacity: 0.7 }}>
+        <div className="dash-locked-checklist">
+          <span className="dash-locked-checklist-item">
+            <Icon name="checkCircle" size={13} /> Audience Analysis
+          </span>
+          <span className="dash-locked-checklist-item">
+            <Icon name="checkCircle" size={13} /> Growth Strategy
+          </span>
+          <span className="dash-locked-checklist-item">
+            <Icon name="checkCircle" size={13} /> Content Suggestions
+          </span>
+          <span className="dash-locked-checklist-item">
+            <Icon name="checkCircle" size={13} /> Personalized Insights
+          </span>
+        </div>
+        <span className="btn btn-secondary btn-sm dash-locked-cta" style={{ pointerEvents: "none" }}>
           <Icon name="lock" size={13} /> Coming Soon
         </span>
       </div>
@@ -132,7 +219,7 @@ export default async function CreatorDashboardPage() {
           <div className="card">
             <div className="card-header">
               <h3>Active Campaigns</h3>
-              <Link prefetch={false} href="/creator/collaborations" className="card-link">
+              <Link href="/creator/collaborations" className="card-link">
                 View All <Icon name="chevronRight" size={12} />
               </Link>
             </div>
@@ -142,7 +229,7 @@ export default async function CreatorDashboardPage() {
                 title="No active campaigns right now"
                 desc="Browse open campaigns to start your next collaboration."
                 action={
-                  <Link prefetch={false} href="/creator/campaigns" className="btn btn-gold btn-sm">
+                  <Link href="/creator/campaigns" className="btn btn-gold btn-sm">
                     Browse Campaigns
                   </Link>
                 }
@@ -162,7 +249,7 @@ export default async function CreatorDashboardPage() {
                       </div>
                     </div>
                   </div>
-                  <Link prefetch={false}
+                  <Link
                     href={c.ctaHref}
                     className={`btn btn-sm dash-campaign-cta ${c.ctaLabel === "Upload Deliverable" ? "btn-gold" : "btn-secondary"}`}
                   >
@@ -178,7 +265,7 @@ export default async function CreatorDashboardPage() {
           <div className="card">
             <div className="card-header">
               <h3>Recent Activity</h3>
-              <Link prefetch={false} href="/creator/notifications" className="card-link">
+              <Link href="/creator/notifications" className="card-link">
                 Mark as Read
               </Link>
             </div>
@@ -199,6 +286,31 @@ export default async function CreatorDashboardPage() {
               ))
             )}
           </div>
+
+          <div className="card mt-16">
+            <div className="card-header">
+              <h3>Upcoming Events</h3>
+              <Link href="/creator/calendar" className="card-link">
+                View Calendar
+              </Link>
+            </div>
+            {data.upcomingMeetings.length === 0 ? (
+              <EmptyState icon="calendar" title="No upcoming events" desc="Meetings and deadlines will show up here." compact />
+            ) : (
+              data.upcomingMeetings.map((m, i) => (
+                <div className="dash-activity-row" key={i}>
+                  <div className="dash-activity-icon">
+                    <Icon name="calendar" size={14} />
+                  </div>
+                  <div className="dash-activity-body">
+                    <div className="dash-activity-title">{m.title}</div>
+                    <div className="dash-activity-sub">{m.type}</div>
+                    <div className="dash-activity-time">{m.date.toUpperCase()}</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
@@ -212,7 +324,7 @@ export default async function CreatorDashboardPage() {
             title="No social accounts connected"
             desc="Connect Instagram, YouTube or other platforms so brands can see your reach."
             action={
-              <Link prefetch={false} href="/creator/social" className="btn btn-gold btn-sm">
+              <Link href="/creator/social" className="btn btn-gold btn-sm">
                 Connect an account
               </Link>
             }

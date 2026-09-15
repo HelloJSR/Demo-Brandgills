@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
+import type { CampaignBriefType } from "@brandgills/shared";
 
 export interface CampaignBrief {
   id: string;
   brand_id: string;
   title: string;
   description: string | null;
-  campaign_type: "paid" | "barter";
+  campaign_type: CampaignBriefType;
   status: string;
   budget: number | null;
   category: string | null;

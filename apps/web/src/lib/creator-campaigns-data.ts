@@ -54,6 +54,14 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   const appliedByCampaign = new Map(apps.map((a) => [a.campaign_id, a]));
   const collabByCampaign = new Map(collabRows.map((c) => [c.campaign_id as string, c]));
 
+  // Fired now so it overlaps with the extraCampaigns/brandById/everyApplication
+  // chain below instead of adding another sequential round-trip at the end —
+  // it only depends on collabRows, which is already in hand.
+  const collabIds = collabRows.map((c) => c.id);
+  const deliverablesPromise = collabIds.length
+    ? supabase.from("deliverables").select("due_date, status").in("collaboration_id", collabIds).neq("status", "approved")
+    : Promise.resolve({ data: [] as { due_date: string | null; status: string }[] });
+
   // A campaign the creator has a live collaboration on might no longer be in
   // the public "open" list (brand closed it) — fetch those specifically so
   // active/completed work never silently disappears from the board.
@@ -67,12 +75,14 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   const allCampaigns = [...((openCampaigns as CampaignBrief[] | null) ?? []), ...extraCampaigns];
 
   const brandIds = Array.from(new Set(allCampaigns.map((c) => c.brand_id)));
-  const brandById = await getPublicProfilesByIds(brandIds);
-
   const allCampaignIds = allCampaigns.map((c) => c.id);
-  const { data: everyApplication } = allCampaignIds.length
-    ? await supabase.from("campaign_applications").select("campaign_id").in("campaign_id", allCampaignIds)
-    : { data: [] as { campaign_id: string }[] };
+
+  const [brandById, { data: everyApplication }] = await Promise.all([
+    getPublicProfilesByIds(brandIds),
+    allCampaignIds.length
+      ? supabase.from("campaign_applications").select("campaign_id").in("campaign_id", allCampaignIds)
+      : Promise.resolve({ data: [] as { campaign_id: string }[] }),
+  ]);
   const applicantCountByCampaign = new Map<string, number>();
   for (const a of everyApplication ?? []) {
     applicantCountByCampaign.set(a.campaign_id, (applicantCountByCampaign.get(a.campaign_id) ?? 0) + 1);
@@ -108,9 +118,8 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
     .reduce((s, c) => s + Number(c.amount ?? 0), 0);
 
   let deliverablesDueSoon = 0;
-  const collabIds = collabRows.map((c) => c.id);
-  if (collabIds.length) {
-    const { data: dueSoon } = await supabase.from("deliverables").select("due_date, status").in("collaboration_id", collabIds).neq("status", "approved");
+  {
+    const { data: dueSoon } = await deliverablesPromise;
     const now = new Date();
     const soon = new Date();
     soon.setDate(now.getDate() + 14);

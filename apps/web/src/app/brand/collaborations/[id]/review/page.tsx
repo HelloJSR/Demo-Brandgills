@@ -20,7 +20,7 @@ export default async function ReviewDeliverablePage({ params }: { params: Promis
   return (
     <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href={`/brand/collaborations/${id}`}>
+        <Link className="bc-link" href={`/brand/collaborations/${id}`}>
           {creatorName}
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -30,7 +30,7 @@ export default async function ReviewDeliverablePage({ params }: { params: Promis
         title="Review Submission"
         sub={`Approve ${creatorName}'s content, or send it back with feedback.`}
         actions={
-          <Link prefetch={false} href={`/brand/collaborations/${id}`} className="btn btn-secondary">
+          <Link href={`/brand/collaborations/${id}`} className="btn btn-secondary">
             <Icon name="close" size={15} /> Cancel
           </Link>
         }

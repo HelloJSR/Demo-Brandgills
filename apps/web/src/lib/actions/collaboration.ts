@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { findCreatorByUsername } from "@/lib/collaboration-data";
+import { fmtCurrency } from "@/lib/format";
 import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -428,6 +429,62 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
 }
 
 // -----------------------------------------------------------------------
+// Either party: share a file (brief, mockup, contract, etc.) directly in
+// the chat thread — stored under chat-files/<collaboration_id>/... so the
+// storage RLS policy can check collaboration membership from the path.
+// -----------------------------------------------------------------------
+export interface ChatFile {
+  url: string;
+  name: string;
+  size: number;
+}
+
+const MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024;
+
+export async function sendChatFile(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a file to share." };
+  if (file.size > MAX_CHAT_FILE_BYTES) return { error: "File is too large (max 20MB)." };
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id")
+    .eq("id", collaborationId)
+    .single();
+  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
+
+  let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!thread) {
+    const { data: created } = await supabase
+      .from("chat_threads")
+      .insert({ collaboration_id: collaborationId, brand_id: collab.brand_id, creator_id: collab.creator_id })
+      .select("id")
+      .single();
+    thread = created ?? null;
+  }
+  if (!thread) return { error: "Could not open the chat thread." };
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+  const path = `${collaborationId}/${Date.now()}-${safeName}`;
+  const { error: uploadError } = await supabase.storage.from("chat-files").upload(path, file, { contentType: file.type });
+  if (uploadError) return { error: uploadError.message };
+  const { data: publicUrlData } = supabase.storage.from("chat-files").getPublicUrl(path);
+
+  const chatFile: ChatFile = { url: publicUrlData.publicUrl, name: file.name, size: file.size };
+  const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "file", file: chatFile });
+  if (error) return { error: error.message };
+
+  const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
+  await notify(otherParty, "message", "New file shared", file.name, "/creator/collaborations");
+  revalidateCollab(collaborationId);
+  return { success: undefined };
+}
+
+// -----------------------------------------------------------------------
 // Either party: propose (or counter-propose) budget/deliverables/deadline
 // terms as a structured message in the chat thread, instead of a plain
 // text message. Sending a new offer implicitly supersedes any earlier
@@ -490,7 +547,7 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
   if (error) return { error: error.message };
 
   const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
-  await notify(otherParty, "message", "New offer sent", `₹${amount.toLocaleString("en-IN")} — ${deliverables.slice(0, 60)}`, "/creator/chat");
+  await notify(otherParty, "message", "New offer sent", `${fmtCurrency(amount)} — ${deliverables.slice(0, 60)}`, "/creator/chat");
   revalidateCollab(collaborationId);
   return { success: undefined };
 }

@@ -72,7 +72,7 @@ export function SocialPerformanceCard({
               </button>
             ))}
           </div>
-          <Link prefetch={false} href="/creator/reports" className="card-link">
+          <Link href="/creator/reports" className="card-link">
             View report <Icon name="chevronRight" size={12} />
           </Link>
         </div>

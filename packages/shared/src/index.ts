@@ -200,12 +200,31 @@ export const CREDIT_RATE_SHEET: CreditRateSheetItem[] = [
 // platform/follower requirements); creators discover it and apply. Distinct
 // from a Collaboration, which is a 1:1 invite already tied to one creator.
 // -----------------------------------------------------------------------
-export const CAMPAIGN_TYPES = ["paid", "barter"] as const;
+export const CAMPAIGN_TYPES = [
+  "paid",
+  "barter",
+  "product_review",
+  "brand_awareness",
+  "event_coverage",
+  "product_launch",
+  "affiliate",
+  "giveaway",
+  "ugc",
+  "custom",
+] as const;
 export type CampaignBriefType = (typeof CAMPAIGN_TYPES)[number];
 
 export const CAMPAIGN_TYPE_META: Record<CampaignBriefType, { label: string; sub: string }> = {
   paid: { label: "Paid Campaign", sub: "Monetary payout" },
   barter: { label: "Barter Campaign", sub: "Product / Service Exchange" },
+  product_review: { label: "Product Review", sub: "Honest review content" },
+  brand_awareness: { label: "Brand Awareness", sub: "Reach & visibility focus" },
+  event_coverage: { label: "Event Coverage", sub: "Live or on-site coverage" },
+  product_launch: { label: "Product Launch", sub: "Launch-day promotion" },
+  affiliate: { label: "Affiliate", sub: "Commission-based earnings" },
+  giveaway: { label: "Giveaway", sub: "Audience contest / giveaway" },
+  ugc: { label: "UGC", sub: "User-generated content only" },
+  custom: { label: "Custom", sub: "Brand-defined terms" },
 };
 
 export const CAMPAIGN_CATEGORIES = [
@@ -235,7 +254,16 @@ export const EXECUTION_MODES = [
 ] as const;
 export type ExecutionMode = (typeof EXECUTION_MODES)[number]["value"];
 
-export const CAMPAIGN_CONTENT_FORMATS = ["Reel", "Photo Post", "Story mentions with tag", "Carousel Post"] as const;
+export const CAMPAIGN_CONTENT_FORMATS = [
+  "Reel",
+  "Photo Post",
+  "Story mentions with tag",
+  "Carousel Post",
+  "TikTok Video",
+  "Shorts",
+  "Full Video",
+  "Video Post",
+] as const;
 
 /** Per-format follow-up fields shown once a content format is selected —
  *  e.g. picking "Reel" reveals duration + how many reels are needed. */
@@ -254,6 +282,22 @@ export const CONTENT_FORMAT_FIELDS: Record<(typeof CAMPAIGN_CONTENT_FORMATS)[num
   "Photo Post": [{ key: "photo_count", label: "How Many Photo Posts Required", type: "number", defaultValue: "1" }],
   "Story mentions with tag": [{ key: "story_count", label: "Number of Story Frames Required", type: "number", defaultValue: "1" }],
   "Carousel Post": [{ key: "carousel_slides", label: "Number of Carousel Slides", type: "number", defaultValue: "3" }],
+  "TikTok Video": [
+    { key: "tiktok_duration", label: "Video Duration", type: "select", options: ["15 Seconds", "30 Seconds", "60 Seconds", "3+ Minutes"], defaultValue: "30 Seconds" },
+    { key: "tiktok_count", label: "Number of Videos Required", type: "number", defaultValue: "1" },
+  ],
+  Shorts: [
+    { key: "shorts_duration", label: "Shorts Duration", type: "select", options: ["15 Seconds", "30 Seconds", "60 Seconds"], defaultValue: "30 Seconds" },
+    { key: "shorts_count", label: "Number of Shorts Required", type: "number", defaultValue: "1" },
+  ],
+  "Full Video": [
+    { key: "video_length", label: "Video Length", type: "select", options: ["3-5 Minutes", "5-10 Minutes", "10+ Minutes"], defaultValue: "5-10 Minutes" },
+    { key: "video_count", label: "Number of Videos Required", type: "number", defaultValue: "1" },
+  ],
+  "Video Post": [
+    { key: "video_post_duration", label: "Video Duration", type: "select", options: ["Under 1 Minute", "1-3 Minutes", "3+ Minutes"], defaultValue: "1-3 Minutes" },
+    { key: "video_post_count", label: "Number of Videos Required", type: "number", defaultValue: "1" },
+  ],
 };
 
 export interface CampaignContentRequirement {
@@ -262,6 +306,17 @@ export interface CampaignContentRequirement {
 }
 
 export const CAMPAIGN_PLATFORMS = ["Instagram", "TikTok", "YouTube", "Facebook"] as const;
+
+/** Which content formats make sense to ask for, per platform — the create-
+ *  campaign form shows the union of these for whichever platforms a brand
+ *  has checked, instead of one fixed list that doesn't fit every platform
+ *  (e.g. "Carousel Post" isn't a YouTube thing). */
+export const PLATFORM_CONTENT_FORMATS: Record<(typeof CAMPAIGN_PLATFORMS)[number], readonly (typeof CAMPAIGN_CONTENT_FORMATS)[number][]> = {
+  Instagram: ["Reel", "Photo Post", "Story mentions with tag", "Carousel Post"],
+  TikTok: ["TikTok Video"],
+  YouTube: ["Shorts", "Full Video"],
+  Facebook: ["Photo Post", "Video Post", "Story mentions with tag"],
+};
 
 export const SERVICE_CATEGORIES = ["Reel", "Story", "Highlight", "Post", "Live Post", "Shoutout", "Custom"] as const;
 export const SERVICE_EQUIPMENT_OPTIONS = ["Camera", "Drone", "Gimbal", "Lighting Kit", "Mic", "iPhone", "Android"] as const;

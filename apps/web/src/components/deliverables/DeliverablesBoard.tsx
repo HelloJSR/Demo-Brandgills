@@ -70,7 +70,7 @@ function DeliverableCard({ g, country }: { g: DeliverableGroup; country: string 
             {fmtCurrencyLocalized(g.payout, country)} · {g.deadline ? fmtDate(g.deadline) : "No deadline"}
           </b>
         </div>
-        <Link prefetch={false} href={`/creator/collaborations/${g.collaborationId}`} className="card-link">
+        <Link href={`/creator/collaborations/${g.collaborationId}`} className="card-link">
           View Details <Icon name="chevronRight" size={12} />
         </Link>
       </div>
@@ -200,7 +200,7 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
                     <StageBadge stage={g.stage} />
                   </td>
                   <td>
-                    <Link prefetch={false} href={`/creator/collaborations/${g.collaborationId}`} className="card-link">
+                    <Link href={`/creator/collaborations/${g.collaborationId}`} className="card-link">
                       View
                     </Link>
                   </td>
@@ -229,7 +229,7 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
                   <span className="badge badge-neutral">{items.length}</span>
                 </div>
                 {items.map((g) => (
-                  <Link prefetch={false} href={`/creator/collaborations/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
+                  <Link href={`/creator/collaborations/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
                     <div className="deliv-kanban-card-media" style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
                       {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.brandName)}</span>}
                     </div>

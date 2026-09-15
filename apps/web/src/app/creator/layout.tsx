@@ -7,12 +7,15 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
   const profile = await requireRole("creator");
   const supabase = await createClient();
 
-  const { data: notifRows } = await supabase
-    .from("notifications")
-    .select("id, category, title, sub, unread, created_at")
-    .eq("profile_id", profile.id)
-    .order("created_at", { ascending: false })
-    .limit(6);
+  const [{ data: notifRows }, { data: creatorProfile }] = await Promise.all([
+    supabase
+      .from("notifications")
+      .select("id, category, title, sub, unread, created_at")
+      .eq("profile_id", profile.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("creator_profiles").select("avatar_url").eq("profile_id", profile.id).maybeSingle(),
+  ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
     id: n.id,
@@ -26,7 +29,13 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
   const name = profile.full_name || profile.username || "Creator";
 
   return (
-    <AppShell role="creator" name={name} walletBalance={profile.wallet_balance ?? 0} notifications={notifications}>
+    <AppShell
+      role="creator"
+      name={name}
+      avatarUrl={creatorProfile?.avatar_url ?? null}
+      walletBalance={profile.wallet_balance ?? 0}
+      notifications={notifications}
+    >
       {children}
     </AppShell>
   );

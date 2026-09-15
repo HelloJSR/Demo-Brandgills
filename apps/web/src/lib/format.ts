@@ -1,6 +1,7 @@
+import { fmtCurrencyLocalized } from "./currency";
+
 export function fmtCurrency(n: number | null | undefined): string {
-  if (n === undefined || n === null) return "₹0";
-  return "₹" + Number(n).toLocaleString("en-IN");
+  return fmtCurrencyLocalized(n, "AE");
 }
 
 export function fmtNumber(n: number): string {

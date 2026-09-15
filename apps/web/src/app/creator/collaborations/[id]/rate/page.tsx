@@ -17,7 +17,7 @@ export default async function CreatorRateCollaborationPage({ params }: { params:
   return (
     <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href={`/creator/collaborations/${id}`}>
+        <Link className="bc-link" href={`/creator/collaborations/${id}`}>
           {brandName}
         </Link>
         <Icon name="chevronRight" size={11} />

@@ -12,6 +12,7 @@ import {
   CAMPAIGN_PLATFORMS,
   CAMPAIGN_CONTENT_FORMATS,
   CONTENT_FORMAT_FIELDS,
+  PLATFORM_CONTENT_FORMATS,
   FOLLOWER_TIERS,
   EXECUTION_MODES,
   type CampaignBriefType,
@@ -22,6 +23,7 @@ export function CreateCampaignForm({ currencySymbol }: { currencySymbol: string 
   const [campaignType, setCampaignType] = useState<CampaignBriefType>("paid");
   const [budget, setBudget] = useState("");
   const [slots, setSlots] = useState("1");
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
   const [selectedFormats, setSelectedFormats] = useState<string[]>([]);
   const [executionMode, setExecutionMode] = useState("");
 
@@ -31,6 +33,27 @@ export function CreateCampaignForm({ currencySymbol }: { currencySymbol: string 
     if (!b || b <= 0) return null;
     return Math.round(b / s);
   })();
+
+  // Union of the formats relevant to whichever platforms are checked — e.g.
+  // checking Instagram + YouTube shows Reel/Photo Post/Story/Carousel plus
+  // Shorts/Full Video. Nothing checked yet -> show every format so the field
+  // isn't empty before a platform is picked.
+  const availableFormats =
+    selectedPlatforms.length === 0
+      ? CAMPAIGN_CONTENT_FORMATS
+      : CAMPAIGN_CONTENT_FORMATS.filter((f) => selectedPlatforms.some((p) => PLATFORM_CONTENT_FORMATS[p as keyof typeof PLATFORM_CONTENT_FORMATS]?.includes(f)));
+
+  function togglePlatform(platform: string) {
+    setSelectedPlatforms((prev) => {
+      const next = prev.includes(platform) ? prev.filter((p) => p !== platform) : [...prev, platform];
+      const stillAvailable =
+        next.length === 0
+          ? CAMPAIGN_CONTENT_FORMATS
+          : CAMPAIGN_CONTENT_FORMATS.filter((f) => next.some((p) => PLATFORM_CONTENT_FORMATS[p as keyof typeof PLATFORM_CONTENT_FORMATS]?.includes(f)));
+      setSelectedFormats((formats) => formats.filter((f) => (stillAvailable as readonly string[]).includes(f)));
+      return next;
+    });
+  }
 
   function toggleFormat(format: string) {
     setSelectedFormats((prev) => (prev.includes(format) ? prev.filter((f) => f !== format) : [...prev, format]));
@@ -138,7 +161,13 @@ export function CreateCampaignForm({ currencySymbol }: { currencySymbol: string 
         <div className="chip-select">
           {CAMPAIGN_PLATFORMS.map((p) => (
             <label className="chip-opt" key={p}>
-              <input type="checkbox" name="platforms" value={p} />
+              <input
+                type="checkbox"
+                name="platforms"
+                value={p}
+                checked={selectedPlatforms.includes(p)}
+                onChange={() => togglePlatform(p)}
+              />
               {p}
             </label>
           ))}
@@ -185,8 +214,11 @@ export function CreateCampaignForm({ currencySymbol }: { currencySymbol: string 
         <label>
           Required Content Formats <span className="req">*</span>
         </label>
+        {selectedPlatforms.length === 0 && (
+          <div className="hint mb-8">Pick a platform above to narrow this down to its formats.</div>
+        )}
         <div className="chip-select">
-          {CAMPAIGN_CONTENT_FORMATS.map((f) => (
+          {availableFormats.map((f) => (
             <label className="chip-opt" key={f}>
               <input
                 type="checkbox"

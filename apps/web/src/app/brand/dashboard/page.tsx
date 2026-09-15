@@ -47,10 +47,10 @@ export default async function BrandDashboardPage() {
         sub="Here's how your creator collaborations are progressing."
         actions={
           <>
-            <Link prefetch={false} href="/brand/campaigns/new" className="btn btn-gold">
+            <Link href="/brand/campaigns/new" className="btn btn-gold">
               <Icon name="plus" size={15} /> Post Campaign Brief
             </Link>
-            <Link prefetch={false} href="/brand/collaborations/new" className="btn btn-secondary">
+            <Link href="/brand/collaborations/new" className="btn btn-secondary">
               <Icon name="plus" size={15} /> Invite a Creator
             </Link>
           </>
@@ -67,7 +67,7 @@ export default async function BrandDashboardPage() {
       <div className="card mb-16">
         <div className="card-header">
           <h3>Campaign Briefs</h3>
-          <Link prefetch={false} href="/brand/campaigns" className="card-link">
+          <Link href="/brand/campaigns" className="card-link">
             View all
           </Link>
         </div>
@@ -82,7 +82,7 @@ export default async function BrandDashboardPage() {
             title="No campaign briefs yet"
             desc="Post a campaign brief to open it up to creator applications."
             action={
-              <Link prefetch={false} href="/brand/campaigns/new" className="btn btn-gold btn-sm">
+              <Link href="/brand/campaigns/new" className="btn btn-gold btn-sm">
                 Post Campaign Brief
               </Link>
             }
@@ -90,7 +90,7 @@ export default async function BrandDashboardPage() {
           />
         ) : (
           recentCampaigns.map((c) => (
-            <Link prefetch={false} href="/brand/campaigns" className="collab-row" key={c.id}>
+            <Link href="/brand/campaigns" className="collab-row" key={c.id}>
               <div className="cr-party">
                 <div className="avatar sz-36">
                   <Icon name="campaigns" size={16} />
@@ -115,7 +115,7 @@ export default async function BrandDashboardPage() {
           <div className="card">
             <div className="card-header">
               <h3>Recent Collaborations</h3>
-              <Link prefetch={false} href="/brand/collaborations" className="card-link">
+              <Link href="/brand/collaborations" className="card-link">
                 View all
               </Link>
             </div>
@@ -125,7 +125,7 @@ export default async function BrandDashboardPage() {
                 title="No collaborations yet"
                 desc="Invite your first creator to get started."
                 action={
-                  <Link prefetch={false} href="/brand/collaborations/new" className="btn btn-gold btn-sm">
+                  <Link href="/brand/collaborations/new" className="btn btn-gold btn-sm">
                     Invite a Creator
                   </Link>
                 }
@@ -136,7 +136,7 @@ export default async function BrandDashboardPage() {
                 const creator = creatorById.get(c.creator_id);
                 const name = creator?.full_name || creator?.username || "Creator";
                 return (
-                  <Link prefetch={false} href={`/brand/collaborations/${c.id}`} className="collab-row" key={c.id}>
+                  <Link href={`/brand/collaborations/${c.id}`} className="collab-row" key={c.id}>
                     <div className="cr-party">
                       <div className="avatar sz-36">{initialsOf(name)}</div>
                       <div style={{ minWidth: 0 }}>
@@ -171,7 +171,7 @@ export default async function BrandDashboardPage() {
               <span className="text-sm text-muted">Available Credits</span>
               <span className="fw-600">{profile.credits ?? 0}</span>
             </div>
-            <Link prefetch={false} href="/brand/wallet" className="btn btn-secondary btn-block">
+            <Link href="/brand/wallet" className="btn btn-secondary btn-block">
               Manage Wallet
             </Link>
           </div>

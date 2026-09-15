@@ -97,10 +97,10 @@ export default async function CreatorProfilePage() {
               </div>
             </div>
             <div className="flex gap-10" style={{ alignItems: "flex-start" }}>
-              <Link prefetch={false} href="/creator/profile/edit" className="btn btn-secondary">
+              <Link href="/creator/profile/edit" className="btn btn-secondary">
                 <Icon name="edit" size={15} /> Edit Profile
               </Link>
-              <Link prefetch={false} href="/creator/media-kit" className="btn btn-gold">
+              <Link href="/creator/media-kit" className="btn btn-gold">
                 <Icon name="mediakit" size={15} /> Preview Media Kit
               </Link>
             </div>
@@ -236,7 +236,7 @@ export default async function CreatorProfilePage() {
                 <span className="section-kicker">04 · Selected work</span>
                 <h2>Portfolio</h2>
               </div>
-              <Link prefetch={false} href="/creator/profile/portfolio" className="btn btn-secondary btn-sm">
+              <Link href="/creator/profile/portfolio" className="btn btn-secondary btn-sm">
                 <Icon name="edit" size={13} /> Manage Portfolio
               </Link>
             </div>
@@ -287,7 +287,7 @@ export default async function CreatorProfilePage() {
                   {creatorProfile?.price_from ? `Starting at ${fmtCurrency(creatorProfile.price_from)}` : "No starting price set"}
                 </span>
               </div>
-              <Link prefetch={false} href="/creator/profile/packages" className="btn btn-secondary btn-sm">
+              <Link href="/creator/profile/packages" className="btn btn-secondary btn-sm">
                 <Icon name="edit" size={13} /> Manage Packages
               </Link>
             </div>

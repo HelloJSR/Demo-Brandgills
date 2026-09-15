@@ -3,11 +3,12 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@/components/icons/Icon";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider, useGlobalSearch } from "./SearchContext";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
+import { CURRENCIES } from "@/lib/currency";
 import { logoutAction } from "@/app/(auth)/actions";
 import type { AccountType } from "@brandgills/shared";
 
@@ -15,6 +16,20 @@ const SEARCH_PLACEHOLDER: Record<string, string> = {
   "/creator/campaigns": "Search campaigns, brands or categories",
   "/creator/chat": "Search people or campaigns",
   "/brand/discovery": "Search creators by niche, location, or keywords",
+};
+
+const NOTIF_CATEGORY_META: Record<string, { label: string; icon: IconName; tone: string }> = {
+  payment: { label: "Payments", icon: "wallet", tone: "success" },
+  collaboration: { label: "Collabs", icon: "collab", tone: "gold" },
+  campaign: { label: "Campaigns", icon: "campaigns", tone: "info" },
+  message: { label: "Messages", icon: "chat", tone: "info" },
+};
+
+const NOTIF_CATEGORY_LINK: Record<string, string> = {
+  payment: "wallet",
+  collaboration: "collaborations",
+  campaign: "campaigns",
+  message: "chat",
 };
 
 export interface ShellNotification {
@@ -29,6 +44,7 @@ export interface ShellNotification {
 export function AppShell(props: {
   role: AccountType;
   name: string;
+  avatarUrl?: string | null;
   walletBalance: number;
   notifications: ShellNotification[];
   children: ReactNode;
@@ -43,12 +59,14 @@ export function AppShell(props: {
 function AppShellInner({
   role,
   name,
+  avatarUrl,
   walletBalance,
   notifications,
   children,
 }: {
   role: AccountType;
   name: string;
+  avatarUrl?: string | null;
   walletBalance: number;
   notifications: ShellNotification[];
   children: ReactNode;
@@ -57,12 +75,19 @@ function AppShellInner({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
+  const [notifFilter, setNotifFilter] = useState<string>("all");
   const { query, setQuery } = useGlobalSearch();
   const searchPlaceholder = SEARCH_PLACEHOLDER[pathname] ?? "Search campaigns, creators, conversations…";
 
   const sections = NAV_CONFIG[role];
   const initials = initialsOf(name);
   const unreadCount = notifications.filter((n) => n.unread).length;
+  const notifCategories = Array.from(new Set(notifications.map((n) => n.category)));
+  const notifCounts = notifications.reduce<Record<string, number>>((acc, n) => {
+    acc[n.category] = (acc[n.category] ?? 0) + 1;
+    return acc;
+  }, {});
+  const filteredNotifs = notifFilter === "all" ? notifications : notifications.filter((n) => n.category === notifFilter);
 
   return (
     <div id="app" style={{ display: "flex" }}>
@@ -85,7 +110,7 @@ function AppShellInner({
                 const active = pathname === item.href;
                 return (
                   <div key={item.id}>
-                    <Link prefetch={false}
+                    <Link
                       href={item.href}
                       className={`nav-item${active ? " active" : ""}`}
                       onClick={() => setMobileOpen(false)}
@@ -96,7 +121,7 @@ function AppShellInner({
                     {item.subItems && active && !collapsed && (
                       <div className="nav-subitems">
                         {item.subItems.map((sub) => (
-                          <Link prefetch={false}
+                          <Link
                             key={sub.id}
                             href={`${item.href}#${sub.hash}`}
                             className="nav-subitem"
@@ -135,14 +160,16 @@ function AppShellInner({
             <Icon name="menu" size={18} />
           </button>
           <div className="topbar-search">
-            <Icon name="search" size={15} />
+            <Icon name="search" size={13} />
             <input type="text" placeholder={searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="topbar-actions">
             <ThemeToggle />
-            <Link prefetch={false} href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">
-              <span className="coin">₹</span>
-              <span>{fmtNumber(walletBalance)}</span>
+            <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">
+              <span className="coin">
+                <Icon name="dirham" size={12} />
+              </span>
+              <span>{fmtNumber(Math.round(walletBalance * CURRENCIES.AE.perInr))}</span>
             </Link>
 
             <div style={{ position: "relative" }}>
@@ -156,41 +183,93 @@ function AppShellInner({
                 {unreadCount > 0 && <span className="dot" />}
               </button>
               {openPanel === "notif" && (
-                <div className="dropdown-panel">
-                  <div className="dropdown-header">
-                    <h4>Notifications</h4>
-                  </div>
-                  <div className="dropdown-list">
-                    {notifications.length === 0 ? (
-                      <div className="dropdown-empty">You&apos;re all caught up.</div>
-                    ) : (
-                      notifications.slice(0, 6).map((n) => (
-                        <div key={n.id} className={`notif-item${n.unread ? " unread" : ""}`}>
-                          <div className="ni-icon">
-                            <Icon name="notification" size={15} />
+                <>
+                  <div className="notif-panel-backdrop" onClick={() => setOpenPanel(null)} />
+                  <div className="notif-panel">
+                    <div className="notif-panel-header">
+                      <div className="notif-panel-header-left">
+                        <span className="notif-panel-bell">
+                          <Icon name="bell" size={18} />
+                        </span>
+                        <div>
+                          <div className="notif-panel-title">
+                            Notifications
+                            {unreadCount > 0 && <span className="badge badge-gold">{unreadCount} New</span>}
                           </div>
-                          <div className="ni-body">
-                            <div className="ni-title">{n.title}</div>
-                            {n.sub && <div className="ni-sub">{n.sub}</div>}
-                            <div className="ni-time">{n.time}</div>
+                          <div className="notif-panel-sub">
+                            {notifications.length} recent update{notifications.length === 1 ? "" : "s"}
                           </div>
                         </div>
-                      ))
-                    )}
+                      </div>
+                      <button type="button" className="notif-panel-close" onClick={() => setOpenPanel(null)}>
+                        <Icon name="close" size={14} />
+                      </button>
+                    </div>
+
+                    <div className="notif-panel-tabs">
+                      <button
+                        type="button"
+                        className={`notif-panel-tab${notifFilter === "all" ? " active" : ""}`}
+                        onClick={() => setNotifFilter("all")}
+                      >
+                        All <span className="count">{notifications.length}</span>
+                      </button>
+                      {notifCategories.map((cat) => {
+                        const meta = NOTIF_CATEGORY_META[cat];
+                        return (
+                          <button
+                            type="button"
+                            key={cat}
+                            className={`notif-panel-tab${notifFilter === cat ? " active" : ""}`}
+                            onClick={() => setNotifFilter(cat)}
+                          >
+                            {meta?.label ?? cat} <span className="count">{notifCounts[cat]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="notif-panel-list">
+                      {filteredNotifs.length === 0 ? (
+                        <div className="dropdown-empty">You&apos;re all caught up.</div>
+                      ) : (
+                        filteredNotifs.map((n) => {
+                          const meta = NOTIF_CATEGORY_META[n.category] ?? { label: n.category, icon: "notification" as IconName, tone: "gold" };
+                          const href = `/${role}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
+                          return (
+                            <div key={n.id} className={`notif-panel-card${n.unread ? " unread" : ""}`}>
+                              <span className={`notif-panel-icon tone-${meta.tone}`}>
+                                <Icon name={meta.icon} size={16} />
+                              </span>
+                              <div className="notif-panel-body">
+                                <div className="notif-panel-top-row">
+                                  <span className="notif-panel-card-title">{n.title}</span>
+                                  <span className="notif-panel-time">{n.time}</span>
+                                </div>
+                                {n.sub && <div className="notif-panel-desc">{n.sub}</div>}
+                                <div className="notif-panel-card-footer">
+                                  <span className={`notif-panel-tag tone-${meta.tone}`}>{meta.label}</span>
+                                  <Link href={href} className="notif-panel-view-link" onClick={() => setOpenPanel(null)}>
+                                    View <Icon name="chevronRight" size={10} />
+                                  </Link>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <div className="notif-panel-footer">
+                      <span>
+                        Showing {filteredNotifs.length} update{filteredNotifs.length === 1 ? "" : "s"}
+                      </span>
+                      <Link href={`/${role}/notifications`} className="link" onClick={() => setOpenPanel(null)}>
+                        View all →
+                      </Link>
+                    </div>
                   </div>
-                  <div
-                    className="dropdown-header"
-                    style={{ borderBottom: "none", borderTop: "1px solid var(--color-border)", justifyContent: "center" }}
-                  >
-                    <Link prefetch={false}
-                      href={`/${role}/notifications`}
-                      className="link"
-                      onClick={() => setOpenPanel(null)}
-                    >
-                      View all notifications
-                    </Link>
-                  </div>
-                </div>
+                </>
               )}
             </div>
 
@@ -199,7 +278,9 @@ function AppShellInner({
                 className="topbar-profile"
                 onClick={() => setOpenPanel((p) => (p === "profile" ? null : "profile"))}
               >
-                <div className="avatar sz-28">{initials}</div>
+                <div className="avatar sz-28" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
+                  {!avatarUrl && initials}
+                </div>
                 <div className="profile-meta hide-mobile">
                   <div className="pname">{name}</div>
                   <div className="prole">{ROLE_LABEL[role]}</div>
@@ -211,10 +292,10 @@ function AppShellInner({
                   <div className="dropdown-header">
                     <h4>{name}</h4>
                   </div>
-                  <Link prefetch={false} href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                  <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
                     <Icon name="creators" size={15} /> My Profile
                   </Link>
-                  <Link prefetch={false} href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                  <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
                     <Icon name="wallet" size={15} /> Wallet & Billing
                   </Link>
                   <div className="menu-divider" />

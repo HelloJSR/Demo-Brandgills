@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "./StageBadge";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -64,21 +65,41 @@ const KANBAN_COLUMNS: { key: Exclude<TabKey, "all">; label: string; tone: string
   { key: "declined", label: "Declined", tone: "tone-danger" },
 ];
 
+const SORT_OPTIONS = [
+  { label: "Newest First", value: "newest" },
+  { label: "Amount: High to Low", value: "amount_high" },
+  { label: "Deadline: Soonest", value: "deadline_soon" },
+];
+
 export function CollaborationBoard({ rows, basePath, country }: { rows: CollaborationRow[]; basePath: string; country: string | null }) {
   const { query: search } = useGlobalSearch();
   const [tab, setTab] = useState<TabKey>("all");
   const [view, setView] = useState<ViewMode>("table");
+  const [platform, setPlatform] = useState("");
+  const [sort, setSort] = useState("newest");
+
+  const platformOptions = useMemo(() => Array.from(new Set(rows.map((r) => r.platform).filter((p): p is string => !!p))).sort(), [rows]);
 
   const filtered = useMemo(() => {
-    return rows.filter((r) => {
+    const filteredRows = rows.filter((r) => {
       if (tab !== "all" && STAGE_GROUP[r.stage] !== tab) return false;
+      if (platform && r.platform !== platform) return false;
       if (search) {
         const haystack = `${r.otherPartyName} ${r.campaignTitle ?? ""}`.toLowerCase();
         if (!haystack.includes(search.toLowerCase())) return false;
       }
       return true;
     });
-  }, [rows, search, tab]);
+    return [...filteredRows].sort((a, b) => {
+      if (sort === "amount_high") return Number(b.amount ?? 0) - Number(a.amount ?? 0);
+      if (sort === "deadline_soon") {
+        const ad = a.deadline ? new Date(a.deadline).getTime() : Infinity;
+        const bd = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+        return ad - bd;
+      }
+      return 0;
+    });
+  }, [rows, search, tab, platform, sort]);
 
   return (
     <div>
@@ -90,16 +111,25 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
             </button>
           ))}
         </div>
-        <div className="view-toggle">
-          <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
-            Table
-          </button>
-          <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-            Grid
-          </button>
-          <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
-            Kanban
-          </button>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <CustomSelect
+            ariaLabel="Platform"
+            value={platform}
+            onChange={setPlatform}
+            options={[{ label: "All Platforms", value: "" }, ...platformOptions.map((p) => ({ label: p, value: p }))]}
+          />
+          <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          <div className="view-toggle">
+            <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
+              Table
+            </button>
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
+              Grid
+            </button>
+            <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
+              Kanban
+            </button>
+          </div>
         </div>
       </div>
 

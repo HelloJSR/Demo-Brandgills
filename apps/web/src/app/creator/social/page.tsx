@@ -3,9 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
+import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { SocialForm } from "./SocialForm";
 import { removeSocialAccount, refreshYoutubeChannel, refreshMetaAccount } from "./actions";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, fmtNumber } from "@/lib/format";
 
 const AUTO_SYNCED = new Set(["YouTube", "Instagram", "Facebook"]);
 
@@ -34,53 +35,67 @@ export default async function CreatorSocialPage({
       )}
       {meta_error && <div className="auth-error">{meta_error}</div>}
 
-      <div className="card mb-16">
-        {(accounts ?? []).length === 0 ? (
+      {(accounts ?? []).length === 0 ? (
+        <div className="card mb-16">
           <EmptyState icon="social" title="No accounts connected yet" desc="Add your first platform below." compact />
-        ) : (
-          (accounts ?? []).map((a) => {
+        </div>
+      ) : (
+        <div className="social-accounts-grid mb-16">
+          {(accounts ?? []).map((a) => {
             const autoSynced = AUTO_SYNCED.has(a.platform);
             const refreshAction =
               a.platform === "YouTube"
                 ? refreshYoutubeChannel.bind(null, a.id, a.handle)
                 : refreshMetaAccount.bind(null, a.id);
+            const platformClass = `platform-${a.platform.toLowerCase()}`;
             return (
-              <div className="partner-row" key={a.id}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="pr-id">
-                    {a.platform}
-                    {autoSynced && (
-                      <span className="badge badge-gold" style={{ marginLeft: 8 }}>
-                        Auto-synced
-                      </span>
-                    )}
-                  </div>
-                  <div className="pr-name">{a.handle}</div>
-                  {a.last_synced_at && <div className="text-xs text-muted mt-8">Last synced {fmtDate(a.last_synced_at)}</div>}
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <span className="text-sm text-muted">
-                    {a.followers.toLocaleString("en-IN")} followers
-                    {a.engagement > 0 ? ` · ${a.engagement}% engagement` : ""}
+              <div className="social-account-card" key={a.id}>
+                <div className="social-account-top">
+                  <span className={`social-account-icon ${platformClass}`}>
+                    <PlatformBadge name={a.platform} iconOnly />
                   </span>
-                  {autoSynced && (
-                    <form action={refreshAction}>
-                      <button type="submit" className="icon-btn" title="Sync now" style={{ width: 30, height: 30 }}>
-                        <Icon name="refresh" size={14} />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="social-account-name-row">
+                      <span className="social-account-name">{a.platform}</span>
+                      {autoSynced && <span className="badge badge-gold">Auto-synced</span>}
+                    </div>
+                    <div className="social-account-handle">{a.handle}</div>
+                  </div>
+                </div>
+
+                <div className="social-account-stats">
+                  <div>
+                    <div className="social-account-stat-value">{fmtNumber(a.followers)}</div>
+                    <div className="social-account-stat-label">Followers</div>
+                  </div>
+                  <div>
+                    <div className="social-account-stat-value">{a.engagement > 0 ? `${a.engagement}%` : "—"}</div>
+                    <div className="social-account-stat-label">Engagement</div>
+                  </div>
+                </div>
+
+                <div className="social-account-footer">
+                  <span className="social-account-synced">{a.last_synced_at ? `Last synced ${fmtDate(a.last_synced_at)}` : "Not synced yet"}</span>
+                  <div className="social-account-actions">
+                    {autoSynced && (
+                      <form action={refreshAction}>
+                        <button type="submit" className="icon-btn" title="Sync now" style={{ width: 30, height: 30 }}>
+                          <Icon name="refresh" size={14} />
+                        </button>
+                      </form>
+                    )}
+                    <form action={removeSocialAccount.bind(null, a.id)}>
+                      <button type="submit" className="icon-btn" title="Remove" style={{ width: 30, height: 30 }}>
+                        <Icon name="trash" size={14} />
                       </button>
                     </form>
-                  )}
-                  <form action={removeSocialAccount.bind(null, a.id)}>
-                    <button type="submit" className="icon-btn" title="Remove" style={{ width: 30, height: 30 }}>
-                      <Icon name="trash" size={14} />
-                    </button>
-                  </form>
+                  </div>
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
 
       <div className="card">
         <div className="card-header">

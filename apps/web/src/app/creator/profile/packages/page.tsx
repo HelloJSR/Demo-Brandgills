@@ -20,7 +20,7 @@ export default async function CreatorPackagesPage({ searchParams }: { searchPara
   return (
     <div className="form-page-centered">
       <div className="breadcrumb">
-        <Link prefetch={false} className="bc-link" href="/creator/profile">
+        <Link className="bc-link" href="/creator/profile">
           My Profile
         </Link>
         <Icon name="chevronRight" size={11} />
@@ -30,7 +30,7 @@ export default async function CreatorPackagesPage({ searchParams }: { searchPara
         title="Packages & Pricing"
         sub="Your official rate card — shown on your public profile and Media Kit."
         actions={
-          <Link prefetch={false} href="/creator/profile" className="btn btn-secondary">
+          <Link href="/creator/profile" className="btn btn-secondary">
             <Icon name="close" size={15} /> Close
           </Link>
         }

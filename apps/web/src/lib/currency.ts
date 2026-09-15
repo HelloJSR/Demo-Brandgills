@@ -19,7 +19,7 @@ export const CURRENCIES: Record<string, CurrencyInfo> = {
   SG: { code: "SGD", symbol: "S$", perInr: 0.0163, locale: "en-SG" },
 };
 
-const DEFAULT_COUNTRY = "IN";
+const DEFAULT_COUNTRY = "AE";
 
 export function currencyForCountry(country: string | null | undefined): CurrencyInfo {
   return CURRENCIES[(country || DEFAULT_COUNTRY).toUpperCase()] ?? CURRENCIES[DEFAULT_COUNTRY];
