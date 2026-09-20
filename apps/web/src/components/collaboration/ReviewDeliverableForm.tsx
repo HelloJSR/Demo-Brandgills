@@ -1,68 +1,94 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { reviewDeliverable } from "@/lib/actions/collaboration";
+import { fmtRelativeTime } from "@/lib/format";
+import { Icon } from "@/components/icons/Icon";
 
 interface Deliverable {
   id: string;
   type: string;
+  status: string;
   submission_url: string | null;
+  feedback: string | null;
+  updated_at: string;
 }
 
-export function ReviewDeliverableForm({ deliverable, collaborationId }: { deliverable: Deliverable; collaborationId: string }) {
+const STATUS_LABEL: Record<string, string> = {
+  submitted: "Submitted",
+  under_review: "Under Review",
+  revision_requested: "Revision Requested",
+  approved: "Approved",
+  rejected: "Rejected",
+};
+const STATUS_TONE: Record<string, string> = {
+  submitted: "warning",
+  under_review: "warning",
+  revision_requested: "danger",
+  approved: "success",
+  rejected: "danger",
+};
+
+/** One deliverable's own review box — approving or requesting a revision
+ *  here never touches the other deliverables in the list, so a brand can
+ *  work through submissions as they come in instead of all at once. */
+export function ReviewDeliverableForm({ deliverable }: { deliverable: Deliverable }) {
   const [feedback, setFeedback] = useState("");
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const canReview = deliverable.status === "submitted" || deliverable.status === "under_review";
 
   return (
-    <div className="card" style={{ maxWidth: 640 }}>
-      <div className="field">
-        <label>Submission</label>
-        <div className="text-sm">
-          <b>{deliverable.type}</b>
-          {deliverable.submission_url && (
-            <>
-              {" — "}
-              <a href={deliverable.submission_url} target="_blank" rel="noreferrer" style={{ color: "var(--color-gold-light)" }}>
-                {deliverable.submission_url}
-              </a>
-            </>
-          )}
+    <div className="deliverable-box">
+      <div className="deliverable-box-header">
+        <span className="deliverable-box-type">{deliverable.type}</span>
+        <span className={`badge badge-${STATUS_TONE[deliverable.status] ?? "neutral"}`}>{STATUS_LABEL[deliverable.status] ?? deliverable.status}</span>
+      </div>
+
+      <div className="deliverable-box-submitted">
+        {deliverable.submission_url && (
+          <a href={deliverable.submission_url} target="_blank" rel="noreferrer" className="deliverable-box-link">
+            <Icon name="link" size={12} /> {deliverable.submission_url}
+          </a>
+        )}
+        <span className="text-xs text-muted">
+          {deliverable.status === "revision_requested" ? "Sent back" : deliverable.status === "approved" ? "Approved" : "Submitted"}{" "}
+          {fmtRelativeTime(deliverable.updated_at)}
+        </span>
+        {deliverable.feedback && (
+          <div className="deliverable-box-feedback">
+            <Icon name="chat" size={11} /> {deliverable.feedback}
+          </div>
+        )}
+      </div>
+
+      {canReview && (
+        <div className="deliverable-box-form">
+          <textarea
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            placeholder="Feedback (required if requesting revisions)"
+            rows={2}
+          />
+          <div className="flex gap-8">
+            <button
+              type="button"
+              className="btn btn-gold btn-sm"
+              disabled={pending}
+              onClick={() => startTransition(() => reviewDeliverable(deliverable.id, "approve"))}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={pending || !feedback.trim()}
+              onClick={() => startTransition(() => reviewDeliverable(deliverable.id, "revise", feedback.trim()))}
+            >
+              Request Revision
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="field">
-        <label htmlFor="feedback">Feedback (required if requesting revisions)</label>
-        <textarea id="feedback" value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="What needs to change?" />
-      </div>
-      <div className="flex gap-10">
-        <button
-          type="button"
-          className="btn btn-gold"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              await reviewDeliverable(deliverable.id, "approve");
-              router.push(`/brand/collaborations/${collaborationId}`);
-            })
-          }
-        >
-          Approve
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={pending || !feedback.trim()}
-          onClick={() =>
-            startTransition(async () => {
-              await reviewDeliverable(deliverable.id, "revise", feedback.trim());
-              router.push(`/brand/collaborations/${collaborationId}`);
-            })
-          }
-        >
-          Request Revision
-        </button>
-      </div>
+      )}
     </div>
   );
 }

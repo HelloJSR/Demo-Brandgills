@@ -3724,6 +3724,87 @@ input:-webkit-autofill:focus {
   margin: 0 auto;
 }
 
+/* Submit/Review Deliverable — one independent box per deliverable type */
+.deliverable-box {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.deliverable-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.deliverable-box-type {
+  font-size: 14px;
+  font-weight: 700;
+}
+.deliverable-box-type-input {
+  font-size: 14px;
+  font-weight: 700;
+  max-width: 240px;
+}
+.deliverable-box-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.deliverable-row-remove {
+  background: none;
+  border: none;
+  padding: 2px;
+  color: var(--color-muted);
+  cursor: pointer;
+  display: flex;
+}
+.deliverable-row-remove:hover {
+  color: var(--color-danger);
+}
+.deliverable-box-submitted {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-sm);
+}
+.deliverable-box-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-gold-light);
+  word-break: break-all;
+}
+.deliverable-box-link:hover {
+  text-decoration: underline;
+}
+.deliverable-box-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-danger);
+  margin-top: 4px;
+}
+.deliverable-box-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.deliverable-box-pending {
+  opacity: 0.75;
+}
+.deliverable-add-btn {
+  margin-bottom: 8px;
+}
+
 /* Wide full-page forms — dense multi-field forms (e.g. Invite a Creator)
    use the content column's full width instead of a narrow centered card,
    so a wide viewport isn't mostly empty space. Paired with .field-grid so

@@ -31,6 +31,7 @@ export interface CollabDetail {
     submission_url: string | null;
     feedback: string | null;
     created_at: string;
+    updated_at: string;
   }[];
   messages: { id: string; sender_id: string; body: string | null; created_at: string }[];
   reviews: { reviewer_id: string; rating: number; comment: string | null }[];
@@ -58,7 +59,7 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
         .maybeSingle(),
       supabase
         .from("deliverables")
-        .select("id, type, status, submission_url, feedback, created_at")
+        .select("id, type, status, submission_url, feedback, created_at, updated_at")
         .eq("collaboration_id", id)
         .order("created_at", { ascending: false }),
       supabase.from("chat_threads").select("id").eq("collaboration_id", id).maybeSingle(),

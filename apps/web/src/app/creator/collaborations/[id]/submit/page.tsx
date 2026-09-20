@@ -4,7 +4,22 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCollaborationDetail } from "@/lib/collaboration-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
-import { SubmitDeliverableForm } from "@/components/collaboration/SubmitDeliverableForm";
+import { DeliverableSubmitSection } from "@/components/collaboration/DeliverableSubmitSection";
+
+// Turns the agreement's deliverables summary — e.g. "Reel (Reel Duration:
+// 30 Seconds, Number of Reels Required: 1); Photo Post (...)" — into just
+// the type names, so the submit form can offer them as real pre-filled
+// options instead of the creator re-typing what was already agreed. Any
+// free-form notes appended after a blank line (from the original brief)
+// are ignored — only the structured "Format (...); Format (...)" part.
+function parseDeliverableTypes(deliverablesText: string | null): string[] {
+  if (!deliverablesText) return [];
+  const structuredPart = deliverablesText.split("\n\n")[0];
+  return structuredPart
+    .split(";")
+    .map((seg) => seg.split("(")[0].trim())
+    .filter(Boolean);
+}
 
 export default async function SubmitDeliverablePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,6 +28,7 @@ export default async function SubmitDeliverablePage({ params }: { params: Promis
   if (!collab || collab.creator_id !== profile.id) notFound();
 
   const brandName = collab.brand?.business_name || collab.brand?.full_name || "the brand";
+  const expectedTypes = parseDeliverableTypes(collab.agreement?.deliverables_text ?? null);
 
   return (
     <div className="form-page-centered">
@@ -32,7 +48,7 @@ export default async function SubmitDeliverablePage({ params }: { params: Promis
           </Link>
         }
       />
-      <SubmitDeliverableForm collaborationId={id} />
+      <DeliverableSubmitSection collaborationId={id} expectedTypes={expectedTypes} existingDeliverables={collab.deliverables} />
     </div>
   );
 }

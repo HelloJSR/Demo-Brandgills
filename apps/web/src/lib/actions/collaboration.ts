@@ -448,6 +448,13 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
 // -----------------------------------------------------------------------
 // Creator: submit a deliverable (link to the posted/finished content).
 // -----------------------------------------------------------------------
+// One deliverable TYPE at a time — each type gets its own box in the UI
+// with its own submit button, since a creator rarely finishes everything
+// agreed in one sitting (the Reel today, the photos tomorrow). Reuses an
+// existing 'pending'/'revision_requested' row for this exact type if one
+// exists (its updated_at trigger stamps the real submission time);
+// otherwise inserts a new row — covers both a first-ever submission and
+// an extra deliverable added beyond what was originally agreed.
 export async function submitDeliverable(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -456,7 +463,6 @@ export async function submitDeliverable(_prev: ActionState, formData: FormData):
   const type = String(formData.get("type") ?? "").trim();
   const submissionUrl = String(formData.get("submission_url") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
-
   if (!type || !submissionUrl) return { error: "Deliverable type and link are required." };
 
   const { data: collab } = await supabase
@@ -466,23 +472,45 @@ export async function submitDeliverable(_prev: ActionState, formData: FormData):
     .eq("creator_id", profile.id)
     .single();
   if (!collab) return { error: "Collaboration not found." };
-  if (collab.stage !== "escrow_funded" && collab.stage !== "revision") {
+  const OPEN_STAGES = new Set(["escrow_funded", "content_submission", "revision"]);
+  if (!OPEN_STAGES.has(collab.stage)) {
     return { error: "This collaboration isn't ready for a deliverable submission." };
   }
 
-  const { error } = await supabase.from("deliverables").insert({
-    collaboration_id: collaborationId,
-    type,
-    status: "submitted",
-    submission_url: submissionUrl,
-    feedback: notes || null,
-  });
-  if (error) return { error: error.message };
+  const { data: existing } = await supabase
+    .from("deliverables")
+    .select("id")
+    .eq("collaboration_id", collaborationId)
+    .eq("type", type)
+    .in("status", ["pending", "revision_requested"])
+    .order("created_at", { ascending: false })
+    .maybeSingle();
 
-  await supabase.from("collaborations").update({ stage: "content_submission" }).eq("id", collaborationId);
-  await notify(collab.brand_id, "collaboration", "Deliverable submitted", "The creator submitted content for review.", "/brand/collaborations");
+  if (existing) {
+    const { error } = await supabase
+      .from("deliverables")
+      .update({ submission_url: submissionUrl, feedback: notes || null, status: "submitted" })
+      .eq("id", existing.id);
+    if (error) return { error: error.message };
+  } else {
+    const { error } = await supabase.from("deliverables").insert({
+      collaboration_id: collaborationId,
+      type,
+      status: "submitted",
+      submission_url: submissionUrl,
+      feedback: notes || null,
+    });
+    if (error) return { error: error.message };
+  }
+
+  if (collab.stage === "escrow_funded" || collab.stage === "revision") {
+    await supabase.from("collaborations").update({ stage: "content_submission" }).eq("id", collaborationId);
+  }
+  await notify(collab.brand_id, "collaboration", "Deliverable submitted", `The creator submitted "${type}" for review.`, "/brand/collaborations");
   revalidateCollab(collaborationId);
-  redirect(`/creator/collaborations/${collaborationId}`);
+  revalidatePath(`/creator/collaborations/${collaborationId}/submit`);
+  revalidatePath(`/brand/collaborations/${collaborationId}/review`);
+  return { success: `"${type}" submitted.` };
 }
 
 // -----------------------------------------------------------------------
@@ -512,19 +540,30 @@ export async function reviewDeliverable(deliverableId: string, decision: "approv
     .update({ status: decision === "approve" ? "approved" : "revision_requested", feedback: feedback || null })
     .eq("id", deliverableId);
 
-  await supabase
-    .from("collaborations")
-    .update({ stage: decision === "approve" ? "approval" : "revision" })
-    .eq("id", collab.id);
+  if (decision === "approve") {
+    // Only advance the whole collaboration to "approval" (which
+    // releasePayout gates on) once every deliverable that's been
+    // submitted is approved — approving one of three shouldn't make the
+    // payout button light up while the other two are still outstanding.
+    const { data: siblings } = await supabase.from("deliverables").select("status").eq("collaboration_id", collab.id);
+    const allApproved = (siblings ?? []).length > 0 && (siblings ?? []).every((d) => d.status === "approved");
+    if (allApproved) {
+      await supabase.from("collaborations").update({ stage: "approval" }).eq("id", collab.id);
+    }
+  } else {
+    await supabase.from("collaborations").update({ stage: "revision" }).eq("id", collab.id);
+  }
 
   await notify(
     collab.creator_id,
     "collaboration",
     decision === "approve" ? "Deliverable approved" : "Revision requested",
-    decision === "approve" ? "Your content was approved — payout is next." : feedback || "The brand requested changes.",
+    decision === "approve" ? "Your content was approved." : feedback || "The brand requested changes.",
     "/creator/collaborations",
   );
   revalidateCollab(collab.id);
+  revalidatePath(`/brand/collaborations/${collab.id}/review`);
+  revalidatePath(`/creator/collaborations/${collab.id}/submit`);
 }
 
 // -----------------------------------------------------------------------

@@ -6,16 +6,30 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { ReviewDeliverableForm } from "@/components/collaboration/ReviewDeliverableForm";
 
+// Same parsing as the creator's submit page — turns the agreement's
+// deliverables summary into just the type names, so anything agreed but
+// not yet submitted shows up here as a real "Pending" line instead of the
+// brand only ever seeing what's already in.
+function parseDeliverableTypes(deliverablesText: string | null): string[] {
+  if (!deliverablesText) return [];
+  const structuredPart = deliverablesText.split("\n\n")[0];
+  return structuredPart
+    .split(";")
+    .map((seg) => seg.split("(")[0].trim())
+    .filter(Boolean);
+}
+
 export default async function ReviewDeliverablePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
   const collab = await getCollaborationDetail(id, profile.id);
   if (!collab || collab.brand_id !== profile.id) notFound();
-
-  const latest = collab.deliverables[0];
-  if (!latest) notFound();
+  if (!collab.deliverables.length) notFound();
 
   const creatorName = collab.creator?.full_name || collab.creator?.username || "the creator";
+  const expectedTypes = parseDeliverableTypes(collab.agreement?.deliverables_text ?? null);
+  const submittedTypes = new Set(collab.deliverables.map((d) => d.type));
+  const pendingTypes = expectedTypes.filter((t) => !submittedTypes.has(t));
 
   return (
     <div className="form-page-centered">
@@ -35,7 +49,22 @@ export default async function ReviewDeliverablePage({ params }: { params: Promis
           </Link>
         }
       />
-      <ReviewDeliverableForm deliverable={latest} collaborationId={id} />
+
+      {collab.deliverables.map((d) => (
+        <ReviewDeliverableForm key={d.id} deliverable={d} />
+      ))}
+
+      {pendingTypes.map((t) => (
+        <div className="deliverable-box deliverable-box-pending" key={t}>
+          <div className="deliverable-box-header">
+            <span className="deliverable-box-type">{t}</span>
+            <span className="badge badge-neutral">Not Submitted Yet</span>
+          </div>
+          <p className="text-sm text-muted" style={{ margin: 0 }}>
+            {creatorName} hasn&apos;t submitted this deliverable yet.
+          </p>
+        </div>
+      ))}
     </div>
   );
 }
