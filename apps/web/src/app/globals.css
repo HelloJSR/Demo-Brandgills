@@ -8702,6 +8702,22 @@ small,
   text-overflow: ellipsis;
   margin-top: 2px;
 }
+.chat-conv-row.unread .chat-conv-preview {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.chat-conv-row.unread .chat-conv-time {
+  color: var(--color-gold-light);
+  font-weight: 700;
+}
+.chat-conv-unread-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  flex-shrink: 0;
+  align-self: center;
+}
 
 .chat-main {
   flex: 1;

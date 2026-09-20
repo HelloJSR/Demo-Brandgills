@@ -84,7 +84,11 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
           filtered.map((c) => {
             const active = pathname === `${basePath}/${c.collaborationId}`;
             return (
-              <Link key={c.collaborationId} href={`${basePath}/${c.collaborationId}`} className={`chat-conv-row${active ? " active" : ""}`}>
+              <Link
+                key={c.collaborationId}
+                href={`${basePath}/${c.collaborationId}`}
+                className={`chat-conv-row${active ? " active" : ""}${c.unread ? " unread" : ""}`}
+              >
                 <div className="avatar sz-36">
                   {c.otherPartyAvatarUrl ? <Image src={c.otherPartyAvatarUrl} alt={c.otherPartyName} fill sizes="36px" /> : initialsOf(c.otherPartyName)}
                 </div>
@@ -95,6 +99,7 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
                   </div>
                   <div className="chat-conv-preview">{c.lastMessage || "No messages yet"}</div>
                 </div>
+                {c.unread && <span className="chat-conv-unread-dot" aria-label="Unread" />}
               </Link>
             );
           })

@@ -107,6 +107,7 @@ export type CollabStage = (typeof COLLAB_STAGES)[number];
 export const COLLAB_STAGE_SEQUENCE: CollabStage[] = [
   "invitation",
   "agreement",
+  "scheduling",
   "escrow_funded",
   "content_submission",
   "approval",

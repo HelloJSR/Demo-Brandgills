@@ -30,6 +30,9 @@ export interface ChatConversation {
   stage: CollabStage;
   lastMessage: string | null;
   lastMessageAt: string | null;
+  /** The newest message is from the other party and arrived after the
+   *  viewer's own last-read timestamp for this thread. */
+  unread: boolean;
 }
 
 export interface ChatStats {
@@ -55,8 +58,8 @@ export async function getChatConversations(viewerId: string, viewerRole: "creato
 
   const [{ data: threads }, otherPartyById, { data: campaignRows }] = await Promise.all([
     collabIds.length
-      ? supabase.from("chat_threads").select("id, collaboration_id").in("collaboration_id", collabIds)
-      : Promise.resolve({ data: [] as { id: string; collaboration_id: string }[] }),
+      ? supabase.from("chat_threads").select("id, collaboration_id, brand_last_read_at, creator_last_read_at").in("collaboration_id", collabIds)
+      : Promise.resolve({ data: [] as { id: string; collaboration_id: string; brand_last_read_at: string | null; creator_last_read_at: string | null }[] }),
     getPublicProfilesByIds(Array.from(new Set(rows.map((c) => (isBrand ? c.creator_id : c.brand_id))))),
     (async () => {
       const campaignIds = rows.map((c) => c.campaign_id).filter((id): id is string => !!id);
@@ -66,8 +69,9 @@ export async function getChatConversations(viewerId: string, viewerRole: "creato
   ]);
 
   const campaignTitleById = new Map((campaignRows ?? []).map((c) => [c.id, c.title]));
-  const threadByCollab = new Map((threads ?? []).map((t) => [t.collaboration_id, t.id]));
-  const threadIds = (threads ?? []).map((t) => t.id);
+  const threadRows = threads ?? [];
+  const threadByCollab = new Map(threadRows.map((t) => [t.collaboration_id, t]));
+  const threadIds = threadRows.map((t) => t.id);
 
   const { data: lastMessages } = threadIds.length
     ? await supabase
@@ -77,19 +81,23 @@ export async function getChatConversations(viewerId: string, viewerRole: "creato
         .order("created_at", { ascending: false })
     : { data: [] as { thread_id: string; body: string | null; created_at: string; sender_id: string | null; deleted_at: string | null }[] };
 
-  const lastByThread = new Map<string, { body: string | null; created_at: string }>();
+  const lastByThread = new Map<string, { body: string | null; created_at: string; sender_id: string | null }>();
   for (const m of lastMessages ?? []) {
-    if (!lastByThread.has(m.thread_id)) lastByThread.set(m.thread_id, { body: m.deleted_at ? "This message was deleted" : m.body, created_at: m.created_at });
+    if (!lastByThread.has(m.thread_id)) {
+      lastByThread.set(m.thread_id, { body: m.deleted_at ? "This message was deleted" : m.body, created_at: m.created_at, sender_id: m.sender_id });
+    }
   }
 
   const conversations: ChatConversation[] = rows.map((c) => {
     const otherPartyId = isBrand ? c.creator_id : c.brand_id;
     const otherParty = otherPartyById.get(otherPartyId);
-    const threadId = threadByCollab.get(c.id) ?? null;
-    const last = threadId ? lastByThread.get(threadId) : undefined;
+    const thread = threadByCollab.get(c.id) ?? null;
+    const last = thread ? lastByThread.get(thread.id) : undefined;
+    const myLastReadAt = thread ? (isBrand ? thread.brand_last_read_at : thread.creator_last_read_at) : null;
+    const unread = !!last && last.sender_id !== null && last.sender_id !== viewerId && (!myLastReadAt || last.created_at > myLastReadAt);
     return {
       collaborationId: c.id,
-      threadId,
+      threadId: thread?.id ?? null,
       otherPartyId,
       otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "A brand"),
       otherPartyCategory: otherParty?.category ?? null,
@@ -98,6 +106,7 @@ export async function getChatConversations(viewerId: string, viewerRole: "creato
       stage: c.stage as CollabStage,
       lastMessage: last?.body ?? null,
       lastMessageAt: last?.created_at ?? null,
+      unread,
     };
   });
 
@@ -413,10 +422,16 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     });
   }
   const currentIdx = COLLAB_STAGE_SEQUENCE.indexOf(collab.stage as CollabStage);
+  // Strictly BEFORE the current stage, not <= — being AT a stage means
+  // that milestone is still in progress, not finished yet (e.g. at
+  // "agreement" the agreement is still pending signature, so "Agreement
+  // signed" shouldn't tick green until the collaboration has actually
+  // moved past it into "scheduling"). Matches StageTimeline's own
+  // done/active split.
   const progressSteps = COLLAB_STAGE_SEQUENCE.filter((s) => s !== "invitation" || currentIdx >= 0)
     .map((s) => ({
       label: PROGRESS_LABELS[s] ?? COLLAB_STAGE_LABEL[s],
-      done: currentIdx >= 0 && COLLAB_STAGE_SEQUENCE.indexOf(s) <= currentIdx,
+      done: currentIdx >= 0 && COLLAB_STAGE_SEQUENCE.indexOf(s) < currentIdx,
     }));
 
   const deliverableFiles = (deliverables ?? []).map((d) => ({
