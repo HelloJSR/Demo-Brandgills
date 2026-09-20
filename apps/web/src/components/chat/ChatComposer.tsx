@@ -44,6 +44,7 @@ export function ChatComposer({
         offer: null,
         file: null,
         campaignSnapshot: null,
+        agreementId: null,
         created_at: new Date().toISOString(),
         deletedAt: null,
         replyTo: replyTarget,

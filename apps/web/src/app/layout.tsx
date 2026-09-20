@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Sans, Dancing_Script, Caveat, Sacramento, Great_Vibes, Alex_Brush, Satisfy } from "next/font/google";
 import "./globals.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
@@ -11,6 +11,15 @@ const ibmPlexSans = IBM_Plex_Sans({
   variable: "--font-ibm-plex",
   display: "swap",
 });
+
+// The "type your signature" style choices in the agreement signature pad
+// (SignaturePad.tsx) — self-hosted the same way as the body font.
+const dancingScript = Dancing_Script({ subsets: ["latin"], variable: "--font-sig-elegant", display: "swap" });
+const caveat = Caveat({ subsets: ["latin"], variable: "--font-sig-casual", display: "swap" });
+const sacramento = Sacramento({ subsets: ["latin"], weight: "400", variable: "--font-sig-formal", display: "swap" });
+const greatVibes = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-sig-classic", display: "swap" });
+const alexBrush = Alex_Brush({ subsets: ["latin"], weight: "400", variable: "--font-sig-bold", display: "swap" });
+const satisfy = Satisfy({ subsets: ["latin"], weight: "400", variable: "--font-sig-playful", display: "swap" });
 
 export const metadata: Metadata = {
   title: "BrandGills — AI Powered Marketing Platform",
@@ -29,7 +38,11 @@ try {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`h-full antialiased ${ibmPlexSans.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`h-full antialiased ${ibmPlexSans.variable} ${dancingScript.variable} ${caveat.variable} ${sacramento.variable} ${greatVibes.variable} ${alexBrush.variable} ${satisfy.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

@@ -95,6 +95,7 @@ const ICONS: Record<string, string> = {
   play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
   pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
   reply: '<path d="M9 10L4 15l5 5"/><path d="M4 15h10a6 6 0 0 0 6-6V7"/>',
+  pen: '<path d="M4 20l1-4L17 4l3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/>',
 };
 
 export type IconName = keyof typeof ICONS;

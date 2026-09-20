@@ -4,7 +4,7 @@ import { StageBadge } from "./StageBadge";
 import { StageTimeline } from "./StageTimeline";
 import { ChatBox } from "./ChatBox";
 import { EscrowActionButton } from "./EscrowActionButton";
-import { respondToInvitation, signAgreement, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
+import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { PLATFORM_FEE_PCT, type CollabStage } from "@brandgills/shared";
@@ -221,12 +221,12 @@ function StageActions({
     if (iSigned) return <p className="text-sm text-muted">You&apos;ve signed — waiting for the other party to sign.</p>;
     return (
       <div>
-        <p className="text-sm text-muted mb-12">Review the agreement terms below, then sign to move forward.</p>
-        <form action={signAgreement.bind(null, collab.id)}>
-          <button className="btn btn-gold" type="submit">
-            {theySigned ? "Sign & Finalize Agreement" : "Sign Agreement"}
-          </button>
-        </form>
+        <p className="text-sm text-muted mb-12">Review the agreement terms, then sign to move forward.</p>
+        {collab.agreement && (
+          <Link href={`${basePath}/agreements/${collab.agreement.id}`} className="btn btn-gold">
+            {theySigned ? "Sign & Finalize Agreement" : "Review & Sign Agreement"}
+          </Link>
+        )}
       </div>
     );
   }

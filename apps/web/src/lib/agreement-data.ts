@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { contractIdFor } from "@/lib/format";
 
-export type AgreementDisplayStatus = "draft" | "awaiting_signature" | "active" | "completed" | "cancelled";
+export type AgreementDisplayStatus = "draft" | "awaiting_signature" | "active" | "completed" | "rejected" | "cancelled";
 
 export interface AgreementRow {
   id: string;
@@ -27,6 +27,7 @@ export interface AgreementRow {
 }
 
 function deriveDisplayStatus(status: string, signedBrandAt: string | null, signedCreatorAt: string | null, collabStage: string): AgreementDisplayStatus {
+  if (status === "rejected") return "rejected";
   if (status === "cancelled" || status === "expired" || collabStage === "declined" || collabStage === "cancelled") return "cancelled";
   if (collabStage === "completion" || collabStage === "rating") return "completed";
   if (signedBrandAt && signedCreatorAt) return "active";
@@ -126,6 +127,10 @@ export interface AgreementDetail {
   amount: number;
   status: string;
   displayStatus: AgreementDisplayStatus;
+  /** Editable opening paragraph — null until the brand has customized it,
+   *  in which case getAgreementDetail computes the same auto-generated
+   *  sentence it always used to show. */
+  scopeOfWork: string | null;
   deliverablesText: string | null;
   paymentTerms: string | null;
   usageRights: string | null;
@@ -135,6 +140,13 @@ export interface AgreementDetail {
   sentAt: string | null;
   signedBrandAt: string | null;
   signedCreatorAt: string | null;
+  /** Signed URLs (10 min) into the private agreement-signatures bucket —
+   *  null until that party has actually signed. */
+  signatureBrandUrl: string | null;
+  signatureCreatorUrl: string | null;
+  rejectedAt: string | null;
+  rejectedBy: string | null;
+  rejectionReason: string | null;
   createdAt: string;
   startDate: string | null;
   deadline: string | null;
@@ -148,10 +160,19 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
 
   const { data: agreement } = await supabase
     .from("agreements")
-    .select("id, collaboration_id, amount, status, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at, created_at")
+    .select(
+      "id, collaboration_id, amount, status, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at, signature_brand_url, signature_creator_url, rejected_at, rejected_by, rejection_reason, created_at",
+    )
     .eq("id", agreementId)
     .maybeSingle();
   if (!agreement) return null;
+
+  const [signatureBrandSigned, signatureCreatorSigned] = await Promise.all([
+    agreement.signature_brand_url ? supabase.storage.from("agreement-signatures").createSignedUrl(agreement.signature_brand_url, 600) : Promise.resolve({ data: null }),
+    agreement.signature_creator_url ? supabase.storage.from("agreement-signatures").createSignedUrl(agreement.signature_creator_url, 600) : Promise.resolve({ data: null }),
+  ]);
+  const signatureBrandUrl = signatureBrandSigned.data?.signedUrl ?? null;
+  const signatureCreatorUrl = signatureCreatorSigned.data?.signedUrl ?? null;
 
   const { data: collab } = await supabase
     .from("collaborations")
@@ -181,19 +202,24 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     termsUpdatedAt = (acceptedOffers ?? []).map((m) => m.created_at);
   }
 
+  const brandName = brand?.business_name || brand?.full_name || "A brand";
+  const creatorName = creator?.full_name || creator?.username || "Creator";
+  const fallbackScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaign?.title ? ` for the ${campaign.title} campaign` : ""}${collab.platform ? ` on ${collab.platform}` : ""}.`;
+
   return {
     id: agreement.id,
     collaborationId: collab.id,
     brandId: collab.brand_id,
     creatorId: collab.creator_id,
-    brandName: brand?.business_name || brand?.full_name || "A brand",
-    creatorName: creator?.full_name || creator?.username || "Creator",
+    brandName,
+    creatorName,
     campaignTitle: campaign?.title ?? null,
     campaignDescription: campaign?.description ?? null,
     platform: collab.platform,
     amount: Number(agreement.amount),
     status: agreement.status,
     displayStatus: deriveDisplayStatus(agreement.status, agreement.signed_brand_at, agreement.signed_creator_at, collab.stage),
+    scopeOfWork: agreement.scope_of_work || fallbackScopeOfWork,
     deliverablesText: agreement.deliverables_text,
     paymentTerms: agreement.payment_terms,
     usageRights: agreement.usage_rights,
@@ -201,6 +227,11 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     sentAt: agreement.sent_at,
     signedBrandAt: agreement.signed_brand_at,
     signedCreatorAt: agreement.signed_creator_at,
+    signatureBrandUrl,
+    signatureCreatorUrl,
+    rejectedAt: agreement.rejected_at,
+    rejectedBy: agreement.rejected_by,
+    rejectionReason: agreement.rejection_reason,
     createdAt: agreement.created_at,
     startDate: campaign?.start_date ?? null,
     deadline: collab.deadline,

@@ -183,33 +183,47 @@ export async function respondToInvitation(collaborationId: string, accept: boole
 }
 
 // -----------------------------------------------------------------------
-// Either party: e-sign the agreement. Advances to escrow once both have
-// signed.
+// Either party: e-sign the agreement with a captured signature (typed or
+// hand-drawn PNG from SignaturePad). Advances to escrow once both have
+// signed. A creator can only reach this once they've accepted a sent
+// agreement (see rejectAgreement for the other branch of that decision).
 // -----------------------------------------------------------------------
-export async function signAgreement(collaborationId: string) {
+export async function signAgreement(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
   const { data: collab } = await supabase
     .from("collaborations")
     .select("id, brand_id, creator_id, stage")
     .eq("id", collaborationId)
     .single();
-  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return;
+  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   const isBrand = collab.brand_id === profile.id;
 
   const { data: agreement } = await supabase
     .from("agreements")
-    .select("id, signed_brand_at, signed_creator_at")
+    .select("id, status, signed_brand_at, signed_creator_at")
     .eq("collaboration_id", collaborationId)
     .single();
-  if (!agreement) return;
+  if (!agreement) return { error: "Agreement not found." };
+  if (agreement.status === "rejected") return { error: "This agreement was rejected — the brand needs to revise and resend it." };
+  if (isBrand ? agreement.signed_brand_at : agreement.signed_creator_at) return { error: "You have already signed this agreement." };
 
-  const update = isBrand ? { signed_brand_at: new Date().toISOString() } : { signed_creator_at: new Date().toISOString() };
+  const signatureFile = formData.get("signature");
+  if (!(signatureFile instanceof File) || signatureFile.size === 0) return { error: "Draw or type your signature first." };
+
+  const path = `${collaborationId}/${isBrand ? "brand" : "creator"}-${Date.now()}.png`;
+  const { error: uploadError } = await supabase.storage.from("agreement-signatures").upload(path, signatureFile, { contentType: "image/png" });
+  if (uploadError) return { error: uploadError.message };
+
   const bothSigned = isBrand ? !!agreement.signed_creator_at : !!agreement.signed_brand_at;
-  if (bothSigned) (update as Record<string, unknown>).status = "signed";
-
-  await supabase.from("agreements").update(update).eq("id", agreement.id);
+  const update: Record<string, unknown> = isBrand
+    ? { signed_brand_at: new Date().toISOString(), signature_brand_url: path }
+    : { signed_creator_at: new Date().toISOString(), signature_creator_url: path };
+  if (bothSigned) update.status = "signed";
+  const { error } = await supabase.from("agreements").update(update).eq("id", agreement.id);
+  if (error) return { error: error.message };
 
   const otherParty = isBrand ? collab.creator_id : collab.brand_id;
   const otherPartyRoute = isBrand ? "/creator/agreements" : "/brand/agreements";
@@ -220,14 +234,92 @@ export async function signAgreement(collaborationId: string) {
     await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", otherPartyRoute);
   }
   revalidateCollab(collaborationId);
+  return { success: "Agreement signed." };
 }
 
 // -----------------------------------------------------------------------
-// Brand only: review and "send" the collaboration's agreement from the
-// chat — the scope of work and the fixed BrandGills platform terms stay
-// locked; this just records the brand's own additional terms on top,
-// marks the agreement sent, and posts a system message so the creator
-// knows to go review and sign it.
+// Brand only: undo their own signature before the agreement has been sent
+// — lets them redo it (e.g. picked the wrong style, or want to re-edit
+// terms first). Once sent, the signature is part of the dispatched
+// document and can no longer be pulled back; only the creator's decision
+// (accept/sign or reject) moves it forward from there.
+// -----------------------------------------------------------------------
+export async function removeSignature(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const { data: collab } = await supabase.from("collaborations").select("id, brand_id").eq("id", collaborationId).single();
+  if (!collab || collab.brand_id !== profile.id) return { error: "Only the brand can remove their own signature." };
+
+  const { data: agreement } = await supabase
+    .from("agreements")
+    .select("id, sent_at, signed_brand_at, signature_brand_url")
+    .eq("collaboration_id", collaborationId)
+    .single();
+  if (!agreement) return { error: "Agreement not found." };
+  if (agreement.sent_at) return { error: "This agreement has already been sent — the signature can no longer be changed." };
+  if (!agreement.signed_brand_at) return { error: "Nothing to remove." };
+
+  if (agreement.signature_brand_url) await supabase.storage.from("agreement-signatures").remove([agreement.signature_brand_url]);
+  const { error } = await supabase.from("agreements").update({ signed_brand_at: null, signature_brand_url: null }).eq("id", agreement.id);
+  if (error) return { error: error.message };
+
+  revalidateCollab(collaborationId);
+  return { success: "Signature removed — sign again below." };
+}
+
+// -----------------------------------------------------------------------
+// Creator only: decline a sent agreement outright. Distinct from signing —
+// the brand has to revise terms and resend before the creator can sign.
+// -----------------------------------------------------------------------
+export async function rejectAgreement(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id")
+    .eq("id", collaborationId)
+    .eq("creator_id", profile.id)
+    .single();
+  if (!collab) return { error: "Collaboration not found." };
+
+  const { data: agreement } = await supabase.from("agreements").select("id, status").eq("collaboration_id", collaborationId).single();
+  if (!agreement || agreement.status !== "pending_signature") return { error: "This agreement isn't awaiting your response." };
+
+  const { error } = await supabase
+    .from("agreements")
+    .update({ status: "rejected", rejected_at: new Date().toISOString(), rejected_by: profile.id, rejection_reason: reason || null })
+    .eq("id", agreement.id);
+  if (error) return { error: error.message };
+
+  const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (thread) {
+    await supabase.from("chat_messages").insert({
+      thread_id: thread.id,
+      sender_id: null,
+      type: "system",
+      body: reason ? `The agreement was declined: "${reason}"` : "The agreement was declined.",
+    });
+  }
+
+  await notify(collab.brand_id, "collaboration", "Agreement declined", reason || "The creator declined the agreement — revise and resend.", "/brand/agreements");
+  revalidateCollab(collaborationId);
+  return { success: "Agreement declined." };
+}
+
+// -----------------------------------------------------------------------
+// Brand only: edit the agreement's core terms and, once signed, send it to
+// the creator — the scope/deliverables/payment/usage fields are fully
+// editable here (previously fixed at creation time), and a signature is
+// mandatory the first time an agreement is sent: if the brand hasn't
+// signed yet, the form must include a captured signature PNG or the send
+// is rejected. Resending after edits (or after a creator rejection) skips
+// re-signing since the brand's signature already stands.
 // -----------------------------------------------------------------------
 export async function sendAgreement(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
@@ -241,13 +333,49 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
     .maybeSingle();
   if (!collab || collab.brand_id !== profile.id) return { error: "Only the brand can send this agreement." };
 
-  const { data: agreement } = await supabase.from("agreements").select("id, amount, status").eq("collaboration_id", collaborationId).maybeSingle();
+  const { data: agreement } = await supabase
+    .from("agreements")
+    .select("id, amount, status, signed_brand_at")
+    .eq("collaboration_id", collaborationId)
+    .maybeSingle();
   if (!agreement) return { error: "No agreement found for this collaboration yet." };
+  if (agreement.status === "signed") return { error: "This agreement is already fully signed." };
 
+  const amountRaw = String(formData.get("amount") ?? "").trim();
+  const amount = amountRaw ? Number(amountRaw) : Number(agreement.amount);
+  if (!amount || amount <= 0) return { error: "Enter a valid contract amount." };
+  const scopeOfWork = String(formData.get("scope_of_work") ?? "").trim();
+  const deliverablesText = String(formData.get("deliverables_text") ?? "").trim();
+  const paymentTerms = String(formData.get("payment_terms") ?? "").trim();
+  const usageRights = String(formData.get("usage_rights") ?? "").trim();
   const additionalTerms = String(formData.get("additional_terms") ?? "").trim();
 
-  const update: Record<string, unknown> = { additional_terms: additionalTerms || null, sent_at: new Date().toISOString() };
-  if (agreement.status === "draft") update.status = "pending_signature";
+  const update: Record<string, unknown> = {
+    amount,
+    scope_of_work: scopeOfWork || null,
+    deliverables_text: deliverablesText || null,
+    payment_terms: paymentTerms || null,
+    usage_rights: usageRights || null,
+    additional_terms: additionalTerms || null,
+    sent_at: new Date().toISOString(),
+  };
+
+  if (!agreement.signed_brand_at) {
+    const signatureFile = formData.get("signature");
+    if (!(signatureFile instanceof File) || signatureFile.size === 0) return { error: "Please sign the agreement before sending it to the creator." };
+    const path = `${collaborationId}/brand-${Date.now()}.png`;
+    const { error: uploadError } = await supabase.storage.from("agreement-signatures").upload(path, signatureFile, { contentType: "image/png" });
+    if (uploadError) return { error: uploadError.message };
+    update.signature_brand_url = path;
+    update.signed_brand_at = new Date().toISOString();
+  }
+
+  if (agreement.status === "draft" || agreement.status === "rejected") {
+    update.status = "pending_signature";
+    update.rejected_at = null;
+    update.rejected_by = null;
+    update.rejection_reason = null;
+  }
   const { error } = await supabase.from("agreements").update(update).eq("id", agreement.id);
   if (error) return { error: error.message };
 
@@ -264,12 +392,13 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
     await supabase.from("chat_messages").insert({
       thread_id: thread.id,
       sender_id: null,
-      type: "system",
-      body: `The collaboration agreement (${fmtCurrency(Number(agreement.amount))}) was sent — review the full terms and sign it in Agreements.`,
+      type: "agreement",
+      agreement_id: agreement.id,
+      body: `Collaboration agreement (${fmtCurrency(amount)}) sent for review.`,
     });
   }
 
-  await notify(collab.creator_id, "collaboration", "Agreement sent for signature", "Review the terms and sign to move this collaboration forward.", "/creator/agreements");
+  await notify(collab.creator_id, "collaboration", "Agreement sent for signature", "Review the terms, then accept and sign to move this collaboration forward.", "/creator/agreements");
   revalidateCollab(collaborationId);
   revalidatePath("/brand/agreements");
   revalidatePath("/creator/agreements");

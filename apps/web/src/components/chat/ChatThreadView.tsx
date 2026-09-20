@@ -33,6 +33,7 @@ export type OptimisticChatMessageRow = ChatMessageRow & { pending?: boolean };
 function snippetForRow(m: ChatMessageRow, mine: boolean): string {
   if (m.deletedAt) return "This message was deleted";
   if (m.type === "offer" && m.offer) return `Offer: ${m.offer.deliverables}`;
+  if (m.type === "agreement") return "Collaboration Agreement";
   if (m.type === "file" && m.file) {
     if (m.file.type?.startsWith("audio/")) return "Voice message";
     if (m.file.type?.startsWith("image/")) return "Photo";
@@ -364,6 +365,21 @@ export function ChatThreadView({
                     {timeFooterBlock}
                   </div>
                 );
+              } else if (m.type === "agreement" && m.agreementId) {
+                embedTimeInBody = true;
+                const reviewHref = `${viewerRole === "brand" ? "/brand/agreements" : "/creator/agreements"}/${m.agreementId}`;
+                body = (
+                  <div className="chat-agreement-card">
+                    <div className="chat-agreement-card-label">
+                      <Icon name="agreement" size={13} /> Collaboration Agreement
+                    </div>
+                    <div className="chat-agreement-card-amount">{m.body}</div>
+                    <Link href={reviewHref} className="btn btn-gold btn-sm">
+                      Review &amp; Sign
+                    </Link>
+                    {timeFooterBlock}
+                  </div>
+                );
               } else if (m.type === "file" && m.file?.type?.startsWith("audio/")) {
                 body = <AudioMessagePlayer src={m.file.url} mine={mine} />;
               } else if (m.type === "file" && m.file?.type?.startsWith("image/")) {
@@ -463,7 +479,6 @@ export function ChatThreadView({
           campaignTitle={thread.campaignTitle}
           campaignBrief={thread.campaignBrief}
           agreement={thread.agreement}
-          country={country}
           onClose={() => setShowSendAgreement(false)}
         />
       )}

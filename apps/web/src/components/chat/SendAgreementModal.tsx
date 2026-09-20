@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { sendAgreement, type ActionState } from "@/lib/actions/collaboration";
+import { SignaturePad } from "@/components/agreements/SignaturePad";
 import { Icon } from "@/components/icons/Icon";
-import { fmtCurrencyLocalized } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatCampaignBrief, ChatAgreementSummary } from "@/lib/chat-data";
 
@@ -17,7 +17,6 @@ export function SendAgreementModal({
   campaignTitle,
   campaignBrief,
   agreement,
-  country,
   onClose,
 }: {
   collaborationId: string;
@@ -26,20 +25,35 @@ export function SendAgreementModal({
   campaignTitle: string | null;
   campaignBrief: ChatCampaignBrief | null;
   agreement: ChatAgreementSummary | null;
-  country: string | null;
   onClose: () => void;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(sendAgreement, undefined);
+  const defaultScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaignTitle ? ` for the ${campaignTitle} campaign` : ""}${campaignBrief?.platforms.length ? ` on ${campaignBrief.platforms.join(", ")}` : ""}.`;
+  const [scopeOfWork, setScopeOfWork] = useState(agreement?.scopeOfWork || defaultScopeOfWork);
+  const [amount, setAmount] = useState(String(agreement?.amount ?? ""));
+  const [deliverablesText, setDeliverablesText] = useState(agreement?.deliverablesText || campaignBrief?.deliverablesSummary || "");
+  const [paymentTerms, setPaymentTerms] = useState(agreement?.paymentTerms ?? "");
+  const [usageRights, setUsageRights] = useState(agreement?.usageRights ?? "");
   const [additionalTerms, setAdditionalTerms] = useState(agreement?.additionalTerms ?? "");
+  const [signatureFile, setSignatureFile] = useState<File | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state !== undefined && !state.error) onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  const amount = agreement?.amount ?? null;
-  const deliverables = agreement?.deliverablesText || campaignBrief?.deliverablesSummary;
   const wasSentBefore = !!agreement?.sentAt;
+  const needsSignature = !agreement?.signedBrandAt;
+  const canSubmit = !needsSignature || !!signatureFile;
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!formRef.current) return;
+    const fd = new FormData(formRef.current);
+    if (signatureFile) fd.set("signature", signatureFile, "signature.png");
+    formAction(fd);
+  }
 
   return (
     <div className="agr-modal-backdrop" onClick={onClose}>
@@ -69,12 +83,15 @@ export function SendAgreementModal({
             <div className="agr-section-num">01</div>
             <div className="agr-section-body">
               <h3>Scope of Work</h3>
-              <div className="agr-section-tag">Locked · from the campaign brief</div>
-              <p>
-                This agreement is entered into between {brandName} (&ldquo;Brand&rdquo;) and {creatorName} (&ldquo;Creator&rdquo;) for the creation and
-                publication of sponsored content{campaignTitle ? ` for the ${campaignTitle} campaign` : ""}
-                {campaignBrief?.platforms.length ? ` on ${campaignBrief.platforms.join(", ")}` : ""}.
-              </p>
+              <div className="agr-section-tag editable">Editable</div>
+              <textarea
+                name="scope_of_work"
+                form="send-agreement-form"
+                className="agr-edit-field"
+                rows={3}
+                value={scopeOfWork}
+                onChange={(e) => setScopeOfWork(e.target.value)}
+              />
               {campaignBrief && (
                 <div className="agr-modal-facts">
                   {campaignBrief.followerTier && (
@@ -101,8 +118,16 @@ export function SendAgreementModal({
             <div className="agr-section-num">02</div>
             <div className="agr-section-body">
               <h3>Deliverables</h3>
-              <div className="agr-section-tag">Locked · from the campaign brief</div>
-              <p>{deliverables || "Deliverables to be confirmed between both parties."}</p>
+              <div className="agr-section-tag editable">Editable</div>
+              <textarea
+                name="deliverables_text"
+                form="send-agreement-form"
+                className="agr-edit-field"
+                rows={3}
+                placeholder="Deliverables to be confirmed between both parties."
+                value={deliverablesText}
+                onChange={(e) => setDeliverablesText(e.target.value)}
+              />
             </div>
           </div>
 
@@ -110,12 +135,30 @@ export function SendAgreementModal({
             <div className="agr-section-num">03</div>
             <div className="agr-section-body">
               <h3>Payment Terms</h3>
-              <div className="agr-section-tag">Locked</div>
-              <p>
-                Total fee: <b>{amount != null ? fmtCurrencyLocalized(amount, country) : "TBD"}</b>, held in BrandGills escrow and released through the
-                platform&apos;s secure payout on approval.
-                {agreement?.paymentTerms ? ` ${agreement.paymentTerms}` : ""}
-              </p>
+              <div className="agr-section-tag editable">Editable</div>
+              <p style={{ marginBottom: 0 }}>Held in BrandGills escrow and released through the platform&apos;s secure payout on approval.</p>
+              <div className="agr-edit-amount-row">
+                <span>Total fee</span>
+                <input
+                  type="number"
+                  name="amount"
+                  form="send-agreement-form"
+                  min="1"
+                  step="1"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <textarea
+                name="payment_terms"
+                form="send-agreement-form"
+                className="agr-edit-field"
+                rows={2}
+                placeholder="Any additional payment terms (e.g. milestone split, currency notes)."
+                value={paymentTerms}
+                onChange={(e) => setPaymentTerms(e.target.value)}
+              />
             </div>
           </div>
 
@@ -123,8 +166,16 @@ export function SendAgreementModal({
             <div className="agr-section-num">04</div>
             <div className="agr-section-body">
               <h3>Content Usage Rights</h3>
-              <div className="agr-section-tag">Locked</div>
-              <p>{agreement?.usageRights || "Usage rights to be confirmed between both parties before content goes live."}</p>
+              <div className="agr-section-tag editable">Editable</div>
+              <textarea
+                name="usage_rights"
+                form="send-agreement-form"
+                className="agr-edit-field"
+                rows={3}
+                placeholder="Usage rights to be confirmed between both parties before content goes live."
+                value={usageRights}
+                onChange={(e) => setUsageRights(e.target.value)}
+              />
             </div>
           </div>
 
@@ -148,7 +199,7 @@ export function SendAgreementModal({
             </div>
           </div>
 
-          <div className="agr-section" style={{ borderBottom: 0, marginBottom: 0, paddingBottom: 0 }}>
+          <div className="agr-section" style={{ borderBottom: 0, marginBottom: needsSignature ? 24 : 0, paddingBottom: needsSignature ? 20 : 0 }}>
             <div className="agr-section-num">06</div>
             <div className="agr-section-body">
               <h3>Compliance &amp; Cancellation</h3>
@@ -168,14 +219,26 @@ export function SendAgreementModal({
               </p>
             </div>
           </div>
+
+          {needsSignature && (
+            <div className="agr-section" style={{ borderBottom: 0, marginBottom: 0, paddingBottom: 0 }}>
+              <div className="agr-section-num">07</div>
+              <div className="agr-section-body">
+                <h3>Your Signature</h3>
+                <div className="agr-section-tag">Required · sign to enable sending</div>
+                <p style={{ marginBottom: 10 }}>You must sign this agreement before it can be sent to {creatorName}.</p>
+                <SignaturePad signerName={brandName} onChange={setSignatureFile} />
+              </div>
+            </div>
+          )}
         </div>
 
-        <form id="send-agreement-form" action={formAction} className="agr-modal-footer">
+        <form id="send-agreement-form" ref={formRef} onSubmit={handleSubmit} className="agr-modal-footer">
           <input type="hidden" name="collaboration_id" value={collaborationId} />
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-gold" disabled={pending}>
+          <button type="submit" className="btn btn-gold" disabled={pending || !canSubmit} title={!canSubmit ? "Sign the agreement first" : undefined}>
             <Icon name="send" size={14} /> {pending ? "Sending…" : wasSentBefore ? "Resend Agreement" : "Send Agreement"}
           </button>
         </form>

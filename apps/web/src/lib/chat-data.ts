@@ -197,11 +197,12 @@ export interface ChatReplyPreview {
 export interface ChatMessageRow {
   id: string;
   sender_id: string | null;
-  type: "text" | "offer" | "system" | "file" | "campaign_details";
+  type: "text" | "offer" | "system" | "file" | "campaign_details" | "agreement";
   body: string | null;
   offer: ChatOffer | null;
   file: ChatFile | null;
   campaignSnapshot: ChatCampaignBrief | null;
+  agreementId: string | null;
   created_at: string;
   deletedAt: string | null;
   replyTo: ChatReplyPreview | null;
@@ -217,6 +218,7 @@ function snippetForMessage(m: {
 }): string {
   if (m.deleted_at) return "This message was deleted";
   if (m.type === "offer" && m.offer) return `Offer: ${m.offer.deliverables}`;
+  if (m.type === "agreement") return "Collaboration Agreement";
   if (m.type === "campaign_details" && m.campaign_snapshot) return `Campaign Details: ${m.campaign_snapshot.title}`;
   if (m.type === "file" && m.file) {
     if (m.file.type?.startsWith("audio/")) return "Voice message";
@@ -272,6 +274,7 @@ export function buildCampaignBrief(campaign: {
 export interface ChatAgreementSummary {
   id: string;
   amount: number;
+  scopeOfWork: string | null;
   deliverablesText: string | null;
   paymentTerms: string | null;
   usageRights: string | null;
@@ -345,7 +348,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
       .order("created_at", { ascending: false }),
     supabase
       .from("agreements")
-      .select("id, amount, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at")
+      .select("id, amount, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at")
       .eq("collaboration_id", collaborationId)
       .maybeSingle(),
   ]);
@@ -365,7 +368,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
 
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, sender_id, type, body, offer, file, campaign_snapshot, created_at, reply_to_id, deleted_at")
+      .select("id, sender_id, type, body, offer, file, campaign_snapshot, agreement_id, created_at, reply_to_id, deleted_at")
       .eq("thread_id", thread.id)
       .order("created_at", { ascending: true });
     const rows = data ?? [];
@@ -398,6 +401,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
         offer: r.offer,
         file: r.file,
         campaignSnapshot: r.campaign_snapshot,
+        agreementId: r.agreement_id,
         created_at: r.created_at,
         deletedAt: r.deleted_at,
         replyTo,
@@ -434,6 +438,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     ? {
         id: agreementRow.id,
         amount: Number(agreementRow.amount),
+        scopeOfWork: agreementRow.scope_of_work,
         deliverablesText: agreementRow.deliverables_text,
         paymentTerms: agreementRow.payment_terms,
         usageRights: agreementRow.usage_rights,

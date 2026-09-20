@@ -15,6 +15,7 @@ const STATUS_LABEL: Record<AgreementDisplayStatus, string> = {
   awaiting_signature: "Awaiting Signature",
   active: "Active",
   completed: "Completed",
+  rejected: "Rejected",
   cancelled: "Cancelled",
 };
 
@@ -23,6 +24,7 @@ const STATUS_TONE: Record<AgreementDisplayStatus, "neutral" | "warning" | "succe
   awaiting_signature: "warning",
   active: "success",
   completed: "gold",
+  rejected: "danger",
   cancelled: "danger",
 };
 
@@ -32,6 +34,7 @@ const TABS: { key: "all" | AgreementDisplayStatus; label: string }[] = [
   { key: "awaiting_signature", label: "Awaiting Signature" },
   { key: "active", label: "Active" },
   { key: "completed", label: "Completed" },
+  { key: "rejected", label: "Rejected" },
   { key: "cancelled", label: "Cancelled" },
 ];
 

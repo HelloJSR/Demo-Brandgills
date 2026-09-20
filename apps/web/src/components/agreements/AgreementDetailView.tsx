@@ -1,6 +1,12 @@
+"use client";
+
+import { useActionState, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { signAgreement } from "@/lib/actions/collaboration";
+import Image from "next/image";
+import { signAgreement, rejectAgreement, removeSignature, type ActionState } from "@/lib/actions/collaboration";
 import { PrintButton } from "@/components/agreements/PrintButton";
+import { SignaturePad } from "@/components/agreements/SignaturePad";
+import { SendAgreementModal } from "@/components/chat/SendAgreementModal";
 import { Icon } from "@/components/icons/Icon";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -11,6 +17,7 @@ const STATUS_LABEL: Record<AgreementDisplayStatus, string> = {
   awaiting_signature: "Awaiting Signature",
   active: "Active",
   completed: "Completed",
+  rejected: "Rejected",
   cancelled: "Cancelled",
 };
 const STATUS_TONE: Record<AgreementDisplayStatus, "neutral" | "warning" | "success" | "gold" | "danger"> = {
@@ -18,8 +25,77 @@ const STATUS_TONE: Record<AgreementDisplayStatus, "neutral" | "warning" | "succe
   awaiting_signature: "warning",
   active: "success",
   completed: "gold",
+  rejected: "danger",
   cancelled: "danger",
 };
+
+function SignForm({ collaborationId, signerName }: { collaborationId: string; signerName: string }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(signAgreement, undefined);
+  const [signature, setSignature] = useState<File | null>(null);
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (signature) fd.set("signature", signature, "signature.png");
+    formAction(fd);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="agr-sign-form" style={{ marginTop: 14 }}>
+      <input type="hidden" name="collaboration_id" value={collaborationId} />
+      {state?.error && <div className="auth-error mb-8">{state.error}</div>}
+      <SignaturePad signerName={signerName} onChange={setSignature} />
+      <button className="btn btn-gold" type="submit" disabled={pending || !signature} style={{ marginTop: 12 }}>
+        {pending ? "Signing…" : "Sign & Finalize"}
+      </button>
+    </form>
+  );
+}
+
+function RemoveSignatureForm({ collaborationId }: { collaborationId: string }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(removeSignature, undefined);
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="collaboration_id" value={collaborationId} />
+      {state?.error && <div className="auth-error mb-8">{state.error}</div>}
+      <button type="submit" className="agr-signer-edit-btn" disabled={pending}>
+        <Icon name="edit" size={11} /> {pending ? "Removing…" : "Edit Signature"}
+      </button>
+    </form>
+  );
+}
+
+function RejectForm({ collaborationId }: { collaborationId: string }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(rejectAgreement, undefined);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
+        Reject
+      </button>
+    );
+  }
+
+  return (
+    <form action={formAction} className="agr-reject-box">
+      <input type="hidden" name="collaboration_id" value={collaborationId} />
+      {state?.error && <div className="auth-error mb-8">{state.error}</div>}
+      <label htmlFor="reject_reason" className="text-sm text-muted" style={{ display: "block", marginBottom: 6 }}>
+        Let the brand know why (optional)
+      </label>
+      <textarea id="reject_reason" name="reason" rows={3} placeholder="e.g. The payment terms don't work for me." />
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-danger btn-sm" disabled={pending}>
+          {pending ? "Declining…" : "Confirm Reject"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export function AgreementDetailView({
   agr,
@@ -32,10 +108,17 @@ export function AgreementDetailView({
   basePath: string;
   country: string | null;
 }) {
+  const [showEditSend, setShowEditSend] = useState(false);
+  const docRef = useRef<HTMLDivElement>(null);
   const isBrandViewer = agr.brandId === viewerId;
   const iSigned = isBrandViewer ? !!agr.signedBrandAt : !!agr.signedCreatorAt;
   const theySigned = isBrandViewer ? !!agr.signedCreatorAt : !!agr.signedBrandAt;
-  const canSign = !iSigned && agr.displayStatus !== "cancelled";
+  const isRejected = agr.status === "rejected";
+  // The creator only reaches "sign" after clicking Accept; before that, they
+  // get the Accept/Reject choice instead of a bare sign form.
+  const [creatorAccepted, setCreatorAccepted] = useState(false);
+  const awaitingCreatorDecision = !isBrandViewer && agr.status === "pending_signature" && !agr.signedCreatorAt && !isRejected;
+  const canSign = !iSigned && !isRejected && agr.displayStatus !== "cancelled" && (isBrandViewer || creatorAccepted || !awaitingCreatorDecision);
 
   const auditItems = [
     { title: "Agreement generated", time: agr.createdAt },
@@ -64,7 +147,12 @@ export function AgreementDetailView({
         </div>
         <div className="agr-header-actions">
           <span className={`badge badge-${STATUS_TONE[agr.displayStatus]}`}>{STATUS_LABEL[agr.displayStatus]}</span>
-          <PrintButton />
+          {isBrandViewer && agr.status !== "signed" && agr.status !== "cancelled" && (
+            <button type="button" className="btn btn-gold btn-sm" onClick={() => setShowEditSend(true)}>
+              <Icon name="edit" size={13} /> {agr.sentAt ? "Edit & Resend" : "Edit & Send"}
+            </button>
+          )}
+          <PrintButton docRef={docRef} filename={`Agreement-${agr.id.slice(0, 8)}.pdf`} />
         </div>
       </div>
 
@@ -91,14 +179,27 @@ export function AgreementDetailView({
         </div>
       </div>
 
-      {(agr.displayStatus === "draft" || agr.displayStatus === "awaiting_signature") && (
+      {isRejected && (
+        <div className="alert-banner danger mb-16 agr-pending-banner">
+          <Icon name="close" size={16} />
+          <div>
+            <div className="ab-title">This agreement was declined</div>
+            {agr.rejectionReason ? `Reason given: "${agr.rejectionReason}"` : "No reason was given."}
+            {isBrandViewer && " Revise the terms and resend it below."}
+          </div>
+        </div>
+      )}
+
+      {!isRejected && (agr.displayStatus === "draft" || agr.displayStatus === "awaiting_signature") && (
         <div className="alert-banner warning mb-16 agr-pending-banner">
           <Icon name="warning" size={16} />
           <div>
             <div className="ab-title">Both parties must sign for this agreement to take effect</div>
-            {theySigned
-              ? `${isBrandViewer ? agr.creatorName : agr.brandName} has already signed — your signature finalizes it.`
-              : "Review the terms below, then sign to move this collaboration forward."}
+            {awaitingCreatorDecision
+              ? "Review the terms below, then accept and sign — or reject it if the terms don't work for you."
+              : theySigned
+                ? `${isBrandViewer ? agr.creatorName : agr.brandName} has already signed — your signature finalizes it.`
+                : "Review the terms below, then sign to move this collaboration forward."}
           </div>
         </div>
       )}
@@ -118,7 +219,7 @@ export function AgreementDetailView({
           </div>
         </nav>
 
-        <div className="card agr-doc">
+        <div className="card agr-doc" ref={docRef}>
           <div className="agr-doc-brand">BrandGills · Creator Commerce</div>
           <div className="agr-doc-title">
             <div>
@@ -135,12 +236,7 @@ export function AgreementDetailView({
             <div className="agr-section-num">01</div>
             <div className="agr-section-body">
               <h3>Scope of Work</h3>
-              <p>
-                This agreement is entered into between {agr.brandName} (&ldquo;Brand&rdquo;) and {agr.creatorName} (&ldquo;Creator&rdquo;) for the creation
-                and publication of sponsored content
-                {agr.campaignTitle ? ` for the ${agr.campaignTitle} campaign` : ""}
-                {agr.platform ? ` on ${agr.platform}` : ""}.
-              </p>
+              <p style={{ whiteSpace: "pre-wrap" }}>{agr.scopeOfWork}</p>
               {agr.campaignDescription && <p>{agr.campaignDescription}</p>}
             </div>
           </div>
@@ -208,38 +304,63 @@ export function AgreementDetailView({
             <div className="agr-section-body">
               <h3>Electronic Signatures</h3>
               <div className="agr-signers">
-                <div className="agr-signer">
+                <div className={`agr-signer${agr.signedBrandAt ? " is-signed" : " is-pending"}`}>
                   <div className="agr-signer-label">For the Brand</div>
                   <div className="agr-signer-name">{agr.brandName}</div>
-                  <div className="agr-signer-role">Brand representative</div>
                   {agr.signedBrandAt ? (
-                    <div className="agr-signer-status signed">Signed {fmtDateTime(agr.signedBrandAt)}</div>
+                    <>
+                      {agr.signatureBrandUrl && (
+                        <div className="agr-signature-block">
+                          <Image src={agr.signatureBrandUrl} alt={`${agr.brandName}'s signature`} width={190} height={52} className="agr-signature-image" unoptimized />
+                        </div>
+                      )}
+                      <div className="agr-signer-status signed">
+                        <Icon name="checkCircle" size={11} /> Signed {fmtDateTime(agr.signedBrandAt)}
+                      </div>
+                      {isBrandViewer && !agr.sentAt && <RemoveSignatureForm collaborationId={agr.collaborationId} />}
+                    </>
                   ) : (
-                    <div className="agr-signer-status pending">Awaiting signature</div>
+                    <div className="agr-signer-status pending">
+                      <Icon name="clock" size={12} /> Awaiting signature
+                    </div>
                   )}
                 </div>
-                <div className="agr-signer">
+                <div className={`agr-signer${agr.signedCreatorAt ? " is-signed" : isRejected ? " is-declined" : " is-pending"}`}>
                   <div className="agr-signer-label">For the Creator</div>
                   <div className="agr-signer-name">{agr.creatorName}</div>
-                  <div className="agr-signer-role">Content Creator</div>
                   {agr.signedCreatorAt ? (
-                    <div className="agr-signer-status signed">Signed {fmtDateTime(agr.signedCreatorAt)}</div>
+                    <>
+                      {agr.signatureCreatorUrl && (
+                        <div className="agr-signature-block">
+                          <Image src={agr.signatureCreatorUrl} alt={`${agr.creatorName}'s signature`} width={190} height={52} className="agr-signature-image" unoptimized />
+                        </div>
+                      )}
+                      <div className="agr-signer-status signed">
+                        <Icon name="checkCircle" size={11} /> Signed {fmtDateTime(agr.signedCreatorAt)}
+                      </div>
+                    </>
+                  ) : isRejected ? (
+                    <div className="agr-signer-status pending">
+                      <Icon name="close" size={12} /> Declined
+                    </div>
                   ) : (
-                    <div className="agr-signer-status pending">Awaiting signature</div>
+                    <div className="agr-signer-status pending">
+                      <Icon name="clock" size={12} /> Awaiting signature
+                    </div>
                   )}
                 </div>
               </div>
-              {canSign && (
-                <form action={signAgreement.bind(null, agr.collaborationId)} className="agr-sign-form" style={{ marginTop: 14 }}>
-                  <label className="agr-sign-confirm">
-                    <input type="checkbox" required />I confirm I am authorized to sign this agreement on behalf of{" "}
-                    {isBrandViewer ? agr.brandName : agr.creatorName}.
-                  </label>
-                  <button className="btn btn-gold" type="submit">
-                    {theySigned ? "Sign & Finalize Agreement" : "Sign Agreement"}
+
+              {awaitingCreatorDecision && !creatorAccepted && (
+                <div className="agr-decision-actions">
+                  <RejectForm collaborationId={agr.collaborationId} />
+                  <button type="button" className="btn btn-gold" onClick={() => setCreatorAccepted(true)}>
+                    Accept &amp; Sign
                   </button>
-                </form>
+                </div>
               )}
+
+              {canSign && <SignForm collaborationId={agr.collaborationId} signerName={isBrandViewer ? agr.brandName : agr.creatorName} />}
             </div>
           </div>
         </div>
@@ -288,6 +409,29 @@ export function AgreementDetailView({
           </Link>
         </div>
       </div>
+
+      {showEditSend && (
+        <SendAgreementModal
+          collaborationId={agr.collaborationId}
+          brandName={agr.brandName}
+          creatorName={agr.creatorName}
+          campaignTitle={agr.campaignTitle}
+          campaignBrief={null}
+          agreement={{
+            id: agr.id,
+            amount: agr.amount,
+            scopeOfWork: agr.scopeOfWork,
+            deliverablesText: agr.deliverablesText,
+            paymentTerms: agr.paymentTerms,
+            usageRights: agr.usageRights,
+            additionalTerms: agr.additionalTerms,
+            sentAt: agr.sentAt,
+            signedBrandAt: agr.signedBrandAt,
+            signedCreatorAt: agr.signedCreatorAt,
+          }}
+          onClose={() => setShowEditSend(false)}
+        />
+      )}
     </div>
   );
 }
