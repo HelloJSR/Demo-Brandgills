@@ -20,6 +20,11 @@ import type { ChatThreadDetail, ChatMessageRow } from "@/lib/chat-data";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
+// Same closed-collaboration set the server actions (sendCollabMessage,
+// sendChatFile, sendChatOffer) already reject writes against — locking the
+// composer here is a UX nicety on top of that real enforcement, not a
+// replacement for it.
+const CLOSED_STAGES = new Set(["completion", "rating", "declined", "cancelled"]);
 
 export interface ReplyTarget {
   id: string;
@@ -80,6 +85,7 @@ export function ChatThreadView({
 }) {
   const collabBasePath = viewerRole === "brand" ? "/brand/collaborations" : "/creator/collaborations";
   const campaignHref = thread.campaignId ? (viewerRole === "brand" ? "/brand/campaigns" : `/creator/campaigns/${thread.campaignId}`) : null;
+  const isClosed = CLOSED_STAGES.has(thread.stage);
   const router = useRouter();
   const [panelOpen, setPanelOpen] = useState(true);
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
@@ -460,37 +466,45 @@ export function ChatThreadView({
           <div ref={bottomRef} />
         </div>
 
-        <div className="chat-quick-actions-row">
-          <ChatOfferForm
-            collaborationId={thread.collaborationId}
-            currencySymbol={currencySymbol}
-            campaignBrief={thread.campaignBrief}
-            suggestedAmount={thread.amount}
-            suggestedDeadline={thread.deadline}
-            country={country}
-          />
-          <ChatFileForm collaborationId={thread.collaborationId} />
-          {thread.campaignBrief && (
-            <form action={shareCampaignSnapshot.bind(null, thread.collaborationId)}>
-              <button type="submit" className="btn btn-secondary btn-sm">
-                <Icon name="campaigns" size={13} /> Share Campaign Details
-              </button>
-            </form>
-          )}
-          {viewerRole === "brand" && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowSendAgreement(true)}>
-              <Icon name="agreement" size={13} /> Send Agreement
-            </button>
-          )}
-        </div>
+        {isClosed ? (
+          <div className="chat-closed-banner">
+            <Icon name="lock" size={14} /> This collaboration is complete — the chat is now read-only.
+          </div>
+        ) : (
+          <>
+            <div className="chat-quick-actions-row">
+              <ChatOfferForm
+                collaborationId={thread.collaborationId}
+                currencySymbol={currencySymbol}
+                campaignBrief={thread.campaignBrief}
+                suggestedAmount={thread.amount}
+                suggestedDeadline={thread.deadline}
+                country={country}
+              />
+              <ChatFileForm collaborationId={thread.collaborationId} />
+              {thread.campaignBrief && (
+                <form action={shareCampaignSnapshot.bind(null, thread.collaborationId)}>
+                  <button type="submit" className="btn btn-secondary btn-sm">
+                    <Icon name="campaigns" size={13} /> Share Campaign Details
+                  </button>
+                </form>
+              )}
+              {viewerRole === "brand" && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowSendAgreement(true)}>
+                  <Icon name="agreement" size={13} /> Send Agreement
+                </button>
+              )}
+            </div>
 
-        <ChatComposer
-          collaborationId={thread.collaborationId}
-          replyTarget={replyTarget}
-          onClearReply={() => setReplyTarget(null)}
-          viewerId={viewerId}
-          addOptimisticMessage={addOptimisticMessage}
-        />
+            <ChatComposer
+              collaborationId={thread.collaborationId}
+              replyTarget={replyTarget}
+              onClearReply={() => setReplyTarget(null)}
+              viewerId={viewerId}
+              addOptimisticMessage={addOptimisticMessage}
+            />
+          </>
+        )}
       </div>
 
       {showSendAgreement && (
