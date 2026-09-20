@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { reviewDeliverable } from "@/lib/actions/collaboration";
 import { fmtRelativeTime } from "@/lib/format";
 import { Icon } from "@/components/icons/Icon";
+import { SubmissionLinkButton } from "./SubmissionLinkButton";
 
 interface Deliverable {
   id: string;
@@ -45,11 +46,7 @@ export function ReviewDeliverableForm({ deliverable }: { deliverable: Deliverabl
       </div>
 
       <div className="deliverable-box-submitted">
-        {deliverable.submission_url && (
-          <a href={deliverable.submission_url} target="_blank" rel="noreferrer" className="deliverable-box-link">
-            <Icon name="link" size={12} /> {deliverable.submission_url}
-          </a>
-        )}
+        {deliverable.submission_url && <SubmissionLinkButton url={deliverable.submission_url} />}
         <span className="text-xs text-muted">
           {deliverable.status === "revision_requested" ? "Sent back" : deliverable.status === "approved" ? "Approved" : "Submitted"}{" "}
           {fmtRelativeTime(deliverable.updated_at)}

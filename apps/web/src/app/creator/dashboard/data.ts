@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { parseDeliverableTypes } from "@/lib/deliverables";
 import type { CreatorProfile, CollabStage } from "@brandgills/shared";
 
 export interface DashboardData {
@@ -32,6 +33,7 @@ export interface ActiveCampaignCard {
   id: string;
   title: string;
   brandName: string;
+  brandAvatarUrl: string | null;
   badgeLabel: string;
   badgeTone: "gold" | "info" | "warning" | "success";
   subText: string;
@@ -119,7 +121,7 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
   const campaignIds = ongoing.map((c) => c.campaign_id).filter((id): id is string => !!id);
   const brandIds = Array.from(new Set(ongoing.map((c) => c.brand_id)));
 
-  const [{ data: deliverables }, { data: campaignRows }, brandById] = await Promise.all([
+  const [{ data: deliverables }, { data: campaignRows }, brandById, { data: agreements }] = await Promise.all([
     collabIds.length
       ? supabase.from("deliverables").select("id, type, status, due_date, collaboration_id").in("collaboration_id", collabIds)
       : Promise.resolve({ data: [] as DeliverableRow[] }),
@@ -127,7 +129,11 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
       ? supabase.from("campaigns").select("id, title").in("id", campaignIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
     getPublicProfilesByIds(brandIds),
+    collabIds.length
+      ? supabase.from("agreements").select("collaboration_id, deliverables_text").in("collaboration_id", collabIds)
+      : Promise.resolve({ data: [] as { collaboration_id: string; deliverables_text: string | null }[] }),
   ]);
+  const deliverablesTextByCollab = new Map((agreements ?? []).map((a) => [a.collaboration_id, a.deliverables_text]));
 
   const activeCollaborations = collabRows.filter((c) => ACTIVE_STAGES.includes(c.stage)).length;
   const invitations = collabRows.filter((c) => c.stage === "invitation").length;
@@ -178,11 +184,13 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
   // dashboard's action list — deliberately broader than ACTIVE_STAGES above,
   // which only counts the content-production sub-stages for the stat tile.
   const deliverableByCollab = new Map<string, DeliverableRow>();
+  const deliverablesByCollabAll = new Map<string, DeliverableRow[]>();
   for (const d of deliverables ?? []) {
     const existing = deliverableByCollab.get(d.collaboration_id);
     if (!existing || (d.due_date && (!existing.due_date || d.due_date < existing.due_date))) {
       if (!["approved", "rejected"].includes(d.status)) deliverableByCollab.set(d.collaboration_id, d);
     }
+    deliverablesByCollabAll.set(d.collaboration_id, [...(deliverablesByCollabAll.get(d.collaboration_id) ?? []), d]);
   }
 
   const campaignTitleById = new Map((campaignRows ?? []).map((c) => [c.id, c.title]));
@@ -193,17 +201,26 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
     const title = c.campaign_id ? campaignTitleById.get(c.campaign_id) ?? "Collaboration" : `Collaboration with ${brandName}`;
     const dueDeliverable = deliverableByCollab.get(c.id);
 
+    // One deliverable being approved doesn't mean the collaboration has
+    // nothing left to submit — check the agreement's full required list, not
+    // just whichever single row deliverableByCollab happened to pick, so a
+    // brand approving deliverable 1 of 3 doesn't quietly drop this card back
+    // to a generic "In Progress" with no action.
+    const expectedTypes = parseDeliverableTypes(deliverablesTextByCollab.get(c.id) ?? null);
+    const submittedTypes = new Set((deliverablesByCollabAll.get(c.id) ?? []).map((d) => d.type));
+    const stillOwed = expectedTypes.filter((t) => !submittedTypes.has(t));
+
     let badgeLabel = "In Progress";
     let badgeTone: ActiveCampaignCard["badgeTone"] = "info";
     let ctaLabel = "View Details";
 
-    if (dueDeliverable?.status === "pending") {
-      badgeLabel = "Deliverable Pending";
-      badgeTone = "gold";
-      ctaLabel = "Upload Deliverable";
-    } else if (dueDeliverable?.status === "revision_requested") {
+    if (dueDeliverable?.status === "revision_requested") {
       badgeLabel = "Revision Needed";
       badgeTone = "warning";
+      ctaLabel = "Upload Deliverable";
+    } else if (dueDeliverable?.status === "pending" || stillOwed.length > 0) {
+      badgeLabel = "Deliverable Pending";
+      badgeTone = "gold";
       ctaLabel = "Upload Deliverable";
     } else if (dueDeliverable?.status === "submitted" || dueDeliverable?.status === "under_review") {
       badgeLabel = "Brand Reviewing";
@@ -221,6 +238,7 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
       id: c.id,
       title,
       brandName,
+      brandAvatarUrl: brand?.avatarUrl ?? null,
       badgeLabel,
       badgeTone,
       subText,
