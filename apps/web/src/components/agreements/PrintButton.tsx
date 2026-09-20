@@ -23,7 +23,8 @@ import type { jsPDF } from "jspdf";
  *  theme, since a dark background with light text isn't a usable printed
  *  contract. Every page gets a faint (8% opacity) diagonal "BrandGills"
  *  watermark, low enough to read as a background mark rather than
- *  competing with the text it crosses. */
+ *  competing with the text it crosses, standard print margins instead of
+ *  content running edge to edge, and a footer rule with a page number. */
 export function PrintButton({ docRef, filename }: { docRef: RefObject<HTMLDivElement | null>; filename: string }) {
   const [preparing, setPreparing] = useState(false);
   const [preview, setPreview] = useState<{ url: string; pdf: jsPDF } | null>(null);
@@ -43,6 +44,14 @@ export function PrintButton({ docRef, filename }: { docRef: RefObject<HTMLDivEle
       const pdf = new JsPDF({ unit: "pt", format: "a4" });
       const pageWidthPt = pdf.internal.pageSize.getWidth();
       const pageHeightPt = pdf.internal.pageSize.getHeight();
+      // Standard print margins — the previous version ran content edge to
+      // edge with no page number, which read as a raw export rather than
+      // a document. Bottom margin is taller to leave room for the footer.
+      const MARGIN_X = 32;
+      const MARGIN_TOP = 28;
+      const MARGIN_BOTTOM = 42;
+      const contentWidthPt = pageWidthPt - MARGIN_X * 2;
+      const contentHeightPt = pageHeightPt - MARGIN_TOP - MARGIN_BOTTOM;
 
       const canvas = await html2canvas(node, {
         scale: 2,
@@ -57,8 +66,8 @@ export function PrintButton({ docRef, filename }: { docRef: RefObject<HTMLDivEle
         },
       });
 
-      const pxPerPt = canvas.width / pageWidthPt;
-      const pageHeightPx = Math.floor(pageHeightPt * pxPerPt);
+      const pxPerPt = canvas.width / contentWidthPt;
+      const pageHeightPx = Math.floor(contentHeightPt * pxPerPt);
 
       // The whole "Electronic Signatures" section (heading + both cards)
       // must never be sliced apart — not just each card individually, but
@@ -141,7 +150,7 @@ export function PrintButton({ docRef, filename }: { docRef: RefObject<HTMLDivEle
         // lossless PNG just bloats the file (a 2-page agreement was coming
         // out at 14MB+); high-quality JPEG looks identical here at a
         // fraction of the size.
-        pdf.addImage(sliceCanvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pageWidthPt, sliceHeight / pxPerPt);
+        pdf.addImage(sliceCanvas.toDataURL("image/jpeg", 0.92), "JPEG", MARGIN_X, MARGIN_TOP, contentWidthPt, sliceHeight / pxPerPt);
         firstPage = false;
         sourceY = sliceEnd;
       }
@@ -160,6 +169,17 @@ export function PrintButton({ docRef, filename }: { docRef: RefObject<HTMLDivEle
         pdf.setTextColor(120, 95, 30);
         pdf.text("BrandGills", pageWidthPt / 2, pageHeightPt / 2, { angle: 35, align: "center", baseline: "middle" });
         pdf.restoreGraphicsState();
+
+        // A standard document footer — a thin rule plus a page number —
+        // instead of content ending flush against the raw page edge.
+        pdf.setDrawColor(210, 205, 190);
+        pdf.setLineWidth(0.5);
+        pdf.line(MARGIN_X, pageHeightPt - MARGIN_BOTTOM + 14, pageWidthPt - MARGIN_X, pageHeightPt - MARGIN_BOTTOM + 14);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        pdf.setTextColor(140, 140, 140);
+        pdf.text("BrandGills · Content Collaboration Agreement", MARGIN_X, pageHeightPt - MARGIN_BOTTOM + 26);
+        pdf.text(`Page ${i} of ${pageCount}`, pageWidthPt - MARGIN_X, pageHeightPt - MARGIN_BOTTOM + 26, { align: "right" });
       }
 
       const url = pdf.output("bloburl") as unknown as string;
