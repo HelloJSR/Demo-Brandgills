@@ -5,21 +5,7 @@ import { getCollaborationDetail } from "@/lib/collaboration-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { DeliverableSubmitSection } from "@/components/collaboration/DeliverableSubmitSection";
-
-// Turns the agreement's deliverables summary — e.g. "Reel (Reel Duration:
-// 30 Seconds, Number of Reels Required: 1); Photo Post (...)" — into just
-// the type names, so the submit form can offer them as real pre-filled
-// options instead of the creator re-typing what was already agreed. Any
-// free-form notes appended after a blank line (from the original brief)
-// are ignored — only the structured "Format (...); Format (...)" part.
-function parseDeliverableTypes(deliverablesText: string | null): string[] {
-  if (!deliverablesText) return [];
-  const structuredPart = deliverablesText.split("\n\n")[0];
-  return structuredPart
-    .split(";")
-    .map((seg) => seg.split("(")[0].trim())
-    .filter(Boolean);
-}
+import { parseDeliverableTypes } from "@/lib/deliverables";
 
 export default async function SubmitDeliverablePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

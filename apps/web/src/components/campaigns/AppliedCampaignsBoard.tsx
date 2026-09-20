@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
@@ -47,7 +48,7 @@ const SORT_OPTIONS = [
 ];
 
 export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampaignRow[]; country: string | null }) {
-  const { query: search } = useGlobalSearch();
+  const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
   const [view, setView] = useState<ViewMode>("grid");
   const [sort, setSort] = useState("recent");
@@ -93,6 +94,21 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
           ))}
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="discovery-search-box">
+            <Icon name="search" size={13} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search your applied campaigns…"
+              aria-label="Search applied campaigns"
+            />
+            {search && (
+              <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+                <Icon name="close" size={10} />
+              </button>
+            )}
+          </div>
           <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
           <div className="view-toggle">
             <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
@@ -193,7 +209,9 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
                   <tr key={i.applicationId}>
                     <td>
                       <div className="flex items-center gap-10">
-                        <div className="avatar sz-36 disco-avatar">{initialsOf(i.brandName)}</div>
+                        <div className="avatar sz-36 disco-avatar">
+                          {i.brandLogoUrl ? <Image src={i.brandLogoUrl} alt={i.brandName} fill sizes="36px" /> : initialsOf(i.brandName)}
+                        </div>
                         <b>{i.brandName}</b>
                       </div>
                     </td>

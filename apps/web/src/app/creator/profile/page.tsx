@@ -313,7 +313,14 @@ export default async function CreatorProfilePage() {
             ) : (
               <div className="grid grid-2 gap-16">
                 {reviews.map((r, i) => (
-                  <BrandReviewCard reviewerName={r.reviewerName} rating={r.rating} comment={r.comment} createdAt={r.created_at} key={i} />
+                  <BrandReviewCard
+                    reviewerName={r.reviewerName}
+                    reviewerAvatarUrl={r.reviewerAvatarUrl}
+                    rating={r.rating}
+                    comment={r.comment}
+                    createdAt={r.created_at}
+                    key={i}
+                  />
                 ))}
               </div>
             )}

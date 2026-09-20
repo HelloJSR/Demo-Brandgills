@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "./StageBadge";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
@@ -14,6 +15,7 @@ import type { CollabStage } from "@brandgills/shared";
 export interface CollaborationRow {
   id: string;
   otherPartyName: string;
+  otherPartyAvatarUrl: string | null;
   campaignTitle: string | null;
   coverUrl: string | null;
   platform: string | null;
@@ -72,7 +74,7 @@ const SORT_OPTIONS = [
 ];
 
 export function CollaborationBoard({ rows, basePath, country }: { rows: CollaborationRow[]; basePath: string; country: string | null }) {
-  const { query: search } = useGlobalSearch();
+  const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [tab, setTab] = useState<TabKey>("all");
   const [view, setView] = useState<ViewMode>("table");
   const [platform, setPlatform] = useState("");
@@ -112,6 +114,21 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
           ))}
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="discovery-search-box">
+            <Icon name="search" size={13} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search collaborations…"
+              aria-label="Search collaborations"
+            />
+            {search && (
+              <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+                <Icon name="close" size={10} />
+              </button>
+            )}
+          </div>
           <CustomSelect
             ariaLabel="Platform"
             value={platform}
@@ -159,7 +176,9 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
                 <tr key={r.id}>
                   <td>
                     <div className="flex items-center gap-10">
-                      <div className="avatar sz-36">{initialsOf(r.otherPartyName)}</div>
+                      <div className="avatar sz-36">
+                        {r.otherPartyAvatarUrl ? <Image src={r.otherPartyAvatarUrl} alt={r.otherPartyName} fill sizes="36px" /> : initialsOf(r.otherPartyName)}
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <div className="fw-600">{r.otherPartyName}</div>
                         {r.campaignTitle && <div className="text-xs text-muted">{r.campaignTitle}</div>}

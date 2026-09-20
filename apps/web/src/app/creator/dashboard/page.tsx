@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorDashboardData } from "./data";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -239,7 +240,9 @@ export default async function CreatorDashboardPage() {
               data.activeCampaignCards.map((c) => (
                 <div className="dash-campaign-row" key={c.id}>
                   <div className="dash-campaign-row-main">
-                    <div className="avatar sz-44">{initialsOf(c.brandName)}</div>
+                    <div className="avatar sz-44">
+                      {c.brandAvatarUrl ? <Image src={c.brandAvatarUrl} alt={c.brandName} fill sizes="44px" /> : initialsOf(c.brandName)}
+                    </div>
                     <div className="dash-campaign-text">
                       <div className="dash-campaign-title">{c.title}</div>
                       <div className="dash-campaign-brand">Brand: {c.brandName}</div>

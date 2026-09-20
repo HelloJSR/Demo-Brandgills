@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { submitDeliverable, type ActionState } from "@/lib/actions/collaboration";
 import { fmtRelativeTime } from "@/lib/format";
 import { Icon } from "@/components/icons/Icon";
+import { SubmissionLinkButton } from "./SubmissionLinkButton";
 
 export interface ExistingDeliverable {
   status: string;
@@ -75,11 +76,7 @@ export function DeliverableSubmitBox({
 
       {existing && (
         <div className="deliverable-box-submitted">
-          {existing.submission_url && (
-            <a href={existing.submission_url} target="_blank" rel="noreferrer" className="deliverable-box-link">
-              <Icon name="link" size={12} /> {existing.submission_url}
-            </a>
-          )}
+          {existing.submission_url && <SubmissionLinkButton url={existing.submission_url} />}
           <span className="text-xs text-muted">
             {existing.status === "revision_requested" ? "Sent back for revision" : "Submitted"} {fmtRelativeTime(existing.updated_at)}
           </span>

@@ -9,6 +9,7 @@ export interface AppliedCampaignRow {
   applicationId: string;
   campaign: CampaignBrief;
   brandName: string;
+  brandLogoUrl: string | null;
   status: ApplicationStatus;
   displayStatus: AppliedDisplayStatus;
   quote: number | null;
@@ -60,6 +61,7 @@ export async function getAppliedCampaigns(creatorId: string): Promise<AppliedCam
         applicationId: a.id,
         campaign,
         brandName: brand?.business_name || brand?.full_name || "A brand",
+        brandLogoUrl: brand?.avatarUrl ?? null,
         status: a.status as ApplicationStatus,
         displayStatus: deriveDisplayStatus(a.status as ApplicationStatus, collab?.stage ?? null),
         quote: a.quote,

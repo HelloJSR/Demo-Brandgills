@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import { UNLOCK_CREATOR_CREDITS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -59,11 +60,17 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
 
   const { data: campaign } = await supabase
     .from("campaigns")
-    .select("id, brand_id, title, status")
+    .select("id, brand_id, title, status, follower_tier, eligibility")
     .eq("id", campaignId)
     .maybeSingle();
   if (!campaign) return { error: "Campaign not found." };
   if (!["published", "applications_open"].includes(campaign.status)) return { error: "This campaign is no longer accepting applications." };
+
+  const { data: socialAccounts } = await supabase.from("social_accounts").select("followers").eq("creator_id", profile.id);
+  const creatorFollowers = (socialAccounts ?? []).reduce((s, a) => s + (a.followers ?? 0), 0);
+  if (!meetsFollowerRequirement(creatorFollowers, campaign.follower_tier, campaign.eligibility)) {
+    return { error: "Your follower count doesn't match this campaign's requirement." };
+  }
 
   const { data: existing } = await supabase
     .from("campaign_applications")

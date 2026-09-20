@@ -150,6 +150,21 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
           ))}
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="discovery-search-box">
+            <Icon name="search" size={13} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search campaigns, brands or categories…"
+              aria-label="Search campaigns"
+            />
+            {search && (
+              <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+                <Icon name="close" size={10} />
+              </button>
+            )}
+          </div>
           <CustomSelect
             ariaLabel="Category"
             value={category}

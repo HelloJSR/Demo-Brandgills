@@ -1441,29 +1441,15 @@ input:-webkit-autofill:focus {
   top: 0;
   z-index: 30;
 }
-.topbar-search {
+.topbar-title {
   flex: 1;
-  max-width: 460px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  padding: 4px 12px;
-  height: 32px;
-  box-sizing: border-box;
-  color: var(--color-muted);
-}
-.topbar-search input {
-  border: none;
-  background: transparent;
-  outline: none;
-  font-family: var(--font);
-  font-size: 12.5px;
-  line-height: 1;
-  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .topbar-actions {
   display: flex;
@@ -2026,7 +2012,7 @@ input:-webkit-autofill:focus {
 .page-header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: 14px;
   gap: 16px;
   flex-wrap: wrap;
@@ -3514,11 +3500,23 @@ input:-webkit-autofill:focus {
   color: var(--color-on-accent);
   font-weight: 700;
 }
+.custom-select-option-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-gold-light);
+  font-weight: 600;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 6px 6px 0 0;
+}
 
 /* Searchable multi-select — reuses .custom-select-popover/-option for the
    dropdown list, with its own chip-tag control in place of a single-value
    trigger button. */
 .multiselect {
+  position: relative;
+}
+.location-autocomplete {
   position: relative;
 }
 .multiselect-control {
@@ -4223,6 +4221,11 @@ input:-webkit-autofill:focus {
   max-width: 460px;
   margin: 0 auto;
 }
+.cc-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
 .cc-live-preview-card .campaign-brief-card {
   box-shadow: var(--shadow-lg);
 }
@@ -4447,6 +4450,9 @@ input:-webkit-autofill:focus {
   justify-content: center;
   cursor: default;
 }
+.cbc-preview-cta.cbc-cta-active {
+  cursor: pointer;
+}
 .cbc-preview-save {
   cursor: default;
 }
@@ -4603,38 +4609,40 @@ input:-webkit-autofill:focus {
   padding: 2px 7px;
   font-size: 9px;
 }
-.cbc-compact .cbc-budget b {
-  font-size: 14px;
-}
-.cbc-compact .cbc-budget span {
-  font-size: 9px;
-}
 .cbc-compact .cbc-title {
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cbc-compact .cbc-category {
-  font-size: 10.5px;
-  margin-top: -4px;
-}
 .cbc-compact .cbc-desc {
   font-size: 11.5px;
   -webkit-line-clamp: 1;
 }
-.cbc-compact .cbc-meta {
+.cbc-compact .cbc-brand-row {
+  gap: 8px;
+}
+.cbc-compact .cbc-brand-name {
+  font-size: 12px;
+}
+.cbc-compact .cbc-brand-website {
+  font-size: 9.5px;
+}
+.cbc-compact .cbc-stat-grid {
   gap: 6px;
 }
-.cbc-compact .cbc-meta div {
-  padding: 6px 7px;
-  gap: 1px;
+.cbc-compact .cbc-stat-tile {
+  padding: 7px 8px;
+  gap: 6px;
 }
-.cbc-compact .cbc-meta span {
+.cbc-compact .cbc-stat-tile span {
   font-size: 8px;
 }
-.cbc-compact .cbc-meta b {
+.cbc-compact .cbc-stat-tile b {
   font-size: 11px;
+}
+.cbc-compact .cbc-location-value {
+  font-size: 10.5px;
 }
 .cbc-compact .cbc-eligibility {
   padding: 8px 9px;
@@ -5444,6 +5452,7 @@ input:-webkit-autofill:focus {
   color: var(--color-on-accent);
 }
 .deliv-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -5452,6 +5461,37 @@ input:-webkit-autofill:focus {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+}
+.deliv-card-needs-action {
+  border-color: var(--color-gold);
+}
+.deliv-card-action-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+.deliv-card-action-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 .deliv-card-top {
   display: flex;
@@ -7274,9 +7314,6 @@ small,
   .grid-2 {
     grid-template-columns: 1fr;
   }
-  .topbar-search {
-    max-width: 220px;
-  }
 }
 @media (max-width: 680px) {
   .hide-mobile {
@@ -7295,9 +7332,6 @@ small,
   }
   .drawer {
     width: 94vw;
-  }
-  .topbar-search {
-    display: none;
   }
   .gauge-row {
     grid-template-columns: repeat(2, 1fr);
@@ -7596,7 +7630,7 @@ small,
 .brand-review-who { display: flex; align-items: center; gap: 10px; }
 .brand-review-who b { display: block; font-size: 12.5px; }
 .brand-review-who .text-xs { margin-top: 1px; }
-.brand-review-badge { width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 11px; font-weight: 700; }
+.brand-review-badge { position: relative; overflow: hidden; width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 11px; font-weight: 700; }
 .profile-collab-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 13px 16px; border: 1px solid var(--color-border); border-radius: 11px; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 10.5px; }
 .profile-collab-note span { margin-left: auto; color: var(--color-text-secondary); }
 
@@ -9304,6 +9338,19 @@ small,
   gap: 8px;
   padding: 0 20px 14px;
   flex-wrap: wrap;
+}
+.chat-closed-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .chat-composer {
   display: flex;

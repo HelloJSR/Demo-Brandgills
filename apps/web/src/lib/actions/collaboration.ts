@@ -8,6 +8,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { findCreatorByUsername } from "@/lib/collaboration-data";
 import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
 import { fmtCurrency } from "@/lib/format";
+import { parseDeliverableTypes } from "@/lib/deliverables";
 import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS, CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -542,11 +543,21 @@ export async function reviewDeliverable(deliverableId: string, decision: "approv
 
   if (decision === "approve") {
     // Only advance the whole collaboration to "approval" (which
-    // releasePayout gates on) once every deliverable that's been
-    // submitted is approved — approving one of three shouldn't make the
-    // payout button light up while the other two are still outstanding.
-    const { data: siblings } = await supabase.from("deliverables").select("status").eq("collaboration_id", collab.id);
-    const allApproved = (siblings ?? []).length > 0 && (siblings ?? []).every((d) => d.status === "approved");
+    // releasePayout gates on) once every deliverable the agreement actually
+    // requires has been submitted AND approved — checking only the rows
+    // submitted so far let approving the 1st of 3 required deliverables
+    // mark the collaboration fully approved, since "every submitted row is
+    // approved" is trivially true when only one row exists yet.
+    const [{ data: siblings }, { data: agreement }] = await Promise.all([
+      supabase.from("deliverables").select("type, status").eq("collaboration_id", collab.id),
+      supabase.from("agreements").select("deliverables_text").eq("collaboration_id", collab.id).maybeSingle(),
+    ]);
+    const rows = siblings ?? [];
+    const expectedTypes = parseDeliverableTypes(agreement?.deliverables_text ?? null);
+    const allApproved =
+      expectedTypes.length > 0
+        ? expectedTypes.every((t) => rows.some((d) => d.type === t && d.status === "approved"))
+        : rows.length > 0 && rows.every((d) => d.status === "approved");
     if (allApproved) {
       await supabase.from("collaborations").update({ stage: "approval" }).eq("id", collab.id);
     }
@@ -657,10 +668,11 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
 
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id")
+    .select("id, brand_id, creator_id, stage")
     .eq("id", collaborationId)
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
+  if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
 
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {
@@ -774,10 +786,11 @@ export async function sendChatFile(_prev: ActionState, formData: FormData): Prom
 
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id")
+    .select("id, brand_id, creator_id, stage")
     .eq("id", collaborationId)
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
+  if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
 
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {
@@ -904,6 +917,9 @@ export async function respondToChatOffer(messageId: string, decision: "accept" |
   const { data: thread } = await supabase.from("chat_threads").select("collaboration_id, brand_id, creator_id").eq("id", message.thread_id).single();
   if (!thread || (thread.brand_id !== profile.id && thread.creator_id !== profile.id)) return;
 
+  const { data: collab } = await supabase.from("collaborations").select("id, stage").eq("id", thread.collaboration_id).single();
+  if (collab && ["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return;
+
   await supabase.from("chat_messages").update({ offer: { ...offer, status: decision === "accept" ? "accepted" : "rejected" } }).eq("id", messageId);
 
   const otherParty = offer.by;
@@ -914,7 +930,6 @@ export async function respondToChatOffer(messageId: string, decision: "accept" |
     return;
   }
 
-  const { data: collab } = await supabase.from("collaborations").select("id, stage").eq("id", thread.collaboration_id).single();
   await supabase.from("collaborations").update({ amount: offer.amount, deadline: offer.deadline }).eq("id", thread.collaboration_id);
   await supabase
     .from("agreements")

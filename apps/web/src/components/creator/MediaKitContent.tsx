@@ -253,7 +253,14 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
           ) : (
             <div className="mk-review-stack">
               {reviews.map((r, i) => (
-                <BrandReviewCard reviewerName={r.reviewerName} rating={r.rating} comment={r.comment} createdAt={r.created_at} key={i} />
+                <BrandReviewCard
+                  reviewerName={r.reviewerName}
+                  reviewerAvatarUrl={r.reviewerAvatarUrl}
+                  rating={r.rating}
+                  comment={r.comment}
+                  createdAt={r.created_at}
+                  key={i}
+                />
               ))}
             </div>
           )}

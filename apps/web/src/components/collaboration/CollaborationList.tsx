@@ -37,6 +37,7 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
     return {
       id: c.id,
       otherPartyName: otherName || "Unknown",
+      otherPartyAvatarUrl: other?.avatarUrl ?? null,
       campaignTitle: campaign?.title ?? null,
       coverUrl: campaign?.cover_url ?? null,
       platform: c.platform,

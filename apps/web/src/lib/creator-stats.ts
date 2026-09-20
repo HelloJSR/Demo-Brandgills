@@ -37,6 +37,35 @@ export function tierForFollowers(count: number): "nano" | "micro" | "mid" | "mac
   return "nano";
 }
 
+// Same numeric boundaries as tierForFollowers above, keyed by tier value —
+// lets a campaign's follower_tier be checked against a real follower count
+// instead of just displayed as a label.
+const FOLLOWER_TIER_RANGES: Record<string, { min: number; max: number | null }> = {
+  nano: { min: 1_000, max: 10_000 },
+  micro: { min: 10_000, max: 50_000 },
+  mid: { min: 50_000, max: 250_000 },
+  macro: { min: 250_000, max: 1_000_000 },
+  mega: { min: 1_000_000, max: null },
+};
+
+/** Whether a creator with this many followers qualifies for a campaign's
+ *  follower requirement — explicit eligibility min/max (set per-side) takes
+ *  priority over the follower_tier preset, matching the "overrides the tier
+ *  above" hint shown on the campaign form. No tier and no explicit range
+ *  means the campaign is open to any follower count. */
+export function meetsFollowerRequirement(
+  followers: number,
+  followerTier: string | null | undefined,
+  eligibility?: { min_followers?: number | null; max_followers?: number | null } | null,
+): boolean {
+  const tierRange = followerTier ? FOLLOWER_TIER_RANGES[followerTier] : undefined;
+  const min = eligibility?.min_followers ?? tierRange?.min ?? null;
+  const max = eligibility?.max_followers ?? tierRange?.max ?? null;
+  if (min != null && followers < min) return false;
+  if (max != null && followers > max) return false;
+  return true;
+}
+
 export function weightedEngagement(accounts: SocialAccountStat[]): number {
   const total = totalFollowers(accounts);
   if (total === 0) return 0;

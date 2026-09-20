@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "@/components/collaboration/StageBadge";
 import { initialsOf, fmtDate } from "@/lib/format";
@@ -32,13 +33,32 @@ function ProgressCell({ done, total }: { done: number; total: number }) {
   );
 }
 
-function DeliverableCard({ g, country, basePath }: { g: DeliverableGroup; country: string | null; basePath: string }) {
+function DeliverableCard({
+  g,
+  country,
+  basePath,
+  needsActionCount,
+  actionLabel,
+}: {
+  g: DeliverableGroup;
+  country: string | null;
+  basePath: string;
+  needsActionCount: number;
+  actionLabel: string;
+}) {
   const completed = COMPLETED_STAGES.has(g.stage);
   return (
-    <div className="deliv-card">
+    <div className={`deliv-card${needsActionCount > 0 ? " deliv-card-needs-action" : ""}`}>
+      {needsActionCount > 0 && (
+        <span className="deliv-card-action-badge" title={`${needsActionCount} ${actionLabel}`}>
+          {needsActionCount}
+        </span>
+      )}
       <div className="deliv-card-top">
         <div className="deliv-brand">
-          <div className="avatar sz-44 disco-avatar">{initialsOf(g.otherPartyName)}</div>
+          <div className="avatar sz-44 disco-avatar">
+            {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt={g.otherPartyName} fill sizes="44px" /> : initialsOf(g.otherPartyName)}
+          </div>
           <div className="deliv-brand-meta">
             <span>{g.otherPartyCategory || "—"}</span>
             <b>{g.otherPartyName}</b>
@@ -46,6 +66,11 @@ function DeliverableCard({ g, country, basePath }: { g: DeliverableGroup; countr
         </div>
         <span className={`badge ${completed ? "badge-success" : "badge-warning"}`}>{completed ? "Completed" : "Pending"}</span>
       </div>
+      {needsActionCount > 0 && (
+        <div className="deliv-card-action-line">
+          <Icon name="warning" size={12} /> {needsActionCount} {actionLabel}
+        </div>
+      )}
       <div>
         <div className="deliv-campaign">{g.campaignTitle}</div>
         <div className="deliv-contract">Contract: {g.contractId}</div>
@@ -83,14 +108,22 @@ export function DeliverablesBoard({
   country,
   basePath,
   partyLabel,
+  viewerRole,
 }: {
   groups: DeliverableGroup[];
   country: string | null;
   basePath: string;
   partyLabel: string;
+  viewerRole: "creator" | "brand";
 }) {
   const [view, setView] = useState<ViewMode>("grid");
   const [filter, setFilter] = useState<FilterMode>("all");
+  // Same statuses the sidebar's "Deliverables" nav badge counts — so a
+  // card's own number always adds up to that total, telling you exactly
+  // which card the badge is about instead of just a bare unscoped count.
+  const actionStatuses = viewerRole === "brand" ? new Set(["submitted", "under_review"]) : new Set(["revision_requested"]);
+  const actionLabel = viewerRole === "brand" ? "to review" : "to revise";
+  const needsActionCountByGroup = new Map(groups.map((g) => [g.collaborationId, g.deliverables.filter((d) => actionStatuses.has(d.status)).length]));
   const [monthOffset, setMonthOffset] = useState(0);
 
   const filtered = groups.filter((g) => {
@@ -174,7 +207,14 @@ export function DeliverablesBoard({
       ) : view === "grid" ? (
         <div className="grid grid-3 gap-16">
           {filtered.map((g) => (
-            <DeliverableCard g={g} country={country} basePath={basePath} key={g.collaborationId} />
+            <DeliverableCard
+              g={g}
+              country={country}
+              basePath={basePath}
+              needsActionCount={needsActionCountByGroup.get(g.collaborationId) ?? 0}
+              actionLabel={actionLabel}
+              key={g.collaborationId}
+            />
           ))}
         </div>
       ) : view === "table" ? (
@@ -196,7 +236,9 @@ export function DeliverablesBoard({
                 <tr key={g.collaborationId}>
                   <td>
                     <div className="flex items-center gap-10">
-                      <div className="avatar sz-36 disco-avatar">{initialsOf(g.otherPartyName)}</div>
+                      <div className="avatar sz-36 disco-avatar">
+                        {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt={g.otherPartyName} fill sizes="36px" /> : initialsOf(g.otherPartyName)}
+                      </div>
                       <b>{g.otherPartyName}</b>
                     </div>
                   </td>
@@ -207,7 +249,14 @@ export function DeliverablesBoard({
                   <td>{fmtCurrencyLocalized(g.payout, country)}</td>
                   <td>{g.deadline ? fmtDate(g.deadline) : "—"}</td>
                   <td>
-                    <StageBadge stage={g.stage} />
+                    <div className="flex items-center gap-6">
+                      <StageBadge stage={g.stage} />
+                      {(needsActionCountByGroup.get(g.collaborationId) ?? 0) > 0 && (
+                        <span className="badge badge-gold">
+                          {needsActionCountByGroup.get(g.collaborationId)} {actionLabel}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <Link href={`${basePath}/${g.collaborationId}`} className="card-link">
@@ -242,6 +291,11 @@ export function DeliverablesBoard({
                   <Link href={`${basePath}/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
                     <div className="deliv-kanban-card-media" style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
                       {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.otherPartyName)}</span>}
+                      {(needsActionCountByGroup.get(g.collaborationId) ?? 0) > 0 && (
+                        <span className="deliv-card-action-badge" style={{ top: 6, right: 6 }}>
+                          {needsActionCountByGroup.get(g.collaborationId)}
+                        </span>
+                      )}
                     </div>
                     <div className="deliv-kanban-card-body">
                       <b>{g.otherPartyName}</b>

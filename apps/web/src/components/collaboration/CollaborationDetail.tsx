@@ -4,9 +4,11 @@ import { StageBadge } from "./StageBadge";
 import { StageTimeline } from "./StageTimeline";
 import { ChatBox } from "./ChatBox";
 import { EscrowActionButton } from "./EscrowActionButton";
+import { SubmissionLinkButton } from "./SubmissionLinkButton";
 import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
+import { parseDeliverableTypes } from "@/lib/deliverables";
 import { PLATFORM_FEE_PCT, type CollabStage } from "@brandgills/shared";
 import type { CollabDetail } from "@/lib/collaboration-data";
 
@@ -37,6 +39,10 @@ export function CollaborationDetail({
   const theySigned = isBrand ? !!collab.agreement?.signed_creator_at : !!collab.agreement?.signed_brand_at;
 
   const basePath = isBrand ? "/brand/collaborations" : "/creator/collaborations";
+
+  const expectedDeliverableTypes = parseDeliverableTypes(collab.agreement?.deliverables_text ?? null);
+  const submittedDeliverableTypes = new Set(collab.deliverables.map((d) => d.type));
+  const pendingDeliverableTypes = expectedDeliverableTypes.filter((t) => !submittedDeliverableTypes.has(t));
 
   return (
     <div>
@@ -128,7 +134,7 @@ export function CollaborationDetail({
             </div>
           )}
 
-          {collab.deliverables.length > 0 && (
+          {(collab.deliverables.length > 0 || pendingDeliverableTypes.length > 0) && (
             <div className="card">
               <div className="card-header">
                 <h3>Deliverables</h3>
@@ -137,20 +143,23 @@ export function CollaborationDetail({
                 <div className="partner-row" key={d.id}>
                   <div style={{ minWidth: 0 }}>
                     <div className="pr-id">{d.type}</div>
-                    <div className="pr-name">
-                      {d.submission_url ? (
-                        <a href={d.submission_url} target="_blank" rel="noreferrer" style={{ color: "var(--color-gold-light)" }}>
-                          {d.submission_url}
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </div>
+                    <div className="pr-name">{d.submission_url ? <SubmissionLinkButton url={d.submission_url} /> : "—"}</div>
                     {d.feedback && <div className="text-xs text-muted mt-8">{d.feedback}</div>}
                   </div>
                   <span className={`badge badge-${d.status === "approved" ? "success" : d.status === "revision_requested" ? "warning" : "info"}`}>
                     {d.status.replace("_", " ")}
                   </span>
+                </div>
+              ))}
+              {pendingDeliverableTypes.map((type) => (
+                <div className="partner-row" key={type}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="pr-id">{type}</div>
+                    <div className="pr-name text-muted">
+                      {isBrand ? `${otherParty} hasn't submitted this deliverable yet.` : "Not submitted yet."}
+                    </div>
+                  </div>
+                  <span className="badge badge-neutral">not submitted</span>
                 </div>
               ))}
             </div>
@@ -267,6 +276,26 @@ function StageActions({
         <Link href={`${basePath}/${collab.id}/review`} className="btn btn-gold">
           Review Submission
         </Link>
+      );
+    }
+    // One deliverable being approved doesn't mean there's nothing left to
+    // do — with 3 required and only 1 submitted so far, the creator still
+    // owes the other 2 and shouldn't be told to just sit and wait.
+    const expectedTypes = parseDeliverableTypes(collab.agreement?.deliverables_text ?? null);
+    const submittedTypes = new Set(collab.deliverables.map((d) => d.type));
+    const pendingTypes = expectedTypes.filter((t) => !submittedTypes.has(t));
+    if (pendingTypes.length > 0) {
+      return (
+        <div>
+          <p className="text-sm text-muted mb-12">
+            {submittedTypes.size > 0
+              ? `Still owed: ${pendingTypes.join(", ")} — submit the rest to keep this collaboration moving.`
+              : "Submit your content for review."}
+          </p>
+          <Link href={`${basePath}/${collab.id}/submit`} className="btn btn-gold">
+            Submit Deliverable
+          </Link>
+        </div>
       );
     }
     return <p className="text-sm text-muted">Your submission is with the brand for review.</p>;

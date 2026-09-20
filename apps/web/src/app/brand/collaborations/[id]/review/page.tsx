@@ -5,19 +5,7 @@ import { getCollaborationDetail } from "@/lib/collaboration-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { ReviewDeliverableForm } from "@/components/collaboration/ReviewDeliverableForm";
-
-// Same parsing as the creator's submit page — turns the agreement's
-// deliverables summary into just the type names, so anything agreed but
-// not yet submitted shows up here as a real "Pending" line instead of the
-// brand only ever seeing what's already in.
-function parseDeliverableTypes(deliverablesText: string | null): string[] {
-  if (!deliverablesText) return [];
-  const structuredPart = deliverablesText.split("\n\n")[0];
-  return structuredPart
-    .split(";")
-    .map((seg) => seg.split("(")[0].trim())
-    .filter(Boolean);
-}
+import { parseDeliverableTypes } from "@/lib/deliverables";
 
 export default async function ReviewDeliverablePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
