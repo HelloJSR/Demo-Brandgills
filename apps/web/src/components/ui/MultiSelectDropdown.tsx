@@ -10,6 +10,7 @@ export function MultiSelectDropdown({
   onChange,
   placeholder,
   ariaLabel,
+  allowCustom,
 }: {
   id?: string;
   options: readonly string[];
@@ -17,6 +18,9 @@ export function MultiSelectDropdown({
   onChange: (next: string[]) => void;
   placeholder?: string;
   ariaLabel?: string;
+  /** Lets the user add any typed value, not just one from `options` — for
+      fields like a world city/state that no fixed list can fully cover. */
+  allowCustom?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -38,6 +42,12 @@ export function MultiSelectDropdown({
   }, []);
 
   const filtered = options.filter((o) => !selected.includes(o) && o.toLowerCase().includes(query.toLowerCase()));
+  const trimmedQuery = query.trim();
+  const canAddCustom =
+    allowCustom &&
+    trimmedQuery.length > 0 &&
+    !selected.some((s) => s.toLowerCase() === trimmedQuery.toLowerCase()) &&
+    !options.some((o) => o.toLowerCase() === trimmedQuery.toLowerCase());
 
   function add(option: string) {
     onChange([...selected, option]);
@@ -78,8 +88,13 @@ export function MultiSelectDropdown({
           }}
         />
       </div>
-      {open && filtered.length > 0 && (
+      {open && (filtered.length > 0 || canAddCustom) && (
         <div className="custom-select-popover">
+          {canAddCustom && (
+            <button type="button" className="custom-select-option custom-select-option-add" onClick={() => add(trimmedQuery)}>
+              <Icon name="plus" size={11} /> Add &quot;{trimmedQuery}&quot;
+            </button>
+          )}
           {filtered.map((option) => (
             <button type="button" key={option} className="custom-select-option" onClick={() => add(option)}>
               {option}
@@ -87,7 +102,7 @@ export function MultiSelectDropdown({
           ))}
         </div>
       )}
-      {open && filtered.length === 0 && query && <div className="custom-select-popover multiselect-empty">No matches.</div>}
+      {open && filtered.length === 0 && !canAddCustom && query && <div className="custom-select-popover multiselect-empty">No matches.</div>}
     </div>
   );
 }

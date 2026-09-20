@@ -13,7 +13,7 @@ export default async function NewCampaignPage() {
   const supabase = await createClient();
   const [creators, { data: brandProfile }] = await Promise.all([
     getDiscoverableCreators(profile.id),
-    supabase.from("brand_profiles").select("website").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("brand_profiles").select("website, logo_url").eq("profile_id", profile.id).maybeSingle(),
   ]);
 
   return (
@@ -40,6 +40,7 @@ export default async function NewCampaignPage() {
         availableCredits={profile.credits ?? 0}
         brandName={profile.business_name || profile.full_name || "Your Brand"}
         brandWebsite={brandProfile?.website ?? null}
+        brandLogoUrl={brandProfile?.logo_url ?? null}
       />
     </div>
   );

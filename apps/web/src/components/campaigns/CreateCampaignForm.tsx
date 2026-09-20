@@ -7,8 +7,10 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { InviteCreatorsPicker } from "@/components/campaigns/InviteCreatorsPicker";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
-import { PlatformBadgesRow } from "@/components/campaigns/PlatformBadgesRow";
-import { fmtDate, truncateWords, countWords, initialsOf } from "@/lib/format";
+import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
+import { Modal } from "@/components/ui/Modal";
+import { CampaignBriefCard } from "@/components/campaigns/CampaignBriefCard";
+import { fmtDate, truncateWords, countWords } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 import {
   CAMPAIGN_TYPE_META,
@@ -90,12 +92,14 @@ export function CreateCampaignForm({
   availableCredits,
   brandName,
   brandWebsite,
+  brandLogoUrl,
 }: {
   currencySymbol: string;
   creators: DiscoveryCreator[];
   availableCredits: number;
   brandName: string;
   brandWebsite: string | null;
+  brandLogoUrl?: string | null;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(createCampaign, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -114,6 +118,7 @@ export function CreateCampaignForm({
   const [selectedCreatorIds, setSelectedCreatorIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<PreviewFields>(EMPTY_PREVIEW);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   function updatePreview<K extends keyof PreviewFields>(key: K) {
     return (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -333,7 +338,14 @@ export function CreateCampaignForm({
               <label htmlFor="location">
                 Campaign Location <span className="req">*</span>
               </label>
-              <input id="location" name="location" type="text" placeholder="e.g. Mumbai, India" onChange={updatePreview("location")} required />
+              <LocationAutocomplete
+                id="location"
+                name="location"
+                value={preview.location}
+                onChange={(v) => setPreview((p) => ({ ...p, location: v }))}
+                placeholder="Search any address, city or country…"
+                required
+              />
             </div>
           </div>
         </div>
@@ -597,9 +609,10 @@ export function CreateCampaignForm({
               options={CAMPAIGN_AUDIENCE_LOCATIONS}
               selected={selectedAudienceLocations}
               onChange={updateAudienceLocations}
-              placeholder="Search cities…"
+              placeholder="Search or type any city, state or country…"
+              allowCustom
             />
-            <div className="hint">Search and select as many cities as apply.</div>
+            <div className="hint">Pick a suggestion or type any place in the world and add it.</div>
           </div>
         </div>
         <div className="field">
@@ -803,12 +816,50 @@ export function CreateCampaignForm({
             Next <Icon name="chevronRight" size={15} />
           </button>
         ) : (
-          <button className="btn btn-gold" type="submit" disabled={pending}>
+          <button type="button" className="btn btn-gold" onClick={() => setConfirmOpen(true)} disabled={pending}>
             {pending ? "Posting…" : "Post Campaign Brief"}
           </button>
         )}
       </div>
       </div>
+
+      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Publish this campaign?">
+        <p className="text-sm text-muted mb-16">
+          Once published, this brief goes live and{" "}
+          {visibility === "public" ? "any matching creator can discover and apply to it" : visibility === "invite_only" ? "the creators you invited can see and respond to it" : "it stays saved as a draft, visible to no one yet"}
+          . Double-check the review below before confirming.
+        </p>
+        <div className="cc-review-list mb-16">
+          <div>
+            <span>Budget</span>
+            <b>{budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
+          </div>
+          <div>
+            <span>Creator Slots</span>
+            <b>{slots || "—"}</b>
+          </div>
+          <div>
+            <span>Visibility</span>
+            <b>{CAMPAIGN_VISIBILITY_META[visibility].label}</b>
+          </div>
+        </div>
+        <div className="cc-confirm-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setConfirmOpen(false)}>
+            Cancel, keep editing
+          </button>
+          <button
+            type="button"
+            className="btn btn-gold"
+            disabled={pending}
+            onClick={() => {
+              setConfirmOpen(false);
+              formRef.current?.requestSubmit();
+            }}
+          >
+            {pending ? "Posting…" : "Yes, publish it"}
+          </button>
+        </div>
+      </Modal>
 
       <div className="cc-preview-col">
       <div className="cc-live-preview">
@@ -816,92 +867,45 @@ export function CreateCampaignForm({
           <Icon name="eye" size={13} /> Live Preview — this is what creators will see
         </div>
         <div className="cc-live-preview-card">
-          <div className="campaign-brief-card">
-            <div className={`cbc-cover${coverUrl ? "" : " cbc-cover-empty"}`} style={coverUrl ? { backgroundImage: `url('${coverUrl}')` } : undefined}>
-              <label htmlFor="cover_photo" className="cbc-edit-cover">
-                <Icon name="image" size={12} /> Edit Cover
-              </label>
-            </div>
-
-            <div className="cbc-brand-row">
-              <div className="avatar sz-40 cbc-brand-avatar">{initialsOf(brandName)}</div>
-              <div className="cbc-brand-identity">
-                <div className="cbc-brand-name">{brandName}</div>
-                {brandWebsite && <div className="cbc-brand-website">{brandWebsite.replace(/^https?:\/\//, "")}</div>}
-              </div>
-              <span className="badge badge-gold cbc-type-badge">{CAMPAIGN_TYPE_META[campaignType].label}</span>
-            </div>
-
-            <div className="cbc-identity">
-              <div className="cbc-title">{preview.title || "Your campaign title"}</div>
-            </div>
-            {preview.description && <div className="cbc-desc">{truncateWords(preview.description, PREVIEW_DESCRIPTION_MAX_WORDS)}</div>}
-
-            <div className="cbc-stat-grid">
-              <div className="cbc-stat-tile">
-                <Icon name="campaigns" size={14} />
-                <div>
-                  <span>Deliverables</span>
-                  <b>{selectedFormats.length ? selectedFormats.join(", ") : "—"}</b>
-                </div>
-              </div>
-              <div className="cbc-stat-tile">
-                <Icon name="users" size={14} />
-                <div>
-                  <span>Creator Requirement</span>
-                  <b>{FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}</b>
-                </div>
-              </div>
-              <div className="cbc-stat-tile">
-                <Icon name="wallet" size={14} />
-                <div>
-                  <span>Payout per Creator</span>
-                  <b>{perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}</b>
-                </div>
-              </div>
-              <div className="cbc-stat-tile">
-                <Icon name="calendar" size={14} />
-                <div>
-                  <span>Campaign Timeline</span>
-                  <b>{preview.startDate || preview.deadline ? `${preview.startDate ? fmtDate(preview.startDate) : "TBD"} – ${preview.deadline ? fmtDate(preview.deadline) : "TBD"}` : "—"}</b>
-                </div>
-              </div>
-            </div>
-
-            <div className="cbc-platform-location-row">
-              <div>
-                <span className="cbc-eligibility-label">Platforms</span>
-                <div className="cbc-badges">
-                  <PlatformBadgesRow platforms={selectedPlatforms} />
-                </div>
-              </div>
-              {preview.location && (
-                <div>
-                  <span className="cbc-eligibility-label">Location</span>
-                  <div className="cbc-location-value">
-                    <Icon name="globe" size={12} /> {preview.location}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="cbc-footer">
-              <span>
-                {slots || 1} of {slots || 1} slots remaining
-              </span>
-              <span className="text-muted">{visibility === "private" ? "draft" : "applications open"}</span>
-            </div>
-
-            <div className="cbc-preview-cta-row">
-              <span className="btn btn-gold cbc-preview-cta" aria-hidden="true">
-                Apply for Campaign <Icon name="arrowRight" size={14} />
-              </span>
-              <span className="icon-btn cbc-preview-save" aria-hidden="true">
-                <Icon name="loyalty" size={14} />
-              </span>
-            </div>
-            <div className="cbc-preview-tagline">Be authentic. Create. Inspire. Make an impact.</div>
-          </div>
+          <CampaignBriefCard
+            coverUrl={coverUrl}
+            editableCoverInputId="cover_photo"
+            brandName={brandName}
+            brandWebsite={brandWebsite}
+            brandLogoUrl={brandLogoUrl}
+            typeLabel={CAMPAIGN_TYPE_META[campaignType].label}
+            visibilityLabel={visibility !== "public" ? CAMPAIGN_VISIBILITY_META[visibility].label : undefined}
+            title={preview.title || "Your campaign title"}
+            location={preview.location}
+            description={preview.description ? truncateWords(preview.description, PREVIEW_DESCRIPTION_MAX_WORDS) : undefined}
+            deliverablesLabel={selectedFormats.length ? selectedFormats.join(", ") : "—"}
+            creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
+            payoutLabel={perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}
+            timelineLabel={
+              preview.startDate || preview.deadline
+                ? `${preview.startDate ? fmtDate(preview.startDate) : "TBD"} – ${preview.deadline ? fmtDate(preview.deadline) : "TBD"}`
+                : "—"
+            }
+            platforms={selectedPlatforms}
+            eligibility={
+              hasEligibilityFilters
+                ? {
+                    languages: preview.languages,
+                    minEngagement: preview.minEngagement ? `${preview.minEngagement}%` : undefined,
+                    audience:
+                      [
+                        preview.audienceMinFemale ? `${preview.audienceMinFemale}%+ female` : null,
+                        audienceAgeBands.length ? audienceAgeBands.join("/") : null,
+                        preview.audienceLocations || null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || undefined,
+                  }
+                : undefined
+            }
+            slotsLabel={`${slots || 1} of ${slots || 1} slots remaining`}
+            statusLabel={visibility === "private" ? "draft" : "applications open"}
+          />
         </div>
       </div>
       </div>
