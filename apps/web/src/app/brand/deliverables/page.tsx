@@ -28,7 +28,7 @@ export default async function BrandDeliverablesPage() {
         <MetricCard label="Completed Campaigns" value={`${completedCount} Completed`} icon="checkCircle" />
       </div>
 
-      <DeliverablesBoard groups={groups} country={profile.country} basePath="/brand/collaborations" partyLabel="Creator" />
+      <DeliverablesBoard groups={groups} country={profile.country} basePath="/brand/collaborations" partyLabel="Creator" viewerRole="brand" />
     </div>
   );
 }
