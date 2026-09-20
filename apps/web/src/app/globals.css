@@ -6060,6 +6060,26 @@ input:-webkit-autofill:focus {
   color: var(--color-text-secondary);
   line-height: 1.55;
 }
+.camp-desc.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.camp-desc-toggle {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: -4px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-gold-light);
+  cursor: pointer;
+}
+.camp-desc-toggle:hover {
+  text-decoration: underline;
+}
 .camp-type-badge {
   align-self: flex-start;
 }

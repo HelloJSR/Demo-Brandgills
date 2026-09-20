@@ -51,6 +51,16 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
   const [view, setView] = useState<ViewMode>("grid");
   const [sort, setSort] = useState("recent");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+
+  function toggleExpanded(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     const rows = items.filter((i) => {
@@ -129,7 +139,16 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
                 <div className="camp-card-body">
                   <div className="camp-brand-name">{i.brandName}</div>
                   <div className="camp-title">{c.title}</div>
-                  {c.description && <p className="camp-desc">{c.description}</p>}
+                  {c.description && (
+                    <>
+                      <p className={`camp-desc${expandedIds.has(i.applicationId) ? "" : " clamped"}`}>{c.description}</p>
+                      {c.description.length > 160 && (
+                        <button type="button" className="camp-desc-toggle" onClick={() => toggleExpanded(i.applicationId)}>
+                          {expandedIds.has(i.applicationId) ? "Read less" : "Read more"}
+                        </button>
+                      )}
+                    </>
+                  )}
 
                   <div className="camp-quickrow">
                     <div>
