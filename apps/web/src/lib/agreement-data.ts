@@ -39,7 +39,9 @@ function deriveDisplayStatus(status: string, signedBrandAt: string | null, signe
   return "draft";
 }
 
-/** Sidebar nav badge — agreements still waiting on the viewer's own signature. */
+/** Sidebar nav badge — agreements still waiting on the viewer's own signature.
+ *  A creator never counts (or sees) an agreement the brand hasn't sent yet —
+ *  a still-editable draft isn't theirs to act on. */
 export async function getPendingSignatureCount(viewerId: string, viewerRole: "creator" | "brand"): Promise<number> {
   const supabase = await createClient();
   const isBrand = viewerRole === "brand";
@@ -49,11 +51,13 @@ export async function getPendingSignatureCount(viewerId: string, viewerRole: "cr
     .eq(isBrand ? "brand_id" : "creator_id", viewerId);
   const collabIds = (collabs ?? []).map((c) => c.id);
   if (!collabIds.length) return 0;
-  const { data: agreements } = await supabase
+  let query = supabase
     .from("agreements")
-    .select("id, status, signed_brand_at, signed_creator_at")
+    .select("id, status, sent_at, signed_brand_at, signed_creator_at")
     .in("collaboration_id", collabIds)
     .not("status", "in", "(cancelled,expired)");
+  if (!isBrand) query = query.not("sent_at", "is", null);
+  const { data: agreements } = await query;
   return (agreements ?? []).filter((a) => (isBrand ? !a.signed_brand_at : !a.signed_creator_at)).length;
 }
 
@@ -70,12 +74,19 @@ export async function getAgreements(viewerId: string, viewerRole: "creator" | "b
   if (!collabRows.length) return [];
 
   const collabById = new Map(collabRows.map((c) => [c.id, c]));
+  // A creator only ever sees an agreement once the brand has actually sent
+  // it (via "Send Agreement" in chat) — a draft still being edited isn't
+  // theirs to see yet, even though the row already exists the moment the
+  // collaboration is created.
+  let agreementsQuery = supabase
+    .from("agreements")
+    .select("id, collaboration_id, amount, status, sent_at, signed_brand_at, signed_creator_at, created_at, deliverables_text, payment_terms, usage_rights")
+    .in("collaboration_id", collabRows.map((c) => c.id))
+    .order("created_at", { ascending: false });
+  if (!isBrand) agreementsQuery = agreementsQuery.not("sent_at", "is", null);
+
   const [{ data: agreements }, otherPartyById, { data: campaignRows }] = await Promise.all([
-    supabase
-      .from("agreements")
-      .select("id, collaboration_id, amount, status, signed_brand_at, signed_creator_at, created_at, deliverables_text, payment_terms, usage_rights")
-      .in("collaboration_id", collabRows.map((c) => c.id))
-      .order("created_at", { ascending: false }),
+    agreementsQuery,
     getPublicProfilesByIds(Array.from(new Set(collabRows.map((c) => (isBrand ? c.creator_id : c.brand_id))))),
     (async () => {
       const campaignIds = collabRows.map((c) => c.campaign_id).filter((id): id is string => !!id);
@@ -181,6 +192,9 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     .eq("id", agreement.collaboration_id)
     .maybeSingle();
   if (!collab || (collab.brand_id !== viewerId && collab.creator_id !== viewerId)) return null;
+  // Same rule as the list: a creator can't reach a still-unsent draft even
+  // via a direct link — only the brand can see/edit it before sending.
+  if (collab.creator_id === viewerId && !agreement.sent_at) return null;
 
   const [profilesById, { data: campaign }] = await Promise.all([
     getPublicProfilesByIds([collab.brand_id, collab.creator_id]),

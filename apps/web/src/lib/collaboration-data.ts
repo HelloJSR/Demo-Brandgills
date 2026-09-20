@@ -20,6 +20,7 @@ export interface CollabDetail {
     deliverables_text: string | null;
     payment_terms: string | null;
     usage_rights: string | null;
+    sent_at: string | null;
     signed_brand_at: string | null;
     signed_creator_at: string | null;
   } | null;
@@ -52,7 +53,7 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
       admin.from("profiles").select("id, full_name, username, country").eq("id", collab.creator_id).single(),
       supabase
         .from("agreements")
-        .select("id, amount, status, deliverables_text, payment_terms, usage_rights, signed_brand_at, signed_creator_at")
+        .select("id, amount, status, deliverables_text, payment_terms, usage_rights, sent_at, signed_brand_at, signed_creator_at")
         .eq("collaboration_id", id)
         .maybeSingle(),
       supabase

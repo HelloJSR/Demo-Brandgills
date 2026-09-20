@@ -219,6 +219,13 @@ function StageActions({
 
   if (stage === "agreement") {
     if (iSigned) return <p className="text-sm text-muted">You&apos;ve signed — waiting for the other party to sign.</p>;
+    // The creator can't review/sign anything until the brand has actually
+    // sent it (edited the terms, signed their own side, then sent via
+    // chat) — before that the agreement is still a draft only the brand
+    // can see.
+    if (!isBrand && !collab.agreement?.sent_at) {
+      return <p className="text-sm text-muted">Waiting for the brand to send the agreement for your review.</p>;
+    }
     return (
       <div>
         <p className="text-sm text-muted mb-12">Review the agreement terms, then sign to move forward.</p>
