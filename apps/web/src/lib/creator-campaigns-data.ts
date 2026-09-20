@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import type { CampaignBrief } from "@/lib/campaign-data";
 import type { CollabStage } from "@brandgills/shared";
 
@@ -30,7 +31,7 @@ export interface CampaignBoardStats {
 }
 
 const CAMPAIGN_COLUMNS =
-  "id, brand_id, title, description, campaign_type, status, budget, category, creator_slots, platforms, location, follower_tier, execution_mode, deliverables, content_requirements, cover_url, start_date, application_deadline, created_at";
+  "id, brand_id, title, description, campaign_type, status, budget, category, creator_slots, platforms, location, follower_tier, eligibility, execution_mode, deliverables, content_requirements, cover_url, start_date, application_deadline, created_at";
 
 const COMPLETED_STAGES = new Set(["completion", "rating"]);
 const TERMINAL_STAGES = new Set(["declined", "cancelled"]);
@@ -38,7 +39,7 @@ const TERMINAL_STAGES = new Set(["declined", "cancelled"]);
 export async function getCreatorCampaignBoard(creatorId: string): Promise<{ items: CampaignBoardItem[]; stats: CampaignBoardStats }> {
   const supabase = await createClient();
 
-  const [{ data: openCampaigns }, { data: applications }, { data: collabs }] = await Promise.all([
+  const [{ data: openCampaigns }, { data: applications }, { data: collabs }, { data: socialAccounts }] = await Promise.all([
     supabase
       .from("campaigns")
       .select(CAMPAIGN_COLUMNS)
@@ -47,7 +48,9 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
       .order("created_at", { ascending: false }),
     supabase.from("campaign_applications").select("id, campaign_id, status").eq("creator_id", creatorId),
     supabase.from("collaborations").select("id, campaign_id, brand_id, stage, amount, deadline").eq("creator_id", creatorId).not("campaign_id", "is", null),
+    supabase.from("social_accounts").select("followers").eq("creator_id", creatorId),
   ]);
+  const creatorFollowers = (socialAccounts ?? []).reduce((s, a) => s + (a.followers ?? 0), 0);
 
   const apps = applications ?? [];
   const collabRows = collabs ?? [];
@@ -72,7 +75,13 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
     const { data } = await supabase.from("campaigns").select(CAMPAIGN_COLUMNS).in("id", missingIds);
     extraCampaigns = (data as CampaignBrief[] | null) ?? [];
   }
-  const allCampaigns = [...((openCampaigns as CampaignBrief[] | null) ?? []), ...extraCampaigns];
+  // Hide open campaigns whose follower requirement this creator doesn't
+  // meet — but never hide one they've already applied to or collaborated
+  // on, since their follower count may have simply changed since then.
+  const eligibleOpenCampaigns = ((openCampaigns as CampaignBrief[] | null) ?? []).filter(
+    (c) => appliedByCampaign.has(c.id) || collabByCampaign.has(c.id) || meetsFollowerRequirement(creatorFollowers, c.follower_tier, c.eligibility),
+  );
+  const allCampaigns = [...eligibleOpenCampaigns, ...extraCampaigns];
 
   const brandIds = Array.from(new Set(allCampaigns.map((c) => c.brand_id)));
   const allCampaignIds = allCampaigns.map((c) => c.id);
