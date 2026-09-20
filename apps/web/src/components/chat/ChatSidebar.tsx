@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtRelativeTime } from "@/lib/format";
@@ -18,7 +19,7 @@ const SORT_OPTIONS = [
 
 export function ChatSidebar({ conversations, stats, basePath }: { conversations: ChatConversation[]; stats: ChatStats; basePath: string }) {
   const pathname = usePathname();
-  const { query: search } = useGlobalSearch();
+  const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [tab, setTab] = useState<"all" | "open" | "closed">("all");
   const [sort, setSort] = useState("recent");
 
@@ -44,6 +45,21 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
   return (
     <div className="chat-sidebar">
       <div className="chat-sidebar-top">
+        <div className="discovery-search-box mb-8" style={{ maxWidth: "none" }}>
+          <Icon name="search" size={13} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search people or campaigns…"
+            aria-label="Search conversations"
+          />
+          {search && (
+            <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
+              <Icon name="close" size={10} />
+            </button>
+          )}
+        </div>
         <div className="deliv-filter-tabs mb-8">
           <button type="button" className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>
             All ({conversations.length})

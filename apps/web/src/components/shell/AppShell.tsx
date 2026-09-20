@@ -5,18 +5,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ThemeToggle } from "./ThemeToggle";
-import { SearchProvider, useGlobalSearch } from "./SearchContext";
+import { SearchProvider } from "./SearchContext";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
+import type { NavSection } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
 import { CURRENCIES } from "@/lib/currency";
 import { logoutAction } from "@/app/(auth)/actions";
 import type { AccountType } from "@brandgills/shared";
 
-const SEARCH_PLACEHOLDER: Record<string, string> = {
-  "/creator/campaigns": "Search campaigns, brands or categories",
-  "/creator/chat": "Search people or campaigns",
-  "/brand/discovery": "Search creators by niche, location, or keywords",
-};
+// The current tab's own name, shown where a generic global search box used
+// to sit — most pages had nothing wired to actually search, and the ones
+// that did already gained their own local search box, so this reclaims that
+// header space for something every page can use: telling you where you are.
+function getPageTitle(sections: NavSection[], pathname: string): string {
+  const items = sections.flatMap((s) => s.items);
+  const exact = items.find((i) => i.href === pathname);
+  if (exact) return exact.label;
+  const nested = items.filter((i) => pathname.startsWith(`${i.href}/`));
+  if (nested.length > 0) {
+    return nested.reduce((longest, i) => (i.href.length > longest.href.length ? i : longest)).label;
+  }
+  return "Dashboard";
+}
 
 const NOTIF_CATEGORY_META: Record<string, { label: string; icon: IconName; tone: string }> = {
   payment: { label: "Payments", icon: "wallet", tone: "success" },
@@ -81,10 +91,8 @@ function AppShellInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
   const [notifFilter, setNotifFilter] = useState<string>("all");
-  const { query, setQuery } = useGlobalSearch();
-  const searchPlaceholder = SEARCH_PLACEHOLDER[pathname] ?? "Search campaigns, creators, conversations…";
-
   const sections = NAV_CONFIG[role];
+  const pageTitle = getPageTitle(sections, pathname);
   const initials = initialsOf(name);
   const unreadCount = notifications.filter((n) => n.unread).length;
   const notifCategories = Array.from(new Set(notifications.map((n) => n.category)));
@@ -166,10 +174,7 @@ function AppShellInner({
           >
             <Icon name="menu" size={18} />
           </button>
-          <div className="topbar-search">
-            <Icon name="search" size={13} />
-            <input type="text" placeholder={searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
+          <h1 className="topbar-title">{pageTitle}</h1>
           <div className="topbar-actions">
             <ThemeToggle />
             <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">
