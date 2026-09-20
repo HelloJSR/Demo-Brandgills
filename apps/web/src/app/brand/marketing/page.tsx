@@ -1,5 +1,6 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
+import { getMarketingCampaigns } from "@/lib/marketing-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { WhatsAppMarketingPanel } from "@/components/marketing/WhatsAppMarketingPanel";
@@ -8,7 +9,12 @@ import { EmailMarketingPanel } from "@/components/marketing/EmailMarketingPanel"
 export default async function BrandMarketingPage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const { count } = await supabase.from("creator_unlocks").select("creator_id", { count: "exact", head: true }).eq("brand_id", profile.id);
+  const [{ count }, { data: brandProfile }, whatsappCampaigns, emailCampaigns] = await Promise.all([
+    supabase.from("creator_unlocks").select("creator_id", { count: "exact", head: true }).eq("brand_id", profile.id),
+    supabase.from("brand_profiles").select("auto_notify_email, auto_notify_whatsapp").eq("profile_id", profile.id).maybeSingle(),
+    getMarketingCampaigns(profile.id, "whatsapp"),
+    getMarketingCampaigns(profile.id, "email"),
+  ]);
   const networkCount = count ?? 0;
 
   return (
@@ -34,7 +40,7 @@ export default async function BrandMarketingPage() {
           </button>
         </div>
 
-        <WhatsAppMarketingPanel networkCount={networkCount} />
+        <WhatsAppMarketingPanel networkCount={networkCount} campaigns={whatsappCampaigns} autoNotify={brandProfile?.auto_notify_whatsapp ?? false} />
       </div>
 
       <div className="marketing-section mt-16" id="marketing-email">
@@ -53,7 +59,7 @@ export default async function BrandMarketingPage() {
           </button>
         </div>
 
-        <EmailMarketingPanel networkCount={networkCount} />
+        <EmailMarketingPanel networkCount={networkCount} campaigns={emailCampaigns} autoNotify={brandProfile?.auto_notify_email ?? false} />
       </div>
     </div>
   );

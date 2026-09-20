@@ -25,6 +25,18 @@ export function totalFollowers(accounts: SocialAccountStat[]): number {
   return accounts.reduce((s, a) => s + a.followers, 0);
 }
 
+/** Buckets a follower count into the same ranges FOLLOWER_TIERS
+ *  (packages/shared) labels — used wherever a follower-tier filter needs
+ *  to be applied against real numbers rather than just displaying the
+ *  static label list. */
+export function tierForFollowers(count: number): "nano" | "micro" | "mid" | "macro" | "mega" {
+  if (count >= 1_000_000) return "mega";
+  if (count >= 250_000) return "macro";
+  if (count >= 50_000) return "mid";
+  if (count >= 10_000) return "micro";
+  return "nano";
+}
+
 export function weightedEngagement(accounts: SocialAccountStat[]): number {
   const total = totalFollowers(accounts);
   if (total === 0) return 0;

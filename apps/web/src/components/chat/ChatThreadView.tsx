@@ -3,7 +3,9 @@
 import { Fragment, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot } from "@/lib/actions/collaboration";
+import { createClient } from "@/lib/supabase/client";
 import { StageBadge } from "@/components/collaboration/StageBadge";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ChatOfferForm } from "@/components/chat/ChatOfferForm";
@@ -78,6 +80,7 @@ export function ChatThreadView({
 }) {
   const collabBasePath = viewerRole === "brand" ? "/brand/collaborations" : "/creator/collaborations";
   const campaignHref = thread.campaignId ? (viewerRole === "brand" ? "/brand/campaigns" : `/creator/campaigns/${thread.campaignId}`) : null;
+  const router = useRouter();
   const [panelOpen, setPanelOpen] = useState(true);
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
   const [showSendAgreement, setShowSendAgreement] = useState(false);
@@ -94,6 +97,25 @@ export function ChatThreadView({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
+
+  // Live updates: a new message, an edit to an offer's status, a
+  // soft-delete, or the other party's read-receipt timestamp all land
+  // here — router.refresh() re-runs the server component's data fetch
+  // (getChatThreadDetail), so the same real query + RLS scoping that
+  // rendered the page the first time is what refreshes it, instead of
+  // hand-reconstructing a message row on the client from the raw payload.
+  useEffect(() => {
+    if (!thread.threadId) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`chat-thread-${thread.threadId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `thread_id=eq.${thread.threadId}` }, () => router.refresh())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads", filter: `id=eq.${thread.threadId}` }, () => router.refresh())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [thread.threadId, router]);
 
   let lastDay = "";
 

@@ -7313,6 +7313,37 @@ small,
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.mkt-campaign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mkt-campaign-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.mkt-campaign-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.mkt-campaign-row-body {
+  min-width: 0;
+  flex: 1;
+}
+.mkt-campaign-row-body p,
+.mkt-campaign-row-body b {
+  display: block;
+  font-size: 12.5px;
+  margin: 0 0 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .profile-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 11px; padding: 0 3px; }
 .profile-section-heading h2 { margin-top: 2px; font-size: 20px; letter-spacing: -0.025em; }
 .section-kicker { display: inline-flex; align-items: center; gap: 5px; color: var(--color-gold-light); font-size: 8.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }

@@ -285,6 +285,10 @@ export interface ChatAgreementSummary {
 }
 
 export interface ChatThreadDetail {
+  /** The chat_threads row id — null until a thread actually exists yet
+   *  (e.g. before the first message/offer/file is sent). Used to scope
+   *  the realtime subscription to just this conversation. */
+  threadId: string | null;
   collaborationId: string;
   campaignId: string | null;
   brandId: string;
@@ -450,6 +454,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     : null;
 
   return {
+    threadId: thread?.id ?? null,
     collaborationId: collab.id,
     campaignId: collab.campaign_id,
     brandId: collab.brand_id,
