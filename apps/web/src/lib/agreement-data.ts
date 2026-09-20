@@ -116,6 +116,7 @@ export async function getAgreements(viewerId: string, viewerRole: "creator" | "b
 
 export interface AgreementDetail {
   id: string;
+  contractId: string;
   collaborationId: string;
   brandId: string;
   creatorId: string;
@@ -208,6 +209,7 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
 
   return {
     id: agreement.id,
+    contractId: contractIdFor(collab.id, agreement.created_at),
     collaborationId: collab.id,
     brandId: collab.brand_id,
     creatorId: collab.creator_id,

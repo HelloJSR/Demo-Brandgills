@@ -134,7 +134,7 @@ export function AgreementDetailView({
           Agreements
         </Link>
         <Icon name="chevronRight" size={11} />
-        <span>{agr.id.slice(0, 8)}</span>
+        <span>{agr.contractId}</span>
       </div>
 
       <div className="agr-header">
@@ -142,7 +142,7 @@ export function AgreementDetailView({
           <div className="agr-eyebrow">Content Collaboration Agreement</div>
           <h1>{agr.campaignTitle || `Collaboration with ${isBrandViewer ? agr.creatorName : agr.brandName}`}</h1>
           <div className="agr-header-meta">
-            Agreement {agr.id.slice(0, 8)} · Created {fmtDate(agr.createdAt)}
+            Agreement {agr.contractId} · Created {fmtDate(agr.createdAt)}
           </div>
         </div>
         <div className="agr-header-actions">
@@ -152,7 +152,7 @@ export function AgreementDetailView({
               <Icon name="edit" size={13} /> {agr.sentAt ? "Edit & Resend" : "Edit & Send"}
             </button>
           )}
-          <PrintButton docRef={docRef} filename={`Agreement-${agr.id.slice(0, 8)}.pdf`} />
+          <PrintButton docRef={docRef} filename={`Agreement-${agr.contractId}.pdf`} />
         </div>
       </div>
 
@@ -228,7 +228,7 @@ export function AgreementDetailView({
             </div>
             <div className="agr-doc-ref">
               Agreement Reference
-              <b>{agr.id.slice(0, 8).toUpperCase()}</b>
+              <b>{agr.contractId}</b>
             </div>
           </div>
 
