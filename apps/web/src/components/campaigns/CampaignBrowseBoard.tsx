@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
-import { PlatformBadge } from "@/components/creator/PlatformBadge";
+import { PlatformBadgesRow } from "@/components/campaigns/PlatformBadgesRow";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtDate } from "@/lib/format";
@@ -62,9 +62,7 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
 
         {c.platforms.length > 0 && (
           <div className="camp-platforms">
-            {c.platforms.map((p) => (
-              <PlatformBadge name={p} key={p} />
-            ))}
+            <PlatformBadgesRow platforms={c.platforms} />
           </div>
         )}
 

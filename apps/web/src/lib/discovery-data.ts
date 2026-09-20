@@ -12,8 +12,9 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
   const supabase = await createClient();
   const { data: profiles } = await supabase
     .from("creator_profiles")
-    .select("profile_id, location, categories, price_from, verified, avatar_url, availability")
-    .eq("is_public", true);
+    .select("profile_id, location, categories, languages, price_from, verified, avatar_url, availability")
+    .eq("is_public", true)
+    .limit(300);
   if (!profiles || profiles.length === 0) return [];
 
   const ids = profiles.map((p) => p.profile_id);
@@ -55,6 +56,7 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
       username: unlocked ? (base?.username ?? null) : null,
       location: p.location,
       categories: p.categories,
+      languages: p.languages ?? [],
       price_from: p.price_from,
       verified: p.verified,
       avatar_url: p.avatar_url,

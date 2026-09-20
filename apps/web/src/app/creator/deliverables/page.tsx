@@ -1,5 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { getCreatorDeliverableGroups } from "@/lib/deliverables-data";
+import { getDeliverableGroups } from "@/lib/deliverables-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DeliverablesBoard } from "@/components/deliverables/DeliverablesBoard";
@@ -8,9 +8,9 @@ const COMPLETED_STAGES = new Set(["completion", "rating"]);
 
 export default async function CreatorDeliverablesPage() {
   const profile = await getCurrentProfile();
-  const groups = await getCreatorDeliverableGroups(profile.id);
+  const groups = await getDeliverableGroups(profile.id, "creator");
 
-  const brandCount = new Set(groups.map((g) => g.brandId)).size;
+  const brandCount = new Set(groups.map((g) => g.otherPartyId)).size;
   const pendingCount = groups.filter((g) => !COMPLETED_STAGES.has(g.stage)).length;
   const completedCount = groups.filter((g) => COMPLETED_STAGES.has(g.stage)).length;
 
@@ -28,7 +28,7 @@ export default async function CreatorDeliverablesPage() {
         <MetricCard label="Completed Campaigns" value={`${completedCount} Completed`} icon="checkCircle" />
       </div>
 
-      <DeliverablesBoard groups={groups} country={profile.country} />
+      <DeliverablesBoard groups={groups} country={profile.country} basePath="/creator/collaborations" partyLabel="Brand" />
     </div>
   );
 }

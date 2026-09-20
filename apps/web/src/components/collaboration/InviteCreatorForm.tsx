@@ -1,15 +1,25 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useActionState } from "react";
 import { createCollaboration, type ActionState } from "@/lib/actions/collaboration";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
+import { UNLOCK_CREATOR_CREDITS, CAMPAIGN_PLATFORMS, CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
+
+const PAYMENT_TERMS_PRESETS = ["100% on approval, held in escrow", "50% upfront, 50% on approval", "Net 15 after content approval", "Custom"];
+const USAGE_RIGHTS_PRESETS = ["Organic use only, 6 months", "Organic + paid ads (whitelisting), 6 months", "Exclusive usage rights, 12 months", "Custom"];
 
 export function InviteCreatorForm({ availableCredits, defaultUsername }: { availableCredits: number; defaultUsername?: string }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(createCollaboration, undefined);
+  const [selectedFormats, setSelectedFormats] = useState<string[]>([]);
+  const [paymentPreset, setPaymentPreset] = useState(PAYMENT_TERMS_PRESETS[0]);
+  const [usagePreset, setUsagePreset] = useState(USAGE_RIGHTS_PRESETS[0]);
+
+  function toggleFormat(format: string) {
+    setSelectedFormats((prev) => (prev.includes(format) ? prev.filter((f) => f !== format) : [...prev, format]));
+  }
 
   return (
-    <form action={formAction} className="card" style={{ maxWidth: 680 }}>
+    <form action={formAction} className="card">
       {state?.error && <div className="auth-error">{state.error}</div>}
 
       <div className="alert-banner info mb-16">
@@ -17,53 +27,162 @@ export function InviteCreatorForm({ availableCredits, defaultUsername }: { avail
         You have {availableCredits} credits available. Working with the same creator again is free.
       </div>
 
-      <div className="field">
-        <label htmlFor="creator_username">
-          Creator Username <span className="req">*</span>
-        </label>
-        <input id="creator_username" name="creator_username" type="text" placeholder="@ananya.creates" defaultValue={defaultUsername} required />
-        <div className="hint">Ask the creator for their BrandGills username, or find it on their media kit link.</div>
+      <div className="form-section">
+        <div className="form-section-title">
+          <span className="section-kicker">Creator</span>
+          <h4>Who is this invitation for?</h4>
+        </div>
+        <div className="field-grid">
+          <div className="field">
+            <label htmlFor="creator_username">
+              Creator Username <span className="req">*</span>
+            </label>
+            <input id="creator_username" name="creator_username" type="text" placeholder="@ananya.creates" defaultValue={defaultUsername} required />
+            <div className="hint">Ask the creator for their BrandGills username, or find it on their media kit link.</div>
+          </div>
+          <div className="field">
+            <label htmlFor="platform">
+              Platform <span className="req">*</span>
+            </label>
+            <select id="platform" name="platform" defaultValue="" required>
+              <option value="" disabled>
+                Choose a platform
+              </option>
+              {CAMPAIGN_PLATFORMS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
 
-      <div className="input-row">
-        <div className="field">
-          <label htmlFor="platform">Platform</label>
-          <input id="platform" name="platform" type="text" placeholder="Instagram" />
+      <div className="form-section">
+        <div className="form-section-title">
+          <span className="section-kicker">Content & Deliverables</span>
+          <h4>What should the creator produce?</h4>
         </div>
         <div className="field">
-          <label htmlFor="amount">
-            Offer Amount (₹) <span className="req">*</span>
+          <label>
+            Content Formats <span className="req">*</span>
           </label>
-          <input id="amount" name="amount" type="number" min="0" placeholder="15000" required />
+          <div className="chip-select">
+            {CAMPAIGN_CONTENT_FORMATS.map((f) => (
+              <label className="chip-opt" key={f}>
+                <input type="checkbox" name="content_formats" value={f} checked={selectedFormats.includes(f)} onChange={() => toggleFormat(f)} />
+                {f}
+              </label>
+            ))}
+          </div>
+          <div className="hint">Pick at least one — details for each appear below.</div>
+
+          <div className="format-detail-grid">
+            {selectedFormats.map((format) => (
+            <div className="format-detail-block" key={format}>
+              <div className="fdb-title">{format} Details</div>
+              <div className="field-grid">
+                {CONTENT_FORMAT_FIELDS[format as keyof typeof CONTENT_FORMAT_FIELDS].map((field) => (
+                  <div className="field" key={field.key}>
+                    <label htmlFor={field.key}>
+                      {field.label} <span className="req">*</span>
+                    </label>
+                    {field.type === "select" ? (
+                      <select id={field.key} name={field.key} defaultValue={field.defaultValue} required>
+                        {field.options!.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input id={field.key} name={field.key} type="number" min="1" defaultValue={field.defaultValue} required />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+            ))}
+          </div>
         </div>
-      </div>
-
-      <div className="field">
-        <label htmlFor="deadline">Deadline</label>
-        <DatePicker id="deadline" name="deadline" />
-      </div>
-
-      <div className="field">
-        <label htmlFor="deliverables_text">Deliverables</label>
-        <textarea id="deliverables_text" name="deliverables_text" placeholder="1 Instagram Reel + 2 Story frames" />
-      </div>
-      <div className="input-row">
         <div className="field">
-          <label htmlFor="payment_terms">Payment Terms</label>
-          <input id="payment_terms" name="payment_terms" type="text" placeholder="100% on approval, held in escrow" />
-        </div>
-        <div className="field">
-          <label htmlFor="usage_rights">Usage Rights</label>
-          <input id="usage_rights" name="usage_rights" type="text" placeholder="Organic use, 6 months" />
+          <label htmlFor="deliverables_notes">Additional Deliverable Notes</label>
+          <textarea id="deliverables_notes" name="deliverables_notes" placeholder="Any extra detail not covered above — tone, must-show shots, hashtags…" />
         </div>
       </div>
 
-      <div className="field">
-        <label htmlFor="message">Message to the Creator</label>
-        <textarea id="message" name="message" placeholder="Introduce yourself and the campaign" />
+      <div className="form-section">
+        <div className="form-section-title">
+          <span className="section-kicker">Offer & Terms</span>
+          <h4>What are you offering, and by when?</h4>
+        </div>
+        <div className="field-grid-offer">
+          <div className="field">
+            <label htmlFor="amount">
+              Offer Amount (₹) <span className="req">*</span>
+            </label>
+            <input id="amount" name="amount" type="number" min="1" placeholder="15000" required />
+            <div className="hint">Locked in escrow once the creator accepts and both sides sign.</div>
+          </div>
+          <div className="field">
+            <label htmlFor="deadline">
+              Deadline <span className="req">*</span>
+            </label>
+            <DatePicker id="deadline" name="deadline" required />
+          </div>
+          <div className="field">
+            <label htmlFor="payment_terms_preset">Payment Terms</label>
+            <select id="payment_terms_preset" name="payment_terms_preset" value={paymentPreset} onChange={(e) => setPaymentPreset(e.target.value)}>
+              {PAYMENT_TERMS_PRESETS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+            {paymentPreset === "Custom" && (
+              <input
+                className="mt-8"
+                name="payment_terms_custom"
+                type="text"
+                placeholder="Describe your payment terms"
+                required
+              />
+            )}
+          </div>
+          <div className="field">
+            <label htmlFor="usage_rights_preset">Usage Rights</label>
+            <select id="usage_rights_preset" name="usage_rights_preset" value={usagePreset} onChange={(e) => setUsagePreset(e.target.value)}>
+              {USAGE_RIGHTS_PRESETS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+            {usagePreset === "Custom" && (
+              <input className="mt-8" name="usage_rights_custom" type="text" placeholder="Describe usage rights" required />
+            )}
+          </div>
+        </div>
       </div>
 
-      <button className="btn btn-gold" type="submit" disabled={pending}>
+      <div className="form-section">
+        <div className="form-section-title">
+          <span className="section-kicker">Message to Creator</span>
+          <h4>Introduce yourself and set expectations</h4>
+        </div>
+        <div className="input-row">
+          <div className="field">
+            <label htmlFor="guidelines">Content Guidelines (Do&rsquo;s &amp; Don&rsquo;ts)</label>
+            <textarea id="guidelines" name="guidelines" placeholder="e.g. Show the product in natural light. Avoid mentioning competitor brands." />
+          </div>
+          <div className="field">
+            <label htmlFor="message">Message to the Creator</label>
+            <textarea id="message" name="message" placeholder="Introduce yourself and the campaign" />
+          </div>
+        </div>
+      </div>
+
+      <button className="btn btn-gold mt-8" type="submit" disabled={pending}>
         {pending ? "Sending…" : "Send Invitation"}
       </button>
     </form>

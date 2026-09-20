@@ -47,6 +47,9 @@ export function AppShell(props: {
   avatarUrl?: string | null;
   walletBalance: number;
   notifications: ShellNotification[];
+  /** Nav item id -> count, for the small badge next to that sidebar link
+   *  (e.g. unread chats, pending applications). Zero/undefined = no badge. */
+  navBadges?: Record<string, number>;
   children: ReactNode;
 }) {
   return (
@@ -62,6 +65,7 @@ function AppShellInner({
   avatarUrl,
   walletBalance,
   notifications,
+  navBadges = {},
   children,
 }: {
   role: AccountType;
@@ -69,6 +73,7 @@ function AppShellInner({
   avatarUrl?: string | null;
   walletBalance: number;
   notifications: ShellNotification[];
+  navBadges?: Record<string, number>;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -108,6 +113,7 @@ function AppShellInner({
               {sec.section && <div className="sidebar-section-label">{sec.section}</div>}
               {sec.items.map((item) => {
                 const active = pathname === item.href;
+                const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;
                 return (
                   <div key={item.id}>
                     <Link
@@ -117,6 +123,7 @@ function AppShellInner({
                     >
                       <Icon name={item.icon} size={18} className="nav-ic" />
                       <span className="label">{item.label}</span>
+                      {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
                     </Link>
                     {item.subItems && active && !collapsed && (
                       <div className="nav-subitems">

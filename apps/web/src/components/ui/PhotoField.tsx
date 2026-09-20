@@ -10,6 +10,7 @@ export function PhotoField({
   removeName,
   currentUrl,
   previewClassName,
+  onPreviewChange,
 }: {
   label: string;
   hint: string;
@@ -17,8 +18,13 @@ export function PhotoField({
   removeName?: string;
   currentUrl?: string | null;
   previewClassName: string;
+  onPreviewChange?: (url: string | null) => void;
 }) {
-  const [preview, setPreview] = useState<string | null>(currentUrl ?? null);
+  const [preview, setPreviewState] = useState<string | null>(currentUrl ?? null);
+  function setPreview(url: string | null) {
+    setPreviewState(url);
+    onPreviewChange?.(url);
+  }
   const [remove, setRemove] = useState(false);
   const hasImage = !!preview && !remove;
 

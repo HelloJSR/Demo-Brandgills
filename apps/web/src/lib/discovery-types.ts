@@ -10,6 +10,7 @@ export interface DiscoveryCreator {
   username: string | null;
   location: string | null;
   categories: string[];
+  languages: string[];
   price_from: number | null;
   verified: boolean;
   avatar_url: string | null;

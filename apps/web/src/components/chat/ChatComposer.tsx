@@ -1,25 +1,94 @@
 "use client";
 
-import { useActionState } from "react";
-import { sendCollabMessage, type ActionState } from "@/lib/actions/collaboration";
+import { useState, useTransition } from "react";
+import { sendCollabMessage } from "@/lib/actions/collaboration";
 import { Icon } from "@/components/icons/Icon";
 import { ChatFileForm } from "./ChatFileForm";
+import { EmojiPickerButton } from "./EmojiPickerButton";
+import { VoiceRecorderButton } from "./VoiceRecorderButton";
+import type { ReplyTarget, OptimisticChatMessageRow } from "./ChatThreadView";
 
-export function ChatComposer({ collaborationId }: { collaborationId: string }) {
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(sendCollabMessage, undefined);
+export function ChatComposer({
+  collaborationId,
+  replyTarget,
+  onClearReply,
+  viewerId,
+  addOptimisticMessage,
+}: {
+  collaborationId: string;
+  replyTarget: ReplyTarget | null;
+  onClearReply: () => void;
+  viewerId: string;
+  addOptimisticMessage: (message: OptimisticChatMessageRow) => void;
+}) {
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  function handleSubmit(formData: FormData) {
+    const body = String(formData.get("body") ?? "").trim();
+    if (!body) return;
+    setError(null);
+    setMessage("");
+    onClearReply();
+
+    startTransition(async () => {
+      // Show the message immediately instead of waiting out the server
+      // round trip — it renders with a "Sending…" footer and settles into
+      // the real message once the action resolves and the page revalidates.
+      addOptimisticMessage({
+        id: `optimistic-${Date.now()}`,
+        sender_id: viewerId,
+        type: "text",
+        body,
+        offer: null,
+        file: null,
+        campaignSnapshot: null,
+        created_at: new Date().toISOString(),
+        deletedAt: null,
+        replyTo: replyTarget,
+        pending: true,
+      });
+      const result = await sendCollabMessage(undefined, formData);
+      if (result?.error) setError(result.error);
+    });
+  }
 
   return (
     <div>
-      {state?.error && <div className="auth-error">{state.error}</div>}
+      {error && <div className="auth-error">{error}</div>}
+      {replyTarget && (
+        <div className="chat-reply-bar">
+          <Icon name="reply" size={13} />
+          <div className="chat-reply-bar-text">
+            <span className="chat-reply-bar-sender">Replying to {replyTarget.senderLabel}</span>
+            <span className="chat-reply-bar-snippet">{replyTarget.snippet}</span>
+          </div>
+          <button type="button" className="chat-reply-bar-cancel" onClick={onClearReply} aria-label="Cancel reply">
+            <Icon name="close" size={13} />
+          </button>
+        </div>
+      )}
       <div className="chat-composer">
         <div className="chat-composer-icons">
           <ChatFileForm collaborationId={collaborationId} iconOnly />
+          <EmojiPickerButton onPick={(emoji) => setMessage((m) => m + emoji)} />
+          <VoiceRecorderButton collaborationId={collaborationId} />
         </div>
-        <form action={formAction} style={{ display: "contents" }}>
+        <form action={handleSubmit} style={{ display: "contents" }} onSubmit={() => setMessage("")}>
           <input type="hidden" name="collaboration_id" value={collaborationId} />
-          <input name="body" type="text" placeholder="Write a message…" required autoComplete="off" />
-          <button className="btn btn-gold" type="submit" disabled={pending}>
-            <Icon name="send" size={15} /> {pending ? "…" : "Send"}
+          <input type="hidden" name="reply_to_id" value={replyTarget?.id ?? ""} />
+          <input
+            name="body"
+            type="text"
+            placeholder="Write a message…"
+            required
+            autoComplete="off"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+          <button className="btn btn-gold" type="submit">
+            <Icon name="send" size={15} /> Send
           </button>
         </form>
       </div>

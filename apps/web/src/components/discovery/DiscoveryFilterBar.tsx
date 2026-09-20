@@ -1,30 +1,39 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CustomSelect } from "@/components/ui/CustomSelect";
-import { ThemeCheckbox } from "@/components/ui/ThemeCheckbox";
+import { Icon } from "@/components/icons/Icon";
+
+export type DiscoverySortBy = "relevance" | "followers_desc" | "engagement_desc" | "rating_desc" | "price_asc";
 
 export interface DiscoveryFilters {
   category: string;
   platform: string;
   location: string;
+  language: string;
   minFollowers: number;
+  maxFollowers: number;
   minEngagement: number;
   maxPrice: number;
   minRating: number;
   verifiedOnly: boolean;
   availableOnly: boolean;
+  sortBy: DiscoverySortBy;
 }
 
 export const DEFAULT_FILTERS: DiscoveryFilters = {
   category: "",
   platform: "",
   location: "",
+  language: "",
   minFollowers: 0,
+  maxFollowers: Infinity,
   minEngagement: 0,
   maxPrice: Infinity,
   minRating: 0,
   verifiedOnly: false,
   availableOnly: false,
+  sortBy: "relevance",
 };
 
 const FOLLOWERS_PRESETS = [
@@ -57,93 +66,221 @@ const RATING_PRESETS = [
   { label: "4.5+ Stars", value: 4.5 },
   { label: "5 Stars only", value: 5 },
 ];
+export const SORT_PRESETS: { label: string; value: DiscoverySortBy }[] = [
+  { label: "Most Relevant", value: "relevance" },
+  { label: "Most Followers", value: "followers_desc" },
+  { label: "Highest Engagement", value: "engagement_desc" },
+  { label: "Highest Rated", value: "rating_desc" },
+  { label: "Price: Low to High", value: "price_asc" },
+];
 
-function isDefault(filters: DiscoveryFilters) {
+const FOLLOWER_TIERS = [
+  { label: "Nano (1K - 10K)", min: 1000, max: 10000 },
+  { label: "Micro (10K - 100K)", min: 10000, max: 100000 },
+  { label: "Mid (100K - 1M)", min: 100000, max: 1000000 },
+  { label: "Macro (1M+)", min: 1000000, max: Infinity },
+];
+
+function countActiveFilters(filters: DiscoveryFilters): number {
+  let n = 0;
+  if (filters.category) n++;
+  if (filters.platform) n++;
+  if (filters.location) n++;
+  if (filters.language) n++;
+  if (filters.minFollowers > 0 || filters.maxFollowers !== Infinity) n++;
+  if (filters.minEngagement > 0) n++;
+  if (filters.maxPrice !== Infinity) n++;
+  if (filters.minRating > 0) n++;
+  if (filters.verifiedOnly) n++;
+  if (filters.availableOnly) n++;
+  return n;
+}
+
+function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
-    !filters.category &&
-    !filters.platform &&
-    !filters.location &&
-    filters.minFollowers === 0 &&
-    filters.minEngagement === 0 &&
-    filters.maxPrice === Infinity &&
-    filters.minRating === 0 &&
-    !filters.verifiedOnly &&
-    !filters.availableOnly
+    <div className="filter-field">
+      <span className="filter-field-label">{label}</span>
+      {children}
+    </div>
   );
 }
 
 export function DiscoveryFilterBar({
-  filters,
-  onChange,
+  draft,
+  applied,
+  onDraftChange,
+  onApply,
+  onClear,
+  onQuickToggle,
   categoryOptions,
   platformOptions,
   locationOptions,
+  languageOptions,
+  search,
+  onSearchChange,
 }: {
-  filters: DiscoveryFilters;
-  onChange: (filters: DiscoveryFilters) => void;
+  draft: DiscoveryFilters;
+  applied: DiscoveryFilters;
+  onDraftChange: (filters: DiscoveryFilters) => void;
+  onApply: () => void;
+  onClear: () => void;
+  onQuickToggle: (patch: Partial<DiscoveryFilters>) => void;
   categoryOptions: string[];
   platformOptions: string[];
   locationOptions: string[];
+  languageOptions: string[];
+  search: string;
+  onSearchChange: (value: string) => void;
 }) {
   function set<K extends keyof DiscoveryFilters>(key: K, value: DiscoveryFilters[K]) {
-    onChange({ ...filters, [key]: value });
+    onDraftChange({ ...draft, [key]: value });
   }
+
+  const activeCount = countActiveFilters(applied);
+  const isTopRated = applied.minRating === 4.5;
+  const activeTier = FOLLOWER_TIERS.find((t) => t.min === applied.minFollowers && t.max === applied.maxFollowers);
 
   return (
     <div className="discovery-filter-bar">
-      <CustomSelect
-        ariaLabel="Category"
-        value={filters.category}
-        onChange={(v) => set("category", v)}
-        options={[{ label: "All Categories", value: "" }, ...categoryOptions.map((c) => ({ label: c, value: c }))]}
-      />
-      <CustomSelect
-        ariaLabel="Platform"
-        value={filters.platform}
-        onChange={(v) => set("platform", v)}
-        options={[{ label: "All Platforms", value: "" }, ...platformOptions.map((p) => ({ label: p, value: p }))]}
-      />
-      <CustomSelect
-        ariaLabel="Location"
-        value={filters.location}
-        onChange={(v) => set("location", v)}
-        options={[{ label: "All Locations", value: "" }, ...locationOptions.map((l) => ({ label: l, value: l }))]}
-      />
-      <CustomSelect
-        ariaLabel="Minimum followers"
-        value={String(filters.minFollowers)}
-        onChange={(v) => set("minFollowers", Number(v))}
-        options={FOLLOWERS_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
-      />
-      <CustomSelect
-        ariaLabel="Minimum engagement"
-        value={String(filters.minEngagement)}
-        onChange={(v) => set("minEngagement", Number(v))}
-        options={ENGAGEMENT_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
-      />
-      <CustomSelect
-        ariaLabel="Maximum price"
-        value={String(filters.maxPrice)}
-        onChange={(v) => set("maxPrice", Number(v))}
-        options={PRICE_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
-      />
-      <CustomSelect
-        ariaLabel="Minimum rating"
-        value={String(filters.minRating)}
-        onChange={(v) => set("minRating", Number(v))}
-        options={RATING_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
-      />
+      <div className="filter-bar-row">
+        <div className="discovery-search-box">
+          <Icon name="search" size={13} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search creators by name, niche, or keywords…"
+            aria-label="Search creators"
+          />
+          {search && (
+            <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => onSearchChange("")}>
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </div>
 
-      <div className="filter-bar-divider" />
+        <FilterField label="Category">
+          <CustomSelect
+            ariaLabel="Category"
+            icon="target"
+            value={draft.category}
+            onChange={(v) => set("category", v)}
+            options={[{ label: "All Categories", value: "" }, ...categoryOptions.map((c) => ({ label: c, value: c }))]}
+          />
+        </FilterField>
+        <FilterField label="Platform">
+          <CustomSelect
+            ariaLabel="Platform"
+            icon="social"
+            value={draft.platform}
+            onChange={(v) => set("platform", v)}
+            options={[{ label: "All Platforms", value: "" }, ...platformOptions.map((p) => ({ label: p, value: p }))]}
+          />
+        </FilterField>
+        <FilterField label="Location">
+          <CustomSelect
+            ariaLabel="Location"
+            icon="globe"
+            value={draft.location}
+            onChange={(v) => set("location", v)}
+            options={[{ label: "All Locations", value: "" }, ...locationOptions.map((l) => ({ label: l, value: l }))]}
+          />
+        </FilterField>
+        <FilterField label="Language">
+          <CustomSelect
+            ariaLabel="Language"
+            icon="chat"
+            value={draft.language}
+            onChange={(v) => set("language", v)}
+            options={[{ label: "All Languages", value: "" }, ...languageOptions.map((l) => ({ label: l, value: l }))]}
+          />
+        </FilterField>
+        <FilterField label="Followers">
+          <CustomSelect
+            ariaLabel="Minimum followers"
+            icon="users"
+            value={String(draft.minFollowers)}
+            onChange={(v) => onDraftChange({ ...draft, minFollowers: Number(v), maxFollowers: Infinity })}
+            options={FOLLOWERS_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
+          />
+        </FilterField>
+        <FilterField label="Engagement">
+          <CustomSelect
+            ariaLabel="Minimum engagement"
+            icon="trendUp"
+            value={String(draft.minEngagement)}
+            onChange={(v) => set("minEngagement", Number(v))}
+            options={ENGAGEMENT_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
+          />
+        </FilterField>
+        <FilterField label="Budget (Per Post)">
+          <CustomSelect
+            ariaLabel="Maximum price"
+            icon="wallet"
+            value={String(draft.maxPrice)}
+            onChange={(v) => set("maxPrice", Number(v))}
+            options={PRICE_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
+          />
+        </FilterField>
+        <FilterField label="Rating">
+          <CustomSelect
+            ariaLabel="Minimum rating"
+            icon="star"
+            value={String(draft.minRating)}
+            onChange={(v) => set("minRating", Number(v))}
+            options={RATING_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
+          />
+        </FilterField>
+      </div>
 
-      <div className="filter-bar-toggles">
-        <ThemeCheckbox checked={filters.verifiedOnly} onChange={(v) => set("verifiedOnly", v)} label="Verified" />
-        <ThemeCheckbox checked={filters.availableOnly} onChange={(v) => set("availableOnly", v)} label="Available" />
-        {!isDefault(filters) && (
-          <button type="button" className="filter-clear-link" onClick={() => onChange(DEFAULT_FILTERS)}>
-            Clear all
+      <div className="filter-bar-quick">
+        <span className="filter-bar-quick-label">Quick Filters:</span>
+        <button
+          type="button"
+          className={`filter-chip filter-chip-verified${applied.verifiedOnly ? " active" : ""}`}
+          onClick={() => onQuickToggle({ verifiedOnly: !applied.verifiedOnly })}
+        >
+          <Icon name="checkCircle" size={12} /> Verified
+        </button>
+        <button
+          type="button"
+          className={`filter-chip filter-chip-available filter-chip-dot${applied.availableOnly ? " active" : ""}`}
+          onClick={() => onQuickToggle({ availableOnly: !applied.availableOnly })}
+        >
+          Available
+        </button>
+        <button
+          type="button"
+          className={`filter-chip filter-chip-top-rated${isTopRated ? " active" : ""}`}
+          onClick={() => onQuickToggle({ minRating: isTopRated ? 0 : 4.5 })}
+        >
+          <Icon name="star" size={12} /> Top Rated
+        </button>
+        {FOLLOWER_TIERS.map((t) => (
+          <button
+            type="button"
+            key={t.label}
+            className={`filter-chip${activeTier?.label === t.label ? " active" : ""}`}
+            onClick={() =>
+              onQuickToggle(
+                activeTier?.label === t.label ? { minFollowers: 0, maxFollowers: Infinity } : { minFollowers: t.min, maxFollowers: t.max },
+              )
+            }
+          >
+            <Icon name="users" size={12} /> {t.label}
           </button>
-        )}
+        ))}
+
+        <div className="filter-bar-quick-actions">
+          {activeCount > 0 && (
+            <button type="button" className="filter-clear-link" onClick={onClear}>
+              <Icon name="close" size={11} /> Clear All
+            </button>
+          )}
+          <button type="button" className="btn btn-gold btn-sm" onClick={onApply}>
+            <Icon name="filter" size={13} /> Apply Filters
+          </button>
+        </div>
       </div>
     </div>
   );

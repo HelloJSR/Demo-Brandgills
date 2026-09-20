@@ -6,8 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { findCreatorByUsername } from "@/lib/collaboration-data";
+import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
 import { fmtCurrency } from "@/lib/format";
-import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
+import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS, CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -47,14 +48,42 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
   const platform = String(formData.get("platform") ?? "").trim();
   const amountRaw = String(formData.get("amount") ?? "").trim();
   const deadlineRaw = String(formData.get("deadline") ?? "").trim();
-  const deliverablesText = String(formData.get("deliverables_text") ?? "").trim();
-  const paymentTerms = String(formData.get("payment_terms") ?? "").trim();
-  const usageRights = String(formData.get("usage_rights") ?? "").trim();
-  const message = String(formData.get("message") ?? "").trim();
+
+  // Content formats + their per-format fields (duration, count, etc.) are
+  // collected structurally in the form, same pattern as createCampaign, then
+  // composed here into the readable deliverables_text the agreement stores.
+  const contentFormats = formData
+    .getAll("content_formats")
+    .map(String)
+    .filter((f) => CAMPAIGN_CONTENT_FORMATS.includes(f as (typeof CAMPAIGN_CONTENT_FORMATS)[number]));
+  const deliverablesNotes = String(formData.get("deliverables_notes") ?? "").trim();
+  const formatSummaries = contentFormats.map((format) => {
+    const fields = CONTENT_FORMAT_FIELDS[format as keyof typeof CONTENT_FORMAT_FIELDS] ?? [];
+    const details = fields.map((f) => `${f.label}: ${formData.get(f.key) ?? f.defaultValue}`).join(", ");
+    return details ? `${format} (${details})` : format;
+  });
+  const deliverablesText = [formatSummaries.join("; "), deliverablesNotes].filter(Boolean).join("\n\n");
+
+  const paymentPreset = String(formData.get("payment_terms_preset") ?? "").trim();
+  const paymentCustom = String(formData.get("payment_terms_custom") ?? "").trim();
+  const paymentTerms = paymentPreset === "Custom" ? paymentCustom : paymentPreset;
+
+  const usagePreset = String(formData.get("usage_rights_preset") ?? "").trim();
+  const usageCustom = String(formData.get("usage_rights_custom") ?? "").trim();
+  const usageRights = usagePreset === "Custom" ? usageCustom : usagePreset;
+
+  const guidelines = String(formData.get("guidelines") ?? "").trim();
+  const messageRaw = String(formData.get("message") ?? "").trim();
+  const message = guidelines ? `${messageRaw}${messageRaw ? "\n\n" : ""}Content Guidelines:\n${guidelines}` : messageRaw;
 
   if (!creatorUsername) return { error: "Enter the creator's username." };
+  if (!platform) return { error: "Select a platform." };
   const amount = Number(amountRaw);
   if (!amount || amount <= 0) return { error: "Enter a valid offer amount." };
+  if (!deadlineRaw) return { error: "Choose a deadline." };
+  if (!deliverablesText) return { error: "Select at least one content format or add deliverable notes." };
+  if (paymentPreset === "Custom" && !paymentCustom) return { error: "Describe your custom payment terms." };
+  if (usagePreset === "Custom" && !usageCustom) return { error: "Describe the custom usage rights." };
 
   const creator = await findCreatorByUsername(creatorUsername);
   if (!creator) return { error: `No creator found with username @${creatorUsername}.` };
@@ -182,15 +211,69 @@ export async function signAgreement(collaborationId: string) {
 
   await supabase.from("agreements").update(update).eq("id", agreement.id);
 
+  const otherParty = isBrand ? collab.creator_id : collab.brand_id;
+  const otherPartyRoute = isBrand ? "/creator/agreements" : "/brand/agreements";
   if (bothSigned) {
     await supabase.from("collaborations").update({ stage: "scheduling" }).eq("id", collaborationId);
-    const otherParty = isBrand ? collab.creator_id : collab.brand_id;
-    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — next, escrow funding.", "/creator/agreements");
+    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — next, escrow funding.", otherPartyRoute);
   } else {
-    const otherParty = isBrand ? collab.creator_id : collab.brand_id;
-    await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", "/creator/agreements");
+    await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", otherPartyRoute);
   }
   revalidateCollab(collaborationId);
+}
+
+// -----------------------------------------------------------------------
+// Brand only: review and "send" the collaboration's agreement from the
+// chat — the scope of work and the fixed BrandGills platform terms stay
+// locked; this just records the brand's own additional terms on top,
+// marks the agreement sent, and posts a system message so the creator
+// knows to go review and sign it.
+// -----------------------------------------------------------------------
+export async function sendAgreement(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, campaign_id")
+    .eq("id", collaborationId)
+    .maybeSingle();
+  if (!collab || collab.brand_id !== profile.id) return { error: "Only the brand can send this agreement." };
+
+  const { data: agreement } = await supabase.from("agreements").select("id, amount, status").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!agreement) return { error: "No agreement found for this collaboration yet." };
+
+  const additionalTerms = String(formData.get("additional_terms") ?? "").trim();
+
+  const update: Record<string, unknown> = { additional_terms: additionalTerms || null, sent_at: new Date().toISOString() };
+  if (agreement.status === "draft") update.status = "pending_signature";
+  const { error } = await supabase.from("agreements").update(update).eq("id", agreement.id);
+  if (error) return { error: error.message };
+
+  let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!thread) {
+    const { data: created } = await supabase
+      .from("chat_threads")
+      .insert({ collaboration_id: collaborationId, campaign_id: collab.campaign_id, brand_id: collab.brand_id, creator_id: collab.creator_id })
+      .select("id")
+      .single();
+    thread = created ?? null;
+  }
+  if (thread) {
+    await supabase.from("chat_messages").insert({
+      thread_id: thread.id,
+      sender_id: null,
+      type: "system",
+      body: `The collaboration agreement (${fmtCurrency(Number(agreement.amount))}) was sent — review the full terms and sign it in Agreements.`,
+    });
+  }
+
+  await notify(collab.creator_id, "collaboration", "Agreement sent for signature", "Review the terms and sign to move this collaboration forward.", "/creator/agreements");
+  revalidateCollab(collaborationId);
+  revalidatePath("/brand/agreements");
+  revalidatePath("/creator/agreements");
+  return { success: undefined };
 }
 
 // -----------------------------------------------------------------------
@@ -223,6 +306,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
     description: "Escrow funded for collaboration",
     amount,
     direction: "debit",
+    collaboration_id: collaborationId,
   });
   if (txError) return { error: txError.message };
 
@@ -344,6 +428,7 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
     description: `Payout for collaboration (${PLATFORM_FEE_PCT}% platform fee deducted)`,
     amount: payout,
     direction: "credit",
+    collaboration_id: collaborationId,
   });
   if (payoutError) return { error: payoutError.message };
 
@@ -399,6 +484,7 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
 
   const collaborationId = String(formData.get("collaboration_id") ?? "");
   const body = String(formData.get("body") ?? "").trim();
+  const replyToId = String(formData.get("reply_to_id") ?? "").trim() || null;
   if (!body) return { error: "Write a message first." };
 
   const { data: collab } = await supabase
@@ -419,13 +505,71 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
   }
   if (!thread) return { error: "Could not open the chat thread." };
 
-  const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "text", body });
+  const { error } = await supabase
+    .from("chat_messages")
+    .insert({ thread_id: thread.id, sender_id: profile.id, type: "text", body, reply_to_id: replyToId });
   if (error) return { error: error.message };
 
-  const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
-  await notify(otherParty, "message", "New message", body.slice(0, 80), "/creator/collaborations");
+  const callerIsBrand = collab.brand_id === profile.id;
+  const otherParty = callerIsBrand ? collab.creator_id : collab.brand_id;
+  await notify(otherParty, "message", "New message", body.slice(0, 80), callerIsBrand ? "/creator/collaborations" : "/brand/collaborations");
   revalidateCollab(collaborationId);
   return { success: undefined };
+}
+
+// -----------------------------------------------------------------------
+// Either party: soft-delete a message they sent. Soft, not a hard delete,
+// so a "reply to" quote elsewhere in the thread never dangles — the row
+// stays, its content is cleared, and the UI renders it as "This message
+// was deleted" (same convention as WhatsApp).
+// -----------------------------------------------------------------------
+export async function deleteChatMessage(messageId: string): Promise<void> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: message } = await supabase.from("chat_messages").select("id, thread_id, sender_id").eq("id", messageId).maybeSingle();
+  if (!message || message.sender_id !== profile.id) return;
+
+  const { data: thread } = await supabase.from("chat_threads").select("collaboration_id").eq("id", message.thread_id).maybeSingle();
+
+  await supabase.from("chat_messages").update({ deleted_at: new Date().toISOString(), body: null, offer: null, file: null }).eq("id", messageId);
+  revalidateCollab(thread?.collaboration_id ?? undefined);
+}
+
+// -----------------------------------------------------------------------
+// Either party: post the linked campaign brief's key terms into the chat
+// as a rich "campaign_details" message, so the other side has the full
+// picture in the conversation itself instead of a link they have to leave
+// the thread to open.
+// -----------------------------------------------------------------------
+export async function shareCampaignSnapshot(collaborationId: string): Promise<void> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: collab } = await supabase.from("collaborations").select("id, campaign_id, brand_id, creator_id").eq("id", collaborationId).maybeSingle();
+  if (!collab || !collab.campaign_id || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return;
+
+  const { data: campaign } = await supabase.from("campaigns").select(CAMPAIGN_BRIEF_SELECT).eq("id", collab.campaign_id).maybeSingle();
+  if (!campaign) return;
+
+  let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!thread) {
+    const { data: created } = await supabase
+      .from("chat_threads")
+      .insert({ collaboration_id: collaborationId, campaign_id: collab.campaign_id, brand_id: collab.brand_id, creator_id: collab.creator_id })
+      .select("id")
+      .single();
+    thread = created ?? null;
+  }
+  if (!thread) return;
+
+  const snapshot = buildCampaignBrief(campaign);
+  await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "campaign_details", campaign_snapshot: snapshot });
+
+  const callerIsBrand = collab.brand_id === profile.id;
+  const otherParty = callerIsBrand ? collab.creator_id : collab.brand_id;
+  await notify(otherParty, "message", "Campaign details shared", snapshot.title, callerIsBrand ? "/creator/chat" : "/brand/chat");
+  revalidateCollab(collaborationId);
 }
 
 // -----------------------------------------------------------------------
@@ -437,18 +581,28 @@ export interface ChatFile {
   url: string;
   name: string;
   size: number;
+  type: string;
 }
 
 const MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_VOICE_NOTE_BYTES = 10 * 1024 * 1024;
 
 export async function sendChatFile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
   const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const kind = String(formData.get("kind") ?? "file");
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose a file to share." };
-  if (file.size > MAX_CHAT_FILE_BYTES) return { error: "File is too large (max 20MB)." };
+  if (!(file instanceof File) || file.size === 0) return { error: kind === "voice" ? "No voice note recorded." : "Choose a file to share." };
+
+  if (kind === "voice") {
+    if (!file.type.startsWith("audio/")) return { error: "That doesn't look like a voice recording." };
+    if (file.size > MAX_VOICE_NOTE_BYTES) return { error: "Voice note is too long (max 10MB)." };
+  } else {
+    if (!file.type.startsWith("image/") && file.type !== "application/pdf") return { error: "Only image or PDF files can be shared here." };
+    if (file.size > MAX_CHAT_FILE_BYTES) return { error: "File is too large (max 20MB)." };
+  }
 
   const { data: collab } = await supabase
     .from("collaborations")
@@ -474,12 +628,19 @@ export async function sendChatFile(_prev: ActionState, formData: FormData): Prom
   if (uploadError) return { error: uploadError.message };
   const { data: publicUrlData } = supabase.storage.from("chat-files").getPublicUrl(path);
 
-  const chatFile: ChatFile = { url: publicUrlData.publicUrl, name: file.name, size: file.size };
+  const chatFile: ChatFile = { url: publicUrlData.publicUrl, name: file.name, size: file.size, type: file.type };
   const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "file", file: chatFile });
   if (error) return { error: error.message };
 
-  const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
-  await notify(otherParty, "message", "New file shared", file.name, "/creator/collaborations");
+  const callerIsBrand = collab.brand_id === profile.id;
+  const otherParty = callerIsBrand ? collab.creator_id : collab.brand_id;
+  await notify(
+    otherParty,
+    "message",
+    kind === "voice" ? "New voice message" : "New file shared",
+    kind === "voice" ? "Sent you a voice message" : file.name,
+    callerIsBrand ? "/creator/collaborations" : "/brand/collaborations",
+  );
   revalidateCollab(collaborationId);
   return { success: undefined };
 }
@@ -546,8 +707,9 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
   const { error } = await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "offer", offer });
   if (error) return { error: error.message };
 
-  const otherParty = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
-  await notify(otherParty, "message", "New offer sent", `${fmtCurrency(amount)} — ${deliverables.slice(0, 60)}`, "/creator/chat");
+  const callerIsBrand = collab.brand_id === profile.id;
+  const otherParty = callerIsBrand ? collab.creator_id : collab.brand_id;
+  await notify(otherParty, "message", "New offer sent", `${fmtCurrency(amount)} — ${deliverables.slice(0, 60)}`, callerIsBrand ? "/creator/chat" : "/brand/chat");
   revalidateCollab(collaborationId);
   return { success: undefined };
 }
@@ -577,8 +739,9 @@ export async function respondToChatOffer(messageId: string, decision: "accept" |
   await supabase.from("chat_messages").update({ offer: { ...offer, status: decision === "accept" ? "accepted" : "rejected" } }).eq("id", messageId);
 
   const otherParty = offer.by;
+  const otherPartyIsBrand = otherParty === thread.brand_id;
   if (decision === "reject") {
-    await notify(otherParty, "message", "Offer declined", "Your offer was not accepted — you can send a new one.", "/creator/chat");
+    await notify(otherParty, "message", "Offer declined", "Your offer was not accepted — you can send a new one.", otherPartyIsBrand ? "/brand/chat" : "/creator/chat");
     revalidateCollab(thread.collaboration_id);
     return;
   }
@@ -593,6 +756,6 @@ export async function respondToChatOffer(messageId: string, decision: "accept" |
     await supabase.from("collaborations").update({ stage: "agreement" }).eq("id", thread.collaboration_id);
   }
 
-  await notify(otherParty, "message", "Offer accepted", "Terms agreed — the agreement has been updated.", "/creator/agreements");
+  await notify(otherParty, "message", "Offer accepted", "Terms agreed — the agreement has been updated.", otherPartyIsBrand ? "/brand/agreements" : "/creator/agreements");
   revalidateCollab(thread.collaboration_id);
 }

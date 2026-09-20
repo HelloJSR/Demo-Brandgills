@@ -10,3 +10,7 @@ npm-debug.log*
 .DS_Store
 coverage/
 .vscode/
+
+.vercel
+.env*
+supabase/.temp/

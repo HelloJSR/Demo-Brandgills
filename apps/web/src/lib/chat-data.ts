@@ -1,14 +1,31 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
-import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
+import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, CONTENT_FORMAT_FIELDS, type CollabStage } from "@brandgills/shared";
 import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
+
+// Mirrors the summary applications.ts builds when auto-composing an
+// agreement from a campaign brief — reused here so "Make an Offer" can
+// default to the same readable deliverables text instead of a blank field.
+function summarizeContentRequirements(deliverables: string[], contentRequirements: { format: string; [key: string]: string }[]): string {
+  if (contentRequirements.length > 0) {
+    return contentRequirements
+      .map((req) => {
+        const fields = CONTENT_FORMAT_FIELDS[req.format as keyof typeof CONTENT_FORMAT_FIELDS] ?? [];
+        const details = fields.map((f) => `${f.label}: ${req[f.key] ?? f.defaultValue}`).join(", ");
+        return details ? `${req.format} (${details})` : req.format;
+      })
+      .join("; ");
+  }
+  return deliverables.join(", ");
+}
 
 export interface ChatConversation {
   collaborationId: string;
   threadId: string | null;
-  brandId: string;
-  brandName: string;
-  brandCategory: string | null;
+  otherPartyId: string;
+  otherPartyName: string;
+  otherPartyCategory: string | null;
+  otherPartyAvatarUrl: string | null;
   campaignTitle: string | null;
   stage: CollabStage;
   lastMessage: string | null;
@@ -23,23 +40,24 @@ export interface ChatStats {
 
 const TERMINAL_STAGES = new Set(["declined", "cancelled", "completion", "rating"]);
 
-export async function getCreatorChatConversations(creatorId: string): Promise<{ conversations: ChatConversation[]; stats: ChatStats }> {
+export async function getChatConversations(viewerId: string, viewerRole: "creator" | "brand"): Promise<{ conversations: ChatConversation[]; stats: ChatStats }> {
   const supabase = await createClient();
+  const isBrand = viewerRole === "brand";
 
   const { data: collabs } = await supabase
     .from("collaborations")
-    .select("id, campaign_id, brand_id, stage")
-    .eq("creator_id", creatorId)
+    .select("id, campaign_id, brand_id, creator_id, stage")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId)
     .order("created_at", { ascending: false });
 
   const rows = collabs ?? [];
   const collabIds = rows.map((c) => c.id);
 
-  const [{ data: threads }, brandById, { data: campaignRows }] = await Promise.all([
+  const [{ data: threads }, otherPartyById, { data: campaignRows }] = await Promise.all([
     collabIds.length
       ? supabase.from("chat_threads").select("id, collaboration_id").in("collaboration_id", collabIds)
       : Promise.resolve({ data: [] as { id: string; collaboration_id: string }[] }),
-    getPublicProfilesByIds(Array.from(new Set(rows.map((c) => c.brand_id)))),
+    getPublicProfilesByIds(Array.from(new Set(rows.map((c) => (isBrand ? c.creator_id : c.brand_id))))),
     (async () => {
       const campaignIds = rows.map((c) => c.campaign_id).filter((id): id is string => !!id);
       if (!campaignIds.length) return { data: [] as { id: string; title: string }[] };
@@ -54,26 +72,28 @@ export async function getCreatorChatConversations(creatorId: string): Promise<{ 
   const { data: lastMessages } = threadIds.length
     ? await supabase
         .from("chat_messages")
-        .select("thread_id, body, created_at, sender_id")
+        .select("thread_id, body, created_at, sender_id, deleted_at")
         .in("thread_id", threadIds)
         .order("created_at", { ascending: false })
-    : { data: [] as { thread_id: string; body: string | null; created_at: string; sender_id: string | null }[] };
+    : { data: [] as { thread_id: string; body: string | null; created_at: string; sender_id: string | null; deleted_at: string | null }[] };
 
   const lastByThread = new Map<string, { body: string | null; created_at: string }>();
   for (const m of lastMessages ?? []) {
-    if (!lastByThread.has(m.thread_id)) lastByThread.set(m.thread_id, { body: m.body, created_at: m.created_at });
+    if (!lastByThread.has(m.thread_id)) lastByThread.set(m.thread_id, { body: m.deleted_at ? "This message was deleted" : m.body, created_at: m.created_at });
   }
 
   const conversations: ChatConversation[] = rows.map((c) => {
-    const brand = brandById.get(c.brand_id);
+    const otherPartyId = isBrand ? c.creator_id : c.brand_id;
+    const otherParty = otherPartyById.get(otherPartyId);
     const threadId = threadByCollab.get(c.id) ?? null;
     const last = threadId ? lastByThread.get(threadId) : undefined;
     return {
       collaborationId: c.id,
       threadId,
-      brandId: c.brand_id,
-      brandName: brand?.business_name || brand?.full_name || "A brand",
-      brandCategory: brand?.category ?? null,
+      otherPartyId,
+      otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "A brand"),
+      otherPartyCategory: otherParty?.category ?? null,
+      otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
       campaignTitle: c.campaign_id ? campaignTitleById.get(c.campaign_id) ?? null : null,
       stage: c.stage as CollabStage,
       lastMessage: last?.body ?? null,
@@ -126,27 +146,160 @@ export async function getCreatorChatConversations(creatorId: string): Promise<{ 
   return { conversations, stats };
 }
 
+/** Lightweight count for the sidebar nav badge — how many of the viewer's
+ *  threads have a newest message from the OTHER party that arrived after
+ *  the viewer's own last-read timestamp for that thread. Deliberately a
+ *  separate leaner query rather than reusing getChatConversations, since
+ *  this runs on every page load (it lives in the root layout). */
+export async function getUnreadChatCount(viewerId: string, viewerRole: "creator" | "brand"): Promise<number> {
+  const supabase = await createClient();
+  const isBrand = viewerRole === "brand";
+
+  const { data: collabs } = await supabase
+    .from("collaborations")
+    .select("id")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId);
+  const collabIds = (collabs ?? []).map((c) => c.id);
+  if (!collabIds.length) return 0;
+
+  const { data: threads } = await supabase.from("chat_threads").select("id, brand_last_read_at, creator_last_read_at").in("collaboration_id", collabIds);
+  const threadRows = threads ?? [];
+  if (!threadRows.length) return 0;
+  const threadIds = threadRows.map((t) => t.id);
+
+  const { data: lastMessages } = await supabase
+    .from("chat_messages")
+    .select("thread_id, sender_id, created_at")
+    .in("thread_id", threadIds)
+    .order("created_at", { ascending: false });
+
+  const latestByThread = new Map<string, { sender_id: string | null; created_at: string }>();
+  for (const m of lastMessages ?? []) {
+    if (!latestByThread.has(m.thread_id)) latestByThread.set(m.thread_id, m);
+  }
+
+  let unread = 0;
+  for (const t of threadRows) {
+    const last = latestByThread.get(t.id);
+    if (!last || last.sender_id === viewerId) continue;
+    const myLastReadAt = isBrand ? t.brand_last_read_at : t.creator_last_read_at;
+    if (!myLastReadAt || last.created_at > myLastReadAt) unread++;
+  }
+  return unread;
+}
+
+export interface ChatReplyPreview {
+  id: string;
+  senderLabel: string;
+  snippet: string;
+}
+
 export interface ChatMessageRow {
   id: string;
   sender_id: string | null;
-  type: "text" | "offer" | "system" | "file";
+  type: "text" | "offer" | "system" | "file" | "campaign_details";
   body: string | null;
   offer: ChatOffer | null;
   file: ChatFile | null;
+  campaignSnapshot: ChatCampaignBrief | null;
   created_at: string;
+  deletedAt: string | null;
+  replyTo: ChatReplyPreview | null;
+}
+
+function snippetForMessage(m: {
+  type: string;
+  body: string | null;
+  offer: ChatOffer | null;
+  file: ChatFile | null;
+  campaign_snapshot?: ChatCampaignBrief | null;
+  deleted_at: string | null;
+}): string {
+  if (m.deleted_at) return "This message was deleted";
+  if (m.type === "offer" && m.offer) return `Offer: ${m.offer.deliverables}`;
+  if (m.type === "campaign_details" && m.campaign_snapshot) return `Campaign Details: ${m.campaign_snapshot.title}`;
+  if (m.type === "file" && m.file) {
+    if (m.file.type?.startsWith("audio/")) return "Voice message";
+    if (m.file.type?.startsWith("image/")) return "Photo";
+    return m.file.name;
+  }
+  return m.body ?? "";
+}
+
+export interface ChatCampaignBrief {
+  title: string;
+  category: string | null;
+  budget: number | null;
+  creatorSlots: number;
+  platforms: string[];
+  followerTier: string | null;
+  executionMode: string | null;
+  location: string | null;
+  deliverablesSummary: string | null;
+  applicationDeadline: string | null;
+}
+
+export const CAMPAIGN_BRIEF_SELECT =
+  "id, title, cover_url, category, budget, creator_slots, platforms, deliverables, content_requirements, follower_tier, execution_mode, location, application_deadline";
+
+export function buildCampaignBrief(campaign: {
+  title: string;
+  category: string | null;
+  budget: number | null;
+  creator_slots: number;
+  platforms: string[] | null;
+  deliverables: string[] | null;
+  content_requirements: { format: string; [key: string]: string }[] | null;
+  follower_tier: string | null;
+  execution_mode: string | null;
+  location: string | null;
+  application_deadline: string | null;
+}): ChatCampaignBrief {
+  return {
+    title: campaign.title,
+    category: campaign.category,
+    budget: campaign.budget,
+    creatorSlots: campaign.creator_slots,
+    platforms: campaign.platforms ?? [],
+    followerTier: campaign.follower_tier,
+    executionMode: campaign.execution_mode,
+    location: campaign.location,
+    deliverablesSummary: summarizeContentRequirements(campaign.deliverables ?? [], campaign.content_requirements ?? []) || null,
+    applicationDeadline: campaign.application_deadline,
+  };
+}
+
+export interface ChatAgreementSummary {
+  id: string;
+  amount: number;
+  deliverablesText: string | null;
+  paymentTerms: string | null;
+  usageRights: string | null;
+  additionalTerms: string | null;
+  sentAt: string | null;
+  signedBrandAt: string | null;
+  signedCreatorAt: string | null;
 }
 
 export interface ChatThreadDetail {
   collaborationId: string;
   campaignId: string | null;
   brandId: string;
-  brandName: string;
-  brandCategory: string | null;
+  otherPartyId: string;
+  otherPartyName: string;
+  otherPartyCategory: string | null;
+  otherPartyAvatarUrl: string | null;
   campaignTitle: string | null;
   campaignCoverUrl: string | null;
+  campaignBrief: ChatCampaignBrief | null;
+  agreement: ChatAgreementSummary | null;
   stage: CollabStage;
   amount: number | null;
   deadline: string | null;
+  /** When the OTHER party last had this thread open — a message the viewer
+   *  sent is "seen" once its created_at falls at or before this, else just
+   *  "delivered" (it exists) with no read confirmation yet. */
+  otherPartyLastReadAt: string | null;
   messages: ChatMessageRow[];
   progressSteps: { label: string; done: boolean }[];
   sharedFiles: { label: string; url: string; sourceLabel: string }[];
@@ -171,11 +324,18 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     .maybeSingle();
   if (!collab || (collab.brand_id !== viewerId && collab.creator_id !== viewerId)) return null;
 
-  const [{ data: thread }, brandById, { data: campaign }, { data: deliverables }] = await Promise.all([
-    supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle(),
-    getPublicProfilesByIds([collab.brand_id]),
+  const isBrandViewer = collab.brand_id === viewerId;
+  const otherPartyId = isBrandViewer ? collab.creator_id : collab.brand_id;
+
+  const [{ data: thread }, otherPartyById, { data: campaign }, { data: deliverables }, { data: agreementRow }] = await Promise.all([
+    supabase
+      .from("chat_threads")
+      .select("id, brand_last_read_at, creator_last_read_at")
+      .eq("collaboration_id", collaborationId)
+      .maybeSingle(),
+    getPublicProfilesByIds([otherPartyId]),
     collab.campaign_id
-      ? supabase.from("campaigns").select("id, title, cover_url").eq("id", collab.campaign_id).maybeSingle()
+      ? supabase.from("campaigns").select(CAMPAIGN_BRIEF_SELECT).eq("id", collab.campaign_id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase
       .from("deliverables")
@@ -183,19 +343,67 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
       .eq("collaboration_id", collaborationId)
       .not("submission_url", "is", null)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("agreements")
+      .select("id, amount, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at")
+      .eq("collaboration_id", collaborationId)
+      .maybeSingle(),
   ]);
+
+  const otherParty = otherPartyById.get(otherPartyId);
+  const otherPartyLastReadAt = thread ? (isBrandViewer ? thread.creator_last_read_at : thread.brand_last_read_at) : null;
 
   let messages: ChatMessageRow[] = [];
   if (thread) {
+    // The viewer is looking at this thread right now — mark it read on
+    // their side so the OTHER party's sent messages show a "seen" tick
+    // next time they load the thread.
+    await supabase
+      .from("chat_threads")
+      .update({ [isBrandViewer ? "brand_last_read_at" : "creator_last_read_at"]: new Date().toISOString() })
+      .eq("id", thread.id);
+
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, sender_id, type, body, offer, file, created_at")
+      .select("id, sender_id, type, body, offer, file, campaign_snapshot, created_at, reply_to_id, deleted_at")
       .eq("thread_id", thread.id)
       .order("created_at", { ascending: true });
-    messages = data ?? [];
-  }
+    const rows = data ?? [];
 
-  const brand = brandById.get(collab.brand_id);
+    const replyIds = Array.from(new Set(rows.map((r) => r.reply_to_id).filter((id): id is string => !!id)));
+    let repliedToById = new Map<
+      string,
+      { sender_id: string | null; type: string; body: string | null; offer: ChatOffer | null; file: ChatFile | null; campaign_snapshot: ChatCampaignBrief | null; deleted_at: string | null }
+    >();
+    if (replyIds.length) {
+      const { data: targets } = await supabase.from("chat_messages").select("id, sender_id, type, body, offer, file, campaign_snapshot, deleted_at").in("id", replyIds);
+      repliedToById = new Map((targets ?? []).map((t) => [t.id, t]));
+    }
+
+    messages = rows.map((r) => {
+      const target = r.reply_to_id ? repliedToById.get(r.reply_to_id) : undefined;
+      const replyTo: ChatReplyPreview | null =
+        target && r.reply_to_id
+          ? {
+              id: r.reply_to_id,
+              senderLabel: target.sender_id === viewerId ? "You" : otherParty?.business_name || otherParty?.full_name || (isBrandViewer ? "Creator" : "A brand"),
+              snippet: snippetForMessage(target),
+            }
+          : null;
+      return {
+        id: r.id,
+        sender_id: r.sender_id,
+        type: r.type,
+        body: r.body,
+        offer: r.offer,
+        file: r.file,
+        campaignSnapshot: r.campaign_snapshot,
+        created_at: r.created_at,
+        deletedAt: r.deleted_at,
+        replyTo,
+      };
+    });
+  }
   const currentIdx = COLLAB_STAGE_SEQUENCE.indexOf(collab.stage as CollabStage);
   const progressSteps = COLLAB_STAGE_SEQUENCE.filter((s) => s !== "invitation" || currentIdx >= 0)
     .map((s) => ({
@@ -221,17 +429,37 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(({ label, url, sourceLabel }) => ({ label, url, sourceLabel }));
 
+  const campaignBrief = campaign ? buildCampaignBrief(campaign) : null;
+  const agreement: ChatAgreementSummary | null = agreementRow
+    ? {
+        id: agreementRow.id,
+        amount: Number(agreementRow.amount),
+        deliverablesText: agreementRow.deliverables_text,
+        paymentTerms: agreementRow.payment_terms,
+        usageRights: agreementRow.usage_rights,
+        additionalTerms: agreementRow.additional_terms,
+        sentAt: agreementRow.sent_at,
+        signedBrandAt: agreementRow.signed_brand_at,
+        signedCreatorAt: agreementRow.signed_creator_at,
+      }
+    : null;
+
   return {
     collaborationId: collab.id,
     campaignId: collab.campaign_id,
     brandId: collab.brand_id,
-    brandName: brand?.business_name || brand?.full_name || "A brand",
-    brandCategory: brand?.category ?? null,
+    otherPartyId,
+    otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrandViewer ? "Creator" : "A brand"),
+    otherPartyCategory: otherParty?.category ?? null,
+    otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
     campaignTitle: campaign?.title ?? null,
     campaignCoverUrl: campaign?.cover_url ?? null,
+    campaignBrief,
+    agreement,
     stage: collab.stage as CollabStage,
     amount: collab.amount,
     deadline: collab.deadline,
+    otherPartyLastReadAt,
     messages,
     progressSteps,
     sharedFiles,

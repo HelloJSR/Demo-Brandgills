@@ -13,7 +13,7 @@ export default async function CreatorCalendarPage() {
         title="Events & Networking Studio"
         sub="Connect with leading global brands and top-tier creators. All event dates and registration links are published by BrandGills Admin."
       />
-      <EventsBoard events={events} registeredIds={registeredIds} />
+      <EventsBoard events={events} registeredIds={registeredIds} basePath="/creator/calendar" />
     </div>
   );
 }

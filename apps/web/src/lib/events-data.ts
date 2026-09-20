@@ -28,3 +28,13 @@ export async function getMyRegisteredEventIds(creatorId: string): Promise<Set<st
   const { data } = await supabase.from("event_registrations").select("event_id").eq("creator_id", creatorId);
   return new Set((data ?? []).map((r) => r.event_id));
 }
+
+export async function getEventById(id: string): Promise<PlatformEvent | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("events")
+    .select("id, title, description, category, cover_url, location, is_virtual, host_name, start_at, end_at, info_url")
+    .eq("id", id)
+    .maybeSingle();
+  return data ?? null;
+}

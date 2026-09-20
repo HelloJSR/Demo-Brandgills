@@ -32,14 +32,20 @@ export function DatePicker({
   required,
   defaultValue,
   placeholder = "Select a date",
+  onChange,
 }: {
   name: string;
   id?: string;
   required?: boolean;
   defaultValue?: string;
   placeholder?: string;
+  onChange?: (value: string) => void;
 }) {
-  const [value, setValue] = useState(defaultValue ?? "");
+  const [value, setValueState] = useState(defaultValue ?? "");
+  function setValue(v: string) {
+    setValueState(v);
+    onChange?.(v);
+  }
   const [open, setOpen] = useState(false);
   const today = useMemo(() => new Date(), []);
   const anchor = fromISODate(value) ?? today;

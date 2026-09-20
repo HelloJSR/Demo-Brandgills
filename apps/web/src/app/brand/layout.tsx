@@ -2,17 +2,27 @@ import type { ReactNode } from "react";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
+import { getUnreadChatCount } from "@/lib/chat-data";
+import { getPendingApplicationsCount } from "@/lib/application-data";
+import { getPendingSignatureCount } from "@/lib/agreement-data";
+import { getDeliverablesActionCount } from "@/lib/deliverables-data";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
   const supabase = await createClient();
 
-  const { data: notifRows } = await supabase
-    .from("notifications")
-    .select("id, category, title, sub, unread, created_at")
-    .eq("profile_id", profile.id)
-    .order("created_at", { ascending: false })
-    .limit(6);
+  const [{ data: notifRows }, chatUnread, pendingApplications, pendingSignatures, deliverablesNeedingReview] = await Promise.all([
+    supabase
+      .from("notifications")
+      .select("id, category, title, sub, unread, created_at")
+      .eq("profile_id", profile.id)
+      .order("created_at", { ascending: false })
+      .limit(6),
+    getUnreadChatCount(profile.id, "brand"),
+    getPendingApplicationsCount(profile.id),
+    getPendingSignatureCount(profile.id, "brand"),
+    getDeliverablesActionCount(profile.id, "brand"),
+  ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
     id: n.id,
@@ -25,8 +35,15 @@ export default async function BrandLayout({ children }: { children: ReactNode })
 
   const name = profile.business_name || profile.full_name || profile.username || "Brand";
 
+  const navBadges = {
+    chat: chatUnread,
+    campaignApplications: pendingApplications,
+    agreements: pendingSignatures,
+    deliverables: deliverablesNeedingReview,
+  };
+
   return (
-    <AppShell role="brand" name={name} walletBalance={profile.wallet_balance ?? 0} notifications={notifications}>
+    <AppShell role="brand" name={name} walletBalance={profile.wallet_balance ?? 0} notifications={notifications} navBadges={navBadges}>
       {children}
     </AppShell>
   );

@@ -85,14 +85,22 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
   };
 }
 
-/** Public-safe fields for "the other party" in a list of collaborations — never wallet_balance/credits. */
-export async function getPublicProfilesByIds(
-  ids: string[],
-): Promise<Map<string, { id: string; full_name: string | null; business_name: string | null; username: string | null; category: string | null }>> {
+/** Public-safe fields for "the other party" in a list of collaborations — never wallet_balance/credits.
+ *  avatarUrl comes from whichever role-specific table the id actually belongs to (creator_profiles.avatar_url
+ *  for creators, brand_profiles.logo_url for brands) since profiles itself has no image column of its own. */
+export async function getPublicProfilesByIds(ids: string[]): Promise<
+  Map<string, { id: string; full_name: string | null; business_name: string | null; username: string | null; category: string | null; avatarUrl: string | null }>
+> {
   if (ids.length === 0) return new Map();
   const admin = createAdminClient();
-  const { data } = await admin.from("profiles").select("id, full_name, business_name, username, category").in("id", ids);
-  return new Map((data ?? []).map((p) => [p.id, p]));
+  const [{ data }, { data: creatorAvatars }, { data: brandAvatars }] = await Promise.all([
+    admin.from("profiles").select("id, full_name, business_name, username, category").in("id", ids),
+    admin.from("creator_profiles").select("profile_id, avatar_url").in("profile_id", ids),
+    admin.from("brand_profiles").select("profile_id, logo_url").in("profile_id", ids),
+  ]);
+  const creatorAvatarById = new Map((creatorAvatars ?? []).map((c) => [c.profile_id, c.avatar_url]));
+  const brandAvatarById = new Map((brandAvatars ?? []).map((b) => [b.profile_id, b.logo_url]));
+  return new Map((data ?? []).map((p) => [p.id, { ...p, avatarUrl: creatorAvatarById.get(p.id) ?? brandAvatarById.get(p.id) ?? null }]));
 }
 
 /** Looks up a creator by username for the "invite a creator" flow — bypasses

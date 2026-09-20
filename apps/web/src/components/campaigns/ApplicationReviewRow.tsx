@@ -1,9 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { reviewApplication } from "@/lib/actions/applications";
+import { Icon } from "@/components/icons/Icon";
 import { initialsOf } from "@/lib/format";
+import { fmtCurrencyLocalized } from "@/lib/currency";
+import { mockApplicationTags } from "@/lib/campaign-match";
 import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from "@brandgills/shared";
+
+const STATUS_TONE: Record<ApplicationStatus, string> = {
+  applied: "warning",
+  under_review: "warning",
+  selected: "success",
+  rejected: "danger",
+  withdrawn: "neutral",
+};
 
 export function ApplicationReviewRow({
   applicationId,
@@ -13,6 +26,11 @@ export function ApplicationReviewRow({
   notes,
   status,
   appliedAt,
+  avatarUrl,
+  verified,
+  profileHref,
+  collaborationId,
+  country,
 }: {
   applicationId: string;
   creatorName: string;
@@ -21,44 +39,120 @@ export function ApplicationReviewRow({
   notes: string | null;
   status: ApplicationStatus;
   appliedAt: string;
+  avatarUrl: string | null;
+  verified: boolean;
+  profileHref: string | null;
+  collaborationId: string | null;
+  country: string | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // The parent page only gets the fresh collaboration_id after its own
+  // server data revalidates — that's not instant, so this holds the id the
+  // action just returned in the meantime, letting "Open Chat" appear the
+  // moment approval succeeds instead of waiting for a full page refetch.
+  const [justApprovedChatId, setJustApprovedChatId] = useState<string | null>(null);
   const isPending = status === "applied" || status === "under_review";
+  const tags = useMemo(() => mockApplicationTags(applicationId), [applicationId]);
+  const chatId = collaborationId ?? justApprovedChatId;
 
   function act(decision: "select" | "reject") {
     setError(null);
     startTransition(async () => {
       const result = await reviewApplication(applicationId, decision);
       if (result?.error) setError(result.error);
+      else if (decision === "select" && result?.collaborationId) setJustApprovedChatId(result.collaborationId);
     });
   }
 
   return (
     <div className="application-row">
-      <div className="avatar sz-36">{initialsOf(creatorName)}</div>
-      <div className="application-row-body">
-        <div className="fw-600">{creatorName}</div>
-        <div className="cr-meta">
-          Applied to <b>{campaignTitle}</b> · {appliedAt}
+      <div className="application-row-identity">
+        <div className="avatar sz-40">
+          {avatarUrl ? <Image src={avatarUrl} alt={creatorName} fill sizes="40px" /> : initialsOf(creatorName)}
+          {verified && <span className="avatar-verified-dot" />}
         </div>
-        {notes && <div className="application-notes">{notes}</div>}
-        {quote && <div className="application-notes">Requested rate: {quote}</div>}
-        {error && <div className="auth-error mb-8">{error}</div>}
+        <div style={{ minWidth: 0 }}>
+          <div className="fw-600">{creatorName}</div>
+          <div className="cr-meta">
+            Applied to <b>{campaignTitle}</b>
+          </div>
+          <div className="application-row-date">
+            <Icon name="calendar" size={11} /> {appliedAt}
+          </div>
+        </div>
       </div>
-      <div className="application-row-actions">
-        {isPending ? (
+
+      <div className="application-row-message">
+        {notes && (
           <>
-            <button className="btn btn-gold btn-sm" type="button" disabled={pending} onClick={() => act("select")}>
-              Approve
-            </button>
-            <button className="btn btn-secondary btn-sm" type="button" disabled={pending} onClick={() => act("reject")}>
-              Reject
-            </button>
+            <div className="application-message-label">
+              <Icon name="chat" size={12} /> Creator&apos;s Message
+            </div>
+            <div className="application-notes">{notes}</div>
           </>
-        ) : (
-          <span className={`badge ${status === "selected" ? "badge-success" : "badge-neutral"}`}>{APPLICATION_STATUS_LABEL[status]}</span>
         )}
+        <div className="application-tags">
+          {tags.map((t, i) => (
+            <span className={`application-tag${i === 0 ? " highlight" : ""}`} key={t}>
+              {t}
+            </span>
+          ))}
+        </div>
+        {error && <div className="auth-error mt-8">{error}</div>}
+      </div>
+
+      <div className="application-rate">
+        <div className="application-rate-label">
+          <Icon name="wallet" size={12} /> Requested Rate
+        </div>
+        <b>{quote ? fmtCurrencyLocalized(Number(quote), country) : "—"}</b>
+      </div>
+
+      {justApprovedChatId ? (
+        <div className="application-row-actions">
+          <div className="alert-banner success application-approved-banner">
+            <Icon name="checkCircle" size={16} />
+            <div>
+              <div className="ab-title">Creator approved — chat is ready</div>
+              A conversation with {creatorName} has been created automatically.
+              <div className="ab-actions">
+                <Link href={`/brand/chat/${justApprovedChatId}`} className="btn btn-gold btn-sm">
+                  <Icon name="chat" size={13} /> Open Chat
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        isPending && (
+          <div className="application-row-actions">
+            <div className="application-row-actions-btns">
+              <button className="btn btn-gold btn-sm" type="button" disabled={pending} onClick={() => act("select")}>
+                <Icon name="check" size={13} /> Approve
+              </button>
+              <button className="btn btn-secondary btn-sm" type="button" disabled={pending} onClick={() => act("reject")}>
+                <Icon name="close" size={13} /> Reject
+              </button>
+            </div>
+          </div>
+        )
+      )}
+
+      <div className="application-row-footer">
+        <span className={`badge badge-${STATUS_TONE[status]}`}>{APPLICATION_STATUS_LABEL[status]}</span>
+        <div className="application-row-footer-links">
+          {chatId && status !== "rejected" && (
+            <Link href={`/brand/chat/${chatId}`} className="application-view-link">
+              <Icon name="chat" size={12} /> Open Chat
+            </Link>
+          )}
+          {profileHref && (
+            <Link href={profileHref} className="application-view-link">
+              <Icon name="eye" size={12} /> View Profile
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );

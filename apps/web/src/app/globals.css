@@ -958,6 +958,22 @@ button {
   text-decoration: none;
 }
 .card-link-row svg { flex-shrink: 0; color: var(--color-muted); }
+.card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-gold);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.card-link:hover {
+  color: var(--color-gold-light);
+}
+.card-link svg {
+  flex-shrink: 0;
+}
 
 .badge {
   display: inline-flex;
@@ -1582,6 +1598,7 @@ input:-webkit-autofill:focus {
 }
 .avatar {
   position: relative;
+  overflow: hidden;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1592,6 +1609,9 @@ input:-webkit-autofill:focus {
   color: var(--color-gold-light);
   font-weight: 600;
   flex-shrink: 0;
+}
+.avatar img {
+  object-fit: cover;
 }
 :root[data-theme="light"] .avatar {
   background-color: var(--color-gold);
@@ -1606,6 +1626,11 @@ input:-webkit-autofill:focus {
   width: 36px;
   height: 36px;
   font-size: 13px;
+}
+.avatar.sz-40 {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
 }
 .avatar.sz-44 {
   width: 44px;
@@ -3259,6 +3284,10 @@ input:-webkit-autofill:focus {
   background: var(--color-info-bg);
   color: var(--color-info);
 }
+.alert-banner.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
 .alert-banner .ab-title {
   font-weight: 700;
   margin-bottom: 2px;
@@ -3332,6 +3361,57 @@ input:-webkit-autofill:focus {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Target Platforms — icon tiles instead of plain text chips, same
+   toggle mechanics as .chip-opt but with the platform's real icon and a
+   corner checkmark once selected. */
+.platform-tile-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.platform-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease-premium), background 0.15s var(--ease-premium);
+}
+.platform-tile:hover {
+  border-color: var(--color-gold);
+}
+.platform-tile input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.platform-tile:has(input:checked) {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.platform-tile-check {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+}
+.platform-tile:has(input:checked) .platform-tile-check {
+  display: flex;
+}
 .chip-opt {
   position: relative;
   padding: 7px 13px;
@@ -3392,6 +3472,12 @@ input:-webkit-autofill:focus {
   flex-shrink: 0;
   color: var(--color-muted);
 }
+.custom-select-trigger span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .custom-select-popover {
   position: absolute;
   z-index: 100;
@@ -3427,6 +3513,70 @@ input:-webkit-autofill:focus {
   background: var(--color-gold);
   color: var(--color-on-accent);
   font-weight: 700;
+}
+
+/* Searchable multi-select — reuses .custom-select-popover/-option for the
+   dropdown list, with its own chip-tag control in place of a single-value
+   trigger button. */
+.multiselect {
+  position: relative;
+}
+.multiselect-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  cursor: text;
+}
+.multiselect-control:hover {
+  border-color: var(--color-gold);
+}
+.multiselect-control input {
+  flex: 1 1 80px;
+  min-width: 80px;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-family: var(--font);
+  font-size: 12.5px;
+  color: var(--color-text);
+}
+.multiselect-control input:focus {
+  outline: none;
+}
+.multiselect-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.multiselect-chip button {
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px;
+  opacity: 0.75;
+}
+.multiselect-chip button:hover {
+  opacity: 1;
+}
+.multiselect-empty {
+  padding: 10px;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 
 /* Custom date picker — replaces the browser's native type="date" popup
@@ -3574,6 +3724,94 @@ input:-webkit-autofill:focus {
   margin: 0 auto;
 }
 
+/* Wide full-page forms — dense multi-field forms (e.g. Invite a Creator)
+   use the content column's full width instead of a narrow centered card,
+   so a wide viewport isn't mostly empty space. Paired with .field-grid so
+   individual inputs stay a sane, readable width rather than stretching
+   edge to edge. */
+.form-page-wide {
+  max-width: none;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 360px));
+  gap: 4px 16px;
+}
+.field-grid .field {
+  margin-bottom: 12px;
+}
+@media (max-width: 640px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Format-detail fields (Reel Duration, # of Photo Posts, etc.) — a fixed
+   3-column grid so a lone field (e.g. Photo Post's single count input)
+   doesn't stretch to the full row width once the card is wide. */
+.field-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+.field-grid-3 .field {
+  margin-bottom: 0;
+}
+@media (max-width: 720px) {
+  .field-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .field-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Selected-format detail blocks (Reel Details, Photo Post Details, …) — up
+   to 3 per row instead of each stacking full-width with mostly empty space,
+   since every format has at most 2 fields (see CONTENT_FORMAT_FIELDS). */
+.format-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.format-detail-grid .format-detail-block {
+  margin-top: 0;
+}
+@media (max-width: 900px) {
+  .format-detail-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .format-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Offer & Terms — a fixed, known set of 4 fields, so a plain fixed-column
+   grid (rather than auto-fill) keeps every row evenly balanced instead of
+   leaving an orphaned last field stranded with empty space beside it. */
+.field-grid-offer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px 16px;
+}
+.field-grid-offer .field {
+  margin-bottom: 12px;
+}
+@media (max-width: 980px) {
+  .field-grid-offer {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .field-grid-offer {
+    grid-template-columns: 1fr;
+  }
+}
+
 .radio-card-group {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -3634,6 +3872,53 @@ input:-webkit-autofill:focus {
   color: var(--color-gold-light);
 }
 
+/* Campaign Visibility — richer variant of the radio-card: wider stacked
+   cards (icon + title on one row, description below, full width) instead
+   of the compact grid used for shorter options like Execution Mode. */
+.radio-card-group-visibility {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.radio-card-visibility {
+  padding: 16px 18px 16px 16px;
+}
+.radio-card-visibility .rc-sub {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.rc-badge {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rc-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-border-strong);
+  color: transparent;
+  background: var(--color-surface);
+  transition: background 0.15s var(--ease-premium), border-color 0.15s var(--ease-premium), color 0.15s var(--ease-premium);
+}
+.radio-card:has(input:checked) .rc-check {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-on-accent);
+}
+
 /* Conditional per-format detail fields revealed under Content Formats */
 .format-detail-block {
   margin-top: 10px;
@@ -3651,8 +3936,238 @@ input:-webkit-autofill:focus {
   margin-bottom: 10px;
 }
 
+/* Invite-only creator picker, embedded in Create Campaign form */
+.invite-picker {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+}
+.invite-picker-search {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.invite-picker-list {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.invite-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 0.15s var(--ease-premium);
+}
+.invite-picker-row:last-child {
+  border-bottom: 0;
+}
+.invite-picker-row:hover {
+  background: var(--color-surface-alt);
+}
+.invite-picker-row.checked {
+  background: var(--color-gold-soft);
+}
+.invite-picker-row input[type="checkbox"] {
+  flex-shrink: 0;
+}
+
+/* Create Campaign multi-step wizard */
+.cc-stepper {
+  display: flex;
+  align-items: center;
+  margin-bottom: 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+.cc-stepper-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.cc-stepper-item:disabled {
+  cursor: default;
+}
+.cc-stepper-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  flex-shrink: 0;
+  transition: all 0.2s var(--ease-premium);
+}
+.cc-stepper-item.active .cc-stepper-circle {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+}
+.cc-stepper-item.done .cc-stepper-circle {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.cc-stepper-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  text-align: left;
+}
+.cc-stepper-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.cc-stepper-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.cc-stepper-item.active .cc-stepper-label,
+.cc-stepper-item.done .cc-stepper-label {
+  color: var(--color-text);
+}
+.cc-stepper-connector {
+  flex: 1;
+  height: 2px;
+  background: var(--color-border);
+  margin: 0 12px;
+  min-width: 16px;
+}
+.cc-stepper-connector.done {
+  background: var(--color-gold);
+}
+.cc-step-intro {
+  margin-bottom: 16px;
+}
+.cc-step-intro p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.cc-wizard-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+.cc-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cc-review-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-gold-light);
+  margin-bottom: 10px;
+}
+.cc-review-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12.5px;
+}
+.cc-review-list > div:last-child {
+  border-bottom: 0;
+}
+.cc-review-list > div > span {
+  color: var(--color-muted);
+}
+.cc-review-list > div > b {
+  font-weight: 600;
+  text-align: right;
+}
+.cc-review-creator-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Two-column wizard layout: form on the left, a sticky live preview panel
+   on the right, so brands can see the brief update without scrolling past
+   the whole form. Collapses to a single stacked column on narrow screens. */
+.cc-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.cc-form-col {
+  min-width: 0;
+}
+.cc-preview-col {
+  position: sticky;
+  top: 24px;
+}
+.cc-live-preview-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--color-border-strong);
+  color: var(--color-gold-light);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.cc-live-preview-card {
+  max-width: 460px;
+  margin: 0 auto;
+}
+.cc-live-preview-card .campaign-brief-card {
+  box-shadow: var(--shadow-lg);
+}
+@media (max-width: 980px) {
+  .cc-layout {
+    grid-template-columns: 1fr;
+  }
+  .cc-preview-col {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .cc-review-grid {
+    grid-template-columns: 1fr;
+  }
+  .cc-stepper-text {
+    display: none;
+  }
+  .cc-stepper-connector {
+    margin: 0 6px;
+  }
+}
+
 /* Campaign brief cards (Create Campaign & Brief Desk) */
 .campaign-brief-card {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -3663,22 +4178,52 @@ input:-webkit-autofill:focus {
   box-shadow: var(--shadow-sm);
 }
 .cbc-cover {
+  position: relative;
   margin: -18px -20px 0;
   height: 140px;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background-size: cover;
   background-position: center;
 }
+.cbc-cover-empty {
+  background: var(--panel-band-bg);
+}
+.cbc-edit-cover {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 11, 12, 0.66);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.campaign-detail-cover {
+  height: 220px;
+  border-radius: var(--radius-lg);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--color-border);
+}
 .cbc-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 .cbc-badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .badge-platform {
   display: inline-flex;
@@ -3692,15 +4237,8 @@ input:-webkit-autofill:focus {
   color: var(--color-gold-light);
   text-transform: uppercase;
 }
-.cbc-badges .badge-location {
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  font-size: 10px;
-  font-weight: 600;
-  background: var(--color-neutral-bg);
-  color: var(--color-text-secondary);
-}
 .cbc-budget {
+  margin-left: auto;
   text-align: right;
   flex-shrink: 0;
 }
@@ -3716,6 +4254,34 @@ input:-webkit-autofill:focus {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.cbc-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cbc-brand-identity {
+  flex: 1;
+  min-width: 0;
+}
+.cbc-brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbc-brand-website {
+  font-size: 10.5px;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbc-type-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+}
 .cbc-title {
   font-size: 15.5px;
   font-weight: 700;
@@ -3725,6 +4291,7 @@ input:-webkit-autofill:focus {
   font-size: 11.5px;
   color: var(--color-muted);
   margin-top: -6px;
+  text-transform: capitalize;
 }
 .cbc-desc {
   font-size: 12.5px;
@@ -3735,17 +4302,102 @@ input:-webkit-autofill:focus {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Live Preview's stat tiles — bespoke to the wizard preview (Deliverables /
+   Creator Requirement / Payout / Timeline), distinct from .cbc-meta which
+   the real listing card and detail page still use with their own fields. */
+.cbc-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cbc-stat-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+}
+.cbc-stat-tile svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-gold);
+}
+.cbc-stat-tile span {
+  display: block;
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  margin-bottom: 2px;
+}
+.cbc-stat-tile b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+.cbc-platform-location-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cbc-location-value {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.cbc-location-value svg {
+  color: var(--color-gold);
+}
+.cbc-preview-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cbc-preview-cta {
+  flex: 1;
+  justify-content: center;
+  cursor: default;
+}
+.cbc-preview-save {
+  cursor: default;
+}
+.cbc-preview-tagline {
+  text-align: center;
+  font-size: 10.5px;
+  font-style: italic;
+  color: var(--color-muted);
+}
 .cbc-meta {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
+  gap: 8px;
+}
+/* The card can render much narrower than the viewport (a grid cell, or the
+   Live Preview panel in Create Campaign) — a container query keys the
+   2-column fallback off the card's own width instead of the viewport's, so
+   long labels like "Product Shipment / Online" don't wrap into a 3-line
+   mess whenever the card itself is narrow, regardless of screen size. */
+@container (max-width: 360px) {
+  .cbc-meta {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 .cbc-meta div {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 8px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
 }
 .cbc-meta span {
   font-size: 9px;
@@ -3758,12 +4410,65 @@ input:-webkit-autofill:focus {
   color: var(--color-text);
   font-weight: 600;
 }
+.cbc-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cbc-eligibility {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+}
+.cbc-eligibility-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-gold-light);
+}
+.cbc-eligibility-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cbc-eligibility-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+}
+.cbc-eligibility-rows span {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+.cbc-eligibility-rows b {
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: right;
+}
 .cbc-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-soft);
   font-size: 11.5px;
   color: var(--color-text-secondary);
+}
+.cbc-footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 @media (max-width: 640px) {
   .cbc-meta {
@@ -3771,37 +4476,649 @@ input:-webkit-autofill:focus {
   }
 }
 
-/* Creators Applications review list */
-.application-row {
+/* Compact 5-up variant — Create Campaign & Brief Desk (brand): a guaranteed
+   5-per-row grid on desktop that steps down on narrower viewports, paired
+   with a shorter card (smaller cover, single-line desc, tighter spacing)
+   so five fit without feeling cramped. */
+.cbc-grid-5 {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+}
+@media (max-width: 1500px) {
+  .cbc-grid-5 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 1180px) {
+  .cbc-grid-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  .cbc-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .cbc-grid-5 {
+    grid-template-columns: 1fr;
+  }
+}
+.campaign-brief-card.cbc-compact {
+  gap: 8px;
+  padding: 12px 14px;
+}
+.cbc-compact .cbc-cover {
+  margin: -12px -14px 0;
+  height: 78px;
+}
+.cbc-compact .cbc-edit-cover {
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 8px;
+  font-size: 9.5px;
+}
+.cbc-compact .badge-platform {
+  padding: 2px 7px;
+  font-size: 9px;
+}
+.cbc-compact .cbc-budget b {
+  font-size: 14px;
+}
+.cbc-compact .cbc-budget span {
+  font-size: 9px;
+}
+.cbc-compact .cbc-title {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbc-compact .cbc-category {
+  font-size: 10.5px;
+  margin-top: -4px;
+}
+.cbc-compact .cbc-desc {
+  font-size: 11.5px;
+  -webkit-line-clamp: 1;
+}
+.cbc-compact .cbc-meta {
+  gap: 6px;
+}
+.cbc-compact .cbc-meta div {
+  padding: 6px 7px;
+  gap: 1px;
+}
+.cbc-compact .cbc-meta span {
+  font-size: 8px;
+}
+.cbc-compact .cbc-meta b {
+  font-size: 11px;
+}
+.cbc-compact .cbc-eligibility {
+  padding: 8px 9px;
+}
+.cbc-compact .cbc-eligibility-label {
+  margin-bottom: 6px;
+  font-size: 9px;
+}
+.cbc-compact .cbc-eligibility-rows {
+  gap: 4px;
+}
+.cbc-compact .cbc-eligibility-rows > div {
+  font-size: 10px;
+}
+.cbc-compact .cbc-footer {
+  padding: 8px 9px;
+  font-size: 10.5px;
+}
+.cbc-compact .cbc-footer-meta {
+  gap: 4px;
+}
+
+/* Creators Applications review list — container-queried (not viewport) since
+   the sidebar eats a fixed chunk of width the viewport figure doesn't know
+   about: a 950px window can still leave this list only ~550px wide. */
+.application-list {
+  container-type: inline-size;
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 12px;
-  padding: 14px 4px;
-  border-bottom: 1px solid var(--color-border);
 }
-.application-row:last-child {
-  border-bottom: none;
+.application-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.1fr) minmax(220px, 2fr) minmax(110px, 0.7fr) minmax(140px, 0.9fr);
+  gap: 16px;
+  align-items: start;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color 0.15s var(--ease-premium), box-shadow 0.15s var(--ease-premium);
 }
-.application-row-body {
-  flex: 1;
+.application-row:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Agreements — rich card list (avatar, campaign + platform + deliverables
+   snippet, deadline, amount, status) replacing the plain data table. */
+.agreement-list {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.agreement-card {
+  display: grid;
+  /* Fixed-width first (contract #) and last (status + button) columns —
+     both hold content whose length varies row to row ("BG-2026-AB12" /
+     "Draft" vs "Awaiting Signature"); an auto-sized column re-sizes per its
+     own row's content, which drags every other column out of alignment
+     with its neighbors above/below it. */
+  grid-template-columns: 92px minmax(170px, 1fr) minmax(220px, 1.8fr) minmax(90px, 0.6fr) minmax(100px, 0.7fr) 170px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color 0.15s var(--ease-premium), box-shadow 0.15s var(--ease-premium);
+}
+.agreement-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.agreement-card-number {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--color-gold-light);
+}
+.agreement-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
 }
+.agreement-card-body {
+  min-width: 0;
+}
+.agreement-card-campaign {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.agreement-card-campaign svg {
+  color: var(--color-gold);
+  flex-shrink: 0;
+}
+.agreement-card-deliverables {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  line-height: 1.4;
+}
+.agreement-card-deliverables em {
+  font-style: italic;
+  opacity: 0.75;
+}
+.agreement-card-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.agreement-card-stat.align-right {
+  text-align: right;
+}
+.agreement-card-stat span {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+.agreement-card-stat b {
+  font-size: 13px;
+  color: var(--color-text);
+}
+.agreement-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Second row — payment terms, usage rights, created date and signature
+   status, so a card with no platform/deliverables set still reads as a
+   full row of information instead of mostly empty space. */
+.agreement-card-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.agreement-card-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.agreement-card-meta span {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+.agreement-card-meta b {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.agreement-card-sig-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.agreement-sig-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-bg);
+  color: var(--color-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.agreement-sig-pill.signed {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+@container (max-width: 780px) {
+  .agreement-card {
+    grid-template-columns: 1fr;
+  }
+  .agreement-card-actions {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.application-row-identity {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.application-row-date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.application-row-message {
+  min-width: 0;
+}
+.application-message-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  margin-bottom: 6px;
+}
 .application-notes {
-  margin-top: 6px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
+  padding: 8px 10px 8px 12px;
+  border-left: 3px solid var(--color-gold-soft);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--color-surface-alt);
   color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.5;
 }
+.application-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.application-tag {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--color-neutral-bg);
+  color: var(--color-text-secondary);
+}
+.application-tag.highlight {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+  font-weight: 700;
+}
+.application-rate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.application-rate-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+.application-rate b {
+  font-size: 16px;
+  color: var(--color-text);
+}
 .application-row-actions {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
   flex-shrink: 0;
+}
+.application-row-actions-btns {
+  display: flex;
+  gap: 8px;
+}
+.application-row-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
+}
+.application-view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.application-row-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.application-approved-banner {
+  width: 100%;
+  margin-bottom: 0;
+}
+.avatar-verified-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-success);
+  border: 2px solid var(--color-surface);
+}
+
+/* Applications page: search + date-range + sort toolbar above the lists */
+.app-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.app-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 200px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+}
+.app-filter-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--color-text);
+}
+.app-filter-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.app-filter-dates-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.app-filter-dates-sep {
+  color: var(--color-muted);
+}
+.app-filter-dates .date-picker-trigger {
+  min-width: 112px;
+  padding: 8px 10px;
+}
+.app-filter-sort {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+}
+.app-filter-clear {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.app-filter-clear:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+/* Applications page: header stat pills + section headers */
+.app-stats-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.app-stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.app-stat-pill b {
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+.app-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.app-stat-icon.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.app-section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.app-section-header h3 {
+  margin: 0;
+}
+.app-section-header p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.app-section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-neutral-bg);
+  color: var(--color-muted);
+}
+.app-section-icon.pending {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.app-section-icon.done {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+@container (max-width: 700px) {
+  .application-row {
+    grid-template-columns: 1fr;
+  }
+  .application-row-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+}
+/* Fallback for browsers without container query support — keyed off the
+   viewport as a rough approximation. */
+@supports not (container-type: inline-size) {
+  @media (max-width: 900px) {
+    .application-row {
+      grid-template-columns: 1fr;
+    }
+    .application-row-actions {
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  }
 }
 
 /* Creator Discovery */
+.disco-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.disco-tabs {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.disco-tab {
+  position: relative;
+  padding: 4px 0 12px;
+  border: none;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.disco-tab:hover {
+  color: var(--color-text-secondary);
+}
+.disco-tab.active {
+  color: var(--color-gold-light);
+}
+.disco-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-gold);
+  border-radius: 2px;
+}
+.disco-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.disco-tabs-row-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.disco-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.disco-sort-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
 .discovery-toolbar {
   display: flex;
   align-items: center;
@@ -3857,6 +5174,7 @@ input:-webkit-autofill:focus {
 }
 
 .creator-disco-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -3866,6 +5184,31 @@ input:-webkit-autofill:focus {
   background: var(--color-surface);
   box-shadow: var(--shadow);
   transition: box-shadow 0.2s var(--ease-premium), transform 0.2s var(--ease-premium);
+}
+.cdc-shortlist-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background 0.15s var(--ease-premium), border-color 0.15s var(--ease-premium), color 0.15s var(--ease-premium);
+}
+.cdc-shortlist-btn:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold-light);
+}
+.cdc-shortlist-btn.active {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-on-accent);
 }
 .creator-disco-card:hover {
   transform: translateY(-2px);
@@ -3903,6 +5246,11 @@ input:-webkit-autofill:focus {
   color: var(--color-muted);
   margin-top: 2px;
 }
+.cdc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .cdc-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3910,6 +5258,9 @@ input:-webkit-autofill:focus {
   padding: 12px;
   border-radius: var(--radius-sm);
   background: var(--color-surface-alt);
+}
+.cdc-stats-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 .cdc-stats div {
   display: flex;
@@ -3930,6 +5281,9 @@ input:-webkit-autofill:focus {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
 }
 .cdc-rate-label {
   display: block;
@@ -4088,6 +5442,7 @@ input:-webkit-autofill:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid var(--color-border);
 }
@@ -4359,17 +5714,6 @@ input:-webkit-autofill:focus {
 }
 
 /* Events & Networking Studio */
-.events-layout {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 20px;
-  align-items: start;
-}
-@media (max-width: 980px) {
-  .events-layout {
-    grid-template-columns: 1fr;
-  }
-}
 .events-toolbar {
   display: flex;
   align-items: center;
@@ -4394,6 +5738,7 @@ input:-webkit-autofill:focus {
 }
 .event-grid-media {
   position: relative;
+  display: block;
   height: 140px;
   background-size: cover;
   background-position: center;
@@ -4463,6 +5808,14 @@ input:-webkit-autofill:focus {
   font-weight: 700;
   margin-bottom: 6px;
 }
+.event-card-title-link {
+  display: block;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.event-card-title-link:hover {
+  color: var(--color-gold-light);
+}
 .event-card-meta {
   display: flex;
   align-items: center;
@@ -4480,26 +5833,6 @@ input:-webkit-autofill:focus {
   gap: 10px;
   flex-wrap: wrap;
 }
-.registered-event-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-.registered-event-row:last-child {
-  border-bottom: none;
-}
-.registered-event-thumb {
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  background-size: cover;
-  background-position: center;
-  background-color: var(--color-neutral-bg);
-}
-
 /* Events kanban — one column per category */
 .event-kanban {
   display: grid;
@@ -4553,6 +5886,51 @@ input:-webkit-autofill:focus {
 }
 .event-kanban-body > *:last-child {
   margin-top: auto;
+}
+
+/* Event detail page */
+.event-detail-cover {
+  position: relative;
+  height: 220px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-lg);
+  background-size: cover;
+  background-position: center;
+  background-color: var(--color-neutral-bg);
+  border: 1px solid var(--color-border);
+}
+.event-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.event-detail-header h1 {
+  font-size: 24px;
+}
+.event-detail-metarow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.event-detail-metarow div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.event-detail-metarow svg {
+  color: var(--color-gold);
+}
+@media (max-width: 700px) {
+  .event-detail-header {
+    flex-direction: column;
+  }
 }
 
 /* Creator Campaigns board — the campaign image is a small supporting
@@ -4646,6 +6024,7 @@ input:-webkit-autofill:focus {
 }
 .camp-card-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px 18px;
@@ -4752,6 +6131,7 @@ input:-webkit-autofill:focus {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
 }
@@ -4974,40 +6354,173 @@ input:-webkit-autofill:focus {
   min-width: 0;
 }
 
-/* Discovery: one horizontal filter bar — dropdowns wherever possible, no
-   stacked sidebar — kept compact so the page never feels crowded. */
+/* Discovery: a structured filter panel — a header row (title, active-filter
+   count, sort, clear), then a labeled grid of dropdowns, then toggles —
+   instead of one unlabeled wall of selects, so brands can tell at a glance
+   what each control does and how many filters are currently narrowing the
+   list. */
 .discovery-filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
   margin-bottom: 18px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
-.discovery-filter-bar .custom-select {
-  flex: 1 1 128px;
-  min-width: 128px;
+.discovery-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 180px;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  transition: border-color 0.15s var(--ease-premium), box-shadow 0.15s var(--ease-premium);
 }
-.discovery-filter-bar .custom-select-trigger {
+.discovery-search-box:has(input:focus) {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-gold-soft);
+}
+.discovery-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font);
+  font-size: 11px;
+  color: var(--color-text);
+}
+.discovery-search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.discovery-search-clear:hover {
+  color: var(--color-text);
+}
+/* One horizontal row — search + every dropdown inline, wrapping only when
+   the viewport is too narrow to fit them (matches the reference layout:
+   nothing stacks onto its own line at normal desktop widths). */
+.filter-bar-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 128px;
+  flex: 1 1 128px;
+}
+.filter-field-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+.filter-field .custom-select {
+  width: 100%;
+}
+.filter-field .custom-select-trigger {
   width: 100%;
   padding: 9px 11px;
 }
-.filter-bar-divider {
-  width: 1px;
-  align-self: stretch;
-  min-height: 32px;
-  background: var(--color-border);
-  flex-shrink: 0;
-}
-.filter-bar-toggles {
+.filter-bar-quick {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  flex-shrink: 0;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+.filter-bar-quick-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+  margin-right: 2px;
+}
+.filter-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s var(--ease-premium), border-color 0.15s var(--ease-premium), color 0.15s var(--ease-premium);
+}
+.filter-chip:hover {
+  border-color: var(--color-gold);
+}
+.filter-chip.active {
+  background: var(--color-gold-soft);
+  border-color: var(--color-gold);
+  color: var(--color-gold-light);
+}
+.filter-chip-dot {
+  position: relative;
+  padding-left: 20px;
+}
+.filter-chip-dot::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+
+/* Verified / Available / Top Rated are the three most-used quick filters —
+   they carry a permanent color tint (gold/green) so they stand out at a
+   glance, unlike the plain follower-tier chips. Toggling one on adds a
+   colored ring on top of that tint so the on/off state stays legible even
+   though the base color never changes. */
+.filter-chip-verified,
+.filter-chip-top-rated {
+  border-color: transparent;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.filter-chip-available {
+  border-color: transparent;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.filter-chip-verified.active,
+.filter-chip-top-rated.active {
+  box-shadow: 0 0 0 2px var(--color-gold);
+}
+.filter-chip-available.active {
+  box-shadow: 0 0 0 2px var(--color-success);
+}
+.filter-bar-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
 }
 /* Custom checkbox — the native input's own box can't be reliably themed
@@ -5058,6 +6571,9 @@ input:-webkit-autofill:focus {
   box-shadow: 0 0 0 3px var(--color-gold-soft);
 }
 .filter-clear-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   border: none;
   background: none;
   padding: 8px 4px;
@@ -5230,6 +6746,7 @@ input:-webkit-autofill:focus {
 }
 .ai-recommend-card .cdc-actions {
   width: 100%;
+  margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--color-border);
   justify-content: space-between;
@@ -5725,6 +7242,8 @@ small,
 .verified-tick { width: 14px; height: 14px; border-radius: 50%; background: var(--color-info); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 .img-placeholder { background: var(--color-neutral-bg); display: flex; align-items: center; justify-content: center; color: var(--color-disabled); overflow: hidden; flex-shrink: 0; }
 .platform-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); font-size: 12px; font-weight: 600; background: var(--color-surface); }
+.platform-badge-more { flex-shrink: 0; cursor: pointer; padding: 4px 8px; font-size: 10.5px; color: var(--color-gold-light); border-color: var(--color-gold-soft); background: var(--color-gold-soft); transition: border-color 0.15s var(--ease-premium), background 0.15s var(--ease-premium); }
+.platform-badge-more:hover { border-color: var(--color-gold); background: var(--color-gold-soft); }
 .platform-badge .pb-dot { width: 8px; height: 8px; border-radius: 50%; }
 .platform-icon { width: 16px; height: 16px; object-fit: contain; flex-shrink: 0; }
 
@@ -5753,9 +7272,50 @@ small,
 .creator-profile-layout-full { grid-template-columns: minmax(0, 1fr); }
 .profile-rich-stack { min-width: 0; }
 .profile-rich-section { margin-bottom: 18px; scroll-margin-top: 18px; }
+.marketing-section { scroll-margin-top: 18px; }
+.wa-template-card {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease-premium), background 0.15s var(--ease-premium);
+}
+.wa-template-card:hover {
+  border-color: var(--color-gold);
+}
+.wa-template-card.active {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.wa-template-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.wa-template-title svg {
+  color: var(--color-gold);
+}
+.wa-template-card p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--color-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .profile-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 11px; padding: 0 3px; }
 .profile-section-heading h2 { margin-top: 2px; font-size: 20px; letter-spacing: -0.025em; }
-.section-kicker { color: var(--color-gold-light); font-size: 8.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
+.section-kicker { display: inline-flex; align-items: center; gap: 5px; color: var(--color-gold-light); font-size: 8.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
 
 .form-section {
   padding-top: 20px;
@@ -5907,6 +7467,303 @@ small,
 .brand-review-badge { width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 11px; font-weight: 700; }
 .profile-collab-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 13px 16px; border: 1px solid var(--color-border); border-radius: 11px; color: var(--color-gold-light); background: var(--color-gold-soft); font-size: 10.5px; }
 .profile-collab-note span { margin-left: auto; color: var(--color-text-secondary); }
+
+/* Brand Profile — header stat pills, tabs, chips, highlights, gallery,
+   documents and team rows. Kept as brand-only classes so nothing here
+   touches the shared creator-profile-* styling. */
+.brand-photo-edit-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  border: 3px solid var(--color-surface);
+  cursor: pointer;
+}
+.brand-stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0 122px;
+}
+.brand-stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-surface-alt);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.brand-stat-pill b {
+  font-size: 13px;
+  color: var(--color-text);
+}
+.brand-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.brand-stat-icon.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.profile-tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+.profile-tab-bar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s var(--ease-premium), border-color 0.15s var(--ease-premium);
+}
+.profile-tab-bar button:hover {
+  color: var(--color-text);
+}
+.profile-tab-bar button.active {
+  color: var(--color-gold-light);
+  border-bottom-color: var(--color-gold);
+}
+.brand-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.brand-chip {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.brand-card-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-card-header-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.brand-card-header-icon.tone-purple {
+  background: rgba(139, 92, 246, 0.14);
+  color: #8b5cf6;
+}
+.brand-fact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-fact-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(139, 92, 246, 0.14);
+  color: #8b5cf6;
+}
+.brand-contact-icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.brand-highlight-card.tone-0 {
+  background: rgba(236, 72, 153, 0.08);
+}
+.brand-highlight-card.tone-0 .brand-highlight-icon {
+  background: rgba(236, 72, 153, 0.18);
+  color: #ec4899;
+}
+.brand-highlight-card.tone-1 {
+  background: rgba(16, 185, 129, 0.08);
+}
+.brand-highlight-card.tone-1 .brand-highlight-icon {
+  background: rgba(16, 185, 129, 0.18);
+  color: #10b981;
+}
+.brand-highlight-card.tone-2 {
+  background: rgba(139, 92, 246, 0.08);
+}
+.brand-highlight-card.tone-2 .brand-highlight-icon {
+  background: rgba(139, 92, 246, 0.18);
+  color: #8b5cf6;
+}
+.brand-highlight-card.tone-3 {
+  background: var(--color-gold-soft);
+}
+.brand-social-icons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.brand-social-icon-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.brand-social-icon-tile img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.brand-social-icon-tile.fallback {
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+.brand-social-icon-tile.add {
+  border-style: dashed;
+  color: var(--color-gold-light);
+  font-size: 11px;
+  font-weight: 600;
+  gap: 4px;
+  width: auto;
+  padding: 0 14px;
+}
+.brand-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.brand-highlight-card {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  text-align: center;
+}
+.brand-highlight-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.brand-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.brand-gallery-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-neutral-bg);
+}
+.brand-gallery-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(11, 11, 12, 0.66);
+  color: #fff;
+  cursor: pointer;
+}
+.brand-gallery-add {
+  aspect-ratio: 1;
+}
+.brand-gallery-add-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease-premium), color 0.15s var(--ease-premium);
+}
+.brand-gallery-add-label:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold-light);
+}
+.brand-doc-row,
+.brand-team-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.brand-doc-row:last-child,
+.brand-team-row:last-child {
+  border-bottom: 0;
+}
+.brand-doc-meta,
+.brand-team-meta {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .brand-stat-pills {
+    margin-left: 0;
+  }
+}
 .audience-story-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
 .audience-story-card { min-height: 0; padding: 20px; }
 .insight-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
@@ -6750,9 +8607,9 @@ small,
 }
 .chat-conv-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 12px 16px;
+  padding: 9px 16px;
   border-bottom: 1px solid var(--color-border);
   cursor: pointer;
   transition: background-color 0.15s var(--ease-premium);
@@ -6792,7 +8649,7 @@ small,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin: 2px 0 6px;
+  margin-top: 2px;
 }
 
 .chat-main {
@@ -6889,7 +8746,7 @@ small,
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 3px;
 }
 .chat-date-divider {
   align-self: center;
@@ -6902,29 +8759,85 @@ small,
   font-weight: 600;
   margin: 4px 0;
 }
+.chat-system-note-row {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0;
+}
+.chat-system-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 82%;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.chat-system-note-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
 .chat-bubble-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: flex-end;
+  margin-top: 9px;
+}
+.chat-bubble-row.grouped {
+  margin-top: 0;
 }
 .chat-bubble-row.mine {
   justify-content: flex-end;
 }
-.chat-bubble-row .avatar {
-  margin-bottom: 2px;
-}
 .chat-bubble {
-  max-width: 60%;
-  padding: 10px 14px;
-  border-radius: var(--radius);
+  /* A fixed pixel cap, not a percentage — .chat-bubble-wrap is itself an
+     auto-sized flex item (shrink-to-fit), so a percentage max-width here
+     resolves against an indefinite size and renders unreliably (the bug
+     that made wrapped-text bubbles land far off the row's aligned edge). */
+  max-width: 420px;
+  padding: 9px 13px;
+  border-radius: 14px 14px 14px 4px;
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   font-size: 13px;
   line-height: 1.5;
+  box-shadow: var(--shadow-sm);
+}
+/* Clearfix, not overflow:hidden — the floated .chat-bubble-time-inline
+   footer needs the bubble to still contain its height, and overflow:hidden
+   would also clip the bubble's own box-shadow. */
+.chat-bubble::after {
+  content: "";
+  display: block;
+  clear: both;
 }
 .chat-bubble-row.mine .chat-bubble {
+  border-radius: 14px 14px 4px 14px;
   background: var(--color-gold-soft);
   border-color: rgba(201, 162, 39, 0.35);
+}
+.chat-bubble-deleted {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  color: var(--color-muted);
+  font-style: italic;
+  font-size: 12.5px;
 }
 .chat-bubble-time {
   display: flex;
@@ -6937,8 +8850,168 @@ small,
 .chat-bubble-row.mine .chat-bubble-time {
   justify-content: flex-end;
 }
+
+/* WhatsApp's own trick: float the time+ticks so they tuck against the end
+   of the bubble's last line of text (wrapping the text around them) instead
+   of sitting on their own caption line below the bubble. Only used for
+   text/offer bubbles, which have real inline text flow for it to hug;
+   media bubbles (audio/file/image) keep the plain .chat-bubble-time
+   caption underneath since they have nothing for it to float against. */
+.chat-bubble-time-inline {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 4px 0 0 8px;
+  font-size: 10px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+/* Tick states: single grey (sending/optimistic) → double grey (delivered)
+   → double blue (seen), same convention as WhatsApp. */
 .chat-read-receipt {
+  color: var(--color-muted);
+  letter-spacing: -1px;
+}
+.chat-read-receipt.seen {
   color: var(--color-info);
+}
+.chat-bubble-row.pending .chat-bubble-wrap {
+  opacity: 0.75;
+}
+
+/* The bubble + its trailing timestamp is the actual flex item that gets
+   right/left-aligned by .chat-bubble-row — kept as its own shrink-to-fit
+   wrapper (not the row itself) so the absolutely-positioned hover actions
+   below can anchor to the bubble's real edge without ever participating in
+   the row's own flex sizing (that was the earlier bug: as a flex sibling,
+   the actions' reserved width pushed the bubble away from the true edge
+   even while invisible, worse the wider the bubble). */
+.chat-bubble-wrap {
+  position: relative;
+}
+
+/* Hover-reveal reply/delete actions — absolutely positioned just outside
+   the bubble's outer edge (mirroring WhatsApp's pattern) so they never
+   affect the bubble's own alignment. */
+.chat-bubble-actions {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s var(--ease-premium);
+}
+.chat-bubble-row:not(.mine) .chat-bubble-actions {
+  left: 100%;
+  margin-left: 4px;
+}
+.chat-bubble-row.mine .chat-bubble-actions {
+  right: 100%;
+  margin-right: 4px;
+}
+.chat-bubble-row:hover .chat-bubble-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.chat-bubble-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.chat-bubble-action-btn:hover {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.chat-bubble-action-btn.danger:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+/* Quoted "replying to" preview, shown at the top of a bubble and (as a
+   compact bar) above the composer while a reply is being drafted. */
+.chat-reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 5px 9px;
+  border-left: 3px solid var(--color-gold);
+  border-radius: 0 6px 6px 0;
+  background: rgba(0, 0, 0, 0.04);
+  text-align: left;
+  cursor: pointer;
+}
+.chat-reply-quote-sender {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--color-gold-light);
+}
+.chat-reply-quote-snippet {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-surface-alt);
+  color: var(--color-gold-light);
+}
+.chat-reply-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.chat-reply-bar-sender {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-gold-light);
+}
+.chat-reply-bar-snippet {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-reply-bar-cancel {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.chat-reply-bar-cancel:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 .chat-file-message {
   display: flex;
@@ -6981,6 +9054,103 @@ small,
 .chat-file-message-download {
   flex-shrink: 0;
 }
+/* Custom voice-message player (replaces the browser's native <audio
+   controls>, which renders in OS chrome and never matches the app theme). */
+.audio-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+  max-width: 260px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.audio-player.mine {
+  background: rgba(255, 255, 255, 0.4);
+  border-color: rgba(201, 162, 39, 0.35);
+}
+.audio-player-toggle {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+.audio-player-toggle:hover {
+  background: var(--color-gold-light);
+}
+.audio-player-body {
+  flex: 1;
+  min-width: 0;
+}
+.audio-player-track {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border);
+  cursor: pointer;
+}
+.audio-player-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--color-gold);
+  pointer-events: none;
+}
+.audio-player-thumb {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  border: 2px solid var(--color-surface);
+  transform: translate(-50%, -50%);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.audio-player-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 9.5px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.audio-player-rate {
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.audio-player-rate:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold-light);
+}
+.chat-image-message {
+  position: relative;
+  display: block;
+  width: 220px;
+  height: 220px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
 .chat-quick-actions-row {
   display: flex;
   gap: 8px;
@@ -7009,12 +9179,127 @@ small,
   display: contents;
 }
 
+/* Emoji picker — small popover grid above the composer icon, same pattern
+   as the other themed popovers (custom-select, date-picker). */
+.emoji-picker {
+  position: relative;
+}
+.emoji-picker-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  width: 210px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+.emoji-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}
+.emoji-picker-option:hover {
+  background: var(--color-gold-soft);
+}
+
+/* Voice recorder — replaces the mic button with a compact pill (pulsing
+   dot + elapsed time + cancel/stop) while recording, right in the same
+   spot in the composer's icon row. */
+.voice-recorder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.voice-recorder-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  animation: voice-recorder-pulse 1.2s ease-in-out infinite;
+}
+@keyframes voice-recorder-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.voice-recorder-time {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+}
+.voice-recorder-stop {
+  color: var(--color-danger) !important;
+  border-color: var(--color-danger) !important;
+}
+
 .chat-context-panel {
+  position: relative;
   width: 280px;
   flex-shrink: 0;
   border-left: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   overflow-y: auto;
+}
+.chat-context-collapse-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(11, 11, 12, 0.66);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+.chat-context-collapse-btn:hover {
+  background: rgba(11, 11, 12, 0.85);
+  color: var(--color-gold-light);
+}
+.chat-context-collapsed {
+  flex-shrink: 0;
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border: none;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.chat-context-collapsed:hover {
+  background: var(--color-surface);
+  color: var(--color-gold-light);
 }
 .chat-context-banner {
   height: 90px;
@@ -7132,6 +9417,81 @@ small,
   border: 1px solid rgba(201, 162, 39, 0.35);
   box-shadow: var(--shadow-sm);
 }
+
+/* "Share Campaign Details" — the full brief's terms as a proper table
+   inside the chat, not a link the other party has to leave to open. */
+.campaign-details-card {
+  max-width: 380px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  box-shadow: var(--shadow-sm);
+}
+.campaign-details-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-gold-light);
+}
+.campaign-details-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 10px;
+}
+.campaign-details-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.campaign-details-table tr {
+  border-bottom: 1px solid var(--color-border);
+}
+.campaign-details-table tr:last-child {
+  border-bottom: none;
+}
+.campaign-details-table th,
+.campaign-details-table td {
+  padding: 6px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.campaign-details-table th {
+  width: 38%;
+  font-weight: 600;
+  color: var(--color-muted);
+  padding-right: 10px;
+}
+.campaign-details-table td {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.campaign-deliverables-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.campaign-deliverable-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.campaign-deliverable-item b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.campaign-deliverable-item span {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
 .chat-offer-label {
   font-size: 10.5px;
   font-weight: 700;
@@ -7203,8 +9563,71 @@ small,
 }
 .chat-offer-form-actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
+}
+.chat-offer-form-actions-end {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* "Make an Offer" — read-only reference card pulled from the campaign
+   brief, so the offer being drafted stays grounded in what was actually
+   promised (platforms, tier, budget) instead of a blank free-text form. */
+.offer-campaign-brief {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.offer-campaign-brief-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-gold-light);
+}
+.offer-campaign-brief-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.offer-campaign-brief-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.offer-campaign-brief-rows > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.offer-campaign-brief-rows span {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+.offer-campaign-brief-rows b {
+  font-size: 12px;
+  color: var(--color-text);
+}
+.offer-use-brief-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-gold);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: underline;
+}
+.offer-use-brief-link:hover {
+  color: var(--color-gold-light);
 }
 @media (max-width: 800px) {
   .chat-sidebar {
@@ -7312,34 +9735,49 @@ small,
   font-size: 12px;
   margin-bottom: 3px;
 }
+/* A real contract reads as a printed legal instrument, not a marketing
+   page — serif type, justified body copy, a formal double-rule letterhead
+   and small-caps-style section titles, layered on top of the same gold/dark
+   theme tokens so it still belongs to the app. */
+.agr-doc,
+.agr-modal-body {
+  --font-legal: Georgia, "Times New Roman", Times, serif;
+  font-family: var(--font-legal);
+}
 .agr-doc {
-  padding: 32px;
+  padding: 40px 44px;
 }
 .agr-doc-brand {
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-gold);
-  margin-bottom: 14px;
+  text-align: center;
+  margin-bottom: 6px;
 }
 .agr-doc-title {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: 24px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding-bottom: 18px;
+  margin-bottom: 28px;
+  border-bottom: 3px double var(--color-border-strong);
 }
 .agr-doc-title h2 {
-  font-size: 24px;
+  font-family: var(--font-legal);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   margin: 0 0 4px;
 }
 .agr-doc-ref {
-  text-align: right;
+  text-align: center;
   font-size: 10px;
   color: var(--color-muted);
+  margin-top: 6px;
 }
 .agr-doc-ref b {
   display: block;
@@ -7371,20 +9809,40 @@ small,
   color: var(--color-gold-light);
   font-size: 12px;
   font-weight: 700;
+  font-family: var(--font);
 }
 .agr-section-body {
   min-width: 0;
   flex: 1;
 }
 .agr-section-body h3 {
-  font-size: 15px;
-  margin: 0 0 8px;
+  font-family: var(--font-legal);
+  font-size: 15.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 10px;
 }
 .agr-section-body p {
-  font-size: 13px;
-  line-height: 1.65;
+  font-family: var(--font-legal);
+  font-size: 13.5px;
+  line-height: 1.8;
+  text-align: justify;
+  text-justify: inter-word;
   color: var(--color-text-secondary);
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+}
+.agr-section-tag {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-bg);
+  color: var(--color-muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 .agr-signers {
   display: grid;
@@ -7423,6 +9881,20 @@ small,
 }
 .agr-signer-status.pending {
   color: var(--color-warning);
+}
+.agr-sign-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.agr-sign-confirm input {
+  margin-top: 2px;
+  flex-shrink: 0;
 }
 .agr-sidebar {
   display: flex;
@@ -7484,6 +9956,86 @@ small,
   font-size: 10.5px;
   color: var(--color-muted);
 }
+
+/* "Send Agreement" modal — the same document look as the full agreement
+   page (.agr-doc-* and .agr-section-* classes), centered as an overlay
+   instead of a dedicated route, since it is triggered from chat mid-conversation. */
+.agr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.agr-modal {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.agr-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.agr-modal-close:hover {
+  background: var(--color-neutral-bg);
+  color: var(--color-text);
+}
+.agr-modal-body {
+  padding: 32px;
+  overflow-y: auto;
+}
+.agr-modal-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+.agr-modal-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.agr-modal-facts svg {
+  color: var(--color-gold);
+}
+.agr-section-tag.editable {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-light);
+}
+.agr-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 32px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  flex-shrink: 0;
+}
 @media print {
   .sidebar,
   .topbar,
@@ -7491,6 +10043,8 @@ small,
   .agr-header-actions,
   .agr-nav,
   .agr-sidebar,
+  .agr-pending-banner,
+  .agr-sign-form,
   .page-header + * .agr-statrow {
     display: none !important;
   }

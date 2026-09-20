@@ -5,15 +5,23 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { countWords } from "@/lib/format";
 import {
   CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
   CAMPAIGN_CONTENT_FORMATS,
   CONTENT_FORMAT_FIELDS,
   EXECUTION_MODES,
+  UNLOCK_CREATOR_CREDITS,
+  CAMPAIGN_DESCRIPTION_MIN_WORDS,
+  CAMPAIGN_DESCRIPTION_MAX_WORDS,
   type CampaignBriefType,
   type CampaignContentRequirement,
+  type CampaignEligibility,
 } from "@brandgills/shared";
+
+const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
+type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -44,15 +52,46 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const location = String(formData.get("location") ?? "").trim();
   const followerTier = String(formData.get("follower_tier") ?? "").trim();
   const executionMode = String(formData.get("execution_mode") ?? "").trim();
+  const visitLocation = String(formData.get("visit_location") ?? "").trim();
+  const visitDate = String(formData.get("visit_date") ?? "").trim();
+  const visitTime = String(formData.get("visit_time") ?? "").trim();
   const startDate = String(formData.get("start_date") ?? "").trim();
   const deadline = String(formData.get("application_deadline") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const platforms = formData.getAll("platforms").map(String).filter((p) => CAMPAIGN_PLATFORMS.includes(p as (typeof CAMPAIGN_PLATFORMS)[number]));
   const deliverables = formData.getAll("content_formats").map(String).filter((f) => CAMPAIGN_CONTENT_FORMATS.includes(f as (typeof CAMPAIGN_CONTENT_FORMATS)[number]));
 
+  const visibilityRaw = String(formData.get("visibility") ?? "public").trim();
+  const visibility: CampaignVisibility = CAMPAIGN_VISIBILITIES.includes(visibilityRaw as CampaignVisibility)
+    ? (visibilityRaw as CampaignVisibility)
+    : "public";
+  const invitedCreatorIds = Array.from(new Set(formData.getAll("invited_creator_ids").map(String).filter(Boolean)));
+
+  // Eligibility filters are all optional — stored as-is in campaigns.eligibility.
+  const languages = String(formData.get("languages") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const minFollowersRaw = String(formData.get("min_followers") ?? "").trim();
+  const maxFollowersRaw = String(formData.get("max_followers") ?? "").trim();
+  const minEngagementRaw = String(formData.get("min_engagement") ?? "").trim();
+  const audienceMinFemaleRaw = String(formData.get("audience_min_female_pct") ?? "").trim();
+  const audienceAgeBands = formData.getAll("audience_age_bands").map(String);
+  const audienceLocations = String(formData.get("audience_locations") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const eligibility: CampaignEligibility = {
+    ...(languages.length ? { languages } : {}),
+    ...(minFollowersRaw ? { min_followers: Number(minFollowersRaw) } : {}),
+    ...(maxFollowersRaw ? { max_followers: Number(maxFollowersRaw) } : {}),
+    ...(minEngagementRaw ? { min_engagement: Number(minEngagementRaw) } : {}),
+    ...(audienceMinFemaleRaw ? { audience_min_female_pct: Number(audienceMinFemaleRaw) } : {}),
+    ...(audienceAgeBands.length ? { audience_age_bands: audienceAgeBands } : {}),
+    ...(audienceLocations.length ? { audience_locations: audienceLocations } : {}),
+  };
+
   if (!CAMPAIGN_TYPES.includes(campaignType)) return { error: "Choose a campaign type." };
   if (!title) return { error: "Enter a campaign title." };
   if (!category) return { error: "Choose a category." };
+  const descriptionWordCount = countWords(description);
+  if (descriptionWordCount < CAMPAIGN_DESCRIPTION_MIN_WORDS || descriptionWordCount > CAMPAIGN_DESCRIPTION_MAX_WORDS) {
+    return { error: `Campaign brief / description must be between ${CAMPAIGN_DESCRIPTION_MIN_WORDS} and ${CAMPAIGN_DESCRIPTION_MAX_WORDS} words.` };
+  }
   const budget = Number(budgetRaw);
   if (!budget || budget <= 0) return { error: "Enter a valid campaign budget." };
   const creatorSlots = Math.max(1, Math.round(Number(slotsRaw) || 1));
@@ -63,6 +102,9 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   if (!deadline) return { error: "Choose an application deadline." };
   if (deliverables.length === 0) return { error: "Select at least one required content format." };
   if (!EXECUTION_MODES.some((m) => m.value === executionMode)) return { error: "Choose an execution / delivery mode." };
+  if (executionMode === "onsite" && (!visitLocation || !visitDate || !visitTime)) {
+    return { error: "On-site visits need a location, date and time." };
+  }
 
   let coverUrl: string | null = null;
   const coverFile = formData.get("cover_photo");
@@ -72,7 +114,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     const ext = coverFile.name.split(".").pop() || "jpg";
     const path = `${profile.id}/${Date.now()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from("campaign-media").upload(path, coverFile, { contentType: coverFile.type });
-    if (uploadError) return { error: uploadError.message };
+    if (uploadError) {
+      console.error("createCampaign cover upload failed:", uploadError.message);
+      return { error: "We couldn't upload the cover photo. Please try a different image." };
+    }
     const { data: publicUrlData } = supabase.storage.from("campaign-media").getPublicUrl(path);
     coverUrl = publicUrlData.publicUrl;
   }
@@ -94,6 +139,26 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     }
   }
 
+  // Invite-only: check credits for any not-yet-unlocked creators up front,
+  // before creating anything — same fail-fast pattern as the escrow check
+  // above, so a brand short on credits never ends up with an orphan campaign.
+  let alreadyUnlockedIds = new Set<string>();
+  if (visibility === "invite_only" && invitedCreatorIds.length > 0) {
+    const { data: unlocks } = await supabase
+      .from("creator_unlocks")
+      .select("creator_id")
+      .eq("brand_id", profile.id)
+      .in("creator_id", invitedCreatorIds);
+    alreadyUnlockedIds = new Set((unlocks ?? []).map((u) => u.creator_id));
+    const newUnlockCount = invitedCreatorIds.filter((id) => !alreadyUnlockedIds.has(id)).length;
+    const creditsNeeded = newUnlockCount * UNLOCK_CREATOR_CREDITS;
+    if (creditsNeeded > (profile.credits ?? 0)) {
+      return {
+        error: `Inviting ${invitedCreatorIds.length} creator(s) needs ${creditsNeeded} credits to unlock the new ones — you have ${profile.credits ?? 0}. Top up from Wallet.`,
+      };
+    }
+  }
+
   const { data: campaign, error: campaignError } = await supabase
     .from("campaigns")
     .insert({
@@ -101,8 +166,8 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       title,
       description: description || null,
       campaign_type: campaignType,
-      visibility: "public",
-      status: "applications_open",
+      visibility,
+      status: visibility === "private" ? "draft" : "applications_open",
       budget,
       category,
       creator_slots: creatorSlots,
@@ -110,6 +175,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       location: location || null,
       follower_tier: followerTier || null,
       execution_mode: executionMode || null,
+      visit_location: executionMode === "onsite" ? visitLocation : null,
+      visit_date: executionMode === "onsite" ? visitDate : null,
+      visit_time: executionMode === "onsite" ? visitTime : null,
+      eligibility,
       deliverables,
       content_requirements: contentRequirements,
       cover_url: coverUrl,
@@ -118,7 +187,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     })
     .select("id")
     .single();
-  if (campaignError || !campaign) return { error: campaignError?.message ?? "Could not post the campaign brief." };
+  if (campaignError || !campaign) {
+    if (campaignError) console.error("createCampaign insert failed:", campaignError.message);
+    return { error: "We couldn't post your campaign brief right now. Please try again in a moment." };
+  }
 
   if (campaignType === "paid") {
     // wallet_transactions only allows admin-authored inserts under RLS (it's
@@ -138,7 +210,65 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       // all — PostgREST gives no cross-call transaction, so undo the insert
       // by hand rather than leave a campaign with no funds actually locked.
       await supabase.from("campaigns").delete().eq("id", campaign.id);
-      return { error: txError.message };
+      console.error("createCampaign escrow lock failed:", txError.message);
+      return { error: "We couldn't lock the escrow funds for this campaign. Please try again." };
+    }
+  }
+
+  // Invite-only: send an invitation collaboration (+ draft agreement + chat
+  // thread) to each selected creator, same shape createCollaboration()
+  // builds for a 1:1 invite, just seeded from the campaign's own terms
+  // instead of a custom amount/deadline per creator.
+  if (visibility === "invite_only" && invitedCreatorIds.length > 0) {
+    const payoutPerCreator = Math.round(budget / creatorSlots);
+    const admin = createAdminClient();
+    for (const creatorId of invitedCreatorIds) {
+      if (!alreadyUnlockedIds.has(creatorId)) {
+        await supabase.from("credit_transactions").insert({
+          profile_id: profile.id,
+          type: "unlock_creator",
+          description: `Unlocked creator for campaign "${title}"`,
+          amount: UNLOCK_CREATOR_CREDITS,
+          direction: "debit",
+        });
+        await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: creatorId });
+      }
+
+      const { data: collab } = await supabase
+        .from("collaborations")
+        .insert({
+          campaign_id: campaign.id,
+          brand_id: profile.id,
+          creator_id: creatorId,
+          stage: "invitation",
+          amount: payoutPerCreator,
+          deadline: deadline || null,
+          platform: platforms[0] ?? null,
+        })
+        .select("id")
+        .single();
+      if (!collab) continue;
+
+      await supabase.from("agreements").insert({
+        collaboration_id: collab.id,
+        amount: payoutPerCreator,
+        status: "draft",
+        deliverables_text: deliverables.join(", ") || null,
+      });
+      await supabase.from("chat_threads").insert({
+        campaign_id: campaign.id,
+        collaboration_id: collab.id,
+        brand_id: profile.id,
+        creator_id: creatorId,
+      });
+      await admin.from("notifications").insert({
+        profile_id: creatorId,
+        category: "collaboration",
+        title: "New campaign invitation",
+        sub: `${profile.business_name || profile.full_name || "A brand"} invited you to "${title}".`,
+        link_route: "/creator/collaborations",
+        unread: true,
+      });
     }
   }
 

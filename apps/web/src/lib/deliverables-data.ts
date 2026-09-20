@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { contractIdFor } from "@/lib/format";
 import type { CollabStage } from "@brandgills/shared";
 
 export interface DeliverableRow {
@@ -11,9 +12,9 @@ export interface DeliverableRow {
 
 export interface DeliverableGroup {
   collaborationId: string;
-  brandId: string;
-  brandName: string;
-  brandCategory: string | null;
+  otherPartyId: string;
+  otherPartyName: string;
+  otherPartyCategory: string | null;
   campaignTitle: string;
   coverUrl: string | null;
   contractId: string;
@@ -26,31 +27,49 @@ export interface DeliverableGroup {
   deadline: string | null;
 }
 
-function synthesizeContractId(collabId: string, createdAt: string) {
-  const year = new Date(createdAt).getFullYear();
-  return `BG-${year}-${collabId.replace(/-/g, "").slice(0, 4).toUpperCase()}`;
+/** Sidebar nav badge — deliverables waiting on the viewer's own action:
+ *  a brand needs to review a submission, a creator needs to act on a
+ *  requested revision. */
+export async function getDeliverablesActionCount(viewerId: string, viewerRole: "creator" | "brand"): Promise<number> {
+  const supabase = await createClient();
+  const isBrand = viewerRole === "brand";
+  const { data: collabs } = await supabase
+    .from("collaborations")
+    .select("id")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId);
+  const collabIds = (collabs ?? []).map((c) => c.id);
+  if (!collabIds.length) return 0;
+  const statuses = isBrand ? ["submitted", "under_review"] : ["revision_requested"];
+  const { count } = await supabase
+    .from("deliverables")
+    .select("id", { count: "exact", head: true })
+    .in("collaboration_id", collabIds)
+    .in("status", statuses);
+  return count ?? 0;
 }
 
-export async function getCreatorDeliverableGroups(creatorId: string): Promise<DeliverableGroup[]> {
+export async function getDeliverableGroups(viewerId: string, viewerRole: "creator" | "brand"): Promise<DeliverableGroup[]> {
   const supabase = await createClient();
+  const isBrand = viewerRole === "brand";
 
   const { data: collabs } = await supabase
     .from("collaborations")
-    .select("id, brand_id, campaign_id, amount, deadline, stage, created_at")
-    .eq("creator_id", creatorId)
-    .order("created_at", { ascending: false });
+    .select("id, brand_id, creator_id, campaign_id, amount, deadline, stage, created_at")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId)
+    .order("created_at", { ascending: false })
+    .limit(200);
   if (!collabs || collabs.length === 0) return [];
 
   const collabIds = collabs.map((c) => c.id);
   const campaignIds = Array.from(new Set(collabs.map((c) => c.campaign_id).filter(Boolean))) as string[];
-  const brandIds = Array.from(new Set(collabs.map((c) => c.brand_id)));
+  const otherPartyIds = Array.from(new Set(collabs.map((c) => (isBrand ? c.creator_id : c.brand_id))));
 
-  const [{ data: deliverableRows }, campaignsResult, brandById, { data: agreements }] = await Promise.all([
+  const [{ data: deliverableRows }, campaignsResult, otherPartyById, { data: agreements }] = await Promise.all([
     supabase.from("deliverables").select("id, collaboration_id, type, status, due_date").in("collaboration_id", collabIds),
     campaignIds.length
       ? supabase.from("campaigns").select("id, title, deliverables, cover_url").in("id", campaignIds)
       : Promise.resolve({ data: [] as { id: string; title: string; deliverables: string[]; cover_url: string | null }[] }),
-    getPublicProfilesByIds(brandIds),
+    getPublicProfilesByIds(otherPartyIds),
     supabase.from("agreements").select("collaboration_id, deliverables_text").in("collaboration_id", collabIds),
   ]);
   const campaigns = campaignsResult.data ?? [];
@@ -65,7 +84,8 @@ export async function getCreatorDeliverableGroups(creatorId: string): Promise<De
   }
 
   return collabs.map((c) => {
-    const brand = brandById.get(c.brand_id);
+    const otherPartyId = isBrand ? c.creator_id : c.brand_id;
+    const otherParty = otherPartyById.get(otherPartyId);
     const campaign = c.campaign_id ? campaignById.get(c.campaign_id) : undefined;
     const ds = deliverablesByCollab.get(c.id) ?? [];
     const requiredServices = campaign?.deliverables?.length
@@ -76,12 +96,12 @@ export async function getCreatorDeliverableGroups(creatorId: string): Promise<De
 
     return {
       collaborationId: c.id,
-      brandId: c.brand_id,
-      brandName: brand?.business_name || brand?.full_name || "Brand",
-      brandCategory: brand?.category ?? null,
+      otherPartyId,
+      otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "Brand"),
+      otherPartyCategory: otherParty?.category ?? null,
       campaignTitle: campaign?.title || "Direct Collaboration",
       coverUrl: campaign?.cover_url ?? null,
-      contractId: synthesizeContractId(c.id, c.created_at),
+      contractId: contractIdFor(c.id, c.created_at),
       stage: c.stage as CollabStage,
       deliverables: ds,
       requiredServices,

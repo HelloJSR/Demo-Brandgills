@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "@/components/icons/Icon";
+import { Icon, type IconName } from "@/components/icons/Icon";
 
 export interface SelectOption {
   label: string;
@@ -13,11 +13,14 @@ export function CustomSelect({
   onChange,
   options,
   ariaLabel,
+  icon,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
   ariaLabel?: string;
+  /** Optional leading icon in the trigger, before the selected label. */
+  icon?: IconName;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -41,6 +44,7 @@ export function CustomSelect({
   return (
     <div className="custom-select" ref={rootRef}>
       <button type="button" className="custom-select-trigger" onClick={() => setOpen((o) => !o)} aria-label={ariaLabel}>
+        {icon && <Icon name={icon} size={13} />}
         <span>{selected?.label ?? ""}</span>
         <Icon name="chevronDown" size={13} />
       </button>

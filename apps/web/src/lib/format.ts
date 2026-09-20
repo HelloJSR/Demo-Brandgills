@@ -45,3 +45,24 @@ export function initialsOf(name: string): string {
     .slice(0, 2)
     .toUpperCase();
 }
+
+/** Cuts to a fixed word count (not a CSS line-clamp) so a description reads
+ *  consistently short everywhere it's previewed, regardless of how long any
+ *  individual word or line happens to be. */
+export function truncateWords(text: string, maxWords: number): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return text;
+  return `${words.slice(0, maxWords).join(" ")}…`;
+}
+
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+/** A stable, human-readable contract/agreement number — derived from the
+ *  collaboration id itself (not a stored counter), so it's identical
+ *  wherever it's shown (Deliverables, Agreements) without a DB column. */
+export function contractIdFor(collaborationId: string, createdAt: string): string {
+  const year = new Date(createdAt).getFullYear();
+  return `BG-${year}-${collaborationId.replace(/-/g, "").slice(0, 4).toUpperCase()}`;
+}

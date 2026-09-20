@@ -5,9 +5,29 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
+import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { UNLOCK_CREATOR_CREDITS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
 export type ActionState = { error?: string; success?: string } | undefined;
+export type ReviewApplicationState = { error?: string; success?: string; collaborationId?: string } | undefined;
+
+// Approving an application skips the brand ever filling out a form — the
+// campaign brief itself already has everything an agreement needs, so this
+// composes the same kind of readable deliverables summary the direct
+// "Invite a Creator" flow builds, straight from the brief's own content
+// requirements, instead of leaving the agreement empty.
+function summarizeCampaignDeliverables(deliverables: string[], contentRequirements: { format: string; [key: string]: string }[]): string {
+  if (contentRequirements.length > 0) {
+    return contentRequirements
+      .map((req) => {
+        const fields = CONTENT_FORMAT_FIELDS[req.format as keyof typeof CONTENT_FORMAT_FIELDS] ?? [];
+        const details = fields.map((f) => `${f.label}: ${req[f.key] ?? f.defaultValue}`).join(", ");
+        return details ? `${req.format} (${details})` : req.format;
+      })
+      .join("; ");
+  }
+  return deliverables.join(", ");
+}
 
 function revalidateApplications(campaignId?: string) {
   revalidatePath("/creator/campaigns");
@@ -80,7 +100,7 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
 // invite flow) and creates a real collaboration already at the "agreement"
 // stage — both sides already opted in, so there's no separate invite step.
 // -----------------------------------------------------------------------
-export async function reviewApplication(applicationId: string, decision: "select" | "reject"): Promise<ActionState> {
+export async function reviewApplication(applicationId: string, decision: "select" | "reject"): Promise<ReviewApplicationState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
@@ -93,7 +113,7 @@ export async function reviewApplication(applicationId: string, decision: "select
 
   const { data: campaign } = await supabase
     .from("campaigns")
-    .select("id, brand_id, title, budget, creator_slots")
+    .select("id, brand_id, title, budget, creator_slots, platforms, deliverables, content_requirements, application_deadline")
     .eq("id", application.campaign_id)
     .eq("brand_id", profile.id)
     .maybeSingle();
@@ -139,6 +159,8 @@ export async function reviewApplication(applicationId: string, decision: "select
       creator_id: application.creator_id,
       stage: "agreement",
       amount,
+      deadline: campaign.application_deadline ?? null,
+      platform: campaign.platforms?.length ? campaign.platforms.join(", ") : null,
     })
     .select("id")
     .single();
@@ -148,19 +170,43 @@ export async function reviewApplication(applicationId: string, decision: "select
     collaboration_id: collab.id,
     amount,
     status: "draft",
+    deliverables_text: summarizeCampaignDeliverables(campaign.deliverables ?? [], campaign.content_requirements ?? []) || null,
+    payment_terms: "100% on approval, held in escrow",
+    usage_rights: "Organic use only, 6 months",
   });
-  await supabase.from("chat_threads").insert({ collaboration_id: collab.id, campaign_id: campaign.id, brand_id: profile.id, creator_id: application.creator_id });
+  const { data: thread } = await supabase
+    .from("chat_threads")
+    .insert({ collaboration_id: collab.id, campaign_id: campaign.id, brand_id: profile.id, creator_id: application.creator_id })
+    .select("id")
+    .single();
+  if (thread) {
+    const creatorProfile = (await getPublicProfilesByIds([application.creator_id])).get(application.creator_id);
+    const creatorName = creatorProfile?.business_name || creatorProfile?.full_name || creatorProfile?.username || "The creator";
+    await supabase.from("chat_messages").insert({
+      thread_id: thread.id,
+      sender_id: null,
+      type: "system",
+      body: `${creatorName} was approved for "${campaign.title}" — the chat is now open. You can discuss deliverables, timeline, and next steps here.`,
+    });
+  }
   await supabase.from("campaign_applications").update({ status: "selected" }).eq("id", applicationId);
 
   await notify(
     application.creator_id,
     "campaign",
     "Application approved",
-    `You were selected for "${campaign.title}" — review and sign the agreement.`,
-    "/creator/agreements",
+    `You were selected for "${campaign.title}" — chat with the brand and review the agreement.`,
+    "/creator/chat",
   );
 
   revalidateApplications(campaign.id);
   revalidatePath("/brand/collaborations");
-  return { success: "Creator approved — collaboration started." };
+  // The approval just created the chat thread for this collaboration — make
+  // sure both sides' chat list and the thread itself are fresh, not just the
+  // applications page, so it's ready to open immediately.
+  revalidatePath("/brand/chat");
+  revalidatePath("/creator/chat");
+  revalidatePath(`/brand/chat/${collab.id}`);
+  revalidatePath(`/creator/chat/${collab.id}`);
+  return { success: "Creator approved — chat is ready.", collaborationId: collab.id };
 }

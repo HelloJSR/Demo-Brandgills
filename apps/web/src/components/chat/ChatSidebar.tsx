@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { StageBadge } from "@/components/collaboration/StageBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { initialsOf, fmtRelativeTime } from "@/lib/format";
@@ -16,7 +16,7 @@ const SORT_OPTIONS = [
   { label: "Brand: A to Z", value: "az" },
 ];
 
-export function ChatSidebar({ conversations, stats }: { conversations: ChatConversation[]; stats: ChatStats }) {
+export function ChatSidebar({ conversations, stats, basePath }: { conversations: ChatConversation[]; stats: ChatStats; basePath: string }) {
   const pathname = usePathname();
   const { query: search } = useGlobalSearch();
   const [tab, setTab] = useState<"all" | "open" | "closed">("all");
@@ -28,13 +28,13 @@ export function ChatSidebar({ conversations, stats }: { conversations: ChatConve
       if (tab === "open" && isTerminal) return false;
       if (tab === "closed" && !isTerminal) return false;
       if (search) {
-        const haystack = `${c.brandName} ${c.campaignTitle ?? ""}`.toLowerCase();
+        const haystack = `${c.otherPartyName} ${c.campaignTitle ?? ""}`.toLowerCase();
         if (!haystack.includes(search.toLowerCase())) return false;
       }
       return true;
     });
     return [...rows].sort((a, b) => {
-      if (sort === "az") return a.brandName.localeCompare(b.brandName);
+      if (sort === "az") return a.otherPartyName.localeCompare(b.otherPartyName);
       const at = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
       const bt = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
       return bt - at;
@@ -82,21 +82,18 @@ export function ChatSidebar({ conversations, stats }: { conversations: ChatConve
           </div>
         ) : (
           filtered.map((c) => {
-            const active = pathname === `/creator/chat/${c.collaborationId}`;
+            const active = pathname === `${basePath}/${c.collaborationId}`;
             return (
-              <Link
-                key={c.collaborationId}
-                href={`/creator/chat/${c.collaborationId}`}
-                className={`chat-conv-row${active ? " active" : ""}`}
-              >
-                <div className="avatar sz-36">{initialsOf(c.brandName)}</div>
+              <Link key={c.collaborationId} href={`${basePath}/${c.collaborationId}`} className={`chat-conv-row${active ? " active" : ""}`}>
+                <div className="avatar sz-36">
+                  {c.otherPartyAvatarUrl ? <Image src={c.otherPartyAvatarUrl} alt={c.otherPartyName} fill sizes="36px" /> : initialsOf(c.otherPartyName)}
+                </div>
                 <div className="chat-conv-text">
                   <div className="chat-conv-top">
-                    <span className="chat-conv-name">{c.brandName}</span>
+                    <span className="chat-conv-name">{c.otherPartyName}</span>
                     {c.lastMessageAt && <span className="chat-conv-time">{fmtRelativeTime(c.lastMessageAt)}</span>}
                   </div>
                   <div className="chat-conv-preview">{c.lastMessage || "No messages yet"}</div>
-                  <StageBadge stage={c.stage} />
                 </div>
               </Link>
             );

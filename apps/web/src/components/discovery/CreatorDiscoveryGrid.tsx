@@ -1,16 +1,31 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { unlockCreator } from "@/lib/actions/discovery";
 import { initialsOf, fmtNumber } from "@/lib/format";
 import { getMockRecommendations, MATCH_TIER_LABEL, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
-import { DiscoveryFilterBar, DEFAULT_FILTERS, type DiscoveryFilters } from "@/components/discovery/DiscoveryFilterBar";
+import { DiscoveryFilterBar, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
 
 type ViewMode = "grid" | "list" | "compact";
+type DiscoveryTab = "all" | "recommended" | "saved" | "recent";
+
+const AVAILABILITY_TONE: Record<string, string> = {
+  Available: "success",
+  Busy: "warning",
+  "Not Available": "neutral",
+};
+
+// Session-only "recently viewed" tracking — recorded client-side into
+// localStorage when a brand opens a creator's full profile. Purely a
+// per-browser convenience (matches this project's other localStorage uses),
+// never read back by the server.
+const RECENTLY_VIEWED_KEY = "bg_discovery_recently_viewed";
+const RECENTLY_VIEWED_LIMIT = 20;
 
 function StartingRate({ price, symbol }: { price: number | null; symbol: string }) {
   if (!price) return <span>—</span>;
@@ -45,16 +60,40 @@ function UnlockButton({ creatorId, size = "", block = false }: { creatorId: stri
   );
 }
 
-function ShortlistButton() {
-  const [shortlisted, setShortlisted] = useState(false);
+function ShortlistButton({ active, onToggle }: { active: boolean; onToggle: () => void }) {
   return (
-    <button type="button" className={`btn btn-secondary btn-sm${shortlisted ? " shortlisted" : ""}`} onClick={() => setShortlisted((v) => !v)}>
-      <Icon name={shortlisted ? "check" : "star"} size={13} /> {shortlisted ? "Shortlisted" : "Shortlist"}
+    <button type="button" className={`btn btn-secondary btn-sm${active ? " shortlisted" : ""}`} onClick={onToggle}>
+      <Icon name={active ? "check" : "star"} size={13} /> {active ? "Shortlisted" : "Shortlist"}
     </button>
   );
 }
 
-function RecommendedCard({ c, currencySymbol }: { c: RecommendedCreator; currencySymbol: string }) {
+function ShortlistIconButton({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`cdc-shortlist-btn${active ? " active" : ""}`}
+      aria-label={active ? "Remove from saved creators" : "Save creator"}
+      onClick={onToggle}
+    >
+      <Icon name="star" size={14} />
+    </button>
+  );
+}
+
+function RecommendedCard({
+  c,
+  currencySymbol,
+  shortlisted,
+  onToggleShortlist,
+  onView,
+}: {
+  c: RecommendedCreator;
+  currencySymbol: string;
+  shortlisted: boolean;
+  onToggleShortlist: () => void;
+  onView: () => void;
+}) {
   return (
     <div className={`ai-recommend-card tier-${c.tier}`}>
       <div className="ai-tier-badge">
@@ -91,9 +130,9 @@ function RecommendedCard({ c, currencySymbol }: { c: RecommendedCreator; currenc
         </div>
       </div>
       <div className="cdc-actions">
-        <ShortlistButton />
+        <ShortlistButton active={shortlisted} onToggle={onToggleShortlist} />
         {c.unlocked ? (
-          <Link href={`/brand/discovery/${c.id}`} className="btn btn-black btn-sm">
+          <Link href={`/brand/discovery/${c.id}`} className="btn btn-black btn-sm" onClick={onView}>
             View Profile
           </Link>
         ) : (
@@ -105,10 +144,60 @@ function RecommendedCard({ c, currencySymbol }: { c: RecommendedCreator; currenc
 }
 
 export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: DiscoveryCreator[]; currencySymbol: string }) {
+  const [tab, setTab] = useState<DiscoveryTab>("all");
   const [view, setView] = useState<ViewMode>("grid");
-  const { query: search } = useGlobalSearch();
-  const [filters, setFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
+  const { query: search, setQuery: setSearch } = useGlobalSearch();
+  const [draftFilters, setDraftFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
   const [refreshSeed, setRefreshSeed] = useState(0);
+  const [shortlisted, setShortlisted] = useState<Set<string>>(new Set());
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Reading localStorage — a browser-only external system unavailable
+    // during SSR — has to happen post-mount; there's no render-time
+    // alternative that stays SSR-safe.
+    try {
+      const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (raw) setRecentIds(JSON.parse(raw));
+    } catch {
+      // Private window / blocked storage — recently-viewed just stays empty.
+    }
+  }, []);
+
+  function recordView(creatorId: string) {
+    setRecentIds((prev) => {
+      const next = [creatorId, ...prev.filter((id) => id !== creatorId)].slice(0, RECENTLY_VIEWED_LIMIT);
+      try {
+        localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore — this is a convenience feature, not critical state.
+      }
+      return next;
+    });
+  }
+
+  function toggleShortlist(creatorId: string) {
+    setShortlisted((prev) => {
+      const next = new Set(prev);
+      if (next.has(creatorId)) next.delete(creatorId);
+      else next.add(creatorId);
+      return next;
+    });
+  }
+
+  function applyFilters() {
+    setAppliedFilters(draftFilters);
+  }
+  function clearFilters() {
+    setDraftFilters(DEFAULT_FILTERS);
+    setAppliedFilters(DEFAULT_FILTERS);
+  }
+  function quickToggle(patch: Partial<DiscoveryFilters>) {
+    setDraftFilters((d) => ({ ...d, ...patch }));
+    setAppliedFilters((a) => ({ ...a, ...patch }));
+  }
 
   const categoryOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.categories))).sort(), [creators]);
   const platformOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.platforms))).sort(), [creators]);
@@ -116,21 +205,31 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
     () => Array.from(new Set(creators.map((c) => c.location).filter(Boolean))).sort() as string[],
     [creators],
   );
+  const languageOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.languages))).sort(), [creators]);
+  const verifiedCount = useMemo(() => creators.filter((c) => c.verified).length, [creators]);
 
   // Recommendations are a separate curated rail — not affected by the
   // manual filters/search below, same as most discovery products.
   const recommended = useMemo(() => getMockRecommendations(creators, 4, refreshSeed), [creators, refreshSeed]);
 
+  const savedCreators = useMemo(() => creators.filter((c) => shortlisted.has(c.id)), [creators, shortlisted]);
+  const recentCreators = useMemo(
+    () => recentIds.map((id) => creators.find((c) => c.id === id)).filter((c): c is DiscoveryCreator => !!c),
+    [creators, recentIds],
+  );
+
   const filtered = creators.filter((c) => {
-    if (filters.category && !c.categories.includes(filters.category)) return false;
-    if (filters.platform && !c.platforms.includes(filters.platform)) return false;
-    if (filters.location && c.location !== filters.location) return false;
-    if (c.followers < filters.minFollowers) return false;
-    if (c.engagement < filters.minEngagement) return false;
-    if ((c.price_from ?? 0) > filters.maxPrice) return false;
-    if (filters.minRating > 0 && c.rating < filters.minRating) return false;
-    if (filters.verifiedOnly && !c.verified) return false;
-    if (filters.availableOnly && c.availability !== "Available") return false;
+    if (appliedFilters.category && !c.categories.includes(appliedFilters.category)) return false;
+    if (appliedFilters.platform && !c.platforms.includes(appliedFilters.platform)) return false;
+    if (appliedFilters.location && c.location !== appliedFilters.location) return false;
+    if (appliedFilters.language && !c.languages.includes(appliedFilters.language)) return false;
+    if (c.followers < appliedFilters.minFollowers) return false;
+    if (appliedFilters.maxFollowers !== Infinity && c.followers > appliedFilters.maxFollowers) return false;
+    if (c.engagement < appliedFilters.minEngagement) return false;
+    if ((c.price_from ?? 0) > appliedFilters.maxPrice) return false;
+    if (appliedFilters.minRating > 0 && c.rating < appliedFilters.minRating) return false;
+    if (appliedFilters.verifiedOnly && !c.verified) return false;
+    if (appliedFilters.availableOnly && c.availability !== "Available") return false;
     if (search) {
       const haystack = `${c.full_name ?? ""} ${c.location ?? ""} ${c.categories.join(" ")}`.toLowerCase();
       if (!haystack.includes(search.toLowerCase())) return false;
@@ -138,31 +237,256 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
     return true;
   });
 
+  const sorted = filtered.slice().sort((a, b) => {
+    switch (appliedFilters.sortBy) {
+      case "followers_desc":
+        return b.followers - a.followers;
+      case "engagement_desc":
+        return b.engagement - a.engagement;
+      case "rating_desc":
+        return b.rating - a.rating;
+      case "price_asc":
+        return (a.price_from ?? Infinity) - (b.price_from ?? Infinity);
+      default:
+        return 0;
+    }
+  });
+
+  function renderCreatorList(list: DiscoveryCreator[], emptyTitle: string, emptyDesc: string) {
+    if (list.length === 0) {
+      return (
+        <div className="empty-state">
+          <div className="es-icon">
+            <Icon name="discovery" size={26} />
+          </div>
+          <h3>{emptyTitle}</h3>
+          <p>{emptyDesc}</p>
+        </div>
+      );
+    }
+
+    if (view === "grid") {
+      return (
+        <div className="grid grid-4 gap-16">
+          {list.map((c) => (
+            <div className="creator-disco-card" key={c.id}>
+              <ShortlistIconButton active={shortlisted.has(c.id)} onToggle={() => toggleShortlist(c.id)} />
+              <div className="cdc-head">
+                <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
+                  {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="cdc-name">
+                    {c.full_name || "Creator"}
+                    {c.verified && <Icon name="checkCircle" size={14} />}
+                  </div>
+                  <div className="cdc-handle">{c.unlocked ? `@${c.username}` : "•••••••• (Unlock Handle)"}</div>
+                  <div className="cdc-sub">
+                    {c.primaryPlatform || "—"} · {c.location || "—"}
+                  </div>
+                </div>
+              </div>
+              <div className="cdc-tags">
+                {c.categories[0] && <span className="badge badge-neutral">{c.categories[0]}</span>}
+                <span className={`badge badge-${AVAILABILITY_TONE[c.availability] ?? "neutral"}`}>{c.availability}</span>
+              </div>
+              <div className="cdc-stats cdc-stats-3">
+                <div>
+                  <span>Followers</span>
+                  <b>{fmtNumber(c.followers)}</b>
+                </div>
+                <div>
+                  <span>Engagement</span>
+                  <b className="text-success">{c.engagement}%</b>
+                </div>
+                <div>
+                  <span>Rating</span>
+                  <b>{c.ratingCount > 0 ? `${c.rating} ★` : "—"}</b>
+                </div>
+              </div>
+              <div className="cdc-footer">
+                <div>
+                  <span className="cdc-rate-label">Starting Rate</span>
+                  <div className="cdc-rate">
+                    <StartingRate price={c.price_from} symbol={currencySymbol} />
+                  </div>
+                </div>
+                <div className="cdc-actions">
+                  {c.unlocked ? (
+                    <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm" onClick={() => recordView(c.id)}>
+                      <Icon name="eye" size={13} /> Profile
+                    </Link>
+                  ) : (
+                    <UnlockButton creatorId={c.id} size="btn-sm" />
+                  )}
+                  <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
+                    <Icon name="send" size={13} /> Send Offer
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (view === "list") {
+      return (
+        <div className="table-wrap">
+          <table className="dtable">
+            <thead>
+              <tr>
+                <th>Creator</th>
+                <th>Primary Platform</th>
+                <th>Location</th>
+                <th>Followers</th>
+                <th>Engagement</th>
+                <th>Starting Rate</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <div className="flex items-center gap-10">
+                      <div className={`avatar sz-36 disco-avatar${c.verified ? " verified" : ""}`}>{initialsOf(c.full_name || "Creator")}</div>
+                      <div>
+                        <div className="fw-600">
+                          {c.full_name || "Creator"}
+                          {c.verified && <Icon name="checkCircle" size={12} />}
+                        </div>
+                        <div className="cdc-handle sm">{c.unlocked ? `@${c.username}` : "(Locked)"}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{c.primaryPlatform || "—"}</td>
+                  <td>{c.location || "—"}</td>
+                  <td>{fmtNumber(c.followers)}</td>
+                  <td className="text-success">{c.engagement}%</td>
+                  <td>
+                    <StartingRate price={c.price_from} symbol={currencySymbol} />
+                  </td>
+                  <td>
+                    <div className="cdc-actions">
+                      {c.unlocked ? (
+                        <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm" onClick={() => recordView(c.id)}>
+                          View Full Profile
+                        </Link>
+                      ) : (
+                        <UnlockButton creatorId={c.id} size="btn-sm" />
+                      )}
+                      <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
+                        Send Offer
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-4 gap-16">
+        {list.map((c) => (
+          <div className="creator-disco-compact" key={c.id}>
+            <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>{initialsOf(c.full_name || "Creator")}</div>
+            <div className="cdc-name">
+              {c.full_name || "Creator"}
+              {c.verified && <Icon name="checkCircle" size={12} />}
+            </div>
+            <div className="cdc-sub">
+              {c.primaryPlatform || "—"} · {c.location || "—"}
+            </div>
+            <div className="cdc-rate">
+              <StartingRate price={c.price_from} symbol={currencySymbol} />
+            </div>
+            {c.unlocked ? (
+              <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm btn-block" onClick={() => recordView(c.id)}>
+                Full Profile
+              </Link>
+            ) : (
+              <UnlockButton creatorId={c.id} size="btn-sm" block />
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div className="discovery-toolbar" style={{ justifyContent: "flex-end" }}>
-        <div className="view-toggle">
-          <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-            Grid
+      <div className="disco-tabs-row">
+        <div className="disco-tabs">
+          <button type="button" className={`disco-tab${tab === "all" ? " active" : ""}`} onClick={() => setTab("all")}>
+            All Creators
           </button>
-          <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")}>
-            Columns / List
+          <button type="button" className={`disco-tab${tab === "recommended" ? " active" : ""}`} onClick={() => setTab("recommended")}>
+            AI Recommended
           </button>
-          <button type="button" className={view === "compact" ? "active" : ""} onClick={() => setView("compact")}>
-            Compact
+          <button type="button" className={`disco-tab${tab === "saved" ? " active" : ""}`} onClick={() => setTab("saved")}>
+            Saved Creators{savedCreators.length > 0 ? ` (${savedCreators.length})` : ""}
+          </button>
+          <button type="button" className={`disco-tab${tab === "recent" ? " active" : ""}`} onClick={() => setTab("recent")}>
+            Recently Viewed
           </button>
         </div>
+        <div className="disco-tabs-row-right">
+          {tab === "all" && (
+            <div className="disco-sort">
+              <span className="disco-sort-label">Sort By</span>
+              <CustomSelect
+                ariaLabel="Sort by"
+                value={appliedFilters.sortBy}
+                onChange={(v) => quickToggle({ sortBy: v as DiscoverySortBy })}
+                options={SORT_PRESETS.map((o) => ({ label: o.label, value: o.value }))}
+              />
+            </div>
+          )}
+          <div className="disco-count">{fmtNumber(verifiedCount)}+ Verified Creators</div>
+        </div>
       </div>
-      <DiscoveryFilterBar
-        filters={filters}
-        onChange={setFilters}
-        categoryOptions={categoryOptions}
-        platformOptions={platformOptions}
-        locationOptions={locationOptions}
-      />
+
+      {tab !== "recommended" && (
+        <div className="discovery-toolbar" style={{ justifyContent: "flex-end" }}>
+          <div className="view-toggle">
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
+              Grid
+            </button>
+            <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")}>
+              Columns / List
+            </button>
+            <button type="button" className={view === "compact" ? "active" : ""} onClick={() => setView("compact")}>
+              Compact
+            </button>
+          </div>
+        </div>
+      )}
+
+      {tab === "all" && (
+        <DiscoveryFilterBar
+          draft={draftFilters}
+          applied={appliedFilters}
+          onDraftChange={setDraftFilters}
+          onApply={applyFilters}
+          onClear={clearFilters}
+          onQuickToggle={quickToggle}
+          categoryOptions={categoryOptions}
+          platformOptions={platformOptions}
+          locationOptions={locationOptions}
+          languageOptions={languageOptions}
+          search={search}
+          onSearchChange={setSearch}
+        />
+      )}
 
       <div className="discovery-main">
-        {recommended.length > 0 && (
+        {tab === "all" && renderCreatorList(sorted, "No creators match these filters", "Try clearing the search or filters above.")}
+
+        {tab === "recommended" && (
           <div className="ai-recommend-section">
             <div className="ai-glow" aria-hidden="true" />
             <div className="disco-section-head">
@@ -176,159 +500,36 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                 <Icon name="refresh" size={13} /> Refresh
               </button>
             </div>
-            <div className="grid grid-4 gap-16">
-              {recommended.map((c) => (
-                <RecommendedCard key={c.id} c={c} currencySymbol={currencySymbol} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="disco-section-head">
-          <h3>All Creators</h3>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <div className="es-icon">
-              <Icon name="discovery" size={26} />
-            </div>
-            <h3>No creators match these filters</h3>
-            <p>Try clearing the search or filters above.</p>
-          </div>
-        ) : view === "grid" ? (
-          <div className="grid grid-4 gap-16">
-            {filtered.map((c) => (
-              <div className="creator-disco-card" key={c.id}>
-                <div className="cdc-head">
-                  <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
-                    {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
-                  </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="cdc-name">
-                      {c.full_name || "Creator"}
-                      {c.verified && <Icon name="checkCircle" size={14} />}
-                    </div>
-                    <div className="cdc-handle">{c.unlocked ? `@${c.username}` : "•••••••• (Unlock Handle)"}</div>
-                    <div className="cdc-sub">
-                      {c.primaryPlatform || "—"} · {c.location || "—"}
-                    </div>
-                  </div>
+            {recommended.length === 0 ? (
+              <div className="empty-state">
+                <div className="es-icon">
+                  <Icon name="discovery" size={26} />
                 </div>
-                <div className="cdc-stats">
-                  <div>
-                    <span>Total Followers</span>
-                    <b>{fmtNumber(c.followers)}</b>
-                  </div>
-                  <div>
-                    <span>Engagement Rate</span>
-                    <b className="text-success">{c.engagement}%</b>
-                  </div>
-                </div>
-                <div className="cdc-footer">
-                  <div>
-                    <span className="cdc-rate-label">Starting Rate</span>
-                    <div className="cdc-rate">
-                      <StartingRate price={c.price_from} symbol={currencySymbol} />
-                    </div>
-                  </div>
-                  <div className="cdc-actions">
-                    {c.unlocked ? (
-                      <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm">
-                        <Icon name="eye" size={13} /> Profile
-                      </Link>
-                    ) : (
-                      <UnlockButton creatorId={c.id} size="btn-sm" />
-                    )}
-                    <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
-                      <Icon name="send" size={13} /> Send Offer
-                    </Link>
-                  </div>
-                </div>
+                <h3>No recommendations yet</h3>
+                <p>Post a campaign so we can learn your preferences.</p>
               </div>
-            ))}
-          </div>
-        ) : view === "list" ? (
-          <div className="table-wrap">
-            <table className="dtable">
-              <thead>
-                <tr>
-                  <th>Creator</th>
-                  <th>Primary Platform</th>
-                  <th>Location</th>
-                  <th>Followers</th>
-                  <th>Engagement</th>
-                  <th>Starting Rate</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="flex items-center gap-10">
-                        <div className={`avatar sz-36 disco-avatar${c.verified ? " verified" : ""}`}>{initialsOf(c.full_name || "Creator")}</div>
-                        <div>
-                          <div className="fw-600">
-                            {c.full_name || "Creator"}
-                            {c.verified && <Icon name="checkCircle" size={12} />}
-                          </div>
-                          <div className="cdc-handle sm">{c.unlocked ? `@${c.username}` : "(Locked)"}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{c.primaryPlatform || "—"}</td>
-                    <td>{c.location || "—"}</td>
-                    <td>{fmtNumber(c.followers)}</td>
-                    <td className="text-success">{c.engagement}%</td>
-                    <td>
-                      <StartingRate price={c.price_from} symbol={currencySymbol} />
-                    </td>
-                    <td>
-                      <div className="cdc-actions">
-                        {c.unlocked ? (
-                          <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm">
-                            View Full Profile
-                          </Link>
-                        ) : (
-                          <UnlockButton creatorId={c.id} size="btn-sm" />
-                        )}
-                        <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
-                          Send Offer
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
+            ) : (
+              <div className="grid grid-4 gap-16">
+                {recommended.map((c) => (
+                  <RecommendedCard
+                    key={c.id}
+                    c={c}
+                    currencySymbol={currencySymbol}
+                    shortlisted={shortlisted.has(c.id)}
+                    onToggleShortlist={() => toggleShortlist(c.id)}
+                    onView={() => recordView(c.id)}
+                  />
                 ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="grid grid-4 gap-16">
-            {filtered.map((c) => (
-              <div className="creator-disco-compact" key={c.id}>
-                <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>{initialsOf(c.full_name || "Creator")}</div>
-                <div className="cdc-name">
-                  {c.full_name || "Creator"}
-                  {c.verified && <Icon name="checkCircle" size={12} />}
-                </div>
-                <div className="cdc-sub">
-                  {c.primaryPlatform || "—"} · {c.location || "—"}
-                </div>
-                <div className="cdc-rate">
-                  <StartingRate price={c.price_from} symbol={currencySymbol} />
-                </div>
-                {c.unlocked ? (
-                  <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm btn-block">
-                    Full Profile
-                  </Link>
-                ) : (
-                  <UnlockButton creatorId={c.id} size="btn-sm" block />
-                )}
               </div>
-            ))}
+            )}
           </div>
         )}
+
+        {tab === "saved" &&
+          renderCreatorList(savedCreators, "No saved creators yet", "Tap the star on any creator card to save them here for later.")}
+
+        {tab === "recent" &&
+          renderCreatorList(recentCreators, "No profiles viewed yet", "Creators you open a full profile for will show up here.")}
       </div>
     </div>
   );

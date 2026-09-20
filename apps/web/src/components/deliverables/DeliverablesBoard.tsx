@@ -32,16 +32,16 @@ function ProgressCell({ done, total }: { done: number; total: number }) {
   );
 }
 
-function DeliverableCard({ g, country }: { g: DeliverableGroup; country: string | null }) {
+function DeliverableCard({ g, country, basePath }: { g: DeliverableGroup; country: string | null; basePath: string }) {
   const completed = COMPLETED_STAGES.has(g.stage);
   return (
     <div className="deliv-card">
       <div className="deliv-card-top">
         <div className="deliv-brand">
-          <div className="avatar sz-44 disco-avatar">{initialsOf(g.brandName)}</div>
+          <div className="avatar sz-44 disco-avatar">{initialsOf(g.otherPartyName)}</div>
           <div className="deliv-brand-meta">
-            <span>{g.brandCategory || "Brand"}</span>
-            <b>{g.brandName}</b>
+            <span>{g.otherPartyCategory || "—"}</span>
+            <b>{g.otherPartyName}</b>
           </div>
         </div>
         <span className={`badge ${completed ? "badge-success" : "badge-warning"}`}>{completed ? "Completed" : "Pending"}</span>
@@ -70,7 +70,7 @@ function DeliverableCard({ g, country }: { g: DeliverableGroup; country: string 
             {fmtCurrencyLocalized(g.payout, country)} · {g.deadline ? fmtDate(g.deadline) : "No deadline"}
           </b>
         </div>
-        <Link href={`/creator/collaborations/${g.collaborationId}`} className="card-link">
+        <Link href={`${basePath}/${g.collaborationId}`} className="card-link">
           View Details <Icon name="chevronRight" size={12} />
         </Link>
       </div>
@@ -78,7 +78,17 @@ function DeliverableCard({ g, country }: { g: DeliverableGroup; country: string 
   );
 }
 
-export function DeliverablesBoard({ groups, country }: { groups: DeliverableGroup[]; country: string | null }) {
+export function DeliverablesBoard({
+  groups,
+  country,
+  basePath,
+  partyLabel,
+}: {
+  groups: DeliverableGroup[];
+  country: string | null;
+  basePath: string;
+  partyLabel: string;
+}) {
   const [view, setView] = useState<ViewMode>("grid");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [monthOffset, setMonthOffset] = useState(0);
@@ -105,7 +115,7 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
       const d = new Date(g.deadline);
       if (d.getFullYear() === year && d.getMonth() === month) {
         const pendingType = g.deliverables.find((dv) => dv.status !== "approved")?.type;
-        const label = `${g.brandName} — ${pendingType ? `${pendingType} due` : "Deadline"}`;
+        const label = `${g.otherPartyName} — ${pendingType ? `${pendingType} due` : "Deadline"}`;
         const arr = itemsByDay.get(d.getDate()) ?? [];
         arr.push({ label, id: g.collaborationId });
         itemsByDay.set(d.getDate(), arr);
@@ -128,7 +138,7 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
       <div className="deliv-toolbar">
         <div className="deliv-filter-tabs">
           <button type="button" className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>
-            All Brands ({groups.length})
+            All {partyLabel}s ({groups.length})
           </button>
           <button type="button" className={filter === "pending" ? "active" : ""} onClick={() => setFilter("pending")}>
             Pending / In Progress ({pendingCount})
@@ -159,12 +169,12 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
             <Icon name="upload" size={26} />
           </div>
           <h3>No deliverables here yet</h3>
-          <p>Once a brand starts a collaboration with you, its deliverables will show up here.</p>
+          <p>Once a {partyLabel.toLowerCase()} starts a collaboration with you, its deliverables will show up here.</p>
         </div>
       ) : view === "grid" ? (
         <div className="grid grid-3 gap-16">
           {filtered.map((g) => (
-            <DeliverableCard g={g} country={country} key={g.collaborationId} />
+            <DeliverableCard g={g} country={country} basePath={basePath} key={g.collaborationId} />
           ))}
         </div>
       ) : view === "table" ? (
@@ -172,7 +182,7 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
           <table className="dtable">
             <thead>
               <tr>
-                <th>Brand</th>
+                <th>{partyLabel}</th>
                 <th>Campaign</th>
                 <th>Progress</th>
                 <th>Payout</th>
@@ -186,8 +196,8 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
                 <tr key={g.collaborationId}>
                   <td>
                     <div className="flex items-center gap-10">
-                      <div className="avatar sz-36 disco-avatar">{initialsOf(g.brandName)}</div>
-                      <b>{g.brandName}</b>
+                      <div className="avatar sz-36 disco-avatar">{initialsOf(g.otherPartyName)}</div>
+                      <b>{g.otherPartyName}</b>
                     </div>
                   </td>
                   <td>{g.campaignTitle}</td>
@@ -200,7 +210,7 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
                     <StageBadge stage={g.stage} />
                   </td>
                   <td>
-                    <Link href={`/creator/collaborations/${g.collaborationId}`} className="card-link">
+                    <Link href={`${basePath}/${g.collaborationId}`} className="card-link">
                       View
                     </Link>
                   </td>
@@ -229,12 +239,12 @@ export function DeliverablesBoard({ groups, country }: { groups: DeliverableGrou
                   <span className="badge badge-neutral">{items.length}</span>
                 </div>
                 {items.map((g) => (
-                  <Link href={`/creator/collaborations/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
+                  <Link href={`${basePath}/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
                     <div className="deliv-kanban-card-media" style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
-                      {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.brandName)}</span>}
+                      {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.otherPartyName)}</span>}
                     </div>
                     <div className="deliv-kanban-card-body">
-                      <b>{g.brandName}</b>
+                      <b>{g.otherPartyName}</b>
                       <span className="deliv-campaign">{g.campaignTitle}</span>
                       <div className="deliv-kanban-card-meta-row">
                         <Icon name="wallet" size={11} />

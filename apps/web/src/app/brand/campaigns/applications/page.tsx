@@ -1,69 +1,79 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { getBrandApplications } from "@/lib/application-data";
-import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { getBrandApplications, getApplicantProfiles } from "@/lib/application-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ApplicationReviewRow } from "@/components/campaigns/ApplicationReviewRow";
-import { fmtDate } from "@/lib/format";
+import { Icon } from "@/components/icons/Icon";
+import { ApplicationsBoard, type ApplicationCardData } from "@/components/campaigns/ApplicationsBoard";
 
 export default async function BrandApplicationsPage() {
   const profile = await getCurrentProfile();
   const applications = await getBrandApplications(profile.id);
   const creatorIds = Array.from(new Set(applications.map((a) => a.creator_id)));
-  const creatorById = await getPublicProfilesByIds(creatorIds);
+  const applicantById = await getApplicantProfiles(profile.id, creatorIds);
 
   const pending = applications.filter((a) => a.status === "applied" || a.status === "under_review");
   const reviewed = applications.filter((a) => a.status !== "applied" && a.status !== "under_review");
 
+  const rows: ApplicationCardData[] = applications.map((a) => {
+    const applicant = applicantById.get(a.creator_id);
+    return {
+      id: a.id,
+      creatorName: applicant?.fullName || applicant?.username || "Creator",
+      campaignTitle: a.campaign.title,
+      quote: a.quote,
+      notes: a.notes,
+      status: a.status,
+      appliedAtISO: a.applied_at,
+      avatarUrl: applicant?.avatarUrl ?? null,
+      verified: applicant?.verified ?? false,
+      profileHref: applicant?.unlocked ? `/brand/discovery/${a.creator_id}` : null,
+      collaborationId: a.collaboration_id,
+    };
+  });
+
   return (
     <div>
-      <PageHeader title="Creators Applications" sub="Review direct applications and pitches submitted against your campaign briefs." />
+      <PageHeader
+        title="Creators Applications"
+        sub="Review direct applications and pitches submitted against your campaign briefs."
+        actions={
+          applications.length > 0 ? (
+            <div className="app-stats-row">
+              <div className="app-stat-pill">
+                <span className="app-stat-icon">
+                  <Icon name="users" size={16} />
+                </span>
+                <span>
+                  <b>{pending.length} Pending</b>
+                  <br />
+                  Application{pending.length === 1 ? "" : "s"}
+                </span>
+              </div>
+              <div className="app-stat-pill">
+                <span className="app-stat-icon success">
+                  <Icon name="checkCircle" size={16} />
+                </span>
+                <span>
+                  <b>{reviewed.length} Reviewed</b>
+                  <br />
+                  Application{reviewed.length === 1 ? "" : "s"}
+                </span>
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
 
-      <div className="card mb-16">
-        <div className="card-header">
-          <h3>Pending Review ({pending.length})</h3>
-        </div>
-        {pending.length === 0 ? (
-          <EmptyState icon="users" title="No pending applications" desc="Applications to your campaign briefs will show up here for you to approve or reject." compact />
-        ) : (
-          pending.map((a) => {
-            const creator = creatorById.get(a.creator_id);
-            return (
-              <ApplicationReviewRow
-                key={a.id}
-                applicationId={a.id}
-                creatorName={creator?.full_name || creator?.username || "Creator"}
-                campaignTitle={a.campaign.title}
-                quote={a.quote ? String(a.quote) : null}
-                notes={a.notes}
-                status={a.status}
-                appliedAt={fmtDate(a.applied_at)}
-              />
-            );
-          })
-        )}
-      </div>
-
-      {reviewed.length > 0 && (
+      {applications.length > 0 ? (
+        <ApplicationsBoard rows={rows} country={profile.country} />
+      ) : (
         <div className="card">
-          <div className="card-header">
-            <h3>Reviewed</h3>
-          </div>
-          {reviewed.map((a) => {
-            const creator = creatorById.get(a.creator_id);
-            return (
-              <ApplicationReviewRow
-                key={a.id}
-                applicationId={a.id}
-                creatorName={creator?.full_name || creator?.username || "Creator"}
-                campaignTitle={a.campaign.title}
-                quote={a.quote ? String(a.quote) : null}
-                notes={a.notes}
-                status={a.status}
-                appliedAt={fmtDate(a.applied_at)}
-              />
-            );
-          })}
+          <EmptyState
+            icon="users"
+            title="No applications yet"
+            desc="Applications to your campaign briefs will show up here for you to approve or reject."
+            compact
+          />
         </div>
       )}
     </div>

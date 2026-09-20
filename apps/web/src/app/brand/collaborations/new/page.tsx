@@ -9,7 +9,7 @@ export default async function InviteCreatorPage({ searchParams }: { searchParams
   const { creator } = await searchParams;
 
   return (
-    <div className="form-page-centered">
+    <div className="form-page-wide">
       <div className="breadcrumb">
         <Link className="bc-link" href="/brand/collaborations">
           Collaborations

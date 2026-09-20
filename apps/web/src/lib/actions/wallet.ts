@@ -38,6 +38,37 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   return { success: `${pkg.credits} credits added to your account.` };
 }
 
+// -----------------------------------------------------------------------
+// Brands fund their escrow wallet before they can post a paid campaign
+// (createCampaign checks wallet_balance >= budget and debits it). No
+// payment gateway is connected yet, so — same as buyCredits above — this
+// credits the balance directly instead of charging a card.
+// -----------------------------------------------------------------------
+export async function fundEscrow(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  if (profile.account_type !== "brand" && profile.account_type !== "agency") {
+    return { error: "Only brand accounts can fund escrow." };
+  }
+
+  const amountRaw = String(formData.get("amount") ?? "").trim();
+  const amount = Number(amountRaw);
+  if (!amountRaw || !(amount > 0)) return { error: "Enter a valid amount." };
+
+  const { error } = await createAdminClient().from("wallet_transactions").insert({
+    profile_id: profile.id,
+    type: "escrow_deposit",
+    description: "Escrow wallet top-up",
+    amount,
+    direction: "credit",
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/brand/wallet");
+  revalidatePath("/brand/campaigns");
+  revalidatePath("/brand/dashboard");
+  return { success: `${amount.toLocaleString()} added to your escrow wallet.` };
+}
+
 export async function savePayoutDetails(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();

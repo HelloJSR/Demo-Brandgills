@@ -180,8 +180,9 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
             {portfolioItems.map((p, i) => (
               <div className="card card-tight" key={i}>
                 {p.cover_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.cover_url} alt="" style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", objectFit: "cover" }} />
+                  <div style={{ position: "relative", width: "100%", height: 120, borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
+                    <Image src={p.cover_url} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: "cover" }} />
+                  </div>
                 ) : (
                   <div className="img-placeholder" style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}>
                     {initialsOf(p.brand_name)}

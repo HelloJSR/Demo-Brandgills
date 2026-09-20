@@ -76,6 +76,10 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
   brand: [
     { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] },
     {
+      section: "Profile",
+      items: [{ id: "brandProfile", label: "Brand Profile", icon: "building", href: "/brand/profile" }],
+    },
+    {
       section: "Campaigns",
       items: [
         { id: "campaignBriefs", label: "Create Campaign", icon: "campaigns", href: "/brand/campaigns" },
@@ -88,11 +92,37 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/brand/collaborations" },
         { id: "inviteCreator", label: "Invite a Creator", icon: "plus", href: "/brand/collaborations/new" },
+        { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/brand/chat" },
+        { id: "agreements", label: "Agreements", icon: "agreement", href: "/brand/agreements" },
+        { id: "deliverables", label: "Deliverables", icon: "upload", href: "/brand/deliverables" },
+        { id: "calendar", label: "Events & Calendar", icon: "calendar", href: "/brand/calendar" },
+      ],
+    },
+    {
+      section: "AI Marketing",
+      items: [
+        { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio" },
+        {
+          id: "marketing",
+          label: "Marketing Automation",
+          icon: "marketing",
+          href: "/brand/marketing",
+          subItems: [
+            { id: "whatsapp", label: "WhatsApp Marketing", icon: "chat", hash: "marketing-whatsapp" },
+            { id: "email", label: "Email Marketing", icon: "mail", hash: "marketing-email" },
+          ],
+        },
+        { id: "googleBusiness", label: "Google Business & Reviews", icon: "google", href: "/brand/google-business" },
+        { id: "aiAds", label: "AI Ads Manager", icon: "ads", href: "/brand/ai-ads" },
       ],
     },
     {
       section: "Finance",
-      items: [{ id: "wallet", label: "Wallet & Credits", icon: "wallet", href: "/brand/wallet" }],
+      items: [
+        { id: "wallet", label: "Wallet & Credits", icon: "wallet", href: "/brand/wallet" },
+        { id: "payments", label: "Payments", icon: "dirham", href: "/brand/payments" },
+        { id: "reports", label: "Reports", icon: "reports", href: "/brand/reports" },
+      ],
     },
     { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" }] },
   ],

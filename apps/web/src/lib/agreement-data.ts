@@ -1,14 +1,23 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { contractIdFor } from "@/lib/format";
 
 export type AgreementDisplayStatus = "draft" | "awaiting_signature" | "active" | "completed" | "cancelled";
 
 export interface AgreementRow {
   id: string;
+  contractId: string;
   collaborationId: string;
-  brandId: string;
-  brandName: string;
+  otherPartyId: string;
+  otherPartyName: string;
+  otherPartyAvatarUrl: string | null;
+  otherPartyCategory: string | null;
   campaignTitle: string | null;
+  platform: string | null;
+  deliverablesText: string | null;
+  paymentTerms: string | null;
+  usageRights: string | null;
+  deadline: string | null;
   amount: number;
   status: string;
   displayStatus: AgreementDisplayStatus;
@@ -22,27 +31,51 @@ function deriveDisplayStatus(status: string, signedBrandAt: string | null, signe
   if (collabStage === "completion" || collabStage === "rating") return "completed";
   if (signedBrandAt && signedCreatorAt) return "active";
   if (signedBrandAt || signedCreatorAt) return "awaiting_signature";
+  // Sent (via the chat "Send Agreement" flow) but not yet signed by either
+  // side — reads as "awaiting signature" rather than a bare, unreviewed
+  // "draft" once the brand has actually dispatched it.
+  if (status === "pending_review" || status === "pending_signature") return "awaiting_signature";
   return "draft";
 }
 
-export async function getCreatorAgreements(creatorId: string): Promise<AgreementRow[]> {
+/** Sidebar nav badge — agreements still waiting on the viewer's own signature. */
+export async function getPendingSignatureCount(viewerId: string, viewerRole: "creator" | "brand"): Promise<number> {
   const supabase = await createClient();
+  const isBrand = viewerRole === "brand";
+  const { data: collabs } = await supabase
+    .from("collaborations")
+    .select("id")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId);
+  const collabIds = (collabs ?? []).map((c) => c.id);
+  if (!collabIds.length) return 0;
+  const { data: agreements } = await supabase
+    .from("agreements")
+    .select("id, status, signed_brand_at, signed_creator_at")
+    .in("collaboration_id", collabIds)
+    .not("status", "in", "(cancelled,expired)");
+  return (agreements ?? []).filter((a) => (isBrand ? !a.signed_brand_at : !a.signed_creator_at)).length;
+}
+
+export async function getAgreements(viewerId: string, viewerRole: "creator" | "brand"): Promise<AgreementRow[]> {
+  const supabase = await createClient();
+  const isBrand = viewerRole === "brand";
 
   const { data: collabs } = await supabase
     .from("collaborations")
-    .select("id, campaign_id, brand_id, stage")
-    .eq("creator_id", creatorId);
+    .select("id, campaign_id, brand_id, creator_id, stage, platform, deadline")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId)
+    .limit(300);
   const collabRows = collabs ?? [];
   if (!collabRows.length) return [];
 
   const collabById = new Map(collabRows.map((c) => [c.id, c]));
-  const [{ data: agreements }, brandById, { data: campaignRows }] = await Promise.all([
+  const [{ data: agreements }, otherPartyById, { data: campaignRows }] = await Promise.all([
     supabase
       .from("agreements")
-      .select("id, collaboration_id, amount, status, signed_brand_at, signed_creator_at, created_at")
+      .select("id, collaboration_id, amount, status, signed_brand_at, signed_creator_at, created_at, deliverables_text, payment_terms, usage_rights")
       .in("collaboration_id", collabRows.map((c) => c.id))
       .order("created_at", { ascending: false }),
-    getPublicProfilesByIds(Array.from(new Set(collabRows.map((c) => c.brand_id)))),
+    getPublicProfilesByIds(Array.from(new Set(collabRows.map((c) => (isBrand ? c.creator_id : c.brand_id))))),
     (async () => {
       const campaignIds = collabRows.map((c) => c.campaign_id).filter((id): id is string => !!id);
       if (!campaignIds.length) return { data: [] as { id: string; title: string }[] };
@@ -54,13 +87,22 @@ export async function getCreatorAgreements(creatorId: string): Promise<Agreement
 
   return (agreements ?? []).map((a) => {
     const collab = collabById.get(a.collaboration_id)!;
-    const brand = brandById.get(collab.brand_id);
+    const otherPartyId = isBrand ? collab.creator_id : collab.brand_id;
+    const otherParty = otherPartyById.get(otherPartyId);
     return {
       id: a.id,
+      contractId: contractIdFor(a.collaboration_id, a.created_at),
       collaborationId: a.collaboration_id,
-      brandId: collab.brand_id,
-      brandName: brand?.business_name || brand?.full_name || "A brand",
+      otherPartyId,
+      otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "A brand"),
+      otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
+      otherPartyCategory: otherParty?.category ?? null,
       campaignTitle: collab.campaign_id ? campaignTitleById.get(collab.campaign_id) ?? null : null,
+      platform: collab.platform,
+      deliverablesText: a.deliverables_text,
+      paymentTerms: a.payment_terms,
+      usageRights: a.usage_rights,
+      deadline: collab.deadline,
       amount: Number(a.amount),
       status: a.status,
       displayStatus: deriveDisplayStatus(a.status, a.signed_brand_at, a.signed_creator_at, collab.stage),
@@ -87,11 +129,18 @@ export interface AgreementDetail {
   deliverablesText: string | null;
   paymentTerms: string | null;
   usageRights: string | null;
+  /** The brand's own added clauses on top of the fixed scope + platform
+   *  terms — set via the chat "Send Agreement" flow. */
+  additionalTerms: string | null;
+  sentAt: string | null;
   signedBrandAt: string | null;
   signedCreatorAt: string | null;
   createdAt: string;
   startDate: string | null;
   deadline: string | null;
+  /** When the terms were changed via an accepted chat offer, most recent last — kept
+      out of the `agreements` row itself since the offer message is already the record. */
+  termsUpdatedAt: string[];
 }
 
 export async function getAgreementDetail(agreementId: string, viewerId: string): Promise<AgreementDetail | null> {
@@ -99,7 +148,7 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
 
   const { data: agreement } = await supabase
     .from("agreements")
-    .select("id, collaboration_id, amount, status, deliverables_text, payment_terms, usage_rights, signed_brand_at, signed_creator_at, created_at")
+    .select("id, collaboration_id, amount, status, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at, created_at")
     .eq("id", agreementId)
     .maybeSingle();
   if (!agreement) return null;
@@ -119,6 +168,19 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
   const brand = profilesById.get(collab.brand_id);
   const creator = profilesById.get(collab.creator_id);
 
+  const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collab.id).maybeSingle();
+  let termsUpdatedAt: string[] = [];
+  if (thread) {
+    const { data: acceptedOffers } = await supabase
+      .from("chat_messages")
+      .select("created_at")
+      .eq("thread_id", thread.id)
+      .eq("type", "offer")
+      .eq("offer->>status", "accepted")
+      .order("created_at", { ascending: true });
+    termsUpdatedAt = (acceptedOffers ?? []).map((m) => m.created_at);
+  }
+
   return {
     id: agreement.id,
     collaborationId: collab.id,
@@ -135,10 +197,13 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     deliverablesText: agreement.deliverables_text,
     paymentTerms: agreement.payment_terms,
     usageRights: agreement.usage_rights,
+    additionalTerms: agreement.additional_terms,
+    sentAt: agreement.sent_at,
     signedBrandAt: agreement.signed_brand_at,
     signedCreatorAt: agreement.signed_creator_at,
     createdAt: agreement.created_at,
     startDate: campaign?.start_date ?? null,
     deadline: collab.deadline,
+    termsUpdatedAt,
   };
 }

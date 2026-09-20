@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { CampaignBrief } from "@/lib/campaign-data";
 import type { ApplicationStatus } from "@brandgills/shared";
 
@@ -49,20 +50,92 @@ export async function getMyApplications(creatorId: string): Promise<CampaignAppl
 
 export interface BrandApplicationRow extends CampaignApplication {
   campaign: { id: string; title: string; budget: number | null; creator_slots: number };
+  /** Set once the application is approved and a collaboration (+ chat thread) exists for it. */
+  collaboration_id: string | null;
+}
+
+/** Sidebar nav badge — applications still waiting on this brand's review. */
+export async function getPendingApplicationsCount(brandId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data: campaigns } = await supabase.from("campaigns").select("id").eq("brand_id", brandId);
+  const campaignIds = (campaigns ?? []).map((c) => c.id);
+  if (!campaignIds.length) return 0;
+  const { count } = await supabase
+    .from("campaign_applications")
+    .select("id", { count: "exact", head: true })
+    .in("campaign_id", campaignIds)
+    .in("status", ["applied", "under_review"]);
+  return count ?? 0;
 }
 
 /** Every application submitted to any of this brand's campaign briefs. */
 export async function getBrandApplications(brandId: string): Promise<BrandApplicationRow[]> {
   const supabase = await createClient();
-  const { data: campaigns } = await supabase.from("campaigns").select("id, title, budget, creator_slots").eq("brand_id", brandId);
+  const { data: campaigns } = await supabase.from("campaigns").select("id, title, budget, creator_slots").eq("brand_id", brandId).limit(300);
   if (!campaigns || campaigns.length === 0) return [];
 
   const campaignById = new Map(campaigns.map((c) => [c.id, c]));
-  const { data: applications } = await supabase
-    .from("campaign_applications")
-    .select("id, campaign_id, creator_id, status, quote, notes, applied_at")
-    .in("campaign_id", campaigns.map((c) => c.id))
-    .order("applied_at", { ascending: false });
+  const campaignIds = campaigns.map((c) => c.id);
+  const [{ data: applications }, { data: collaborations }] = await Promise.all([
+    supabase
+      .from("campaign_applications")
+      .select("id, campaign_id, creator_id, status, quote, notes, applied_at")
+      .in("campaign_id", campaignIds)
+      .order("applied_at", { ascending: false })
+      .limit(300),
+    supabase.from("collaborations").select("id, campaign_id, creator_id").eq("brand_id", brandId).in("campaign_id", campaignIds),
+  ]);
 
-  return (applications ?? []).map((a) => ({ ...a, campaign: campaignById.get(a.campaign_id)! })) as BrandApplicationRow[];
+  // Approving an application always creates its collaboration with the same
+  // (campaign_id, creator_id) pair — that combination is unique per brief,
+  // so it's a reliable join key back to the chat thread it started.
+  const collabByKey = new Map((collaborations ?? []).map((c) => [`${c.campaign_id}:${c.creator_id}`, c.id]));
+
+  return (applications ?? []).map((a) => ({
+    ...a,
+    campaign: campaignById.get(a.campaign_id)!,
+    collaboration_id: collabByKey.get(`${a.campaign_id}:${a.creator_id}`) ?? null,
+  })) as BrandApplicationRow[];
+}
+
+export interface ApplicantProfile {
+  fullName: string | null;
+  username: string | null;
+  avatarUrl: string | null;
+  verified: boolean;
+  unlocked: boolean;
+}
+
+/** Avatar/verification for the applicant list — full_name/username needs the
+    admin client (brand has no RLS relationship to a creator's profiles row
+    yet just from an application), but creator_profiles is readable directly
+    since applicants are public profiles. */
+export async function getApplicantProfiles(brandId: string, creatorIds: string[]): Promise<Map<string, ApplicantProfile>> {
+  if (creatorIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const admin = createAdminClient();
+
+  const [{ data: baseProfiles }, { data: creatorProfiles }, { data: unlocks }] = await Promise.all([
+    admin.from("profiles").select("id, full_name, username").in("id", creatorIds),
+    supabase.from("creator_profiles").select("profile_id, avatar_url, verified").in("profile_id", creatorIds),
+    supabase.from("creator_unlocks").select("creator_id").eq("brand_id", brandId).in("creator_id", creatorIds),
+  ]);
+
+  const baseById = new Map((baseProfiles ?? []).map((p) => [p.id, p]));
+  const creatorProfileById = new Map((creatorProfiles ?? []).map((c) => [c.profile_id, c]));
+  const unlockedSet = new Set((unlocks ?? []).map((u) => u.creator_id));
+
+  const result = new Map<string, ApplicantProfile>();
+  for (const id of creatorIds) {
+    const base = baseById.get(id);
+    const cp = creatorProfileById.get(id);
+    result.set(id, {
+      fullName: base?.full_name ?? null,
+      username: base?.username ?? null,
+      avatarUrl: cp?.avatar_url ?? null,
+      verified: cp?.verified ?? false,
+      unlocked: unlockedSet.has(id),
+    });
+  }
+  return result;
 }

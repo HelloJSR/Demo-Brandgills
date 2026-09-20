@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { BuyCreditsForm } from "@/components/wallet/BuyCreditsForm";
+import { FundEscrowForm } from "@/components/wallet/FundEscrowForm";
 import { WithdrawSection } from "@/components/wallet/WithdrawSection";
 import { fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -72,6 +73,12 @@ export async function WalletPage() {
         <MetricCard label="Available Credits" value={profile.credits ?? 0} icon="ai" />
         <MetricCard label="Membership" value={profile.membership_plan || "None"} icon="loyalty" />
       </div>
+
+      {!isCreator && (
+        <div className="mb-16">
+          <FundEscrowForm country={profile.country} />
+        </div>
+      )}
 
       <div className="mb-16">
         <BuyCreditsForm country={profile.country} />

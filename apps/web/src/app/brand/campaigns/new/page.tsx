@@ -1,16 +1,23 @@
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { CreateCampaignForm } from "@/components/campaigns/CreateCampaignForm";
 import { currencyForCountry } from "@/lib/currency";
+import { getDiscoverableCreators } from "@/lib/discovery-data";
 
 export default async function NewCampaignPage() {
   const profile = await getCurrentProfile();
   const currency = currencyForCountry(profile.country);
+  const supabase = await createClient();
+  const [creators, { data: brandProfile }] = await Promise.all([
+    getDiscoverableCreators(profile.id),
+    supabase.from("brand_profiles").select("website").eq("profile_id", profile.id).maybeSingle(),
+  ]);
 
   return (
-    <div className="form-page-centered">
+    <div>
       <div className="breadcrumb">
         <Link className="bc-link" href="/brand/campaigns">
           Campaign Briefs
@@ -27,7 +34,13 @@ export default async function NewCampaignPage() {
           </Link>
         }
       />
-      <CreateCampaignForm currencySymbol={currency.symbol} />
+      <CreateCampaignForm
+        currencySymbol={currency.symbol}
+        creators={creators}
+        availableCredits={profile.credits ?? 0}
+        brandName={profile.business_name || profile.full_name || "Your Brand"}
+        brandWebsite={brandProfile?.website ?? null}
+      />
     </div>
   );
 }

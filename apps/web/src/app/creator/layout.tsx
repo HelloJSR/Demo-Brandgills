@@ -2,12 +2,15 @@ import type { ReactNode } from "react";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
+import { getUnreadChatCount } from "@/lib/chat-data";
+import { getPendingSignatureCount } from "@/lib/agreement-data";
+import { getDeliverablesActionCount } from "@/lib/deliverables-data";
 
 export default async function CreatorLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("creator");
   const supabase = await createClient();
 
-  const [{ data: notifRows }, { data: creatorProfile }] = await Promise.all([
+  const [{ data: notifRows }, { data: creatorProfile }, chatUnread, pendingSignatures, deliverablesNeedingRevision] = await Promise.all([
     supabase
       .from("notifications")
       .select("id, category, title, sub, unread, created_at")
@@ -15,6 +18,9 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       .order("created_at", { ascending: false })
       .limit(20),
     supabase.from("creator_profiles").select("avatar_url").eq("profile_id", profile.id).maybeSingle(),
+    getUnreadChatCount(profile.id, "creator"),
+    getPendingSignatureCount(profile.id, "creator"),
+    getDeliverablesActionCount(profile.id, "creator"),
   ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
@@ -28,6 +34,12 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
 
   const name = profile.full_name || profile.username || "Creator";
 
+  const navBadges = {
+    chat: chatUnread,
+    agreements: pendingSignatures,
+    deliverables: deliverablesNeedingRevision,
+  };
+
   return (
     <AppShell
       role="creator"
@@ -35,6 +47,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       avatarUrl={creatorProfile?.avatar_url ?? null}
       walletBalance={profile.wallet_balance ?? 0}
       notifications={notifications}
+      navBadges={navBadges}
     >
       {children}
     </AppShell>

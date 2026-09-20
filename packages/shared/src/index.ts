@@ -200,6 +200,12 @@ export const CREDIT_RATE_SHEET: CreditRateSheetItem[] = [
 // platform/follower requirements); creators discover it and apply. Distinct
 // from a Collaboration, which is a 1:1 invite already tied to one creator.
 // -----------------------------------------------------------------------
+
+/** Word counts (not characters) — shared with the client form's live counter
+ *  so the client-side hint and the server-side rejection never disagree. */
+export const CAMPAIGN_DESCRIPTION_MIN_WORDS = 100;
+export const CAMPAIGN_DESCRIPTION_MAX_WORDS = 150;
+
 export const CAMPAIGN_TYPES = [
   "paid",
   "barter",
@@ -238,6 +244,58 @@ export const CAMPAIGN_CATEGORIES = [
   "Finance",
   "Parenting & Family",
   "Other",
+] as const;
+
+export const CAMPAIGN_LANGUAGES = [
+  "English",
+  "Hindi",
+  "Arabic",
+  "Urdu",
+  "Bengali",
+  "Tamil",
+  "Telugu",
+  "Marathi",
+  "Gujarati",
+  "Punjabi",
+  "Malayalam",
+  "Kannada",
+  "Spanish",
+  "French",
+  "Portuguese",
+  "German",
+  "Italian",
+  "Russian",
+  "Mandarin",
+  "Japanese",
+  "Korean",
+  "Indonesian",
+  "Vietnamese",
+  "Thai",
+  "Turkish",
+] as const;
+
+export const CAMPAIGN_AUDIENCE_LOCATIONS = [
+  "Mumbai",
+  "Delhi",
+  "Bengaluru",
+  "Hyderabad",
+  "Chennai",
+  "Kolkata",
+  "Pune",
+  "Ahmedabad",
+  "Jaipur",
+  "Surat",
+  "Lucknow",
+  "Chandigarh",
+  "Dubai",
+  "Abu Dhabi",
+  "Sharjah",
+  "London",
+  "New York",
+  "Los Angeles",
+  "Toronto",
+  "Sydney",
+  "Singapore",
 ] as const;
 
 export const FOLLOWER_TIERS = [
@@ -318,6 +376,31 @@ export const PLATFORM_CONTENT_FORMATS: Record<(typeof CAMPAIGN_PLATFORMS)[number
   Facebook: ["Photo Post", "Video Post", "Story mentions with tag"],
 };
 
+export const CAMPAIGN_VISIBILITY_META: Record<"public" | "invite_only" | "private", { label: string; sub: string; icon: string; badge?: string }> = {
+  public: { label: "Public", sub: "Open to all matching creators — anyone can discover & apply", icon: "globe", badge: "Recommended" },
+  invite_only: {
+    label: "Selected Creators (Invite Only)",
+    sub: "Only creators you invite can see and respond to this campaign",
+    icon: "users",
+  },
+  private: { label: "Private / Draft", sub: "Save as a draft — not visible to any creator yet", icon: "lock" },
+};
+
+/** Optional eligibility criteria on top of the always-required category,
+ *  location, follower_tier and platforms — stored in campaigns.eligibility
+ *  (jsonb). Mirrors the same shape as a creator's own audience insights
+ *  (CreatorProfile.gender_female_pct / age_bands / top_cities) so a future
+ *  matching engine can compare the two directly. */
+export interface CampaignEligibility {
+  languages?: string[];
+  min_followers?: number | null;
+  max_followers?: number | null;
+  min_engagement?: number | null;
+  audience_min_female_pct?: number | null;
+  audience_age_bands?: string[];
+  audience_locations?: string[];
+}
+
 export const SERVICE_CATEGORIES = ["Reel", "Story", "Highlight", "Post", "Live Post", "Shoutout", "Custom"] as const;
 export const SERVICE_EQUIPMENT_OPTIONS = ["Camera", "Drone", "Gimbal", "Lighting Kit", "Mic", "iPhone", "Android"] as const;
 
@@ -372,4 +455,59 @@ export interface CreatorProfile {
   license_document_url: string | null;
   verification_status: "unverified" | "pending" | "verified" | "rejected";
   updated_at: string;
+}
+
+export interface BrandSocialLinks {
+  instagram?: string;
+  facebook?: string;
+  linkedin?: string;
+  twitter?: string;
+  youtube?: string;
+  tiktok?: string;
+}
+
+export interface BrandHighlight {
+  icon: string;
+  title: string;
+  sub: string;
+}
+
+export interface BrandProfile {
+  profile_id: string;
+  tagline: string | null;
+  description: string | null;
+  website: string | null;
+  social_links: BrandSocialLinks;
+  logo_url: string | null;
+  cover_url: string | null;
+  headquarters: string | null;
+  attributes: string[];
+  highlights: BrandHighlight[];
+  gallery_urls: string[];
+  brand_voice: string | null;
+  brand_dos: string | null;
+  brand_donts: string | null;
+  brand_colors: string | null;
+  updated_at: string;
+}
+
+export interface BrandDocument {
+  id: string;
+  brand_id: string;
+  name: string;
+  file_path: string;
+  file_size: number | null;
+  uploaded_at: string;
+}
+
+export const BRAND_TEAM_ROLES = ["admin", "editor", "viewer"] as const;
+export type BrandTeamRole = (typeof BRAND_TEAM_ROLES)[number];
+
+export interface BrandTeamInvite {
+  id: string;
+  brand_id: string;
+  email: string;
+  role: BrandTeamRole;
+  status: "pending" | "accepted" | "revoked";
+  invited_at: string;
 }
