@@ -6,6 +6,7 @@ export interface ReviewWithReviewer {
   comment: string | null;
   created_at: string;
   reviewerName: string;
+  reviewerAvatarUrl: string | null;
 }
 
 export async function getReviewsWithReviewers(creatorId: string): Promise<ReviewWithReviewer[]> {
@@ -27,6 +28,7 @@ export async function getReviewsWithReviewers(creatorId: string): Promise<Review
       comment: r.comment,
       created_at: r.created_at,
       reviewerName: reviewer?.business_name || reviewer?.full_name || "Brand",
+      reviewerAvatarUrl: reviewer?.avatarUrl ?? null,
     };
   });
 }

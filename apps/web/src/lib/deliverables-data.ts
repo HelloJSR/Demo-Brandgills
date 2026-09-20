@@ -14,6 +14,7 @@ export interface DeliverableGroup {
   collaborationId: string;
   otherPartyId: string;
   otherPartyName: string;
+  otherPartyAvatarUrl: string | null;
   otherPartyCategory: string | null;
   campaignTitle: string;
   coverUrl: string | null;
@@ -98,6 +99,7 @@ export async function getDeliverableGroups(viewerId: string, viewerRole: "creato
       collaborationId: c.id,
       otherPartyId,
       otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "Brand"),
+      otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
       otherPartyCategory: otherParty?.category ?? null,
       campaignTitle: campaign?.title || "Direct Collaboration",
       coverUrl: campaign?.cover_url ?? null,

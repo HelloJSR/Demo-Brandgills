@@ -1,12 +1,15 @@
+import Image from "next/image";
 import { initialsOf, fmtDate } from "@/lib/format";
 
 export function BrandReviewCard({
   reviewerName,
+  reviewerAvatarUrl,
   rating,
   comment,
   createdAt,
 }: {
   reviewerName: string;
+  reviewerAvatarUrl?: string | null;
   rating: number;
   comment: string | null;
   createdAt: string;
@@ -15,7 +18,9 @@ export function BrandReviewCard({
     <div className="card brand-review-card">
       <div className="brand-review-top">
         <div className="brand-review-who">
-          <span className="brand-review-badge">{initialsOf(reviewerName)}</span>
+          <span className="brand-review-badge">
+            {reviewerAvatarUrl ? <Image src={reviewerAvatarUrl} alt={reviewerName} fill sizes="32px" /> : initialsOf(reviewerName)}
+          </span>
           <div>
             <b>{reviewerName}</b>
             <span className="text-xs text-muted">{fmtDate(createdAt)}</span>

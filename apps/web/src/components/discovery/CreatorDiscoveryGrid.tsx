@@ -350,7 +350,9 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                 <tr key={c.id}>
                   <td>
                     <div className="flex items-center gap-10">
-                      <div className={`avatar sz-36 disco-avatar${c.verified ? " verified" : ""}`}>{initialsOf(c.full_name || "Creator")}</div>
+                      <div className={`avatar sz-36 disco-avatar${c.verified ? " verified" : ""}`}>
+                        {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="36px" /> : initialsOf(c.full_name || "Creator")}
+                      </div>
                       <div>
                         <div className="fw-600">
                           {c.full_name || "Creator"}
@@ -393,7 +395,9 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
       <div className="grid grid-4 gap-16">
         {list.map((c) => (
           <div className="creator-disco-compact" key={c.id}>
-            <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>{initialsOf(c.full_name || "Creator")}</div>
+            <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
+              {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
+            </div>
             <div className="cdc-name">
               {c.full_name || "Creator"}
               {c.verified && <Icon name="checkCircle" size={12} />}
