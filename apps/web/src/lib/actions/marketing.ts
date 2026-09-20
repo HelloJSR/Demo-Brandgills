@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { tierForFollowers } from "@/lib/creator-stats";
+import { isEmailProviderConnected, sendEmail } from "@/lib/email";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -83,7 +84,73 @@ export async function queueMarketingCampaign(_prev: ActionState, formData: FormD
   if (error) return { error: error.message };
 
   revalidatePath("/brand/marketing");
-  return { success: `Queued for ${recipientIds.length} creator${recipientIds.length === 1 ? "" : "s"} — will send once ${channel === "email" ? "an email provider" : "WhatsApp Business"} is connected.` };
+  const readyToSend = channel === "email" && isEmailProviderConnected();
+  const waitingOn = readyToSend ? null : channel === "email" ? "an email provider" : "WhatsApp Business";
+  return {
+    success: `Queued for ${recipientIds.length} creator${recipientIds.length === 1 ? "" : "s"} — ${readyToSend ? "click Send Now below to deliver it." : `will send once ${waitingOn} is connected.`}`,
+  };
+}
+
+// -----------------------------------------------------------------------
+// Brand only: actually dispatch a queued email campaign via the
+// platform's Resend connection. Only reachable once
+// isEmailProviderConnected() is true (the button that calls this stays
+// hidden otherwise); re-resolves the segment at send time (the brand's
+// unlocked network can change between queuing and sending) rather than
+// trusting the count recorded when it was queued.
+// -----------------------------------------------------------------------
+export async function sendMarketingCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  if (!isEmailProviderConnected()) return { error: "No email provider is connected yet." };
+
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  const supabase = await createClient();
+  const { data: campaign } = await supabase
+    .from("marketing_campaigns")
+    .select("id, channel, subject, body, segment_categories, segment_tiers, status")
+    .eq("id", campaignId)
+    .eq("brand_id", profile.id)
+    .maybeSingle();
+  if (!campaign) return { error: "Campaign not found." };
+  if (campaign.channel !== "email") return { error: "Only email campaigns can be sent right now — WhatsApp still needs the Business API connected." };
+  if (campaign.status !== "queued") return { error: "This campaign has already been processed." };
+
+  const recipientIds = await resolveRecipientIds(profile.id, campaign.segment_categories ?? [], campaign.segment_tiers ?? []);
+  if (!recipientIds.length) {
+    await supabase.from("marketing_campaigns").update({ status: "failed" }).eq("id", campaignId);
+    revalidatePath("/brand/marketing");
+    return { error: "No matching creators left in your network to send to." };
+  }
+
+  const admin = createAdminClient();
+  const profilesById = await getPublicProfilesByIds(recipientIds);
+
+  let sentCount = 0;
+  let failedCount = 0;
+  for (const creatorId of recipientIds) {
+    // eslint-disable-next-line no-await-in-loop
+    const { data: userData } = await admin.auth.admin.getUserById(creatorId);
+    const email = userData?.user?.email;
+    if (!email) {
+      failedCount++;
+      continue;
+    }
+    const name = profilesById.get(creatorId)?.full_name || "there";
+    const personalizedBody = campaign.body.replaceAll("{{creator_name}}", name);
+    // eslint-disable-next-line no-await-in-loop
+    const { error } = await sendEmail(email, campaign.subject ?? "", personalizedBody);
+    if (error) failedCount++;
+    else sentCount++;
+  }
+
+  await supabase
+    .from("marketing_campaigns")
+    .update({ status: sentCount > 0 ? "sent" : "failed", sent_at: new Date().toISOString() })
+    .eq("id", campaignId);
+  revalidatePath("/brand/marketing");
+
+  if (sentCount === 0) return { error: "Sending failed for every recipient — check the Resend configuration." };
+  return { success: `Sent to ${sentCount} creator${sentCount === 1 ? "" : "s"}${failedCount ? ` (${failedCount} failed — missing/invalid email)` : ""}.` };
 }
 
 // -----------------------------------------------------------------------

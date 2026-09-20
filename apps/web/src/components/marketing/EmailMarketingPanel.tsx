@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { queueMarketingCampaign, setMarketingAutoNotify, type ActionState } from "@/lib/actions/marketing";
+import { queueMarketingCampaign, sendMarketingCampaign, setMarketingAutoNotify, type ActionState } from "@/lib/actions/marketing";
 import { Icon } from "@/components/icons/Icon";
 import { ThemeCheckbox } from "@/components/ui/ThemeCheckbox";
 import { fmtDateTime } from "@/lib/format";
@@ -37,14 +37,29 @@ const TEMPLATES = [
 
 const STATUS_LABEL: Record<string, string> = { queued: "Queued", sent: "Sent", failed: "Failed", cancelled: "Cancelled" };
 
+function SendNowButton({ campaignId }: { campaignId: string }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(sendMarketingCampaign, undefined);
+  return (
+    <form action={formAction} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <input type="hidden" name="campaign_id" value={campaignId} />
+      {state?.error && <span className="text-xs" style={{ color: "var(--color-danger)" }}>{state.error}</span>}
+      <button type="submit" className="btn btn-gold btn-sm" disabled={pending}>
+        <Icon name="send" size={12} /> {pending ? "Sending…" : "Send Now"}
+      </button>
+    </form>
+  );
+}
+
 export function EmailMarketingPanel({
   networkCount,
   campaigns,
   autoNotify,
+  providerConnected,
 }: {
   networkCount: number;
   campaigns: MarketingCampaignRow[];
   autoNotify: boolean;
+  providerConnected: boolean;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(queueMarketingCampaign, undefined);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
@@ -203,9 +218,13 @@ export function EmailMarketingPanel({
                     {c.recipientCount} recipient{c.recipientCount === 1 ? "" : "s"} · {fmtDateTime(c.createdAt)}
                   </span>
                 </div>
-                <span className={`badge badge-${c.status === "sent" ? "success" : c.status === "failed" ? "danger" : "warning"}`}>
-                  {STATUS_LABEL[c.status] ?? c.status}
-                </span>
+                {providerConnected && c.status === "queued" ? (
+                  <SendNowButton campaignId={c.id} />
+                ) : (
+                  <span className={`badge badge-${c.status === "sent" ? "success" : c.status === "failed" ? "danger" : "warning"}`}>
+                    {STATUS_LABEL[c.status] ?? c.status}
+                  </span>
+                )}
               </div>
             ))}
           </div>
