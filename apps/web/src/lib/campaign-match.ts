@@ -8,32 +8,44 @@ export function mockMatchScore(campaignId: string, followers: number): number {
   return 76 + (seed % 21); // 76-96%
 }
 
-// Deterministic mock "fit" tags for a creator's application — same swap-out
-// note as mockMatchScore above once a real AI read of the pitch/portfolio
-// exists. Picks 3 unique tags from the pool, seeded off the application id
-// so the same application always shows the same tags.
-const APPLICATION_TAG_POOL = [
-  "Perfect fit",
-  "Good fit",
-  "Highly engaged",
-  "Creative",
-  "Experienced",
-  "Professional",
-  "Quick turnaround",
-  "Relevant audience",
-  "Strong portfolio",
-  "Open to discussion",
-  "Great communicator",
-] as const;
+// -----------------------------------------------------------------------
+// Real "fit" tags for a creator's application to a campaign — derived from
+// actual data (category, follower tier, platforms, ratings, collaboration
+// history, budget), not a hash of the application id. A tag only appears
+// when its underlying condition is actually true; an application with no
+// standout signals simply gets fewer (or zero) tags rather than three
+// padded-out filler ones.
+// -----------------------------------------------------------------------
+export interface ApplicationFitSignals {
+  categoryMatch: boolean;
+  followerTierMatch: boolean;
+  /** Count of the campaign's requested platforms this creator is active on. */
+  platformOverlap: number;
+  avgRating: number | null;
+  reviewCount: number;
+  completedCollabs: number;
+  /** Has already completed at least one collaboration with THIS brand. */
+  returningCreator: boolean;
+  /** null when there's no budget or no quote to compare. */
+  withinBudget: boolean | null;
+  weightedEngagementPct: number;
+}
 
-export function mockApplicationTags(seed: string): string[] {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  const pool = [...APPLICATION_TAG_POOL];
+const HIGH_ENGAGEMENT_PCT = 4;
+const HIGH_RATING = 4.5;
+const MIN_REVIEWS_FOR_RATING_TAG = 3;
+const EXPERIENCED_COLLAB_COUNT = 5;
+
+export function computeApplicationTags(s: ApplicationFitSignals): string[] {
   const tags: string[] = [];
-  for (let i = 0; i < 3 && pool.length > 0; i++) {
-    const idx = (hash + i * 7) % pool.length;
-    tags.push(pool.splice(idx, 1)[0]);
-  }
-  return tags;
+  if (s.returningCreator) tags.push("Worked With You Before");
+  if (s.avgRating !== null && s.avgRating >= HIGH_RATING && s.reviewCount >= MIN_REVIEWS_FOR_RATING_TAG) tags.push("Highly Rated");
+  if (s.categoryMatch) tags.push("Category Match");
+  if (s.followerTierMatch) tags.push("Right Audience Size");
+  if (s.completedCollabs >= EXPERIENCED_COLLAB_COUNT) tags.push("Experienced");
+  else if (s.completedCollabs >= 1) tags.push("Proven Track Record");
+  if (s.platformOverlap > 0) tags.push(s.platformOverlap > 1 ? "Multi-Platform Match" : "Platform Match");
+  if (s.weightedEngagementPct >= HIGH_ENGAGEMENT_PCT) tags.push("Highly Engaged");
+  if (s.withinBudget) tags.push("Within Budget");
+  return tags.slice(0, 3);
 }

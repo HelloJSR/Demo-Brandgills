@@ -1,5 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { getBrandApplications, getApplicantProfiles } from "@/lib/application-data";
+import { getBrandApplications, getApplicantProfiles, getApplicationFitTags } from "@/lib/application-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
@@ -9,7 +9,10 @@ export default async function BrandApplicationsPage() {
   const profile = await getCurrentProfile();
   const applications = await getBrandApplications(profile.id);
   const creatorIds = Array.from(new Set(applications.map((a) => a.creator_id)));
-  const applicantById = await getApplicantProfiles(profile.id, creatorIds);
+  const [applicantById, tagsByApplicationId] = await Promise.all([
+    getApplicantProfiles(profile.id, creatorIds),
+    getApplicationFitTags(profile.id, applications),
+  ]);
 
   const pending = applications.filter((a) => a.status === "applied" || a.status === "under_review");
   const reviewed = applications.filter((a) => a.status !== "applied" && a.status !== "under_review");
@@ -28,6 +31,7 @@ export default async function BrandApplicationsPage() {
       verified: applicant?.verified ?? false,
       profileHref: applicant?.unlocked ? `/brand/discovery/${a.creator_id}` : null,
       collaborationId: a.collaboration_id,
+      tags: tagsByApplicationId.get(a.id) ?? [],
     };
   });
 

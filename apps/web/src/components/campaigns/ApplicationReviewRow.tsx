@@ -1,13 +1,12 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { reviewApplication } from "@/lib/actions/applications";
 import { Icon } from "@/components/icons/Icon";
 import { initialsOf } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { mockApplicationTags } from "@/lib/campaign-match";
 import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from "@brandgills/shared";
 
 const STATUS_TONE: Record<ApplicationStatus, string> = {
@@ -30,6 +29,7 @@ export function ApplicationReviewRow({
   verified,
   profileHref,
   collaborationId,
+  tags,
   country,
 }: {
   applicationId: string;
@@ -43,6 +43,7 @@ export function ApplicationReviewRow({
   verified: boolean;
   profileHref: string | null;
   collaborationId: string | null;
+  tags: string[];
   country: string | null;
 }) {
   const [pending, startTransition] = useTransition();
@@ -53,7 +54,6 @@ export function ApplicationReviewRow({
   // moment approval succeeds instead of waiting for a full page refetch.
   const [justApprovedChatId, setJustApprovedChatId] = useState<string | null>(null);
   const isPending = status === "applied" || status === "under_review";
-  const tags = useMemo(() => mockApplicationTags(applicationId), [applicationId]);
   const chatId = collaborationId ?? justApprovedChatId;
 
   function act(decision: "select" | "reject") {
@@ -92,13 +92,15 @@ export function ApplicationReviewRow({
             <div className="application-notes">{notes}</div>
           </>
         )}
-        <div className="application-tags">
-          {tags.map((t, i) => (
-            <span className={`application-tag${i === 0 ? " highlight" : ""}`} key={t}>
-              {t}
-            </span>
-          ))}
-        </div>
+        {tags.length > 0 && (
+          <div className="application-tags">
+            {tags.map((t, i) => (
+              <span className={`application-tag${i === 0 ? " highlight" : ""}`} key={t}>
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
         {error && <div className="auth-error mt-8">{error}</div>}
       </div>
 

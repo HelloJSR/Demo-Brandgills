@@ -20,6 +20,7 @@ export interface ApplicationCardData {
   verified: boolean;
   profileHref: string | null;
   collaborationId: string | null;
+  tags: string[];
 }
 
 type SortBy = "newest" | "oldest" | "rate_high" | "rate_low";
@@ -152,6 +153,7 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
                 verified={r.verified}
                 profileHref={r.profileHref}
                 collaborationId={r.collaborationId}
+                tags={r.tags}
                 country={country}
               />
             ))}
@@ -188,6 +190,7 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
                   verified={r.verified}
                   profileHref={r.profileHref}
                   collaborationId={r.collaborationId}
+                  tags={r.tags}
                   country={country}
                 />
               ))}

@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CampaignBrief } from "@/lib/campaign-data";
 import type { ApplicationStatus } from "@brandgills/shared";
+import { tierForFollowers, weightedEngagement } from "@/lib/creator-stats";
+import { computeApplicationTags, type ApplicationFitSignals } from "@/lib/campaign-match";
 
 /** Open campaign briefs a creator can browse and apply to. */
 export async function getOpenCampaigns(): Promise<CampaignBrief[]> {
@@ -137,5 +139,83 @@ export async function getApplicantProfiles(brandId: string, creatorIds: string[]
       unlocked: unlockedSet.has(id),
     });
   }
+  return result;
+}
+
+/** Real "fit" tags per application — category/follower-tier/platform match
+ *  against the campaign brief, rating history, past collaboration count,
+ *  whether this creator has worked with THIS brand before, and whether
+ *  their quote fits the per-creator budget. Cross-creator reads (ratings,
+ *  collaboration history with other brands) go through the admin client
+ *  the same way getApplicantProfiles does — scoped to non-financial
+ *  aggregate signals only, never wallet/payout data. */
+export async function getApplicationFitTags(brandId: string, applications: BrandApplicationRow[]): Promise<Map<string, string[]>> {
+  if (!applications.length) return new Map();
+  const supabase = await createClient();
+  const admin = createAdminClient();
+
+  const creatorIds = Array.from(new Set(applications.map((a) => a.creator_id)));
+  const campaignIds = Array.from(new Set(applications.map((a) => a.campaign_id)));
+
+  const [{ data: campaignRows }, { data: creatorProfiles }, { data: socialRows }, { data: reviewRows }, { data: collabRows }] = await Promise.all([
+    supabase.from("campaigns").select("id, category, follower_tier, platforms").in("id", campaignIds),
+    admin.from("profiles").select("id, category").in("id", creatorIds),
+    admin.from("social_accounts").select("creator_id, platform, handle, followers, engagement").in("creator_id", creatorIds),
+    admin.from("reviews").select("reviewee_id, rating").in("reviewee_id", creatorIds),
+    admin.from("collaborations").select("creator_id, brand_id, stage").in("creator_id", creatorIds),
+  ]);
+
+  const campaignMetaById = new Map((campaignRows ?? []).map((c) => [c.id, c]));
+  const categoryByCreatorId = new Map((creatorProfiles ?? []).map((p) => [p.id, p.category]));
+
+  const socialByCreatorId = new Map<string, { platform: string; handle: string | null; followers: number; engagement: number }[]>();
+  for (const row of socialRows ?? []) {
+    const arr = socialByCreatorId.get(row.creator_id) ?? [];
+    arr.push(row);
+    socialByCreatorId.set(row.creator_id, arr);
+  }
+
+  const ratingsByCreatorId = new Map<string, number[]>();
+  for (const row of reviewRows ?? []) {
+    const arr = ratingsByCreatorId.get(row.reviewee_id) ?? [];
+    arr.push(Number(row.rating));
+    ratingsByCreatorId.set(row.reviewee_id, arr);
+  }
+
+  const completedCountByCreatorId = new Map<string, number>();
+  const brandCollabCountByCreatorId = new Map<string, number>();
+  for (const row of collabRows ?? []) {
+    if (row.stage === "completion" || row.stage === "rating") {
+      completedCountByCreatorId.set(row.creator_id, (completedCountByCreatorId.get(row.creator_id) ?? 0) + 1);
+    }
+    if (row.brand_id === brandId) {
+      brandCollabCountByCreatorId.set(row.creator_id, (brandCollabCountByCreatorId.get(row.creator_id) ?? 0) + 1);
+    }
+  }
+
+  const result = new Map<string, string[]>();
+  for (const app of applications) {
+    const campaign = campaignMetaById.get(app.campaign_id);
+    const accounts = socialByCreatorId.get(app.creator_id) ?? [];
+    const totalFollowers = accounts.reduce((s, a) => s + a.followers, 0);
+    const ratings = ratingsByCreatorId.get(app.creator_id) ?? [];
+    const avgRating = ratings.length ? ratings.reduce((s, r) => s + r, 0) / ratings.length : null;
+    const perCreatorBudget = app.campaign.creator_slots > 0 && app.campaign.budget ? app.campaign.budget / app.campaign.creator_slots : null;
+
+    const signals: ApplicationFitSignals = {
+      categoryMatch: !!campaign?.category && categoryByCreatorId.get(app.creator_id) === campaign.category,
+      followerTierMatch: !!campaign?.follower_tier && tierForFollowers(totalFollowers) === campaign.follower_tier,
+      platformOverlap: (campaign?.platforms ?? []).filter((p: string) => accounts.some((a) => a.platform === p)).length,
+      avgRating,
+      reviewCount: ratings.length,
+      completedCollabs: completedCountByCreatorId.get(app.creator_id) ?? 0,
+      returningCreator: (brandCollabCountByCreatorId.get(app.creator_id) ?? 0) > 0,
+      withinBudget: perCreatorBudget !== null && app.quote !== null ? Number(app.quote) <= perCreatorBudget : null,
+      weightedEngagementPct: weightedEngagement(accounts),
+    };
+
+    result.set(app.id, computeApplicationTags(signals));
+  }
+
   return result;
 }
