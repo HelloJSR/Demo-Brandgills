@@ -1,0 +1,363 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { DataTable } from "@/components/ui/DataTable";
+import { MetricCard } from "@/components/dashboard/MetricCard";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { FilterBar, Pagination, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
+import { PAGE_SIZE, displayName, getAuthInfoMap, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { Icon } from "@/components/icons/Icon";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
+import { resendSalesInvite, setReferralStatus } from "./actions";
+
+type Search = { tab?: string; status?: string; sales?: string; page?: string; add?: string; added?: string };
+
+// Team Members is the default view; the tree and the sales ledger are the
+// other tabs. Every form (add member, edit member, record a sale, commission
+// rules) opens on its own page.
+const SALES_TABS = [
+  { id: "team", label: "Team Members" },
+  { id: "tree", label: "Team Tree" },
+  { id: "sales", label: "Referral Sales" },
+] as const;
+type SalesTab = (typeof SALES_TABS)[number]["id"];
+
+const REFERRAL_TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
+
+interface MemberRow {
+  id: string;
+  full_name: string | null;
+  business_name: string | null;
+  username: string | null;
+  status: string;
+  referral_code: string | null;
+  sales_commission_pct: number | null;
+  /** Sponsor (upline) for a sales member. */
+  referred_by: string | null;
+}
+
+export default async function AdminSalesPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  const tab: SalesTab = SALES_TABS.some((t) => t.id === params.tab) ? (params.tab as SalesTab) : "team";
+  const page = pageFrom(params.page);
+  const supabase = await createClient();
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "brandgills.com"}`;
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString().slice(0, 10);
+
+  let salesQuery = supabase
+    .from("referral_sales")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  if (params.status && (REFERRAL_STATUSES as readonly string[]).includes(params.status)) salesQuery = salesQuery.eq("status", params.status);
+  if (params.sales && /^[0-9a-f-]{36}$/i.test(params.sales)) salesQuery = salesQuery.eq("sales_id", params.sales);
+
+  const [settings, { data: members }, { data: allSales }, { data: referred }, { data: targets }, { data: sales, count }] = await Promise.all([
+    getPlatformSettings(),
+    supabase.from("profiles").select("id, full_name, business_name, username, status, referral_code, sales_commission_pct, referred_by").eq("account_type", "sales").order("created_at"),
+    supabase.from("referral_sales").select("sales_id, status, sale_amount, commission_amount, level, created_at").limit(10000),
+    // Customers (creators/brands) who signed up through a member's link.
+    supabase.from("profiles").select("referred_by").not("referred_by", "is", null).neq("account_type", "sales").limit(10000),
+    supabase.from("sales_targets").select("sales_id, target_amount").eq("period_start", monthStart),
+    salesQuery,
+  ]);
+
+  const memberRows = (members ?? []) as MemberRow[];
+  const authInfo = await getAuthInfoMap(memberRows.map((m) => m.id));
+  const saleStats = (allSales ?? []) as { sales_id: string; status: string; sale_amount: number; commission_amount: number; level: number; created_at: string }[];
+  const memberById = new Map(memberRows.map((m) => [m.id, m]));
+  const childrenOf = memberRows.reduce<Map<string | null, MemberRow[]>>((acc, m) => {
+    const parent = m.referred_by && memberById.has(m.referred_by) ? m.referred_by : null;
+    acc.set(parent, [...(acc.get(parent) ?? []), m]);
+    return acc;
+  }, new Map());
+  const teamSize = (id: string): number => (childrenOf.get(id) ?? []).reduce((s, c) => s + 1 + teamSize(c.id), 0);
+  const referredCount = ((referred ?? []) as { referred_by: string }[]).reduce<Record<string, number>>((acc, r) => {
+    acc[r.referred_by] = (acc[r.referred_by] ?? 0) + 1;
+    return acc;
+  }, {});
+  const targetBy = new Map(((targets ?? []) as { sales_id: string; target_amount: number }[]).map((t) => [t.sales_id, Number(t.target_amount)]));
+  const saleRows = (sales ?? []) as ReferralSale[];
+  const people = await getProfilesMap(saleRows.flatMap((s) => [s.sales_id, s.customer_id, s.earned_from_id]));
+
+  const confirmed = saleStats.filter((s) => s.level === 0 && ["pending", "approved", "paid"].includes(s.status));
+  const pendingCount = saleStats.filter((s) => s.status === "pending").length;
+  const sumBy = (list: typeof saleStats, key: "sale_amount" | "commission_amount") => list.reduce((s, r) => s + Number(r[key]), 0);
+  const perMember = (id: string) => {
+    const mine = saleStats.filter((s) => s.sales_id === id);
+    const ownSales = mine.filter((s) => s.level === 0 && ["pending", "approved", "paid"].includes(s.status));
+    const monthSales = ownSales.filter((s) => s.created_at >= monthStart);
+    return {
+      sales: ownSales.length,
+      pending: sumBy(mine.filter((s) => s.status === "pending" || s.status === "approved"), "commission_amount"),
+      paid: sumBy(mine.filter((s) => s.status === "paid"), "commission_amount"),
+      teamEarned: sumBy(mine.filter((s) => s.level > 0 && ["pending", "approved", "paid"].includes(s.status)), "commission_amount"),
+      monthRevenue: sumBy(monthSales, "sale_amount"),
+    };
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Sales Team & Referrals"
+        actions={
+          <>
+            <Link href="/admin/sales/settings" className="btn btn-secondary">
+              <Icon name="settings" size={15} /> Commission rules
+            </Link>
+            <Link href="/admin/sales/record" className="btn btn-secondary">
+              <Icon name="plus" size={15} /> Record a sale
+            </Link>
+            <Link href="/admin/sales/new" className="btn btn-gold">
+              <Icon name="plus" size={15} /> Add team member
+            </Link>
+          </>
+        }
+      />
+      {params.added === "1" && (
+        <div className="alert-banner mb-16 admin-success-banner">
+          <Icon name="checkCircle" size={15} />
+          <span>Team member added. They&apos;ve been e-mailed an invite to set their password — their referral code is ready below.</span>
+        </div>
+      )}
+      <div className="grid grid-4 mb-16">
+        <MetricCard label="Sales Team" value={memberRows.length} icon="users" note={`${Object.values(referredCount).reduce((a, b) => a + b, 0)} referred sign-ups`} />
+        <MetricCard label="Referral Revenue" value={fmtAdmin(sumBy(confirmed, "sale_amount"))} icon="trendUp" note={`${confirmed.length} confirmed sales`} />
+        <MetricCard label="Commission Due" value={fmtAdmin(sumBy(saleStats.filter((s) => s.status === "pending" || s.status === "approved"), "commission_amount"))} icon="clock" />
+        <MetricCard label="Commission Paid" value={fmtAdmin(sumBy(saleStats.filter((s) => s.status === "paid"), "commission_amount"))} icon="checkCircle" />
+      </div>
+
+      <div className="tabs">
+        {SALES_TABS.map((t) => (
+          <Link key={t.id} href={t.id === "team" ? "/admin/sales" : `/admin/sales?tab=${t.id}`} className={`tab-item${tab === t.id ? " active" : ""}`}>
+            {t.label}
+            {t.id === "sales" && pendingCount > 0 && <span className="nav-badge admin-tab-badge">{pendingCount}</span>}
+          </Link>
+        ))}
+      </div>
+
+      {tab === "team" && (
+        <>
+          <SectionCard title="Team Members" flush>
+            {memberRows.length === 0 ? (
+              <div className="text-sm text-muted admin-pad">
+                No sales team members yet. Sales accounts are created only by an admin —{" "}
+                <Link className="link" href="/admin/sales/new">
+                  add your first team member
+                </Link>
+                .
+              </div>
+            ) : (
+              memberRows.map((m) => {
+                const s = perMember(m.id);
+                const target = targetBy.get(m.id);
+                const auth = authInfo.get(m.id);
+                const invitePending = !!auth && !auth.confirmed;
+                return (
+                  <div className="admin-sales-member" key={m.id}>
+                    <div className="admin-sales-info">
+                      <div className="admin-sales-name-row">
+                        <Link className="pr-name link" href={`/admin/users/${m.id}`}>
+                          {displayName(m)}
+                        </Link>
+                        {invitePending ? <StatusBadge tone="warning">Invite pending</StatusBadge> : <StatusBadge tone="success">Active</StatusBadge>}
+                        {auth?.email && <span className="text-xs text-muted">{auth.email}</span>}
+                        {invitePending && (
+                          <ActionForm action={resendSalesInvite.bind(null, m.id)} submitLabel="Resend invite" submitClassName="btn btn-ghost btn-sm" inline />
+                        )}
+                      </div>
+                      <div className="text-xs text-muted">
+                        {m.referral_code ? (
+                          <>
+                            Code <b>{m.referral_code}</b> · <span className="admin-code">{`${origin}/register?ref=${m.referral_code}`}</span>
+                          </>
+                        ) : (
+                          "No referral code yet"
+                        )}
+                      </div>
+                      <div className="text-xs text-muted">
+                        Sponsor:{" "}
+                        {m.referred_by && memberById.has(m.referred_by) ? (
+                          <b>{displayName(memberById.get(m.referred_by))}</b>
+                        ) : (
+                          "none (top of the tree)"
+                        )}
+                        {" · "}Team: <b>{(childrenOf.get(m.id) ?? []).length}</b> direct, <b>{teamSize(m.id)}</b> total
+                      </div>
+                      <div className="admin-sales-stats">
+                        <span>{referredCount[m.id] ?? 0} customer sign-ups</span>
+                        <span>{s.sales} own sales</span>
+                        <span>{fmtAdmin(s.teamEarned)} from team</span>
+                        <span>{fmtAdmin(s.pending)} due</span>
+                        <span>{fmtAdmin(s.paid)} paid</span>
+                        <span>
+                          This month {fmtAdmin(s.monthRevenue)}
+                          {target ? ` / ${fmtAdmin(target)} (${Math.round((s.monthRevenue / target) * 100)}%)` : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="admin-sales-side">
+                      <span className="text-xs text-muted">
+                        {m.sales_commission_pct != null ? `${m.sales_commission_pct}%` : `${settings.sales.default_commission_pct}% (default)`} commission
+                      </span>
+                      <Link href={`/admin/sales/members/${m.id}`} className="btn btn-secondary btn-sm">
+                        <Icon name="edit" size={13} /> {m.referral_code ? "Edit" : "Set up code"}
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </SectionCard>
+        </>
+      )}
+
+      {tab === "tree" && (
+        <SectionCard title="Team Tree">
+          <p className="text-xs text-muted mb-12">
+            Each member sits under the sponsor whose referral code they joined with. When someone sells, their sponsors up to{" "}
+            <b>{settings.sales.override_pcts.length}</b> level{settings.sales.override_pcts.length === 1 ? "" : "s"} above earn team commission (
+            <Link className="link" href="/admin/sales/settings">
+              change
+            </Link>
+            ).
+          </p>
+          {memberRows.length === 0 ? (
+            <div className="text-sm text-muted">No team members yet.</div>
+          ) : (
+            <TeamTree nodes={childrenOf.get(null) ?? []} childrenOf={childrenOf} perMember={perMember} />
+          )}
+        </SectionCard>
+      )}
+
+      {tab === "sales" && (
+        <div className="table-wrap">
+          <FilterBar
+            basePath="/admin/sales"
+            values={params}
+            hidden={{ tab: "sales" }}
+            selects={[
+              { name: "status", label: "Commission", options: REFERRAL_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
+              { name: "sales", label: "Member", options: memberRows.map((m) => ({ value: m.id, label: displayName(m) })) },
+            ]}
+            right={
+              <ExportCsvButton
+                filename="brandgills-referral-sales.csv"
+                headers={["Date", "Sales member", "Customer", "Source", "Item", `Sale (${ADMIN_CURRENCY_CODE})`, "Commission %", `Commission (${ADMIN_CURRENCY_CODE})`, "Status"]}
+                rows={saleRows.map((s) => [
+                  fmtDate(s.created_at),
+                  displayName(people.get(s.sales_id)),
+                  s.customer_id ? displayName(people.get(s.customer_id)) : s.customer_name ?? "",
+                  s.source,
+                  s.item_label,
+                  toAdmin(s.sale_amount),
+                  Number(s.commission_pct),
+                  toAdmin(s.commission_amount),
+                  s.status,
+                ])}
+              />
+            }
+          />
+          <DataTable<ReferralSale>
+            rows={saleRows}
+            emptyTitle="No referral sales yet"
+            emptyDesc="Membership purchases by referred users are added automatically; use “Record a sale” for the rest."
+            columns={[
+              {
+                label: "Sale",
+                render: (s) => (
+                  <div className="admin-user-cell">
+                    <span className="cell-primary">{s.item_label}</span>
+                    <span className="text-xs text-muted">
+                      {displayName(people.get(s.sales_id))} → {s.customer_id ? displayName(people.get(s.customer_id)) : s.customer_name || "—"} · {humanize(s.source)} ·{" "}
+                      {fmtDate(s.created_at)}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                label: "Type",
+                render: (s) =>
+                  s.level > 0 ? (
+                    <span title={s.earned_from_id ? `Sold by ${displayName(people.get(s.earned_from_id))}` : undefined}>
+                      <StatusBadge tone="gold">Team L{s.level}</StatusBadge>
+                    </span>
+                  ) : (
+                    <StatusBadge tone="info">Direct</StatusBadge>
+                  ),
+              },
+              { label: "Amount", render: (s) => fmtAdmin(Number(s.sale_amount)) },
+              { label: "Commission", render: (s) => `${fmtAdmin(Number(s.commission_amount))} (${s.commission_pct}%)` },
+              { label: "Status", render: (s) => <StatusBadge tone={REFERRAL_TONE[s.status]}>{humanize(s.status)}</StatusBadge> },
+              {
+                label: "",
+                render: (s) => (
+                  <div className="admin-inline-actions">
+                    {s.status === "pending" && <ActionForm action={setReferralStatus.bind(null, s.id, "approved")} submitLabel="Approve" inline />}
+                    {s.status === "approved" && (
+                      <ActionForm action={setReferralStatus.bind(null, s.id, "paid")} submitLabel="Mark paid" inline confirmMessage="Mark this commission as paid?">
+                        <input name="note" placeholder="Payment ref" className="admin-input-sm" />
+                      </ActionForm>
+                    )}
+                    {(s.status === "pending" || s.status === "approved") && (
+                      <ActionForm action={setReferralStatus.bind(null, s.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline confirmMessage="Reject this commission?" />
+                    )}
+                  </div>
+                ),
+              },
+            ]}
+          />
+          <Pagination basePath="/admin/sales" values={params} page={page} pageSize={PAGE_SIZE} total={count ?? 0} />
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+type MemberStats = { sales: number; teamEarned: number };
+
+// Recursive sponsor → team view for the Team Tree tab.
+function TeamTree({
+  nodes,
+  childrenOf,
+  perMember,
+  depth = 0,
+}: {
+  nodes: MemberRow[];
+  childrenOf: Map<string | null, MemberRow[]>;
+  perMember: (id: string) => MemberStats;
+  depth?: number;
+}) {
+  if (nodes.length === 0) return null;
+  return (
+    <ul className={`team-tree${depth === 0 ? " root" : ""}`}>
+      {nodes.map((m) => {
+        const kids = childrenOf.get(m.id) ?? [];
+        const s = perMember(m.id);
+        return (
+          <li key={m.id}>
+            <div className="team-tree-node">
+              <span className="avatar sz-28">{displayName(m).slice(0, 2).toUpperCase()}</span>
+              <div className="team-tree-text">
+                <Link className="pr-name link" href={`/admin/users/${m.id}`}>
+                  {displayName(m)}
+                </Link>
+                <span className="text-xs text-muted">
+                  {m.referral_code ?? "no code"} · {s.sales} own sales · {fmtAdmin(s.teamEarned)} from team
+                  {kids.length ? ` · ${kids.length} direct` : ""}
+                </span>
+              </div>
+            </div>
+            <TeamTree nodes={kids} childrenOf={childrenOf} perMember={perMember} depth={depth + 1} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

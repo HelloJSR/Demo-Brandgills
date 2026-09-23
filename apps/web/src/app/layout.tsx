@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, Dancing_Script, Caveat, Sacramento, Great_Vibes, Alex_Brush, Satisfy } from "next/font/google";
 import "./globals.css";
+import "./admin.css";
+import "./admin-console.css";
+import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
 // @import (a render-blocking cross-origin request to fonts.googleapis.com

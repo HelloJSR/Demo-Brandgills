@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
+import { AnnouncementBar, type ShellBanner } from "./AnnouncementBar";
+import { IdleLogout } from "./IdleLogout";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import type { NavSection } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
-import { CURRENCIES } from "@/lib/currency";
+import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { logoutAction } from "@/app/(auth)/actions";
 import type { AccountType } from "@brandgills/shared";
 
@@ -28,11 +30,59 @@ function getPageTitle(sections: NavSection[], pathname: string): string {
   return "Dashboard";
 }
 
+/** Longest nav href the current path sits under (so /admin/users/123 keeps
+ *  "All Users" highlighted). */
+function getActiveHref(sections: NavSection[], pathname: string): string | null {
+  const matches = sections.flatMap((s) => s.items).filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  return matches.length ? matches.reduce((a, b) => (b.href.length > a.href.length ? b : a)).href : null;
+}
+
+// Admin sidebar: which nav groups the viewer folded away. A per-browser
+// convenience kept in localStorage, read through useSyncExternalStore so the
+// server render (nothing folded) and the client agree.
+const FOLDED_KEY = "bg-admin-nav-folded";
+const FOLDED_EVENT = "bg-admin-nav-folded-change";
+function readFolded(): string {
+  try {
+    return localStorage.getItem(FOLDED_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+function subscribeFolded(cb: () => void) {
+  window.addEventListener(FOLDED_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(FOLDED_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function parseFolded(raw: string): string[] {
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Sidebar section the current page lives under (admin breadcrumb). */
+function getPageSection(sections: NavSection[], pathname: string): string | null {
+  const sec = sections.find((s) => s.items.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`)));
+  return sec?.section && sec.section !== "Overview" ? sec.section : null;
+}
+
 const NOTIF_CATEGORY_META: Record<string, { label: string; icon: IconName; tone: string }> = {
   payment: { label: "Payments", icon: "wallet", tone: "success" },
   collaboration: { label: "Collabs", icon: "collab", tone: "gold" },
   campaign: { label: "Campaigns", icon: "campaigns", tone: "info" },
   message: { label: "Messages", icon: "chat", tone: "info" },
+  announcement: { label: "Announcements", icon: "marketing", tone: "gold" },
+  support: { label: "Support", icon: "info", tone: "info" },
+  // Admin-only pending-task categories (see app/admin/layout.tsx).
+  approvals: { label: "Approvals", icon: "checkCircle", tone: "gold" },
+  verifications: { label: "Verifications", icon: "shield", tone: "info" },
+  withdrawals: { label: "Payouts", icon: "wallet", tone: "success" },
 };
 
 const NOTIF_CATEGORY_LINK: Record<string, string> = {
@@ -40,6 +90,10 @@ const NOTIF_CATEGORY_LINK: Record<string, string> = {
   collaboration: "collaborations",
   campaign: "campaigns",
   message: "chat",
+  support: "support",
+  approvals: "approvals",
+  verifications: "verifications",
+  withdrawals: "withdrawals",
 };
 
 export interface ShellNotification {
@@ -56,10 +110,20 @@ export function AppShell(props: {
   name: string;
   avatarUrl?: string | null;
   walletBalance: number;
+  /** Viewer country — the wallet chip shows the balance in its currency. */
+  country?: string | null;
   notifications: ShellNotification[];
   /** Nav item id -> count, for the small badge next to that sidebar link
    *  (e.g. unread chats, pending applications). Zero/undefined = no badge. */
   navBadges?: Record<string, number>;
+  /** Live admin announcements / maintenance notice shown above the page. */
+  banners?: ShellBanner[];
+  /** Auto sign-out after this many idle minutes (admin setting). */
+  idleTimeoutMinutes?: number;
+  /** Overrides the role name shown in the shell (e.g. "Agency" for a brand account). */
+  roleLabel?: string;
+  /** Admin only: core integrations connected vs total (topbar status pill). */
+  systemStatus?: { connected: number; total: number };
   children: ReactNode;
 }) {
   return (
@@ -74,19 +138,31 @@ function AppShellInner({
   name,
   avatarUrl,
   walletBalance,
+  country,
   notifications,
   navBadges = {},
+  banners = [],
+  idleTimeoutMinutes,
+  roleLabel,
+  systemStatus,
   children,
 }: {
   role: AccountType;
   name: string;
   avatarUrl?: string | null;
   walletBalance: number;
+  /** Viewer country — the wallet chip shows the balance in its currency. */
+  country?: string | null;
   notifications: ShellNotification[];
   navBadges?: Record<string, number>;
+  banners?: ShellBanner[];
+  idleTimeoutMinutes?: number;
+  roleLabel?: string;
+  systemStatus?: { connected: number; total: number };
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const adminSearchRef = useRef<HTMLInputElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
@@ -101,9 +177,38 @@ function AppShellInner({
     return acc;
   }, {});
   const filteredNotifs = notifFilter === "all" ? notifications : notifications.filter((n) => n.category === notifFilter);
+  // Admins have no wallet or public profile of their own — their account
+  // menu points at platform settings instead.
+  const isAdmin = role === "admin";
+  const pageSection = isAdmin ? getPageSection(sections, pathname) : null;
+  const activeHref = isAdmin ? getActiveHref(sections, pathname) : null;
+  const foldedSections = parseFolded(useSyncExternalStore(subscribeFolded, readFolded, () => "[]"));
+  function toggleSection(section: string) {
+    const next = foldedSections.includes(section) ? foldedSections.filter((s) => s !== section) : [...foldedSections, section];
+    try {
+      localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+    } catch {
+      // Storage blocked — folding just won't be remembered.
+    }
+    window.dispatchEvent(new Event(FOLDED_EVENT));
+  }
+  const pendingIntegrations = systemStatus ? systemStatus.total - systemStatus.connected : 0;
+
+  // Admin: "/" jumps to the user search, like most SaaS consoles.
+  useEffect(() => {
+    if (!isAdmin) return;
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || t?.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      adminSearchRef.current?.focus();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isAdmin]);
 
   return (
-    <div id="app" style={{ display: "flex" }}>
+    <div id="app" className={isAdmin ? "shell-admin" : undefined} style={{ display: "flex" }}>
       <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
         <div className="sidebar-brand">
           <div className="mark">BG</div>
@@ -111,16 +216,48 @@ function AppShellInner({
             <div className="name">
               BrandGills<span style={{ color: "var(--color-gold)" }}>.</span>
             </div>
-            <div className="tag">AI Marketing Platform</div>
+            <div className="tag">{isAdmin ? "Admin Console" : "AI Marketing Platform"}</div>
           </div>
         </div>
-        <div className="sidebar-role-chip">Viewing as {ROLE_LABEL[role]}</div>
+        {isAdmin ? (
+          <div className="admin-workspace">
+            <span className="admin-workspace-icon">
+              <Icon name="admin" size={14} />
+            </span>
+            <div className="admin-workspace-text">
+              <b>Platform HQ</b>
+              <span>Full admin access</span>
+            </div>
+            <span className="admin-workspace-live" title="Live" />
+          </div>
+        ) : (
+          <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
+        )}
         <nav className="sidebar-nav">
-          {sections.map((sec) => (
-            <div key={sec.section || "_"}>
-              {sec.section && <div className="sidebar-section-label">{sec.section}</div>}
-              {sec.items.map((item) => {
-                const active = pathname === item.href;
+          {sections.map((sec) => {
+            // Admin: groups fold away; the group holding the current page
+            // always stays open.
+            const holdsActive = sec.items.some((i) => i.href === activeHref);
+            const folded = isAdmin && !collapsed && !!sec.section && !holdsActive && foldedSections.includes(sec.section);
+            return (
+            <div key={sec.section || "_"} className={isAdmin ? `nav-group${folded ? " folded" : ""}` : undefined}>
+              {sec.section &&
+                (isAdmin ? (
+                  <button
+                    type="button"
+                    className="sidebar-section-label nav-group-toggle"
+                    aria-expanded={!folded}
+                    onClick={() => !holdsActive && toggleSection(sec.section)}
+                    disabled={holdsActive}
+                  >
+                    <span>{sec.section}</span>
+                    <Icon name="chevronDown" size={12} className="nav-group-chevron" />
+                  </button>
+                ) : (
+                  <div className="sidebar-section-label">{sec.section}</div>
+                ))}
+              {!folded && sec.items.map((item) => {
+                const active = isAdmin ? item.href === activeHref : pathname === item.href;
                 const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;
                 return (
                   <div key={item.id}>
@@ -128,8 +265,15 @@ function AppShellInner({
                       href={item.href}
                       className={`nav-item${active ? " active" : ""}`}
                       onClick={() => setMobileOpen(false)}
+                      title={collapsed ? item.label : undefined}
                     >
-                      <Icon name={item.icon} size={18} className="nav-ic" />
+                      {isAdmin ? (
+                        <span className="nav-ic-tile">
+                          <Icon name={item.icon} size={15} className="nav-ic" />
+                        </span>
+                      ) : (
+                        <Icon name={item.icon} size={18} className="nav-ic" />
+                      )}
                       <span className="label">{item.label}</span>
                       {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
                     </Link>
@@ -152,8 +296,20 @@ function AppShellInner({
                 );
               })}
             </div>
-          ))}
+            );
+          })}
         </nav>
+        {isAdmin && (
+          <div className="admin-sidebar-user">
+            <div className="avatar sz-28" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
+              {!avatarUrl && initials}
+            </div>
+            <div className="admin-sidebar-user-meta">
+              <b>{name}</b>
+              <span>Administrator</span>
+            </div>
+          </div>
+        )}
         <button
           className="sidebar-collapse-btn"
           onClick={() => setCollapsed((v) => !v)}
@@ -174,15 +330,54 @@ function AppShellInner({
           >
             <Icon name="menu" size={18} />
           </button>
-          <h1 className="topbar-title">{pageTitle}</h1>
+          {isAdmin ? (
+            <>
+              <nav className="admin-crumbs" aria-label="Breadcrumb">
+                <Link href="/admin/dashboard" className="admin-crumb-root">
+                  Admin
+                </Link>
+                {pageSection && (
+                  <>
+                    <Icon name="chevronRight" size={12} />
+                    <span className="admin-crumb-mid">{pageSection}</span>
+                  </>
+                )}
+                <Icon name="chevronRight" size={12} />
+                <h1 className="topbar-title">{pageTitle}</h1>
+              </nav>
+              <form action="/admin/users" method="get" className="admin-topbar-search" role="search">
+                <Icon name="search" size={14} />
+                <input ref={adminSearchRef} name="q" placeholder="Search users by name, username or mobile" aria-label="Search users" />
+                <kbd>/</kbd>
+              </form>
+            </>
+          ) : (
+            <h1 className="topbar-title">{pageTitle}</h1>
+          )}
           <div className="topbar-actions">
+            {isAdmin && systemStatus && (
+              <Link
+                href="/admin/settings#integrations"
+                className={`admin-status-pill ${pendingIntegrations === 0 ? "ok" : "warn"}`}
+                title="Integration status"
+              >
+                <span className="admin-status-dot" />
+                <span className="hide-mobile">
+                  {pendingIntegrations === 0
+                    ? "All systems live"
+                    : `${pendingIntegrations} integration${pendingIntegrations === 1 ? "" : "s"} pending`}
+                </span>
+              </Link>
+            )}
             <ThemeToggle />
-            <Link href={`/${role}/wallet`} className="wallet-chip" title="Wallet & Credits">
-              <span className="coin">
-                <Icon name="dirham" size={12} />
-              </span>
-              <span>{fmtNumber(Math.round(walletBalance * CURRENCIES.AE.perInr))}</span>
-            </Link>
+            {!isAdmin && (
+              <Link href={`/${role}/wallet`} className="wallet-chip" title={`Wallet & Credits (${currencyForCountry(country).code})`}>
+                <span className="coin">
+                  <Icon name="dirham" size={12} />
+                </span>
+                <span>{fmtNumber(Math.round(inrToLocal(walletBalance, country)))}</span>
+              </Link>
+            )}
 
             <div style={{ position: "relative" }}>
               <button
@@ -295,7 +490,7 @@ function AppShellInner({
                 </div>
                 <div className="profile-meta hide-mobile">
                   <div className="pname">{name}</div>
-                  <div className="prole">{ROLE_LABEL[role]}</div>
+                  <div className="prole">{roleLabel ?? ROLE_LABEL[role]}</div>
                 </div>
                 <Icon name="chevronDown" size={14} />
               </div>
@@ -304,12 +499,23 @@ function AppShellInner({
                   <div className="dropdown-header">
                     <h4>{name}</h4>
                   </div>
-                  <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
-                    <Icon name="creators" size={15} /> My Profile
-                  </Link>
-                  <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
-                    <Icon name="wallet" size={15} /> Wallet & Billing
-                  </Link>
+                  {isAdmin ? (
+                    <Link href="/admin/settings" className="menu-item" onClick={() => setOpenPanel(null)}>
+                      <Icon name="settings" size={15} /> Platform Settings
+                    </Link>
+                  ) : (
+                    <>
+                      <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                        <Icon name="creators" size={15} /> My Profile
+                      </Link>
+                      <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                        <Icon name="wallet" size={15} /> Wallet & Billing
+                      </Link>
+                      <Link href={`/${role}/support`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                        <Icon name="info" size={15} /> Help & Support
+                      </Link>
+                    </>
+                  )}
                   <div className="menu-divider" />
                   <form action={logoutAction}>
                     <button
@@ -327,8 +533,10 @@ function AppShellInner({
         </header>
 
         <main className="content" onClick={() => openPanel && setOpenPanel(null)}>
+          <AnnouncementBar banners={banners} />
           {children}
         </main>
+        {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}
       </div>
     </div>
   );

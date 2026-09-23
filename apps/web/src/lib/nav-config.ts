@@ -71,7 +71,13 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
       ],
     },
-    { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" }] },
+    {
+      section: "",
+      items: [
+        { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
+        { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
+      ],
+    },
   ],
   brand: [
     { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] },
@@ -124,16 +130,70 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "reports", label: "Reports", icon: "reports", href: "/brand/reports" },
       ],
     },
-    { section: "", items: [{ id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" }] },
+    {
+      section: "",
+      items: [
+        { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
+        { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
+      ],
+    },
   ],
   agency: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/agency/dashboard" }] }],
+  // Admin Portal — proposal §4.18 plus the admin-side duties of every other
+  // module (approvals §4.1/4.4, verification §4.3, pricing §4.10,
+  // commissions/payouts §4.11, AI §4.12, sales §4.22 …).
   admin: [
-    { section: "Overview", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/admin/dashboard" }] },
+    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/admin/dashboard" }] },
     {
-      section: "Moderation",
+      section: "User Management",
       items: [
+        { id: "users", label: "All Users", icon: "users", href: "/admin/users" },
+        { id: "approvals", label: "Account Approvals", icon: "checkCircle", href: "/admin/approvals" },
         { id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" },
-        { id: "withdrawals", label: "Withdrawal Requests", icon: "wallet", href: "/admin/withdrawals" },
+        { id: "reviews", label: "Ratings & Featured", icon: "star", href: "/admin/reviews" },
+      ],
+    },
+    {
+      section: "Operations",
+      items: [
+        { id: "campaigns", label: "Campaigns", icon: "campaigns", href: "/admin/campaigns" },
+        { id: "collaborations", label: "Collaborations", icon: "collab", href: "/admin/collaborations" },
+        { id: "agreements", label: "Agreements", icon: "agreement", href: "/admin/agreements" },
+        { id: "deliverables", label: "Deliverables", icon: "upload", href: "/admin/deliverables" },
+        { id: "social", label: "Social Integrations", icon: "social", href: "/admin/social" },
+      ],
+    },
+    {
+      section: "Finance",
+      items: [
+        { id: "transactions", label: "Transactions & Revenue", icon: "dirham", href: "/admin/transactions" },
+        { id: "withdrawals", label: "Payout Requests", icon: "wallet", href: "/admin/withdrawals" },
+        { id: "memberships", label: "Membership Plans", icon: "loyalty", href: "/admin/memberships" },
+        { id: "pricing", label: "Credits & Commission", icon: "target", href: "/admin/pricing" },
+        { id: "access", label: "Access Control", icon: "lock", href: "/admin/access" },
+      ],
+    },
+    {
+      section: "Growth & AI",
+      items: [
+        { id: "sales", label: "Sales Team & Referrals", icon: "sales", href: "/admin/sales" },
+        { id: "aiUsage", label: "AI Usage", icon: "ai", href: "/admin/ai-usage" },
+      ],
+    },
+    {
+      section: "Content & Support",
+      items: [
+        { id: "announcements", label: "Announcements", icon: "marketing", href: "/admin/announcements" },
+        { id: "content", label: "Website Content", icon: "mediakit", href: "/admin/content" },
+        { id: "support", label: "Support Desk", icon: "chat", href: "/admin/support" },
+      ],
+    },
+    {
+      section: "Insights & System",
+      items: [
+        { id: "reports", label: "Reports", icon: "reports", href: "/admin/reports" },
+        { id: "audit", label: "Audit Log", icon: "admin", href: "/admin/audit" },
+        { id: "settings", label: "Platform Settings", icon: "settings", href: "/admin/settings" },
       ],
     },
   ],

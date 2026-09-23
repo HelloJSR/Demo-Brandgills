@@ -25,13 +25,15 @@ export default async function AccountStatusPage() {
   } = await supabase.auth.getUser();
 
   let status: AccountStatus | null = null;
+  let reason: string | null = null;
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("status")
+      .select("status, status_reason")
       .eq("id", user.id)
-      .single<{ status: AccountStatus }>();
+      .single<{ status: AccountStatus; status_reason: string | null }>();
     status = profile?.status ?? null;
+    reason = profile?.status_reason ?? null;
   }
 
   const copy = (status && COPY[status]) || {
@@ -45,6 +47,11 @@ export default async function AccountStatusPage() {
         <div className="status-icon">⚠</div>
         <h2>{copy.title}</h2>
         <p className="text-muted">{copy.body}</p>
+        {reason && (
+          <p className="text-sm mt-8">
+            <b>Reason:</b> {reason}
+          </p>
+        )}
       </div>
       <form action={logoutAction}>
         <button className="btn btn-secondary btn-block mt-16" type="submit">

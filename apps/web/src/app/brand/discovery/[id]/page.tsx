@@ -31,6 +31,7 @@ export default async function BrandCreatorProfilePage({ params }: { params: Prom
         }
       />
       <MediaKitContent
+        country={profile.country}
         data={result.mediaKit}
         footerAction={
           <Link href={`/brand/collaborations/new?creator=${result.username ?? ""}`} className="btn btn-gold">

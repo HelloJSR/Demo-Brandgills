@@ -8,7 +8,8 @@ import { ServicePackageCard } from "./ServicePackageCard";
 import { deleteService } from "@/app/creator/profile/actions";
 import type { CreatorService } from "@brandgills/shared";
 
-export function RateCardSection({ services, editable }: { services: CreatorService[]; editable?: boolean }) {
+/** `country` is the VIEWER's country — prices are shown in their currency. */
+export function RateCardSection({ services, editable, country }: { services: CreatorService[]; editable?: boolean; country: string | null }) {
   const categories = useMemo(() => Array.from(new Set(services.map((s) => s.category).filter(Boolean))) as string[], [services]);
   const [active, setActive] = useState("all");
 
@@ -40,6 +41,7 @@ export function RateCardSection({ services, editable }: { services: CreatorServi
         {filtered.map((s) => (
           <ServicePackageCard
             service={s}
+            country={country}
             key={s.id}
             footer={
               editable ? (

@@ -11,6 +11,8 @@ import { fmtCurrencyLocalized } from "@/lib/currency";
 import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
 import { mockMatchScore } from "@/lib/campaign-match";
+import { UnlockButton } from "@/components/access/UnlockButton";
+import { unlockCampaignBrand } from "@/lib/actions/access";
 
 const TABS: { key: "all" | CampaignBoardStatus; label: string }[] = [
   { key: "all", label: "All" },
@@ -38,7 +40,7 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
       <div className="camp-card-media" style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
         {!c.cover_url && (
           <span className="camp-media-fallback">
-            <span className="camp-media-fallback-badge">{initialsOf(item.brandName)}</span>
+            <span className="camp-media-fallback-badge">{item.brandLocked ? <Icon name="lock" size={18} /> : initialsOf(item.brandName)}</span>
           </span>
         )}
         <div className="camp-media-top">
@@ -50,7 +52,9 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
       <div className="camp-card-body">
         <div className="camp-card-toprow">
           <div className="camp-card-toprow-text">
-            <div className="camp-brand-name">{item.brandName}</div>
+            <div className={`camp-brand-name${item.brandLocked ? " locked" : ""}`}>
+              {item.brandLocked && <Icon name="lock" size={11} />} {item.brandName}
+            </div>
             <div className="camp-title">{c.title}</div>
           </div>
           <span className="badge badge-gold-outline camp-match-badge">
@@ -87,11 +91,14 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
             <Link href={`/creator/campaigns/${c.id}`} className="btn btn-secondary btn-sm">
               View
             </Link>
-            {item.status === "open" && (
-              <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold btn-sm">
-                Apply Now
-              </Link>
-            )}
+            {item.status === "open" &&
+              (item.brandLocked ? (
+                <UnlockButton action={unlockCampaignBrand.bind(null, c.id)} credits={item.brandUnlockCost} label="Unlock to apply" what="the brand behind this campaign" />
+              ) : (
+                <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold btn-sm">
+                  Apply Now
+                </Link>
+              ))}
           </div>
         </div>
       </div>

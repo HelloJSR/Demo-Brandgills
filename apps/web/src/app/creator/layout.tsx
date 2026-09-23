@@ -5,12 +5,13 @@ import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
 import { getUnreadChatCount } from "@/lib/chat-data";
 import { getPendingSignatureCount } from "@/lib/agreement-data";
 import { getDeliverablesActionCount } from "@/lib/deliverables-data";
+import { getShellExtras } from "@/lib/shell-extras";
 
 export default async function CreatorLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("creator");
   const supabase = await createClient();
 
-  const [{ data: notifRows }, { data: creatorProfile }, chatUnread, pendingSignatures, deliverablesNeedingRevision] = await Promise.all([
+  const [{ data: notifRows }, { data: creatorProfile }, chatUnread, pendingSignatures, deliverablesNeedingRevision, extras] = await Promise.all([
     supabase
       .from("notifications")
       .select("id, category, title, sub, unread, created_at")
@@ -21,6 +22,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
     getUnreadChatCount(profile.id, "creator"),
     getPendingSignatureCount(profile.id, "creator"),
     getDeliverablesActionCount(profile.id, "creator"),
+    getShellExtras(),
   ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
@@ -46,8 +48,11 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       name={name}
       avatarUrl={creatorProfile?.avatar_url ?? null}
       walletBalance={profile.wallet_balance ?? 0}
+      country={profile.country}
       notifications={notifications}
       navBadges={navBadges}
+      banners={extras.banners}
+      idleTimeoutMinutes={extras.idleTimeoutMinutes}
     >
       {children}
     </AppShell>

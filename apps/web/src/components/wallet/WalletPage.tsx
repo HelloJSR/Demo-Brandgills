@@ -6,9 +6,11 @@ import { DataTable } from "@/components/ui/DataTable";
 import { BuyCreditsForm } from "@/components/wallet/BuyCreditsForm";
 import { FundEscrowForm } from "@/components/wallet/FundEscrowForm";
 import { WithdrawSection } from "@/components/wallet/WithdrawSection";
-import { fmtDate } from "@/lib/format";
+import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import type { WithdrawalRequest } from "@brandgills/shared";
+import { MembershipPlans } from "@/components/wallet/MembershipPlans";
+import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
 
 const WITHDRAWAL_STATUS_TONE: Record<WithdrawalRequest["status"], string> = {
   pending: "warning",
@@ -37,7 +39,8 @@ export async function WalletPage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
-  const [{ data: transactions }, { data: creditTx }, { data: withdrawals }] = await Promise.all([
+  const planAudiences = isCreator ? ["creator", "all"] : ["brand", "all"];
+  const [{ data: transactions }, { data: creditTx }, { data: withdrawals }, settings, packages, { data: plans }] = await Promise.all([
     supabase
       .from("wallet_transactions")
       .select("id, type, description, amount, direction, created_at")
@@ -58,7 +61,24 @@ export async function WalletPage() {
           .order("requested_at", { ascending: false })
           .limit(50)
       : Promise.resolve({ data: [] as WithdrawalRequest[] }),
+    getPlatformSettings(),
+    getCreditPackages(),
+    supabase.from("membership_plans").select("*").eq("active", true).in("audience", planAudiences).order("sort_order"),
   ]);
+  // Live rate sheet built from the admin's Access Control settings.
+  const a = settings.access;
+  const chatUnlock: CreditRateSheetItem[] =
+    a.chat_contact.locked && a.chat_contact.allow_unlock !== false ? [{ label: "Share contact details in a chat", credits: accessCost(a.chat_contact) }] : [];
+  const rateSheet: CreditRateSheetItem[] = isCreator
+    ? [
+        { label: "Reveal the brand on a paid campaign", credits: accessCost(a.brand_identity_paid) },
+        { label: "Reveal the brand on a barter campaign", credits: accessCost(a.brand_identity_barter) },
+        { label: "Apply to a Campaign", credits: accessCost(a.campaign_apply) },
+        ...chatUnlock,
+      ]
+    : [{ label: "Unlock a Creator (Discovery / Invite)", credits: accessCost(a.creator_profile) }, ...chatUnlock];
+  const membershipDaysLeft = daysUntil(profile.membership_expires_at);
+  const membershipActive = membershipDaysLeft !== null;
 
   const rows = (transactions ?? []) as WalletTxRow[];
   const creditRows = (creditTx ?? []) as CreditTxRow[];
@@ -71,7 +91,12 @@ export async function WalletPage() {
       <div className="grid grid-3 mb-16">
         <MetricCard label="Wallet Balance" value={fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} icon="wallet" />
         <MetricCard label="Available Credits" value={profile.credits ?? 0} icon="ai" />
-        <MetricCard label="Membership" value={profile.membership_plan || "None"} icon="loyalty" />
+        <MetricCard
+          label="Membership"
+          value={membershipActive ? profile.membership_plan || "None" : "None"}
+          icon="loyalty"
+          note={membershipActive ? `Valid until ${fmtDate(profile.membership_expires_at!)}` : profile.membership_plan ? "Expired" : undefined}
+        />
       </div>
 
       {!isCreator && (
@@ -81,7 +106,16 @@ export async function WalletPage() {
       )}
 
       <div className="mb-16">
-        <BuyCreditsForm country={profile.country} />
+        <BuyCreditsForm country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} />
+      </div>
+
+      <div className="mb-16">
+        <MembershipPlans
+          plans={(plans ?? []) as MembershipPlan[]}
+          country={profile.country}
+          currentPlan={membershipActive ? profile.membership_plan : null}
+          daysLeft={membershipDaysLeft}
+        />
       </div>
 
       {isCreator && (

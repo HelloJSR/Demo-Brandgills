@@ -5,9 +5,12 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { localToInr } from "@/lib/currency";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
-import { UNLOCK_CREATOR_CREDITS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
+import { CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { brandIdentityRuleFor, getUnlockedTargets, performUnlock } from "@/lib/access";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 export type ReviewApplicationState = { error?: string; success?: string; collaborationId?: string } | undefined;
@@ -60,11 +63,19 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
 
   const { data: campaign } = await supabase
     .from("campaigns")
-    .select("id, brand_id, title, status, follower_tier, eligibility")
+    .select("id, brand_id, title, status, follower_tier, eligibility, campaign_type")
     .eq("id", campaignId)
     .maybeSingle();
   if (!campaign) return { error: "Campaign not found." };
   if (!["published", "applications_open"].includes(campaign.status)) return { error: "This campaign is no longer accepting applications." };
+
+  // Access Control: the brand must be unlocked before applying (proposal
+  // §4.5 — "unlocking/revealing the brand name to apply").
+  const settings = await getPlatformSettings();
+  const brandRule = brandIdentityRuleFor(campaign.campaign_type);
+  if (settings.access[brandRule].locked && !(await getUnlockedTargets(profile.id, brandRule, [campaign.id])).has(campaign.id)) {
+    return { error: "Unlock this campaign's brand before applying." };
+  }
 
   const { data: socialAccounts } = await supabase.from("social_accounts").select("followers").eq("creator_id", profile.id);
   const creatorFollowers = (socialAccounts ?? []).reduce((s, a) => s + (a.followers ?? 0), 0);
@@ -80,11 +91,19 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
     .maybeSingle();
   if (existing) return { error: "You've already applied to this campaign." };
 
+  // Optional per-application charge (Access Control → "Applying to a campaign").
+  // Recorded per campaign, so a failed insert + retry never charges twice.
+  if (settings.access.campaign_apply.locked) {
+    const charge = await performUnlock(profile.id, "campaign_apply", campaign.id);
+    if (!charge.ok) return { error: charge.error };
+  }
+
   const { error } = await supabase.from("campaign_applications").insert({
     campaign_id: campaignId,
     creator_id: profile.id,
     status: "applied",
-    quote: quoteRaw ? Number(quoteRaw) : null,
+    // Entered in the creator's own currency; stored in INR.
+    quote: quoteRaw && Number(quoteRaw) > 0 ? localToInr(Number(quoteRaw), profile.country) : null,
     notes: notes || null,
   });
   if (error) return { error: error.message };
@@ -143,17 +162,20 @@ export async function reviewApplication(applicationId: string, decision: "select
     .eq("creator_id", application.creator_id)
     .maybeSingle();
   if (!existingUnlock) {
-    if ((profile.credits ?? 0) < UNLOCK_CREATOR_CREDITS) {
-      return { error: `You need ${UNLOCK_CREATOR_CREDITS} credits to work with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
+    const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+    if ((profile.credits ?? 0) < unlockCost) {
+      return { error: `You need ${unlockCost} credits to work with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
     }
-    const { error: creditError } = await supabase.from("credit_transactions").insert({
-      profile_id: profile.id,
-      type: "unlock_creator",
-      description: "Unlocked via campaign application",
-      amount: UNLOCK_CREATOR_CREDITS,
-      direction: "debit",
-    });
-    if (creditError) return { error: creditError.message };
+    if (unlockCost > 0) {
+      const { error: creditError } = await supabase.from("credit_transactions").insert({
+        profile_id: profile.id,
+        type: "unlock_creator",
+        description: "Unlocked via campaign application",
+        amount: unlockCost,
+        direction: "debit",
+      });
+      if (creditError) return { error: creditError.message };
+    }
     await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: application.creator_id });
   }
 

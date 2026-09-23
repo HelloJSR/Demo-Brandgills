@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { sendChatOffer, type ActionState } from "@/lib/actions/collaboration";
 import { Icon } from "@/components/icons/Icon";
-import { fmtCurrencyLocalized } from "@/lib/currency";
+import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatCampaignBrief } from "@/lib/chat-data";
 
@@ -29,7 +29,9 @@ export function ChatOfferForm({
   const [state, formAction, pending] = useActionState<ActionState, FormData>(sendChatOffer, undefined);
 
   const perCreatorBudget = campaignBrief?.budget ? Math.round(campaignBrief.budget / Math.max(1, campaignBrief.creatorSlots)) : null;
-  const defaultAmount = suggestedAmount ?? perCreatorBudget ?? null;
+  // Stored in INR; the offer is typed in the viewer's own currency.
+  const suggestedInr = suggestedAmount ?? perCreatorBudget ?? null;
+  const defaultAmount = suggestedInr ? inrToLocal(suggestedInr, country) : null;
   const defaultDeadline = suggestedDeadline ?? "";
   const defaultDeliverables = campaignBrief?.deliverablesSummary ?? "";
 

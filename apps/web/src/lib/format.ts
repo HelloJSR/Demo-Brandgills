@@ -1,8 +1,8 @@
-import { fmtCurrencyLocalized } from "./currency";
+import { CURRENCIES, fmtCurrencyLocalized } from "./currency";
 
-export function fmtCurrency(n: number | null | undefined): string {
-  return fmtCurrencyLocalized(n, "AE");
-}
+// There is deliberately no country-less money formatter here: user-facing
+// amounts use fmtCurrencyLocalized(amount, profile.country) (or
+// fmtForProfile for notifications), and admin screens use fmtAdmin below.
 
 export function fmtNumber(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
@@ -66,3 +66,37 @@ export function contractIdFor(collaborationId: string, createdAt: string): strin
   const year = new Date(createdAt).getFullYear();
   return `BG-${year}-${collaborationId.replace(/-/g, "").slice(0, 4).toUpperCase()}`;
 }
+
+/** Request-time clock for Server Components (keeps Date.now() out of render bodies). */
+export function nowMs(): number {
+  return Date.now();
+}
+
+/** Whole days until `iso`, or null when it's missing or already past. */
+export function daysUntil(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - nowMs();
+  return ms > 0 ? Math.ceil(ms / 86_400_000) : null;
+}
+
+// The Admin Portal works in AED. Amounts are still stored in INR (like the
+// rest of the app), so admin screens convert on display and admin forms
+// convert back to INR before saving.
+const ADMIN_COUNTRY = "AE";
+
+/** Formats a stored (INR) amount in the admin currency, e.g. "AED 1,234.00". */
+export function fmtAdmin(inr: number | null | undefined): string {
+  return fmtCurrencyLocalized(inr, ADMIN_COUNTRY);
+}
+
+/** Stored INR → admin currency number (for form default values / CSV). */
+export function toAdmin(inr: number | null | undefined): number {
+  return Math.round(Number(inr ?? 0) * CURRENCIES[ADMIN_COUNTRY].perInr * 100) / 100;
+}
+
+/** Admin-entered amount → INR for storage. */
+export function fromAdmin(amount: number): number {
+  return Math.round((amount / CURRENCIES[ADMIN_COUNTRY].perInr) * 100) / 100;
+}
+
+export const ADMIN_CURRENCY_CODE = CURRENCIES[ADMIN_COUNTRY].code;

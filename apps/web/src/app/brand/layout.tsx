@@ -6,12 +6,14 @@ import { getUnreadChatCount } from "@/lib/chat-data";
 import { getPendingApplicationsCount } from "@/lib/application-data";
 import { getPendingSignatureCount } from "@/lib/agreement-data";
 import { getDeliverablesActionCount } from "@/lib/deliverables-data";
+import { getShellExtras } from "@/lib/shell-extras";
+import { BUSINESS_TYPE_LABEL, businessTypeOf } from "@brandgills/shared";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
   const supabase = await createClient();
 
-  const [{ data: notifRows }, chatUnread, pendingApplications, pendingSignatures, deliverablesNeedingReview] = await Promise.all([
+  const [{ data: notifRows }, chatUnread, pendingApplications, pendingSignatures, deliverablesNeedingReview, extras] = await Promise.all([
     supabase
       .from("notifications")
       .select("id, category, title, sub, unread, created_at")
@@ -22,6 +24,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
     getPendingApplicationsCount(profile.id),
     getPendingSignatureCount(profile.id, "brand"),
     getDeliverablesActionCount(profile.id, "brand"),
+    getShellExtras(),
   ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
@@ -43,7 +46,17 @@ export default async function BrandLayout({ children }: { children: ReactNode })
   };
 
   return (
-    <AppShell role="brand" name={name} walletBalance={profile.wallet_balance ?? 0} notifications={notifications} navBadges={navBadges}>
+    <AppShell
+      role="brand"
+      name={name}
+      walletBalance={profile.wallet_balance ?? 0}
+      country={profile.country}
+      notifications={notifications}
+      navBadges={navBadges}
+      banners={extras.banners}
+      idleTimeoutMinutes={extras.idleTimeoutMinutes}
+      roleLabel={BUSINESS_TYPE_LABEL[businessTypeOf(profile.metadata)]}
+    >
       {children}
     </AppShell>
   );

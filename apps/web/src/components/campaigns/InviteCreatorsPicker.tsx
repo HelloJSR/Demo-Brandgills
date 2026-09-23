@@ -4,17 +4,19 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { initialsOf, fmtNumber } from "@/lib/format";
-import { UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
 export function InviteCreatorsPicker({
   creators,
   availableCredits,
+  unlockCost,
   selected,
   onChange,
 }: {
   creators: DiscoveryCreator[];
   availableCredits: number;
+  /** Credits per newly-unlocked creator (admin-configured). */
+  unlockCost: number;
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
@@ -31,7 +33,7 @@ export function InviteCreatorsPicker({
   }
 
   const newUnlockCount = creators.filter((c) => selected.includes(c.id) && !c.unlocked).length;
-  const creditsNeeded = newUnlockCount * UNLOCK_CREATOR_CREDITS;
+  const creditsNeeded = newUnlockCount * unlockCost;
 
   return (
     <div className="invite-picker">

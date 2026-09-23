@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { RegistrableAccountType } from "@brandgills/shared";
+import { BUSINESS_TYPES, type RegistrableAccountType } from "@brandgills/shared";
+import { isSupportedCountry } from "@/lib/currency";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -22,7 +23,11 @@ export async function registerAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const accountType = String(formData.get("account_type") ?? "creator") as RegistrableAccountType;
+  // Public signup only ever creates creator or brand accounts (the DB trigger
+  // enforces the same); Agency/Agent are brand accounts with a label.
+  const accountType: RegistrableAccountType = formData.get("account_type") === "brand" ? "brand" : "creator";
+  const businessTypeRaw = String(formData.get("business_type") ?? "");
+  const businessType = accountType === "brand" && (BUSINESS_TYPES as readonly string[]).includes(businessTypeRaw) ? businessTypeRaw : null;
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const mobile = String(formData.get("mobile") ?? "").trim();
@@ -30,10 +35,20 @@ export async function registerAction(
   const username = String(formData.get("username") ?? "").trim();
   const businessName = String(formData.get("business_name") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
+  // Decides which currency the user sees every amount in.
+  const country = String(formData.get("country") ?? "").trim().toUpperCase();
+  const referralCode = String(formData.get("referral_code") ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 16);
   const terms = formData.get("terms");
 
   if (!email || !password || !mobile) {
     return { error: "Please fill in all required fields." };
+  }
+  if (!isSupportedCountry(country)) {
+    return { error: "Select your country." };
   }
   if (password.length < 8) {
     return { error: "Password must be at least 8 characters." };
@@ -49,11 +64,14 @@ export async function registerAction(
     options: {
       data: {
         account_type: accountType,
+        business_type: businessType,
         full_name: fullName || null,
         business_name: businessName || null,
         username: username || null,
         mobile,
         category: category || null,
+        country,
+        referral_code: referralCode || null,
       },
     },
   });
@@ -73,8 +91,15 @@ export async function verifyOtpAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
   if (error) return { error: error.message };
+
+  // Fallback for databases where 0037_signup_country.sql hasn't run yet: copy
+  // the country picked at signup onto the profile if the trigger didn't.
+  const signupCountry = String(data.user?.user_metadata?.country ?? "").toUpperCase();
+  if (data.user && isSupportedCountry(signupCountry)) {
+    await supabase.from("profiles").update({ country: signupCountry }).eq("id", data.user.id).is("country", null);
+  }
 
   redirect("/");
 }

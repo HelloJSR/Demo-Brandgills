@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { buyCredits, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { CREDIT_PACKAGES, CREDIT_RATE_SHEET, type CreditPackage } from "@brandgills/shared";
+import type { CreditPackage, CreditRateSheetItem } from "@brandgills/shared";
 
 const TAG_LABEL: Record<string, string> = {
   popular: "Most Popular",
@@ -11,9 +11,9 @@ const TAG_LABEL: Record<string, string> = {
   max_savings: "Max Savings",
 };
 
-function CreditPackageCard({ pkg, country }: { pkg: CreditPackage; country: string | null }) {
+function CreditPackageCard({ pkg, country, unlockCost }: { pkg: CreditPackage; country: string | null; unlockCost: number }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(buyCredits, undefined);
-  const unlocks = Math.floor(pkg.credits / (CREDIT_RATE_SHEET[0]?.credits || 1));
+  const unlocks = unlockCost > 0 ? Math.floor(pkg.credits / unlockCost) : null;
 
   return (
     <div className="credit-pkg-card">
@@ -21,7 +21,7 @@ function CreditPackageCard({ pkg, country }: { pkg: CreditPackage; country: stri
       <div className="credit-pkg-name">{pkg.label}</div>
       <div className="credit-pkg-credits">{pkg.credits} Credits</div>
       <div className="credit-pkg-price">{fmtCurrencyLocalized(pkg.priceInr, country)}</div>
-      <div className="credit-pkg-goodfor">Good for ~{unlocks} creator unlocks.</div>
+      {unlocks !== null && <div className="credit-pkg-goodfor">Good for ~{unlocks} creator unlocks.</div>}
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
       {state?.success && (
         <div className="badge badge-success mb-8" style={{ display: "flex" }}>
@@ -38,7 +38,19 @@ function CreditPackageCard({ pkg, country }: { pkg: CreditPackage; country: stri
   );
 }
 
-export function BuyCreditsForm({ country }: { country: string | null }) {
+// Packages and credit costs are admin-configured (Admin → Credits &
+// Commission) and passed in by the server-rendered wallet page.
+export function BuyCreditsForm({
+  country,
+  packages,
+  rateSheet,
+  unlockCost,
+}: {
+  country: string | null;
+  packages: CreditPackage[];
+  rateSheet: CreditRateSheetItem[];
+  unlockCost: number;
+}) {
   return (
     <div className="card mt-16">
       <div className="card-header">
@@ -46,11 +58,15 @@ export function BuyCreditsForm({ country }: { country: string | null }) {
       </div>
       <p className="text-sm text-muted mb-16">Top up instantly — credits never expire.</p>
 
-      <div className="credit-pkg-grid">
-        {CREDIT_PACKAGES.map((pkg) => (
-          <CreditPackageCard pkg={pkg} country={country} key={pkg.id} />
-        ))}
-      </div>
+      {packages.length === 0 ? (
+        <p className="text-sm text-muted mb-16">No credit packages are available right now.</p>
+      ) : (
+        <div className="credit-pkg-grid">
+          {packages.map((pkg) => (
+            <CreditPackageCard pkg={pkg} country={country} unlockCost={unlockCost} key={pkg.id} />
+          ))}
+        </div>
+      )}
 
       <div className="text-xs text-muted mb-16">Demo top-up — no payment gateway is connected yet, so credits are added immediately.</div>
 
@@ -58,7 +74,7 @@ export function BuyCreditsForm({ country }: { country: string | null }) {
         <h3 style={{ fontSize: 13 }}>What Credits Are Used For</h3>
       </div>
       <div className="credit-ratesheet">
-        {CREDIT_RATE_SHEET.map((r) => (
+        {rateSheet.map((r) => (
           <div className="credit-rate-item" key={r.label}>
             <div className="credit-rate-label">{r.label}</div>
             <div className={`credit-rate-value${r.credits === 0 ? " free" : ""}`}>{r.credits === 0 ? "Free" : `${r.credits} Credits`}</div>

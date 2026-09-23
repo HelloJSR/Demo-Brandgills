@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/auth/require-role";
+import { logAdminAction } from "@/lib/admin/audit";
+import type { AdminActionState } from "@/components/admin/ActionForm";
+import { fromAdmin } from "@/lib/format";
+
+const TAGS = ["popular", "best_value", "max_savings"];
+
+function revalidateWallets() {
+  revalidatePath("/admin/pricing");
+  revalidatePath("/brand/wallet");
+  revalidatePath("/creator/wallet");
+}
+
+// Create (packageId = null) or update a credit package (§4.10 "Administrators
+// can create, modify, activate, or deactivate credit packages").
+export async function saveCreditPackage(packageId: string | null, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const label = String(formData.get("label") ?? "").trim();
+  const credits = Math.round(Number(formData.get("credits")));
+  // Entered in the admin currency (AED); stored in INR.
+  const price = fromAdmin(Number(formData.get("price")));
+  const tag = String(formData.get("tag") ?? "");
+  const sortOrder = Math.round(Number(formData.get("sort_order") ?? 0)) || 0;
+  const active = formData.get("active") === "on";
+
+  if (!label) return { error: "Give the package a name." };
+  if (!(credits > 0)) return { error: "Credits must be at least 1." };
+  if (!(price >= 0)) return { error: "Enter a valid price." };
+
+  const row = { label, credits, price_inr: price, tag: TAGS.includes(tag) ? tag : null, sort_order: sortOrder, active };
+  const supabase = await createClient();
+
+  if (packageId) {
+    const { error } = await supabase.from("credit_packages").update(row).eq("id", packageId);
+    if (error) return { error: error.message };
+  } else {
+    const id =
+      label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 40) || "pack";
+    const { error } = await supabase.from("credit_packages").insert({ id: `${id}-${Date.now().toString(36)}`, ...row });
+    if (error) return { error: error.message };
+  }
+
+  await logAdminAction(admin.id, packageId ? "credit_package.update" : "credit_package.create", { entityType: "credit_package", entityId: packageId ?? label, metadata: row });
+  revalidateWallets();
+  return { success: packageId ? "Package updated." : "Package created." };
+}

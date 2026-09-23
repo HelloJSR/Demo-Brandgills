@@ -23,8 +23,7 @@ What's intentionally stubbed for now:
 - **Mobile OTP** is captured at signup but not yet verified — the proposal asks for both email and mobile
   OTP, but that needs an SMS vendor (MSG91/Twilio/etc.) decided first. Email OTP is the enforced
   verification gate today; wiring in mobile OTP is a small addition once a vendor is chosen.
-- **Admin approval UI** doesn't exist yet (that's Phase 4) — the API endpoints below are real and usable
-  today via curl/Postman/etc.
+- ~~Admin approval UI~~ — now part of the Admin Portal (see below).
 - Role-specific dashboards are placeholders confirming the auth+RBAC plumbing works; the real dashboards
   are Phases 2–4.
 
@@ -81,6 +80,38 @@ Supabase SQL Editor:
 ```sql
 update public.profiles set account_type = 'admin', status = 'active' where id = '<user-uuid>';
 ```
+
+## Admin Portal (`/admin`)
+Requires migration `0032_admin_portal.sql`. Built against proposal §4.18 plus the admin-side duties of the other modules:
+
+| Area | Route | What an admin can do |
+|---|---|---|
+| Dashboard | `/admin/dashboard` | Platform KPIs, revenue, sign-up trend, "needs attention" queues, recent activity |
+| Users | `/admin/users`, `/admin/users/[id]` | Search/filter all accounts; approve, reject, suspend, reactivate, deactivate, request more info; wallet/credit adjustments & refunds; assign membership; Verified/Featured/visibility flags; view documents, ledgers, collaborations, tickets, admin history |
+| Approvals | `/admin/approvals` | Brand/agency verification queue with documents |
+| Verifications | `/admin/verifications` | Creator license review → Verified badge |
+| Ratings & Featured | `/admin/reviews` | Moderate reviews, feature top creators |
+| Campaigns | `/admin/campaigns` | Monitor every campaign; re-publish, unpublish, cancel (with refund), archive |
+| Collaborations | `/admin/collaborations` | Full record incl. agreements, deliverables, payments, chat transcript; post a support note, lock chat, cancel + refund escrow, release payout in a dispute |
+| Agreements / Deliverables | `/admin/agreements`, `/admin/deliverables` | Central repository, overdue tracking |
+| Social Integrations | `/admin/social` | Sync health, expired tokens, API key status |
+| Transactions & Revenue | `/admin/transactions` | Wallet + credit ledgers, commission, credit & membership sales, refunds |
+| Payout Requests | `/admin/withdrawals` | Mark paid (with UTR/UPI ref) or reject (auto-refund) |
+| Membership Plans | `/admin/memberships` | Create/edit/deactivate plans; users subscribe from their Wallet |
+| Credits & Commission | `/admin/pricing` | Credit packages, unlock cost, commission per campaign type, minimum withdrawal |
+| Sales Team & Referrals | `/admin/sales` | **Add Team Member** (admin-only — sends a Supabase invite; the member sets a password on `/accept-invite`; needs that URL in Supabase Auth → Redirect URLs). Each member has a sponsor; **multi-level team commission** — seller earns the direct %, their sponsor Level 1 %, the sponsor's sponsor Level 2 %, … (levels and % set in Commission Settings, total ≤ 100%; needs `0035_sales_team_overrides.sql`). Team Tree view. Referral codes/links (`/register?ref=CODE`), commission rates, monthly targets, record sales, approve → pay commissions. Memberships bought by referred users are attributed automatically |
+| Access Control | `/admin/access` | Lock points between brands and creators, each locked/open with an unlock price in credits: brand identity on paid / barter campaigns (creators), application fee, creator identity & full profile (brands; optionally also hide name/photo), and contact details in chat (auto-redacted in the database; optional paid unlock per collaboration). Needs `0036_access_control.sql` |
+| AI Usage | `/admin/ai-usage` | Usage/credit monitoring, provider/model, credit costs and limits |
+| Announcements | `/admin/announcements` | Right-side drawer form with live preview: type (announcement/event/promotion/feature/maintenance), banner image upload, CTA button, schedule (no date / single day with times / start→end date & time, UAE time), venue with map link, audience, publish now or later, optional notification blast. Shown as cards in the Creator/Brand portals. Needs `0033_announcement_details.sql` |
+| Website Content | `/admin/content` | Terms, Privacy, other pages (`/p/[slug]`), FAQs (`/faq`), blog (`/blog`) |
+| Support Desk | `/admin/support` | Tickets opened from Help & Support in both portals; reply, prioritise, resolve |
+| Reports | `/admin/reports` | Date-range reports for users, campaigns, collaborations, finance, credits, memberships, marketing, AI — CSV export |
+| Audit Log | `/admin/audit` | Every admin action (who/what/when/details) + platform activity feed |
+| Settings | `/admin/settings` | Branding/support contact, auto sign-out timeout, maintenance banner, notification channels, integration status |
+
+Every admin mutation writes to `admin_audit_log` and notifies the affected user (in-app, plus e-mail when Resend is configured
+and the e-mail channel is on). The migration also closes an RLS gap: users can no longer write their own `wallet_balance`,
+`credits`, membership or Verified/Featured flags directly — only admins, the service role and database triggers can.
 
 ## Admin API (Phase 1)
 All under `/admin/users`, require a Bearer token for an active admin account:

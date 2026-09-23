@@ -7,9 +7,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { findCreatorByUsername } from "@/lib/collaboration-data";
 import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
-import { fmtCurrency } from "@/lib/format";
+import { fmtCurrencyLocalized, localToInr } from "@/lib/currency";
+import { fmtForProfile } from "@/lib/profile-currency";
 import { parseDeliverableTypes } from "@/lib/deliverables";
-import { PLATFORM_FEE_PCT, UNLOCK_CREATOR_CREDITS, CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
+import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
+import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -79,7 +81,8 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
 
   if (!creatorUsername) return { error: "Enter the creator's username." };
   if (!platform) return { error: "Select a platform." };
-  const amount = Number(amountRaw);
+  // Entered in the brand's own currency; stored in INR.
+  const amount = localToInr(Number(amountRaw), profile.country);
   if (!amount || amount <= 0) return { error: "Enter a valid offer amount." };
   if (!deadlineRaw) return { error: "Choose a deadline." };
   if (!deliverablesText) return { error: "Select at least one content format or add deliverable notes." };
@@ -97,17 +100,20 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
     .maybeSingle();
 
   if (!existingUnlock) {
-    if ((profile.credits ?? 0) < UNLOCK_CREATOR_CREDITS) {
-      return { error: `You need ${UNLOCK_CREATOR_CREDITS} credits to start with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
+    const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+    if ((profile.credits ?? 0) < unlockCost) {
+      return { error: `You need ${unlockCost} credits to start with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
     }
-    const { error: creditError } = await supabase.from("credit_transactions").insert({
-      profile_id: profile.id,
-      type: "unlock_creator",
-      description: `Unlocked @${creator.username}`,
-      amount: UNLOCK_CREATOR_CREDITS,
-      direction: "debit",
-    });
-    if (creditError) return { error: creditError.message };
+    if (unlockCost > 0) {
+      const { error: creditError } = await supabase.from("credit_transactions").insert({
+        profile_id: profile.id,
+        type: "unlock_creator",
+        description: `Unlocked @${creator.username}`,
+        amount: unlockCost,
+        direction: "debit",
+      });
+      if (creditError) return { error: creditError.message };
+    }
     await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: creator.id });
   }
 
@@ -343,7 +349,8 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
   if (agreement.status === "signed") return { error: "This agreement is already fully signed." };
 
   const amountRaw = String(formData.get("amount") ?? "").trim();
-  const amount = amountRaw ? Number(amountRaw) : Number(agreement.amount);
+  // A typed fee is in the brand's own currency; stored in INR.
+  const amount = amountRaw ? localToInr(Number(amountRaw), profile.country) : Number(agreement.amount);
   if (!amount || amount <= 0) return { error: "Enter a valid contract amount." };
   const scopeOfWork = String(formData.get("scope_of_work") ?? "").trim();
   const deliverablesText = String(formData.get("deliverables_text") ?? "").trim();
@@ -395,7 +402,9 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
       sender_id: null,
       type: "agreement",
       agreement_id: agreement.id,
-      body: `Collaboration agreement (${fmtCurrency(amount)}) sent for review.`,
+      // Both parties read this message (possibly in different currencies), so
+      // the amount lives on the agreement card rather than in the text.
+      body: "Collaboration agreement sent for review.",
     });
   }
 
@@ -424,7 +433,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
 
   const amount = Number(collab.amount ?? 0);
   if ((profile.wallet_balance ?? 0) < amount) {
-    return { error: `Insufficient wallet balance. You need ${amount} but have ${profile.wallet_balance ?? 0} — top up from Wallet.` };
+    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(amount, profile.country)} but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
   }
 
   // wallet_transactions is admin-insert-only under RLS — this action has
@@ -587,15 +596,19 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
 
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id, amount, stage")
+    .select("id, brand_id, creator_id, amount, stage, campaigns(campaign_type)")
     .eq("id", collaborationId)
     .eq("brand_id", profile.id)
     .single();
   if (!collab) return { error: "Collaboration not found." };
   if (collab.stage !== "approval") return { error: "Content must be approved before releasing payout." };
 
+  // Commission is admin-configurable per campaign type (Admin → Credits &
+  // Commission); the fee actually taken is stored on the payout row.
+  const campaignType = (collab.campaigns as unknown as { campaign_type: string } | null)?.campaign_type;
+  const feePct = commissionPctFor(await getPlatformSettings(), campaignType);
   const amount = Number(collab.amount ?? 0);
-  const fee = Math.round(amount * (PLATFORM_FEE_PCT / 100) * 100) / 100;
+  const fee = platformFeeFor(amount, feePct);
   const payout = Math.round((amount - fee) * 100) / 100;
 
   // Crediting the CREATOR's wallet while the BRAND is the caller — this can
@@ -604,10 +617,11 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
   const { error: payoutError } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: collab.creator_id,
     type: "collaboration_payout",
-    description: `Payout for collaboration (${PLATFORM_FEE_PCT}% platform fee deducted)`,
+    description: `Payout for collaboration (${feePct}% platform fee deducted)`,
     amount: payout,
     direction: "credit",
     collaboration_id: collaborationId,
+    platform_fee: fee,
   });
   if (payoutError) return { error: payoutError.message };
 
@@ -845,7 +859,8 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
   const supabase = await createClient();
 
   const collaborationId = String(formData.get("collaboration_id") ?? "");
-  const amount = Number(formData.get("amount") ?? "");
+  // Entered in the sender's own currency; stored in INR.
+  const amount = localToInr(Number(formData.get("amount") ?? ""), profile.country);
   const deliverables = String(formData.get("deliverables") ?? "").trim();
   const deadline = String(formData.get("deadline") ?? "").trim() || null;
   if (!amount || amount <= 0) return { error: "Enter a valid budget amount." };
@@ -890,7 +905,7 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
 
   const callerIsBrand = collab.brand_id === profile.id;
   const otherParty = callerIsBrand ? collab.creator_id : collab.brand_id;
-  await notify(otherParty, "message", "New offer sent", `${fmtCurrency(amount)} — ${deliverables.slice(0, 60)}`, callerIsBrand ? "/creator/chat" : "/brand/chat");
+  await notify(otherParty, "message", "New offer sent", `${await fmtForProfile(otherParty, amount)} — ${deliverables.slice(0, 60)}`, callerIsBrand ? "/creator/chat" : "/brand/chat");
   revalidateCollab(collaborationId);
   return { success: undefined };
 }

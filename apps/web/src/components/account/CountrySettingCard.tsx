@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateCountry, type ActionState } from "@/lib/actions/account";
-import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { CountrySelect } from "@/components/ui/CountrySelect";
 
 export function CountrySettingCard({ country }: { country: string | null }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCountry, undefined);
+  const [selected, setSelected] = useState(country ?? "AE");
 
   return (
     <div className="card">
@@ -21,13 +22,7 @@ export function CountrySettingCard({ country }: { country: string | null }) {
         )}
         <div className="field">
           <label htmlFor="country">Country</label>
-          <select id="country" name="country" defaultValue={country ?? "IN"}>
-            {COUNTRY_OPTIONS.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+          <CountrySelect id="country" name="country" value={selected} onChange={setSelected} />
           <div className="hint">All amounts are shown converted to this country&apos;s currency.</div>
         </div>
         <button className="btn btn-secondary" type="submit" disabled={pending}>

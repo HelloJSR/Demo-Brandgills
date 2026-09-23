@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { UNLOCK_CREATOR_CREDITS } from "@brandgills/shared";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { accessCost } from "@brandgills/shared";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -27,18 +28,21 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
     .maybeSingle();
   if (existing) return { success: "Already unlocked." };
 
-  if ((profile.credits ?? 0) < UNLOCK_CREATOR_CREDITS) {
-    return { error: `You need ${UNLOCK_CREATOR_CREDITS} credits to unlock this creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
+  const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+  if ((profile.credits ?? 0) < unlockCost) {
+    return { error: `You need ${unlockCost} credits to unlock this creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
   }
 
-  const { error: creditError } = await supabase.from("credit_transactions").insert({
-    profile_id: profile.id,
-    type: "unlock_creator",
-    description: "Unlocked from Creator Discovery",
-    amount: UNLOCK_CREATOR_CREDITS,
-    direction: "debit",
-  });
-  if (creditError) return { error: creditError.message };
+  if (unlockCost > 0) {
+    const { error: creditError } = await supabase.from("credit_transactions").insert({
+      profile_id: profile.id,
+      type: "unlock_creator",
+      description: "Unlocked from Creator Discovery",
+      amount: unlockCost,
+      direction: "debit",
+    });
+    if (creditError) return { error: creditError.message };
+  }
 
   const { error } = await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: creatorId });
   if (error) return { error: error.message };

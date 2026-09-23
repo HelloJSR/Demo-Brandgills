@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
-import { fmtCurrency } from "@/lib/format";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { CreatorService } from "@brandgills/shared";
 
 const EQUIPMENT_ICON: Record<string, IconName> = {
@@ -10,7 +10,8 @@ const EQUIPMENT_ICON: Record<string, IconName> = {
   Android: "phone",
 };
 
-export function ServicePackageCard({ service, footer }: { service: CreatorService; footer?: ReactNode }) {
+/** `country` is the VIEWER's country — prices are shown in their currency. */
+export function ServicePackageCard({ service, footer, country }: { service: CreatorService; footer?: ReactNode; country: string | null }) {
   const deliverableLines = (service.deliverables ?? "")
     .split(/[,\n]/)
     .map((d) => d.trim())
@@ -20,7 +21,7 @@ export function ServicePackageCard({ service, footer }: { service: CreatorServic
     <div className="card rate-card">
       <div className="rate-card-top">
         {service.category ? <span className="badge badge-gold-outline rate-card-category">{service.category}</span> : <span />}
-        <b className="rate-card-price">{fmtCurrency(service.price)}</b>
+        <b className="rate-card-price">{fmtCurrencyLocalized(service.price, country)}</b>
       </div>
       <h3>{service.name}</h3>
       <div className="rate-card-mid">
@@ -59,7 +60,7 @@ export function ServicePackageCard({ service, footer }: { service: CreatorServic
             {service.addon_label && (
               <span className="rate-card-addon-pill">
                 +{service.addon_label}
-                {service.addon_price ? ` (${fmtCurrency(service.addon_price)})` : ""}
+                {service.addon_price ? ` (${fmtCurrencyLocalized(service.addon_price, country)})` : ""}
               </span>
             )}
           </div>

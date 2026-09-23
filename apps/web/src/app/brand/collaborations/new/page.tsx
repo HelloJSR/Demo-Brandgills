@@ -3,10 +3,14 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { InviteCreatorForm } from "@/components/collaboration/InviteCreatorForm";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { accessCost } from "@brandgills/shared";
+import { currencyForCountry } from "@/lib/currency";
 
 export default async function InviteCreatorPage({ searchParams }: { searchParams: Promise<{ creator?: string }> }) {
   const profile = await getCurrentProfile();
   const { creator } = await searchParams;
+  const settings = await getPlatformSettings();
 
   return (
     <div className="form-page-wide">
@@ -26,7 +30,7 @@ export default async function InviteCreatorPage({ searchParams }: { searchParams
           </Link>
         }
       />
-      <InviteCreatorForm availableCredits={profile.credits ?? 0} defaultUsername={creator} />
+      <InviteCreatorForm availableCredits={profile.credits ?? 0} unlockCost={accessCost(settings.access.creator_profile)} defaultUsername={creator} currencyCode={currencyForCountry(profile.country).code} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { savePayoutDetails, requestWithdrawal, type ActionState } from "@/lib/actions/wallet";
 import type { Profile } from "@brandgills/shared";
+import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 
 export function WithdrawSection({ profile }: { profile: Profile }) {
   const [payoutState, payoutAction, payoutPending] = useActionState<ActionState, FormData>(savePayoutDetails, undefined);
@@ -11,6 +12,9 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
   const [editingPayout, setEditingPayout] = useState(!profile.payout_method);
 
   const balance = profile.wallet_balance ?? 0;
+  // The creator types the amount in their own currency.
+  const currency = currencyForCountry(profile.country);
+  const localBalance = inrToLocal(balance, profile.country);
 
   return (
     <div className="card mb-16">
@@ -98,8 +102,8 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
               </div>
             )}
             <div className="field">
-              <label htmlFor="amount">Amount</label>
-              <input id="amount" name="amount" type="number" min="1" max={balance} placeholder={`Up to ${balance}`} required />
+              <label htmlFor="amount">Amount ({currency.code})</label>
+              <input id="amount" name="amount" type="number" min="0.01" step="0.01" max={localBalance} placeholder={`Up to ${fmtCurrencyLocalized(balance, profile.country)}`} required />
             </div>
             <button className="btn btn-gold btn-sm" type="submit" disabled={withdrawPending || balance <= 0}>
               {withdrawPending ? "Requesting…" : "Request Withdrawal"}

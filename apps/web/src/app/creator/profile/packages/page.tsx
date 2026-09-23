@@ -35,7 +35,7 @@ export default async function CreatorPackagesPage({ searchParams }: { searchPara
           </Link>
         }
       />
-      <ServicesSection items={(services ?? []) as CreatorService[]} initialEditId={edit} />
+      <ServicesSection items={(services ?? []) as CreatorService[]} initialEditId={edit} country={profile.country} />
     </div>
   );
 }

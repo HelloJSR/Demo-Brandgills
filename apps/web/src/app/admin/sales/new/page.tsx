@@ -1,0 +1,82 @@
+import { createClient } from "@/lib/supabase/server";
+import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { Icon } from "@/components/icons/Icon";
+import { displayName } from "@/lib/admin/data";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { addSalesMember } from "../actions";
+
+export default async function AddSalesMemberPage() {
+  const supabase = await createClient();
+  const [settings, { data: members }] = await Promise.all([
+    getPlatformSettings(),
+    supabase.from("profiles").select("id, full_name, business_name, username, referral_code").eq("account_type", "sales").order("created_at"),
+  ]);
+
+  return (
+    <AdminFormPage
+      backHref="/admin/sales"
+      backLabel="Sales Team & Referrals"
+      title="Add sales team member"
+      description="Sales accounts are created only by an admin. They get an e-mail invite to set their own password."
+      icon="users"
+    >
+      <ActionForm action={addSalesMember} submitLabel="Send invite" pendingLabel="Sending invite…" cancelHref="/admin/sales">
+        <FormSection title="Person">
+          <div className="field">
+            <label htmlFor="full_name">Full name</label>
+            <input id="full_name" name="full_name" placeholder="e.g. Priya Kapoor" required />
+          </div>
+          <div className="adm-fields-2">
+            <div className="field">
+              <label htmlFor="email">E-mail</label>
+              <input id="email" name="email" type="email" placeholder="priya@brandgills.com" required />
+              <div className="hint">The invite link is sent here; they log in with it.</div>
+            </div>
+            <div className="field">
+              <label htmlFor="mobile">Mobile (optional)</label>
+              <input id="mobile" name="mobile" type="tel" placeholder="+971 50 123 4567" />
+            </div>
+          </div>
+        </FormSection>
+        <FormSection title="Sponsor" hint="Whose referral code did they join with? Their sponsor (and the sponsor's sponsor…) earn team commission on this member's sales.">
+          <div className="adm-fields-2">
+            <div className="field">
+              <label htmlFor="sponsor_id">Sponsor</label>
+              <select id="sponsor_id" name="sponsor_id" defaultValue="">
+                <option value="">No sponsor (top of the tree)</option>
+                {(members ?? []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {displayName(o)}
+                    {o.referral_code ? ` · ${o.referral_code}` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="sponsor_code">…or sponsor&apos;s referral code</label>
+              <input id="sponsor_code" name="sponsor_code" type="text" placeholder="e.g. PRIYA24" />
+            </div>
+          </div>
+        </FormSection>
+        <FormSection title="Commission & target">
+          <div className="adm-fields-2">
+            <div className="field">
+              <label htmlFor="commission_pct">Commission %</label>
+              <input id="commission_pct" name="commission_pct" type="number" min="0" max="100" step="0.1" placeholder={`${settings.sales.default_commission_pct} (default)`} />
+            </div>
+            <div className="field">
+              <label htmlFor="target">Monthly target ({ADMIN_CURRENCY_CODE})</label>
+              <input id="target" name="target" type="number" min="0" step="0.01" placeholder="Optional" />
+            </div>
+          </div>
+          <div className="alert-banner admin-info-banner" style={{ margin: 0 }}>
+            <Icon name="info" size={14} />
+            <span>A referral code and link are generated automatically. The account is active as soon as they set their password.</span>
+          </div>
+        </FormSection>
+      </ActionForm>
+    </AdminFormPage>
+  );
+}

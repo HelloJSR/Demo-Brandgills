@@ -54,7 +54,8 @@ export default async function AdminVerificationsPage() {
                     Approve
                   </button>
                 </form>
-                <form action={rejectVerification.bind(null, r.profile_id)}>
+                <form action={rejectVerification.bind(null, r.profile_id)} style={{ display: "flex", gap: 6 }}>
+                  <input name="reason" type="text" placeholder="Reason (optional)" style={{ width: 150 }} />
                   <button type="submit" className="btn btn-secondary btn-sm">
                     Reject
                   </button>

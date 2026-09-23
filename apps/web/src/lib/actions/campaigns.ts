@@ -6,14 +6,16 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { countWords } from "@/lib/format";
+import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import {
   CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
   CAMPAIGN_CONTENT_FORMATS,
   CONTENT_FORMAT_FIELDS,
   EXECUTION_MODES,
-  UNLOCK_CREATOR_CREDITS,
   CAMPAIGN_DESCRIPTION_MIN_WORDS,
+  accessCost,
   CAMPAIGN_DESCRIPTION_MAX_WORDS,
   type CampaignBriefType,
   type CampaignContentRequirement,
@@ -92,7 +94,14 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   if (descriptionWordCount < CAMPAIGN_DESCRIPTION_MIN_WORDS || descriptionWordCount > CAMPAIGN_DESCRIPTION_MAX_WORDS) {
     return { error: `Campaign brief / description must be between ${CAMPAIGN_DESCRIPTION_MIN_WORDS} and ${CAMPAIGN_DESCRIPTION_MAX_WORDS} words.` };
   }
-  const budget = Number(budgetRaw);
+  // Entered in the brand's own currency; stored in INR. Spending the whole
+  // (rounded) wallet balance shouldn't fail on conversion rounding.
+  const localBudget = Number(budgetRaw);
+  const walletBalance = profile.wallet_balance ?? 0;
+  const budget =
+    localBudget <= inrToLocal(walletBalance, profile.country)
+      ? Math.min(localToInr(localBudget, profile.country), walletBalance)
+      : localToInr(localBudget, profile.country);
   if (!budget || budget <= 0) return { error: "Enter a valid campaign budget." };
   const creatorSlots = Math.max(1, Math.round(Number(slotsRaw) || 1));
   if (platforms.length === 0) return { error: "Select at least one platform." };
@@ -132,9 +141,9 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   });
 
   if (campaignType === "paid") {
-    if ((profile.wallet_balance ?? 0) < budget) {
+    if (walletBalance < budget) {
       return {
-        error: `Insufficient wallet balance. This brief needs ${budget} locked in escrow — you have ${profile.wallet_balance ?? 0}. Top up from Wallet.`,
+        error: `Insufficient wallet balance. This brief needs ${fmtCurrencyLocalized(budget, profile.country)} locked in escrow — you have ${fmtCurrencyLocalized(walletBalance, profile.country)}. Top up from Wallet.`,
       };
     }
   }
@@ -143,6 +152,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   // before creating anything — same fail-fast pattern as the escrow check
   // above, so a brand short on credits never ends up with an orphan campaign.
   let alreadyUnlockedIds = new Set<string>();
+  const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
   if (visibility === "invite_only" && invitedCreatorIds.length > 0) {
     const { data: unlocks } = await supabase
       .from("creator_unlocks")
@@ -151,7 +161,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       .in("creator_id", invitedCreatorIds);
     alreadyUnlockedIds = new Set((unlocks ?? []).map((u) => u.creator_id));
     const newUnlockCount = invitedCreatorIds.filter((id) => !alreadyUnlockedIds.has(id)).length;
-    const creditsNeeded = newUnlockCount * UNLOCK_CREATOR_CREDITS;
+    const creditsNeeded = newUnlockCount * unlockCost;
     if (creditsNeeded > (profile.credits ?? 0)) {
       return {
         error: `Inviting ${invitedCreatorIds.length} creator(s) needs ${creditsNeeded} credits to unlock the new ones — you have ${profile.credits ?? 0}. Top up from Wallet.`,
@@ -224,13 +234,15 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     const admin = createAdminClient();
     for (const creatorId of invitedCreatorIds) {
       if (!alreadyUnlockedIds.has(creatorId)) {
-        await supabase.from("credit_transactions").insert({
-          profile_id: profile.id,
-          type: "unlock_creator",
-          description: `Unlocked creator for campaign "${title}"`,
-          amount: UNLOCK_CREATOR_CREDITS,
-          direction: "debit",
-        });
+        if (unlockCost > 0) {
+          await supabase.from("credit_transactions").insert({
+            profile_id: profile.id,
+            type: "unlock_creator",
+            description: `Unlocked creator for campaign "${title}"`,
+            amount: unlockCost,
+            direction: "debit",
+          });
+        }
         await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: creatorId });
       }
 

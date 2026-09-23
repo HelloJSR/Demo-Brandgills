@@ -8,7 +8,8 @@ import { RateCardSection } from "@/components/creator/RateCardSection";
 import { BrandReviewCard } from "@/components/creator/BrandReviewCard";
 import { getReviewsWithReviewers } from "@/lib/media-kit-data";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
-import { fmtCurrency, fmtNumber, initialsOf } from "@/lib/format";
+import { fmtNumber, initialsOf } from "@/lib/format";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
 import Link from "next/link";
 import Image from "next/image";
@@ -120,7 +121,7 @@ export default async function CreatorProfilePage() {
             </div>
             <div className="creator-stat">
               <div className="text-xs text-muted">Starting Price</div>
-              <div className="fw-600">{creatorProfile?.price_from ? fmtCurrency(creatorProfile.price_from) : "—"}</div>
+              <div className="fw-600">{creatorProfile?.price_from ? fmtCurrencyLocalized(creatorProfile.price_from, profile.country) : "—"}</div>
             </div>
             <div className="creator-stat">
               <div className="text-xs text-muted">Availability</div>
@@ -284,14 +285,14 @@ export default async function CreatorProfilePage() {
                 <span className="section-kicker">05 · Work together</span>
                 <h2>Services &amp; Pricing</h2>
                 <span className="section-note">
-                  {creatorProfile?.price_from ? `Starting at ${fmtCurrency(creatorProfile.price_from)}` : "No starting price set"}
+                  {creatorProfile?.price_from ? `Starting at ${fmtCurrencyLocalized(creatorProfile.price_from, profile.country)}` : "No starting price set"}
                 </span>
               </div>
               <Link href="/creator/profile/packages" className="btn btn-secondary btn-sm">
                 <Icon name="edit" size={13} /> Manage Packages
               </Link>
             </div>
-            <RateCardSection services={(services ?? []) as CreatorService[]} editable />
+            <RateCardSection services={(services ?? []) as CreatorService[]} editable country={profile.country} />
           </section>
 
           <section className="profile-rich-section" id="profile-reviews">

@@ -6,14 +6,19 @@ import type { MediaKitData } from "@/components/creator/MediaKitContent";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { maskedCreatorName } from "@/lib/access";
+
 export type { DiscoveryCreator } from "@/lib/discovery-types";
 
 export async function getDiscoverableCreators(brandId: string): Promise<DiscoveryCreator[]> {
   const supabase = await createClient();
   const { data: profiles } = await supabase
     .from("creator_profiles")
-    .select("profile_id, location, categories, languages, price_from, verified, avatar_url, availability")
+    .select("profile_id, location, categories, languages, price_from, verified, featured, avatar_url, availability")
     .eq("is_public", true)
+    // Admin-featured creators (Admin → Ratings & Featured) lead the list.
+    .order("featured", { ascending: false })
     .limit(300);
   if (!profiles || profiles.length === 0) return [];
 
@@ -31,6 +36,12 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
 
   const baseById = new Map((baseProfiles ?? []).map((p) => [p.id, p]));
   const unlockedSet = new Set((unlocks ?? []).map((u) => u.creator_id));
+  // Access Control → "Creator identity & full profile": when the rule is
+  // open every creator counts as unlocked; when locked, the admin-chosen
+  // details (name / photo) are withheld here, before reaching the browser.
+  const rule = (await getPlatformSettings()).access.creator_profile;
+  const hideName = rule.locked && (rule.hide ?? []).includes("name");
+  const hidePhoto = rule.locked && (rule.hide ?? []).includes("photo");
   const socialsByCreator = new Map<string, SocialAccountStat[]>();
   for (const s of socials ?? []) {
     const arr = socialsByCreator.get(s.creator_id) ?? [];
@@ -48,18 +59,18 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
     const base = baseById.get(p.profile_id);
     const accounts = socialsByCreator.get(p.profile_id) ?? [];
     const primary = accounts.slice().sort((a, b) => b.followers - a.followers)[0];
-    const unlocked = unlockedSet.has(p.profile_id);
+    const unlocked = !rule.locked || unlockedSet.has(p.profile_id);
     const { avg: rating, count: ratingCount } = ratingSummary(reviewsByCreator.get(p.profile_id) ?? []);
     return {
       id: p.profile_id,
-      full_name: base?.full_name ?? null,
+      full_name: !unlocked && hideName ? maskedCreatorName(p.categories) : (base?.full_name ?? null),
       username: unlocked ? (base?.username ?? null) : null,
       location: p.location,
       categories: p.categories,
       languages: p.languages ?? [],
       price_from: p.price_from,
       verified: p.verified,
-      avatar_url: p.avatar_url,
+      avatar_url: !unlocked && hidePhoto ? null : p.avatar_url,
       primaryPlatform: primary?.platform ?? null,
       platforms: accounts.map((a) => a.platform),
       rating,
@@ -86,7 +97,8 @@ export async function getUnlockedCreatorMediaKit(
     .eq("brand_id", brandId)
     .eq("creator_id", creatorId)
     .maybeSingle();
-  if (!unlock) return null;
+  // With the Access Control rule open, every creator's full profile is visible.
+  if (!unlock && (await getPlatformSettings()).access.creator_profile.locked) return null;
 
   const admin = createAdminClient();
   const [{ data: base }, { data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate] =

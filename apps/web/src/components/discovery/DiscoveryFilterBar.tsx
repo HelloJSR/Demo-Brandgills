@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Icon } from "@/components/icons/Icon";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 
 export type DiscoverySortBy = "relevance" | "followers_desc" | "engagement_desc" | "rating_desc" | "price_asc";
 
@@ -53,12 +54,13 @@ const ENGAGEMENT_PRESETS = [
   { label: "5%+", value: 5 },
   { label: "8%+", value: 8 },
 ];
+// Values are INR (like price_from); labels are shown in the brand's currency.
 const PRICE_PRESETS = [
   { label: "Any Budget", value: Infinity },
-  { label: "Under ₹5K", value: 5000 },
-  { label: "Under ₹15K", value: 15000 },
-  { label: "Under ₹30K", value: 30000 },
-  { label: "Under ₹50K", value: 50000 },
+  { label: "Under", value: 5000 },
+  { label: "Under", value: 15000 },
+  { label: "Under", value: 30000 },
+  { label: "Under", value: 50000 },
 ];
 const RATING_PRESETS = [
   { label: "Any Rating", value: 0 },
@@ -118,6 +120,7 @@ export function DiscoveryFilterBar({
   languageOptions,
   search,
   onSearchChange,
+  country,
 }: {
   draft: DiscoveryFilters;
   applied: DiscoveryFilters;
@@ -131,6 +134,8 @@ export function DiscoveryFilterBar({
   languageOptions: string[];
   search: string;
   onSearchChange: (value: string) => void;
+  /** Brand's country — budget labels are shown in its currency. */
+  country: string | null;
 }) {
   function set<K extends keyof DiscoveryFilters>(key: K, value: DiscoveryFilters[K]) {
     onDraftChange({ ...draft, [key]: value });
@@ -219,7 +224,10 @@ export function DiscoveryFilterBar({
             icon="wallet"
             value={String(draft.maxPrice)}
             onChange={(v) => set("maxPrice", Number(v))}
-            options={PRICE_PRESETS.map((o) => ({ label: o.label, value: String(o.value) }))}
+            options={PRICE_PRESETS.map((o) => ({
+              label: o.value === Infinity ? o.label : `${o.label} ${fmtCurrencyLocalized(o.value, country).replace(/[.,]00$/, "")}`,
+              value: String(o.value),
+            }))}
           />
         </FilterField>
         <FilterField label="Rating">

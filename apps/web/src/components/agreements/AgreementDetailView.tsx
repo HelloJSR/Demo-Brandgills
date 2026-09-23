@@ -417,6 +417,7 @@ export function AgreementDetailView({
           creatorName={agr.creatorName}
           campaignTitle={agr.campaignTitle}
           campaignBrief={null}
+          country={country}
           agreement={{
             id: agr.id,
             amount: agr.amount,

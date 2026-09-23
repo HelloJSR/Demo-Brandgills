@@ -1,0 +1,27 @@
+import { AdminFormPage } from "@/components/admin/AdminFormPage";
+import { SalesCommissionForm } from "@/components/admin/SalesCommissionForm";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { savePlatformSettings } from "../../settings/actions";
+
+export default async function SalesCommissionSettingsPage() {
+  const settings = await getPlatformSettings();
+  return (
+    <AdminFormPage
+      backHref="/admin/sales"
+      backLabel="Sales Team & Referrals"
+      title="Commission rules"
+      description="How much the seller earns, and how much each sponsor above them earns from the same sale."
+      icon="sales"
+    >
+      <SalesCommissionForm
+        action={savePlatformSettings.bind(null, "sales")}
+        directPct={settings.sales.default_commission_pct}
+        overridePcts={settings.sales.override_pcts}
+        currency={ADMIN_CURRENCY_CODE}
+        redirectTo="/admin/sales?tab=tree"
+        cancelHref="/admin/sales"
+      />
+    </AdminFormPage>
+  );
+}

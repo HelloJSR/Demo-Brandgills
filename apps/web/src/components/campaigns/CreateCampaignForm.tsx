@@ -90,6 +90,7 @@ export function CreateCampaignForm({
   currencySymbol,
   creators,
   availableCredits,
+  unlockCost,
   brandName,
   brandWebsite,
   brandLogoUrl,
@@ -97,6 +98,7 @@ export function CreateCampaignForm({
   currencySymbol: string;
   creators: DiscoveryCreator[];
   availableCredits: number;
+  unlockCost: number;
   brandName: string;
   brandWebsite: string | null;
   brandLogoUrl?: string | null;
@@ -658,7 +660,7 @@ export function CreateCampaignForm({
             })}
           </div>
           {visibility === "invite_only" && (
-            <InviteCreatorsPicker creators={creators} availableCredits={availableCredits} selected={selectedCreatorIds} onChange={setSelectedCreatorIds} />
+            <InviteCreatorsPicker creators={creators} availableCredits={availableCredits} unlockCost={unlockCost} selected={selectedCreatorIds} onChange={setSelectedCreatorIds} />
           )}
         </div>
       </div>

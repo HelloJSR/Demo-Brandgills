@@ -17,6 +17,9 @@ import { initialsOf, fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatThreadDetail, ChatMessageRow } from "@/lib/chat-data";
+import type { ChatContactState } from "@/lib/access";
+import { UnlockButton } from "@/components/access/UnlockButton";
+import { unlockChatContact } from "@/lib/actions/access";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
@@ -75,6 +78,7 @@ export function ChatThreadView({
   viewerRole,
   country,
   currencySymbol,
+  contactLock,
 }: {
   thread: ChatThreadDetail;
   viewerId: string;
@@ -82,6 +86,8 @@ export function ChatThreadView({
   viewerRole: "creator" | "brand";
   country: string | null;
   currencySymbol: string;
+  /** Access Control: contact-detail hiding state for this chat. */
+  contactLock?: ChatContactState;
 }) {
   const collabBasePath = viewerRole === "brand" ? "/brand/collaborations" : "/creator/collaborations";
   const campaignHref = thread.campaignId ? (viewerRole === "brand" ? "/brand/campaigns" : `/creator/campaigns/${thread.campaignId}`) : null;
@@ -472,6 +478,23 @@ export function ChatThreadView({
           </div>
         ) : (
           <>
+            {contactLock?.hidden && (
+              <div className="chat-contact-lock">
+                <Icon name="shield" size={14} />
+                <span>
+                  Phone numbers, e-mails, links and @handles are hidden in this chat to keep the deal protected on BrandGills.
+                </span>
+                {contactLock.canUnlock && (
+                  <UnlockButton
+                    action={unlockChatContact.bind(null, thread.collaborationId)}
+                    credits={contactLock.credits}
+                    label="Allow contact sharing"
+                    what="contact sharing in this chat (for both of you)"
+                    className="btn btn-secondary btn-sm"
+                  />
+                )}
+              </div>
+            )}
             <div className="chat-quick-actions-row">
               <ChatOfferForm
                 collaborationId={thread.collaborationId}
@@ -515,6 +538,7 @@ export function ChatThreadView({
           campaignTitle={thread.campaignTitle}
           campaignBrief={thread.campaignBrief}
           agreement={thread.agreement}
+          country={country}
           onClose={() => setShowSendAgreement(false)}
         />
       )}

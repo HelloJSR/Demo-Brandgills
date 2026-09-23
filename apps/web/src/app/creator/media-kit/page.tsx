@@ -72,6 +72,7 @@ export default async function CreatorMediaKitPage() {
         }
       />
       <MediaKitContent
+        country={profile.country}
         data={{
           name,
           creatorProfile: creatorProfile ?? null,

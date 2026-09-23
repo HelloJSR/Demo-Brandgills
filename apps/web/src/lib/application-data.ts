@@ -4,6 +4,7 @@ import type { CampaignBrief } from "@/lib/campaign-data";
 import type { ApplicationStatus } from "@brandgills/shared";
 import { tierForFollowers, weightedEngagement } from "@/lib/creator-stats";
 import { computeApplicationTags, type ApplicationFitSignals } from "@/lib/campaign-match";
+import { getPlatformSettings } from "@/lib/platform-settings";
 
 /** Open campaign briefs a creator can browse and apply to. */
 export async function getOpenCampaigns(): Promise<CampaignBrief[]> {
@@ -126,17 +127,21 @@ export async function getApplicantProfiles(brandId: string, creatorIds: string[]
   const baseById = new Map((baseProfiles ?? []).map((p) => [p.id, p]));
   const creatorProfileById = new Map((creatorProfiles ?? []).map((c) => [c.profile_id, c]));
   const unlockedSet = new Set((unlocks ?? []).map((u) => u.creator_id));
+  // Access Control: applicants' identity follows the same lock as Discovery.
+  const rule = (await getPlatformSettings()).access.creator_profile;
+  const hide = rule.locked ? (rule.hide ?? []) : [];
 
   const result = new Map<string, ApplicantProfile>();
   for (const id of creatorIds) {
     const base = baseById.get(id);
     const cp = creatorProfileById.get(id);
+    const unlocked = !rule.locked || unlockedSet.has(id);
     result.set(id, {
-      fullName: base?.full_name ?? null,
-      username: base?.username ?? null,
-      avatarUrl: cp?.avatar_url ?? null,
+      fullName: !unlocked && hide.includes("name") ? "Applicant (name hidden)" : (base?.full_name ?? null),
+      username: unlocked ? (base?.username ?? null) : null,
+      avatarUrl: !unlocked && hide.includes("photo") ? null : (cp?.avatar_url ?? null),
       verified: cp?.verified ?? false,
-      unlocked: unlockedSet.has(id),
+      unlocked,
     });
   }
   return result;

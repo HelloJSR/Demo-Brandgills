@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
+import { AuthFloaties } from "@/components/auth/AuthFloaties";
+import { AuthStage } from "@/components/auth/AuthStage";
 import { Icon } from "@/components/icons/Icon";
 import { loginAction, type ActionState } from "../actions";
 
@@ -14,70 +16,34 @@ export default function LoginPage() {
 
   return (
     <div className="auth-wrap full-bleed">
+      <AuthFloaties />
       <div className="auth-split-card">
         <aside className="auth-brand-panel">
-          <div className="auth-brand-visual" aria-hidden="true">
-            <span className="orbit o1">
-              <span className="node" />
-            </span>
-            <span className="orbit o2">
-              <span className="node" />
-            </span>
-            <span className="orbit o3">
-              <span className="node" />
-            </span>
-            <span className="core-glow" />
-          </div>
           <div className="auth-brand-logo">
             <div className="mark">BG</div>
             <div className="name">
               BrandGills<span>.</span>
             </div>
           </div>
-          <h1 className="auth-brand-headline">
-            AI-Powered
-            <br />
-            Influencer
-            <br />
+          <h1 className="auth-brand-headline tight">
+            AI-Powered Influencer
             <em>Marketing Platform</em>
           </h1>
-          <div className="auth-feature-list">
-            <div className="auth-feature">
-              <div className="auth-feature-icon">
-                <Icon name="discovery" size={18} />
-              </div>
-              <div>
-                <b>Verified Creator Network</b>
-                <span>10,000+ verified creators across every niche</span>
-              </div>
-            </div>
-            <div className="auth-feature">
-              <div className="auth-feature-icon">
-                <Icon name="ai" size={18} />
-              </div>
-              <div>
-                <b>AI Content Studio</b>
-                <span>Generate captions, ads and creative in seconds</span>
-              </div>
-            </div>
-            <div className="auth-feature">
-              <div className="auth-feature-icon">
-                <Icon name="shield" size={18} />
-              </div>
-              <div>
-                <b>Secure Payments &amp; Agreements</b>
-                <span>Escrow-backed payouts and e-signed contracts</span>
-              </div>
-            </div>
-            <div className="auth-feature">
-              <div className="auth-feature-icon">
-                <Icon name="collab" size={18} />
-              </div>
-              <div>
-                <b>End-to-End Collaboration</b>
-                <span>From discovery to deliverables, all in one workspace</span>
-              </div>
-            </div>
+          <p className="auth-brand-sub">Discover creators, run campaigns, sign agreements and get paid securely — all in one place.</p>
+          <AuthStage />
+          <div className="auth-feature-chips">
+            <span>
+              <Icon name="discovery" size={13} /> Verified creators
+            </span>
+            <span>
+              <Icon name="ai" size={13} /> AI content studio
+            </span>
+            <span>
+              <Icon name="shield" size={13} /> Escrow payments
+            </span>
+            <span>
+              <Icon name="agreement" size={13} /> E-signed agreements
+            </span>
           </div>
           <div className="auth-brand-footer">
             © 2026 BrandGills Ventures FZE. All rights reserved.

@@ -9,7 +9,7 @@ import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/co
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { parseDeliverableTypes } from "@/lib/deliverables";
-import { PLATFORM_FEE_PCT, type CollabStage } from "@brandgills/shared";
+import type { CollabStage } from "@brandgills/shared";
 import type { CollabDetail } from "@/lib/collaboration-data";
 
 export function CollaborationDetail({
@@ -17,11 +17,14 @@ export function CollaborationDetail({
   viewerId,
   viewerRole,
   currencyCountry,
+  feePct,
 }: {
   collab: CollabDetail;
   viewerId: string;
   viewerRole: "creator" | "brand";
   currencyCountry: string | null;
+  /** Platform commission % for this collaboration (admin-configured). */
+  feePct: number;
 }) {
   const isBrand = viewerRole === "brand";
   const otherParty = isBrand
@@ -29,7 +32,7 @@ export function CollaborationDetail({
     : collab.brand?.business_name || collab.brand?.full_name || "Brand";
 
   const amount = Number(collab.amount ?? 0);
-  const fee = Math.round(amount * (PLATFORM_FEE_PCT / 100) * 100) / 100;
+  const fee = Math.round(amount * (feePct / 100) * 100) / 100;
   const payout = Math.round((amount - fee) * 100) / 100;
 
   const myRating = collab.reviews.find((r) => r.reviewer_id === viewerId);
@@ -76,7 +79,7 @@ export function CollaborationDetail({
           <b>{fmtCurrencyLocalized(amount, currencyCountry)}</b>
         </div>
         <div>
-          <span>Platform Fee ({PLATFORM_FEE_PCT}%)</span>
+          <span>Platform Fee ({feePct}%)</span>
           <b>{fmtCurrencyLocalized(fee, currencyCountry)}</b>
         </div>
         <div>

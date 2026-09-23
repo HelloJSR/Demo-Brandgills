@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
 import { PhotoField } from "@/components/ui/PhotoField";
-import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { currencyForCountry, inrToLocal } from "@/lib/currency";
+import { CountrySelect } from "@/components/ui/CountrySelect";
 import type { CreatorProfile } from "@brandgills/shared";
 
 const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
@@ -11,6 +12,7 @@ const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
 export function ProfileForm({ creatorProfile, country }: { creatorProfile: CreatorProfile | null; country: string | null }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
   const ageBandValue = (label: string) => creatorProfile?.age_bands?.find((b) => b.k === label)?.v ?? "";
+  const [selectedCountry, setSelectedCountry] = useState(country ?? "AE");
 
   return (
     <form action={formAction}>
@@ -107,13 +109,7 @@ export function ProfileForm({ creatorProfile, country }: { creatorProfile: Creat
           </div>
           <div className="field">
             <label htmlFor="country">Country</label>
-            <select id="country" name="country" defaultValue={country ?? "IN"}>
-              {COUNTRY_OPTIONS.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+            <CountrySelect id="country" name="country" value={selectedCountry} onChange={setSelectedCountry} />
             <div className="hint">Sets which currency amounts are shown in.</div>
           </div>
         </div>
@@ -126,8 +122,8 @@ export function ProfileForm({ creatorProfile, country }: { creatorProfile: Creat
         </div>
         <div className="input-row">
           <div className="field">
-            <label htmlFor="price_from">Starting Price (₹)</label>
-            <input id="price_from" name="price_from" type="number" min="0" defaultValue={creatorProfile?.price_from ?? ""} placeholder="5000" />
+            <label htmlFor="price_from">Starting Price ({currencyForCountry(country).code})</label>
+            <input id="price_from" name="price_from" type="number" min="0" step="0.01" defaultValue={creatorProfile?.price_from ? inrToLocal(creatorProfile.price_from, country) : ""} placeholder="5000" />
           </div>
           <div className="field">
             <label htmlFor="availability">Availability</label>

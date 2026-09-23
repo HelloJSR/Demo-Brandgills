@@ -6,6 +6,7 @@ import { SignaturePad } from "@/components/agreements/SignaturePad";
 import { Icon } from "@/components/icons/Icon";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatCampaignBrief, ChatAgreementSummary } from "@/lib/chat-data";
+import { currencyForCountry, inrToLocal } from "@/lib/currency";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
@@ -17,6 +18,7 @@ export function SendAgreementModal({
   campaignTitle,
   campaignBrief,
   agreement,
+  country,
   onClose,
 }: {
   collaborationId: string;
@@ -25,12 +27,14 @@ export function SendAgreementModal({
   campaignTitle: string | null;
   campaignBrief: ChatCampaignBrief | null;
   agreement: ChatAgreementSummary | null;
+  /** Viewer country — the fee is typed in their currency (stored in INR). */
+  country: string | null;
   onClose: () => void;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(sendAgreement, undefined);
   const defaultScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaignTitle ? ` for the ${campaignTitle} campaign` : ""}${campaignBrief?.platforms.length ? ` on ${campaignBrief.platforms.join(", ")}` : ""}.`;
   const [scopeOfWork, setScopeOfWork] = useState(agreement?.scopeOfWork || defaultScopeOfWork);
-  const [amount, setAmount] = useState(String(agreement?.amount ?? ""));
+  const [amount, setAmount] = useState(agreement?.amount ? String(inrToLocal(agreement.amount, country)) : "");
   const [deliverablesText, setDeliverablesText] = useState(agreement?.deliverablesText || campaignBrief?.deliverablesSummary || "");
   const [paymentTerms, setPaymentTerms] = useState(agreement?.paymentTerms ?? "");
   const [usageRights, setUsageRights] = useState(agreement?.usageRights ?? "");
@@ -138,13 +142,13 @@ export function SendAgreementModal({
               <div className="agr-section-tag editable">Editable</div>
               <p style={{ marginBottom: 0 }}>Held in BrandGills escrow and released through the platform&apos;s secure payout on approval.</p>
               <div className="agr-edit-amount-row">
-                <span>Total fee</span>
+                <span>Total fee ({currencyForCountry(country).code})</span>
                 <input
                   type="number"
                   name="amount"
                   form="send-agreement-form"
                   min="1"
-                  step="1"
+                  step="0.01"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required

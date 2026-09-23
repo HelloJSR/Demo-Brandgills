@@ -2,35 +2,74 @@
 
 import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
+import { AuthFloaties } from "@/components/auth/AuthFloaties";
+import { AuthStage } from "@/components/auth/AuthStage";
 import { useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { registerAction, type ActionState } from "../actions";
-import {
-  ACCOUNT_TYPE_META,
-  REGISTRABLE_ACCOUNT_TYPES,
-  type RegistrableAccountType,
-} from "@brandgills/shared";
+import { SIGNUP_OPTIONS, SIGNUP_OPTION_META, type SignupOption } from "@brandgills/shared";
+import { DIAL_CODES } from "@/lib/currency";
+import { CountrySelect } from "@/components/ui/CountrySelect";
 
 const CREATOR_CATEGORIES = ["Beauty", "Technology", "Food", "Fashion", "Fitness", "Gaming"];
 const BRAND_INDUSTRIES = ["Beauty & Personal Care", "Apparel", "F&B", "Electronics", "FinTech"];
 
-const ROLE_ICONS: Record<RegistrableAccountType, IconName> = {
+const ROLE_ICONS: Record<SignupOption, IconName> = {
   creator: "creators",
   brand: "brands",
   agency: "building",
-  sales: "users",
+  agent: "users",
 };
 
-function isRegistrableAccountType(value: string | null): value is RegistrableAccountType {
-  return (REGISTRABLE_ACCOUNT_TYPES as readonly string[]).includes(value ?? "");
+// Short labels for the segmented selector; the full label + description show
+// in the hint line underneath.
+const ROLE_SHORT: Record<SignupOption, string> = {
+  creator: "Creator",
+  brand: "Brand",
+  agency: "Agency",
+  agent: "Agent",
+};
+
+function isSignupOption(value: string | null): value is SignupOption {
+  return (SIGNUP_OPTIONS as readonly string[]).includes(value ?? "");
 }
 
+function Req() {
+  return <span className="req">*</span>;
+}
+
+function IndustrySelect({ required, placeholder }: { required?: boolean; placeholder: string }) {
+  return (
+    <select id="category" name="category" required={required} defaultValue="">
+      <option value="" disabled={required}>
+        {placeholder}
+      </option>
+      {BRAND_INDUSTRIES.map((c) => (
+        <option key={c} value={c}>
+          {c}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// Brand, Agency and Agent all create a Brand Portal account — the choice is
+// only a label (business_type). Sales Team accounts are created by an admin,
+// so there's no public signup option for them.
 function RegisterForm() {
   const searchParams = useSearchParams();
   const roleParam = searchParams.get("role");
-  const [role, setRole] = useState<RegistrableAccountType>(
-    isRegistrableAccountType(roleParam) ? roleParam : "creator",
-  );
+  const [role, setRole] = useState<SignupOption>(isSignupOption(roleParam) ? roleParam : "creator");
+  const [showPassword, setShowPassword] = useState(false);
+  const [country, setCountry] = useState("");
+  const [mobileLocal, setMobileLocal] = useState("");
+  // Stored with the country's dialling prefix, e.g. "+971 50 123 4567".
+  const trimmedMobile = mobileLocal.trim();
+  const fullMobile =
+    !trimmedMobile || trimmedMobile.startsWith("+") || !DIAL_CODES[country]
+      ? trimmedMobile
+      : `${DIAL_CODES[country]} ${trimmedMobile.replace(/^0+/, "")}`;
+  const isBusiness = role !== "creator";
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     registerAction,
     undefined,
@@ -38,48 +77,22 @@ function RegisterForm() {
 
   return (
     <div className="auth-wrap full-bleed">
+      <AuthFloaties />
       <div className="auth-split-card">
         <aside className="auth-brand-panel">
-          <div className="auth-brand-visual" aria-hidden="true">
-            <span className="orbit o1">
-              <span className="node" />
-            </span>
-            <span className="orbit o2">
-              <span className="node" />
-            </span>
-            <span className="orbit o3">
-              <span className="node" />
-            </span>
-            <span className="core-glow" />
-          </div>
           <div className="auth-brand-logo">
             <div className="mark">BG</div>
             <div className="name">
               BrandGills<span>.</span>
             </div>
           </div>
-          <div className="auth-tagline">AI Powered Marketing Platform</div>
           <h1 className="auth-brand-headline tight">
-            Create your
-            <br />
-            <em>account</em>
+            Create your <em className="inline">account</em>
           </h1>
           <p className="auth-brand-sub">
             Join thousands of creators, brands and agencies growing together with AI.
           </p>
-          <div className="auth-feature-list">
-            {REGISTRABLE_ACCOUNT_TYPES.map((r) => (
-              <div className="auth-feature" key={r}>
-                <div className="auth-feature-icon">
-                  <Icon name={ROLE_ICONS[r]} size={18} />
-                </div>
-                <div>
-                  <b>{ACCOUNT_TYPE_META[r].label}</b>
-                  <span>{ACCOUNT_TYPE_META[r].description}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <AuthStage />
           <div className="auth-trust-row">
             <div className="auth-trust-item">
               <span className="auth-trust-icon">
@@ -113,169 +126,245 @@ function RegisterForm() {
         </aside>
 
         <div className="auth-form-panel">
-          <div className="auth-form-inner" style={{ maxWidth: 440 }}>
+          <div className="auth-form-card reg-card">
             <div className="auth-form-title">Create your account</div>
-            <div className="auth-form-sub">I&apos;m joining BrandGills as</div>
+            <div className="auth-form-sub">It takes less than a minute — no card required.</div>
 
-            <div className="role-select-grid">
-              {REGISTRABLE_ACCOUNT_TYPES.map((r) => (
+            <div className="reg-role-label">I&apos;m joining as</div>
+            <div className="reg-role-seg" role="radiogroup" aria-label="Account type">
+              {SIGNUP_OPTIONS.map((r) => (
                 <button
                   key={r}
                   type="button"
-                  className={`role-opt${role === r ? " active" : ""}`}
+                  role="radio"
+                  aria-checked={role === r}
+                  className={`reg-role${role === r ? " active" : ""}`}
                   onClick={() => setRole(r)}
                 >
-                  {role === r && (
-                    <span className="role-check">
-                      <Icon name="check" size={11} />
-                    </span>
-                  )}
-                  <div className="role-icon">
-                    <Icon name={ROLE_ICONS[r]} size={14} />
-                  </div>
-                  <div className="role-name">{ACCOUNT_TYPE_META[r].label}</div>
-                  <div className="role-desc">{ACCOUNT_TYPE_META[r].description}</div>
+                  <Icon name={ROLE_ICONS[r]} size={15} />
+                  <span>{ROLE_SHORT[r]}</span>
                 </button>
               ))}
+            </div>
+            <div className="reg-role-hint">
+              <Icon name="checkCircle" size={13} />
+              <span>
+                <b>{SIGNUP_OPTION_META[role].label}</b> — {SIGNUP_OPTION_META[role].description}
+              </span>
             </div>
 
             {state?.error && <div className="auth-error">{state.error}</div>}
 
-      <form action={formAction}>
-        <input type="hidden" name="account_type" value={role} />
+            <form action={formAction}>
+              <input type="hidden" name="account_type" value={isBusiness ? "brand" : "creator"} />
+              <input type="hidden" name="business_type" value={isBusiness ? role : ""} />
+              {/* Sales-team referral link: /register?ref=CODE (resolved in the DB on signup). */}
+              <input type="hidden" name="referral_code" value={searchParams.get("ref") ?? ""} />
 
-        {role === "creator" && (
-          <>
-            <div className="input-row">
-              <div className="field">
-                <label htmlFor="full_name">
-                  Full Name <span className="req">*</span>
-                </label>
-                <input id="full_name" name="full_name" type="text" placeholder="Ananya Sharma" required />
+              <div className="reg-grid">
+                {role === "creator" && (
+                  <>
+                    <div className="field">
+                      <label htmlFor="full_name">
+                        Full Name <Req />
+                      </label>
+                      <input
+                        id="full_name"
+                        name="full_name"
+                        type="text"
+                        placeholder="Ananya Sharma"
+                        autoComplete="name"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="username">
+                        Username <Req />
+                      </label>
+                      <input
+                        id="username"
+                        name="username"
+                        type="text"
+                        placeholder="@ananya.creates"
+                        autoComplete="off"
+                        required
+                      />
+                    </div>
+                    <div className="field span-2">
+                      <label htmlFor="category">
+                        Primary Category <Req />
+                      </label>
+                      <select id="category" name="category" required defaultValue="">
+                        <option value="" disabled>
+                          Select a category
+                        </option>
+                        {CREATOR_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                )}
+
+                {role === "brand" && (
+                  <>
+                    <div className="field">
+                      <label htmlFor="business_name">
+                        Business Name <Req />
+                      </label>
+                      <input
+                        id="business_name"
+                        name="business_name"
+                        type="text"
+                        placeholder="Luxeva Cosmetics"
+                        autoComplete="organization"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="category">
+                        Industry <Req />
+                      </label>
+                      <IndustrySelect required placeholder="Select an industry" />
+                    </div>
+                  </>
+                )}
+
+                {role === "agency" && (
+                  <>
+                    <div className="field">
+                      <label htmlFor="business_name">
+                        Agency Name <Req />
+                      </label>
+                      <input
+                        id="business_name"
+                        name="business_name"
+                        type="text"
+                        placeholder="Orbit Media Collective"
+                        autoComplete="organization"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="category">Brands Managed</label>
+                      <input id="category" name="category" type="text" placeholder="e.g. 5-10" autoComplete="off" />
+                    </div>
+                  </>
+                )}
+
+                {role === "agent" && (
+                  <>
+                    <div className="field">
+                      <label htmlFor="business_name">
+                        Your Name <Req />
+                      </label>
+                      <input
+                        id="business_name"
+                        name="business_name"
+                        type="text"
+                        placeholder="Rahul Mehta"
+                        autoComplete="name"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="category">Industry</label>
+                      <IndustrySelect placeholder="Optional" />
+                    </div>
+                  </>
+                )}
+
+                <div className="field">
+                  <label htmlFor="country">
+                    Country <Req />
+                  </label>
+                  <CountrySelect id="country" name="country" required value={country} onChange={setCountry} />
+                </div>
+                <div className="field">
+                  <label htmlFor="mobile">
+                    Mobile Number <Req />
+                  </label>
+                  <div className="reg-phone">
+                    <span className="reg-dial">{DIAL_CODES[country] ?? "+"}</span>
+                    <input
+                      id="mobile"
+                      name="mobile_local"
+                      type="tel"
+                      placeholder="50 123 4567"
+                      autoComplete="tel-national"
+                      value={mobileLocal}
+                      onChange={(e) => setMobileLocal(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <input type="hidden" name="mobile" value={fullMobile} />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="email">
+                    Email Address <Req />
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="you@email.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="password">
+                    Password <Req />
+                  </label>
+                  <div className="input-icon-wrap has-right">
+                    <span className="ii">
+                      <Icon name="lock" size={15} />
+                    </span>
+                    <input
+                      id="password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="At least 8 characters"
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="ii-right"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      <Icon name={showPassword ? "eyeOff" : "eye"} size={15} />
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="field">
-                <label htmlFor="username">
-                  Username <span className="req">*</span>
-                </label>
-                <input id="username" name="username" type="text" placeholder="@ananya.creates" required />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="category">
-                Primary Category <span className="req">*</span>
+
+              <label className="checkbox-row reg-terms">
+                <input type="checkbox" name="terms" required />
+                <span>
+                  I agree to the <b>Terms of Service</b> and <b>Privacy Policy</b>
+                </span>
               </label>
-              <select id="category" name="category" required defaultValue="">
-                <option value="" disabled>
-                  Select a category
-                </option>
-                {CREATOR_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </>
-        )}
 
-        {role === "brand" && (
-          <>
-            <div className="field">
-              <label htmlFor="business_name">
-                Business Name <span className="req">*</span>
-              </label>
-              <input
-                id="business_name"
-                name="business_name"
-                type="text"
-                placeholder="Luxeva Cosmetics"
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="category">
-                Industry <span className="req">*</span>
-              </label>
-              <select id="category" name="category" required defaultValue="">
-                <option value="" disabled>
-                  Select an industry
-                </option>
-                {BRAND_INDUSTRIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </>
-        )}
+              <button
+                className="btn btn-gold btn-block btn-lg"
+                type="submit"
+                disabled={pending}
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              >
+                {pending ? <span className="spinner" /> : null}
+                {pending ? "Creating account…" : "Create Account"}
+                {!pending && <Icon name="arrowRight" size={16} />}
+              </button>
+            </form>
 
-        {role === "agency" && (
-          <>
-            <div className="field">
-              <label htmlFor="business_name">
-                Agency Name <span className="req">*</span>
-              </label>
-              <input
-                id="business_name"
-                name="business_name"
-                type="text"
-                placeholder="Orbit Media Collective"
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="category">Brands Managed (approx.)</label>
-              <input id="category" name="category" type="text" placeholder="e.g. 5-10" />
-            </div>
-          </>
-        )}
-
-        {role === "sales" && (
-          <div className="field">
-            <label htmlFor="full_name">
-              Full Name <span className="req">*</span>
-            </label>
-            <input id="full_name" name="full_name" type="text" placeholder="Full name" required />
-          </div>
-        )}
-
-        <div className="input-row">
-          <div className="field">
-            <label htmlFor="email">
-              Email Address <span className="req">*</span>
-            </label>
-            <input id="email" name="email" type="email" placeholder="you@email.com" required />
-          </div>
-          <div className="field">
-            <label htmlFor="mobile">
-              Mobile Number <span className="req">*</span>
-            </label>
-            <input id="mobile" name="mobile" type="tel" placeholder="+91 98765 43210" required />
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="password">
-            Password <span className="req">*</span>
-          </label>
-          <input id="password" name="password" type="password" placeholder="Create a password" required />
-          <div className="hint">Use at least 8 characters.</div>
-        </div>
-
-        <label className="checkbox-row mb-16">
-          <input type="checkbox" name="terms" required />I agree to the{" "}
-          <span style={{ color: "var(--color-gold)", fontWeight: 600 }}>Terms of Service</span> and{" "}
-          <span style={{ color: "var(--color-gold)", fontWeight: 600 }}>Privacy Policy</span>
-        </label>
-
-        <button className="btn btn-gold btn-block btn-lg" type="submit" disabled={pending}>
-          {pending ? <span className="spinner" /> : null}
-          {pending ? "Creating account…" : "Create Account"}
-        </button>
-      </form>
-
-            <div className="auth-footer">
+            <div className="auth-footer reg-footer">
               Already have an account? <Link href="/login">Log in</Link>
             </div>
           </div>

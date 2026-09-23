@@ -3,7 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { fmtCurrency, fmtDate } from "@/lib/format";
+import { MetricCard } from "@/components/dashboard/MetricCard";
+import { Icon } from "@/components/icons/Icon";
+import { fmtAdmin as fmtCurrency, fmtDate } from "@/lib/format";
 import { markWithdrawalPaid, rejectWithdrawal } from "./actions";
 import type { WithdrawalRequest } from "@brandgills/shared";
 
@@ -29,6 +31,24 @@ export default async function AdminWithdrawalsPage() {
         sub="No payout API is connected yet — send the money manually via your own banking/UPI app, then mark the request paid here."
       />
 
+      <div className="grid grid-3 mb-16">
+        <MetricCard label="Pending Requests" value={pending.length} icon="clock" />
+        <MetricCard label="Pending Amount" value={fmtCurrency(pending.reduce((s, r) => s + Number(r.amount), 0))} icon="wallet" />
+        <MetricCard
+          label="Paid (last 100)"
+          value={fmtCurrency(processed.filter((r) => r.status === "paid").reduce((s, r) => s + Number(r.amount), 0))}
+          icon="checkCircle"
+        />
+      </div>
+
+      <div className="alert-banner warning mb-16">
+        <Icon name="info" size={15} />
+        <span>
+          No payout gateway (RazorpayX / Cashfree Payouts) is connected yet. Send the money from your bank or UPI app first, then mark the
+          request paid with the bank/UPI reference. Rejecting a request returns the amount to the creator&apos;s wallet.
+        </span>
+      </div>
+
       {pending.length === 0 ? (
         <EmptyState icon="wallet" title="No pending withdrawals" desc="New requests from creators will show up here." />
       ) : (
@@ -53,7 +73,8 @@ export default async function AdminWithdrawalsPage() {
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <form action={markWithdrawalPaid.bind(null, r.id)}>
+                  <form action={markWithdrawalPaid.bind(null, r.id)} style={{ display: "flex", gap: 6 }}>
+                    <input name="reference" type="text" placeholder="UTR / UPI ref" style={{ width: 130 }} />
                     <button type="submit" className="btn btn-gold btn-sm">
                       Mark Paid
                     </button>

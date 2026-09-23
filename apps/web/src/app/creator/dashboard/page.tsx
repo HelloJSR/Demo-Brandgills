@@ -8,7 +8,8 @@ import { RingGauge } from "@/components/dashboard/RingGauge";
 import { SocialPerformanceCard } from "@/components/dashboard/SocialPerformanceCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { fmtCurrency, fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getEngagementSnapshots } from "@/lib/social-performance-data";
 
 const ACTIVITY_ICON: Record<string, IconName> = {
@@ -20,7 +21,7 @@ const ACTIVITY_ICON: Record<string, IconName> = {
 
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
-  const [data, snapshots] = await Promise.all([getCreatorDashboardData(profile.id), getEngagementSnapshots(profile.id)]);
+  const [data, snapshots] = await Promise.all([getCreatorDashboardData(profile.id, profile.country), getEngagementSnapshots(profile.id)]);
   const firstName = (profile.full_name || profile.username || "there").split(" ")[0];
   const cp = data.creatorProfile;
   const name = profile.full_name || profile.username || "Creator";
@@ -194,7 +195,7 @@ export default async function CreatorDashboardPage() {
       </div>
 
       <div className="grid grid-4 mb-16">
-        <MetricCard label="Total Earnings" value={fmtCurrency(data.earningsThisMonth)} icon="wallet" trend={earningsTrend} note={earningsTrend ? undefined : "This month"} />
+        <MetricCard label="Total Earnings" value={fmtCurrencyLocalized(data.earningsThisMonth, profile.country)} icon="wallet" trend={earningsTrend} note={earningsTrend ? undefined : "This month"} />
         <MetricCard
           label="Active Campaigns"
           value={data.activeCollaborations}

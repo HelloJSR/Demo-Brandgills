@@ -14,20 +14,43 @@ export const ACCOUNT_STATUSES = [
 ] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
-// Account types selectable during public self-registration.
-// Admin accounts are provisioned separately, never through public signup.
-export const REGISTRABLE_ACCOUNT_TYPES = ["creator", "brand", "agency", "sales"] as const;
+// Account types a person can create through public self-registration.
+// Admin and Sales Team accounts are created by an administrator only
+// (Sales: Admin → Sales Team & Referrals → Add Team Member).
+export const REGISTRABLE_ACCOUNT_TYPES = ["creator", "brand"] as const;
 export type RegistrableAccountType = (typeof REGISTRABLE_ACCOUNT_TYPES)[number];
 
-export const ACCOUNT_TYPE_META: Record<
-  RegistrableAccountType,
-  { label: string; description: string }
-> = {
+// Brand, Agency and Agent all sign up as a "brand" account and share the
+// Brand Portal with identical features — the choice is kept as a label
+// (profiles.metadata.business_type) for display, filtering and reporting.
+export const BUSINESS_TYPES = ["brand", "agency", "agent"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+
+/** The options shown on the registration screen. */
+export const SIGNUP_OPTIONS = ["creator", ...BUSINESS_TYPES] as const;
+export type SignupOption = (typeof SIGNUP_OPTIONS)[number];
+
+export const SIGNUP_OPTION_META: Record<SignupOption, { label: string; description: string }> = {
   creator: { label: "Content Creator", description: "Get discovered & paid for content" },
   brand: { label: "Brand", description: "Run influencer campaigns" },
-  agency: { label: "Agency", description: "Manage brands & creators together" },
-  sales: { label: "Agent / Individual", description: "Refer & earn commissions" },
+  agency: { label: "Agency", description: "Run campaigns for your clients" },
+  agent: { label: "Agent / Individual", description: "Hire creators as an individual" },
 };
+
+export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
+  brand: "Brand",
+  agency: "Agency",
+  agent: "Agent",
+};
+
+/** Business sub-type of a brand account (defaults to "brand"). */
+export function businessTypeOf(metadata: Record<string, unknown> | null | undefined): BusinessType {
+  const v = metadata?.business_type;
+  return (BUSINESS_TYPES as readonly string[]).includes(v as string) ? (v as BusinessType) : "brand";
+}
+
+/** Roles an announcement can target. */
+export const AUDIENCE_ACCOUNT_TYPES = ["creator", "brand", "sales"] as const;
 
 // Account types that require administrator approval after email verification
 // before they can access their dashboard.
@@ -62,6 +85,11 @@ export interface Profile {
   wallet_balance: number;
   credits: number;
   membership_plan: string | null;
+  membership_expires_at: string | null;
+  status_reason: string | null;
+  referral_code: string | null;
+  referred_by: string | null;
+  sales_commission_pct: number | null;
   payout_method: "upi" | "bank" | null;
   payout_upi_id: string | null;
   payout_bank_account: string | null;
@@ -511,4 +539,332 @@ export interface BrandTeamInvite {
   role: BrandTeamRole;
   status: "pending" | "accepted" | "revoked";
   invited_at: string;
+}
+
+// -----------------------------------------------------------------------
+// Admin-configurable platform settings (stored as one jsonb row in
+// public.platform_settings). These defaults are merged under whatever an
+// admin has saved, so every key always has a value.
+// -----------------------------------------------------------------------
+export interface PlatformSettings {
+  general: {
+    platform_name: string;
+    support_email: string;
+    support_phone: string;
+    maintenance_mode: boolean;
+    session_timeout_minutes: number;
+  };
+  commission: {
+    /** Default % held back from a creator's payout. */
+    default_pct: number;
+    /** Per campaign-type overrides of default_pct (missing = use default). */
+    by_campaign_type: Partial<Record<CampaignBriefType, number>>;
+  };
+  payouts: {
+    min_withdrawal_inr: number;
+  };
+  credits: {
+    unlock_creator: number;
+    reveal_paid_campaign_brand: number;
+    reveal_barter_campaign_brand: number;
+  };
+  ai: {
+    provider: string;
+    text_model: string;
+    image_model: string;
+    video_model: string;
+    enabled: boolean;
+    credits_per_text: number;
+    credits_per_image: number;
+    credits_per_video: number;
+    free_monthly_limit: number;
+  };
+  notifications: {
+    email: boolean;
+    whatsapp: boolean;
+    sms: boolean;
+    push: boolean;
+  };
+  sales: {
+    /** Direct commission % a member earns on their own sales (unless they have a personal rate). */
+    default_commission_pct: number;
+    /**
+     * Team overrides, % of the sale amount: [level 1 = seller's sponsor,
+     * level 2 = sponsor's sponsor, …]. Empty = no team commission. The
+     * array length is how deep the chain pays.
+     */
+    override_pcts: number[];
+  };
+  /** Access Control Center — one entry per lock point (see ACCESS_RULES). */
+  access: Record<AccessRuleKey, AccessRuleConfig>;
+}
+
+export const MAX_OVERRIDE_LEVELS = 5;
+
+// -----------------------------------------------------------------------
+// Access Control Center (Admin → Access Control). Every place where one
+// side could learn who the other is — and take the deal off-platform —
+// is a lock point. The admin decides whether it's locked and how many
+// credits unlocking costs. Unlocks are per target (per campaign, per
+// creator, per collaboration) and recorded in public.access_unlocks
+// (creator_profile keeps using public.creator_unlocks).
+// -----------------------------------------------------------------------
+export const ACCESS_RULE_KEYS = ["brand_identity_paid", "brand_identity_barter", "campaign_apply", "creator_profile", "chat_contact"] as const;
+export type AccessRuleKey = (typeof ACCESS_RULE_KEYS)[number];
+
+export interface AccessRuleConfig {
+  /** Locked = hidden/blocked until unlocked. Unlocked = open to everyone for free. */
+  locked: boolean;
+  /** Credits the viewer spends to unlock one target. 0 = free, one click. */
+  credits: number;
+  /** creator_profile only: which details stay hidden until unlocked. */
+  hide?: AccessHideField[];
+  /** chat_contact only: can the parties pay to unlock it at all? */
+  allow_unlock?: boolean;
+}
+
+export const ACCESS_HIDE_FIELDS = ["name", "photo"] as const;
+export type AccessHideField = (typeof ACCESS_HIDE_FIELDS)[number];
+
+export interface AccessRuleMeta {
+  /** Who hits the lock. */
+  portal: "creator" | "brand" | "both";
+  title: string;
+  description: string;
+  /** What one unlock covers. */
+  per: string;
+  /** Where in the product the lock shows up. */
+  appliesTo: string[];
+}
+
+export const ACCESS_RULES: Record<AccessRuleKey, AccessRuleMeta> = {
+  brand_identity_paid: {
+    portal: "creator",
+    title: "Brand identity — paid campaigns",
+    description: "Creators browsing campaigns see the brief but not which brand posted it. Unlocking reveals the brand name and is required before applying.",
+    per: "campaign",
+    appliesTo: ["Search Campaigns cards", "Campaign detail page", "Apply page"],
+  },
+  brand_identity_barter: {
+    portal: "creator",
+    title: "Brand identity — barter campaigns",
+    description: "Same as above for barter (product/service exchange) campaigns. The proposal sets this to 0 credits — still a one-click reveal.",
+    per: "campaign",
+    appliesTo: ["Search Campaigns cards", "Campaign detail page", "Apply page"],
+  },
+  campaign_apply: {
+    portal: "creator",
+    title: "Applying to a campaign",
+    description: "Charge creators credits each time they submit a campaign application.",
+    per: "application",
+    appliesTo: ["Apply page (Submit Application)"],
+  },
+  creator_profile: {
+    portal: "brand",
+    title: "Creator identity & full profile",
+    description:
+      "Brands see a creator's stats but not who they are. Unlocking reveals the @handle, full media kit and social links, and allows invites/offers. Choose extra details to hide below.",
+    per: "creator",
+    appliesTo: ["Creator Discovery", "Creator profile / media kit", "Campaign invites", "Accepting applications", "Invite a Creator"],
+  },
+  chat_contact: {
+    portal: "both",
+    title: "Contact details in chat",
+    description:
+      "Phone numbers, e-mails, links and @handles typed into chat are automatically replaced with “[hidden]” so the deal stays on BrandGills. Either party can pay to open contact sharing for that collaboration.",
+    per: "collaboration",
+    appliesTo: ["Chat & Negotiation messages", "Chat offers"],
+  },
+};
+
+const DEFAULT_ACCESS: Record<AccessRuleKey, AccessRuleConfig> = {
+  brand_identity_paid: { locked: true, credits: 2 },
+  brand_identity_barter: { locked: true, credits: 0 },
+  campaign_apply: { locked: false, credits: 0 },
+  creator_profile: { locked: true, credits: UNLOCK_CREATOR_CREDITS, hide: ["name"] },
+  chat_contact: { locked: true, credits: 10, allow_unlock: true },
+};
+
+/** Credits to unlock a rule's target right now (0 when the rule is open). */
+export function accessCost(rule: AccessRuleConfig): number {
+  return rule.locked ? Math.max(0, Math.round(rule.credits)) : 0;
+}
+
+export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
+  general: {
+    platform_name: "BrandGills",
+    support_email: "",
+    support_phone: "",
+    maintenance_mode: false,
+    session_timeout_minutes: 60,
+  },
+  commission: { default_pct: PLATFORM_FEE_PCT, by_campaign_type: {} },
+  payouts: { min_withdrawal_inr: 0 },
+  credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0 },
+  ai: {
+    provider: "openai",
+    text_model: "gpt-5-mini",
+    image_model: "gpt-image-1",
+    video_model: "kling-3.0",
+    enabled: false,
+    credits_per_text: 1,
+    credits_per_image: 5,
+    credits_per_video: 20,
+    free_monthly_limit: 20,
+  },
+  notifications: { email: true, whatsapp: false, sms: false, push: false },
+  sales: { default_commission_pct: 10, override_pcts: [] },
+  access: DEFAULT_ACCESS,
+};
+
+/** Deep-merges stored settings over the defaults, one section at a time. */
+export function mergePlatformSettings(stored: unknown): PlatformSettings {
+  const s = (stored && typeof stored === "object" ? stored : {}) as Partial<Record<keyof PlatformSettings, object>>;
+  const out = { ...DEFAULT_PLATFORM_SETTINGS } as Record<keyof PlatformSettings, object>;
+  for (const key of Object.keys(DEFAULT_PLATFORM_SETTINGS) as (keyof PlatformSettings)[]) {
+    out[key] = { ...DEFAULT_PLATFORM_SETTINGS[key], ...(s[key] ?? {}) };
+  }
+  // Access rules are one level deeper — merge each rule on its own so a
+  // newly added rule (or field) always has its default.
+  const storedAccess = (s.access ?? {}) as Partial<Record<AccessRuleKey, Partial<AccessRuleConfig>>>;
+  const access = Object.fromEntries(ACCESS_RULE_KEYS.map((k) => [k, { ...DEFAULT_ACCESS[k], ...(storedAccess[k] ?? {}) }])) as Record<AccessRuleKey, AccessRuleConfig>;
+  // Before the Access Center, the creator-unlock price lived in credits.unlock_creator.
+  const legacyUnlock = (s.credits as { unlock_creator?: number } | undefined)?.unlock_creator;
+  if (storedAccess.creator_profile?.credits === undefined && typeof legacyUnlock === "number") access.creator_profile.credits = legacyUnlock;
+  out.access = access;
+  return out as unknown as PlatformSettings;
+}
+
+export interface MembershipPlan {
+  id: string;
+  name: string;
+  audience: "creator" | "brand" | "all";
+  price_inr: number;
+  duration_days: number;
+  credits_included: number;
+  ai_monthly_limit: number | null;
+  features: string[];
+  active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export const SUPPORT_CATEGORIES = ["account", "payment", "campaign", "collaboration", "dispute", "technical", "feedback", "other"] as const;
+export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
+export const SUPPORT_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+export type SupportPriority = (typeof SUPPORT_PRIORITIES)[number];
+export const SUPPORT_STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
+export type SupportStatus = (typeof SUPPORT_STATUSES)[number];
+
+export interface SupportTicket {
+  id: string;
+  profile_id: string;
+  subject: string;
+  category: SupportCategory;
+  priority: SupportPriority;
+  status: SupportStatus;
+  collaboration_id: string | null;
+  assigned_to: string | null;
+  last_reply_by_staff: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  ticket_id: string;
+  sender_id: string | null;
+  is_staff: boolean;
+  body: string;
+  created_at: string;
+}
+
+export const ANNOUNCEMENT_KINDS = ["announcement", "event", "promotion", "feature", "maintenance"] as const;
+export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
+
+export const ANNOUNCEMENT_KIND_META: Record<AnnouncementKind, { label: string; sub: string }> = {
+  announcement: { label: "Announcement", sub: "General news for users" },
+  event: { label: "Event", sub: "Meetup, workshop or launch with a date & venue" },
+  promotion: { label: "Promotion", sub: "Offer, discount or campaign" },
+  feature: { label: "New Feature", sub: "Product update or release" },
+  maintenance: { label: "Maintenance", sub: "Planned downtime notice" },
+};
+
+/** none = no date; single = one day with start/end time; range = start → end date & time. */
+export type AnnouncementScheduleMode = "none" | "single" | "range";
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  kind: AnnouncementKind;
+  audience: string[];
+  active: boolean;
+  starts_at: string;
+  ends_at: string | null;
+  notified_at: string | null;
+  created_at: string;
+  image_url: string | null;
+  cta_label: string | null;
+  cta_url: string | null;
+  schedule_mode: AnnouncementScheduleMode;
+  event_starts_at: string | null;
+  event_ends_at: string | null;
+  venue_name: string | null;
+  venue_address: string | null;
+  venue_map_url: string | null;
+  location_mode: AnnouncementLocationMode;
+  online_url: string | null;
+  online_code: string | null;
+}
+
+/** none = no location; venue = physical place; online = shared link (+ optional code). */
+export type AnnouncementLocationMode = "none" | "venue" | "online";
+
+export const CMS_TYPES = ["page", "faq", "blog"] as const;
+export type CmsType = (typeof CMS_TYPES)[number];
+
+export interface CmsEntry {
+  id: string;
+  type: CmsType;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  body: string;
+  image_url: string | null;
+  sort_order: number;
+  published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const REFERRAL_ITEM_TYPES = ["creator_membership", "brand_membership", "onsite_service", "other"] as const;
+export type ReferralItemType = (typeof REFERRAL_ITEM_TYPES)[number];
+export const REFERRAL_STATUSES = ["pending", "approved", "paid", "rejected", "cancelled"] as const;
+export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];
+
+export interface ReferralSale {
+  id: string;
+  sales_id: string;
+  customer_id: string | null;
+  customer_name: string | null;
+  source: "platform" | "onsite";
+  item_type: ReferralItemType;
+  item_label: string;
+  sale_amount: number;
+  commission_pct: number;
+  commission_amount: number;
+  status: ReferralStatus;
+  /** 0 = the seller's own commission; 1+ = team override for that upline level. */
+  level: number;
+  /** For override rows: the direct sale that generated it. */
+  source_sale_id: string | null;
+  /** For override rows: the downline member who made the sale. */
+  earned_from_id: string | null;
+  note: string | null;
+  created_at: string;
+  approved_at: string | null;
+  paid_at: string | null;
 }

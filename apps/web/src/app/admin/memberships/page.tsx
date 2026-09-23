@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/icons/Icon";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/dashboard/MetricCard";
+import { DataTable } from "@/components/ui/DataTable";
+import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
+import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
+import { fmtDate, fmtAdmin, nowMs } from "@/lib/format";
+import type { MembershipPlan } from "@brandgills/shared";
+import { AUDIENCE_LABEL } from "./fields";
+
+export default async function AdminMembershipsPage() {
+  const supabase = await createClient();
+  const nowIso = new Date().toISOString();
+  const [{ data: plans }, { data: subs }, { data: activeMembers }] = await Promise.all([
+    supabase.from("membership_plans").select("*").order("sort_order"),
+    supabase.from("membership_subscriptions").select("id, profile_id, plan_name, price_inr, source, starts_at, expires_at, created_at").order("created_at", { ascending: false }).limit(25),
+    supabase.from("profiles").select("membership_plan, membership_expires_at").gt("membership_expires_at", nowIso).limit(10000),
+  ]);
+  const planRows = (plans ?? []) as MembershipPlan[];
+  const subRows = (subs ?? []) as { id: string; profile_id: string; plan_name: string; price_inr: number; source: string; starts_at: string; expires_at: string; created_at: string }[];
+  const people = await getProfilesMap(subRows.map((s) => s.profile_id));
+  const members = (activeMembers ?? []) as { membership_plan: string | null; membership_expires_at: string }[];
+  const in7Days = nowMs() + 7 * 86_400_000;
+  const expiringSoon = members.filter((m) => new Date(m.membership_expires_at).getTime() < in7Days).length;
+  const membersByPlan = members.reduce<Record<string, number>>((acc, m) => {
+    const k = m.membership_plan ?? "—";
+    acc[k] = (acc[k] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  return (
+    <div>
+      <div className="grid grid-4 mb-16">
+        <MetricCard label="Plans" value={planRows.length} icon="loyalty" note={`${planRows.filter((p) => p.active).length} active`} />
+        <MetricCard label="Active Members" value={members.length} icon="users" />
+        <MetricCard label="Expiring in 7 days" value={expiringSoon} icon="clock" note="Renewal reminders due" />
+        <MetricCard label="Recent Sales" value={fmtAdmin(subRows.reduce((s, r) => s + Number(r.price_inr), 0))} icon="dirham" note="Last 25 activations" />
+      </div>
+
+      <div className="adm-list-head">
+        <div>
+          <h3>Plans</h3>
+          <p>Shown on the Wallet page of each plan&apos;s audience.</p>
+        </div>
+        <Link href="/admin/memberships/new" className="btn btn-gold">
+          <Icon name="plus" size={15} /> New plan
+        </Link>
+      </div>
+
+      {planRows.length === 0 ? (
+        <div className="card mb-16">
+          <EmptyState icon="loyalty" title="No membership plans yet" desc="Create a plan so creators and brands can subscribe." compact />
+        </div>
+      ) : (
+        <div className="adm-summary-grid mb-16">
+          {planRows.map((p) => (
+            <div className="adm-summary" key={p.id}>
+              <div className="adm-summary-top">
+                <span className="adm-summary-icon">
+                  <Icon name="loyalty" size={16} />
+                </span>
+                <div className="adm-summary-title">
+                  <h4>{p.name}</h4>
+                  <p>{AUDIENCE_LABEL[p.audience]}</p>
+                </div>
+                <StatusBadge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Inactive"}</StatusBadge>
+              </div>
+              <div className="adm-price">
+                {fmtAdmin(Number(p.price_inr))} <small>/ {p.duration_days} days</small>
+              </div>
+              <div className="adm-summary-rows">
+                <div>
+                  <span>Credits included</span>
+                  <b>{p.credits_included}</b>
+                </div>
+                <div>
+                  <span>AI generations / month</span>
+                  <b>{p.ai_monthly_limit ?? "Unlimited"}</b>
+                </div>
+                <div>
+                  <span>Benefits</span>
+                  <b>{p.features.length}</b>
+                </div>
+              </div>
+              <div className="adm-summary-foot">
+                <span className="text-xs text-muted">{membersByPlan[p.name] ?? 0} active members</span>
+                <Link href={`/admin/memberships/${p.id}`} className="btn btn-secondary btn-sm">
+                  <Icon name="edit" size={13} /> Edit
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <SectionCard title="Recent Activations" flush>
+        <DataTable
+          rows={subRows}
+          emptyTitle="No memberships activated yet"
+          columns={[
+            {
+              label: "Member",
+              render: (s) => (
+                <Link className="link" href={`/admin/users/${s.profile_id}`}>
+                  {displayName(people.get(s.profile_id))}
+                </Link>
+              ),
+            },
+            { label: "Plan", render: (s) => s.plan_name },
+            { label: "Price", render: (s) => fmtAdmin(Number(s.price_inr)) },
+            { label: "Source", render: (s) => humanize(s.source === "admin" ? "assigned_by_admin" : "self_purchase") },
+            { label: "Valid", render: (s) => `${fmtDate(s.starts_at)} → ${fmtDate(s.expires_at)}` },
+          ]}
+        />
+      </SectionCard>
+    </div>
+  );
+}

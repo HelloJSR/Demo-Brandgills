@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { CREDIT_PACKAGES } from "@brandgills/shared";
+import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
+import { recordSaleWithOverrides } from "@/lib/sales-commission";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -21,7 +23,9 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   const supabase = await createClient();
 
   const packageId = String(formData.get("package_id") ?? "");
-  const pkg = CREDIT_PACKAGES.find((p) => p.id === packageId);
+  // Packages are admin-managed (Admin → Credits & Commission); only active
+  // ones can be bought.
+  const pkg = (await getCreditPackages()).find((p) => p.id === packageId);
   if (!pkg) return { error: "Select a credit package." };
 
   const { error } = await supabase.from("credit_transactions").insert({
@@ -30,6 +34,7 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
     description: `Purchased ${pkg.credits} credits`,
     amount: pkg.credits,
     direction: "credit",
+    price_inr: pkg.priceInr,
   });
   if (error) return { error: error.message };
 
@@ -50,9 +55,11 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
     return { error: "Only brand accounts can fund escrow." };
   }
 
+  // Entered in the brand's own currency; stored in INR.
   const amountRaw = String(formData.get("amount") ?? "").trim();
-  const amount = Number(amountRaw);
-  if (!amountRaw || !(amount > 0)) return { error: "Enter a valid amount." };
+  const localAmount = Number(amountRaw);
+  if (!amountRaw || !(localAmount > 0)) return { error: "Enter a valid amount." };
+  const amount = localToInr(localAmount, profile.country);
 
   const { error } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: profile.id,
@@ -66,7 +73,7 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
   revalidatePath("/brand/wallet");
   revalidatePath("/brand/campaigns");
   revalidatePath("/brand/dashboard");
-  return { success: `${amount.toLocaleString()} added to your escrow wallet.` };
+  return { success: `${fmtCurrencyLocalized(amount, profile.country)} added to your escrow wallet.` };
 }
 
 export async function savePayoutDetails(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -113,10 +120,16 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
 
   if (!profile.payout_method) return { error: "Add your payout details first." };
 
+  // Entered in the creator's own currency; stored in INR.
   const amountRaw = String(formData.get("amount") ?? "").trim();
-  const amount = Number(amountRaw);
-  if (!amountRaw || !(amount > 0)) return { error: "Enter a valid amount." };
-  if (amount > (profile.wallet_balance ?? 0)) return { error: "You can't withdraw more than your wallet balance." };
+  const localAmount = Number(amountRaw);
+  if (!amountRaw || !(localAmount > 0)) return { error: "Enter a valid amount." };
+  const balance = profile.wallet_balance ?? 0;
+  if (localAmount > inrToLocal(balance, profile.country)) return { error: "You can't withdraw more than your wallet balance." };
+  // Withdrawing the full (rounded) balance shouldn't fail on conversion rounding.
+  const amount = Math.min(localToInr(localAmount, profile.country), balance);
+  const minWithdrawal = (await getPlatformSettings()).payouts.min_withdrawal_inr;
+  if (amount < minWithdrawal) return { error: `The minimum withdrawal is ${fmtCurrencyLocalized(minWithdrawal, profile.country)}.` };
 
   const payoutDetails =
     profile.payout_method === "upi"
@@ -154,5 +167,79 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   }
 
   revalidatePath("/creator/wallet");
-  return { success: `Withdrawal of ${amount} requested — we'll process it and update the status here.` };
+  return { success: `Withdrawal of ${fmtCurrencyLocalized(amount, profile.country)} requested — we'll process it and update the status here.` };
+}
+
+// -----------------------------------------------------------------------
+// Membership plans are admin-defined (Admin → Membership Plans). Same as
+// buyCredits: no payment gateway is connected yet, so subscribing activates
+// the plan directly — swap in a payment-confirmed webhook once Razorpay /
+// Cashfree keys exist. Renewing an active plan extends it from its current
+// expiry. Membership fields are privileged (users can't write them), so the
+// activation goes through the service-role client after the checks below.
+// -----------------------------------------------------------------------
+export async function subscribeMembership(planId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const admin = createAdminClient();
+
+  const { data: plan } = await admin
+    .from("membership_plans")
+    .select("id, name, audience, price_inr, duration_days, credits_included, active")
+    .eq("id", planId)
+    .maybeSingle();
+  if (!plan || !plan.active) return { error: "This plan isn't available." };
+  const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
+  if (!audienceOk) return { error: "This plan isn't available for your account type." };
+
+  const now = Date.now();
+  const currentExpiry = profile.membership_expires_at ? new Date(profile.membership_expires_at).getTime() : 0;
+  const renewing = profile.membership_plan === plan.name && currentExpiry > now;
+  const startsAt = new Date(renewing ? currentExpiry : now);
+  const expiresAt = new Date(startsAt.getTime() + plan.duration_days * 86_400_000);
+
+  const { error } = await admin
+    .from("profiles")
+    .update({ membership_plan: plan.name, membership_expires_at: expiresAt.toISOString() })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+
+  await admin.from("membership_subscriptions").insert({
+    profile_id: profile.id,
+    plan_id: plan.id,
+    plan_name: plan.name,
+    price_inr: plan.price_inr,
+    starts_at: startsAt.toISOString(),
+    expires_at: expiresAt.toISOString(),
+    source: "self",
+  });
+
+  if (plan.credits_included > 0) {
+    await admin.from("credit_transactions").insert({
+      profile_id: profile.id,
+      type: "membership_credits",
+      description: `${plan.name} membership — included credits`,
+      amount: plan.credits_included,
+      direction: "credit",
+    });
+  }
+
+  // Sales referral attribution (proposal §4.22): a membership bought by a
+  // user who signed up through a sales member's link is credited to them.
+  // The referrer's sponsors up the chain earn their team overrides too.
+  if (profile.referred_by && Number(plan.price_inr) > 0) {
+    const { data: referrer } = await admin.from("profiles").select("account_type").eq("id", profile.referred_by).maybeSingle();
+    if (referrer?.account_type === "sales") {
+      await recordSaleWithOverrides({
+        salesId: profile.referred_by,
+        customerId: profile.id,
+        source: "platform",
+        itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
+        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}`,
+        saleAmount: Number(plan.price_inr),
+      });
+    }
+  }
+
+  revalidatePath(`/${profile.account_type}/wallet`);
+  return { success: renewing ? `${plan.name} renewed until ${expiresAt.toLocaleDateString("en-IN")}.` : `${plan.name} is now active.` };
 }

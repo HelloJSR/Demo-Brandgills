@@ -8,6 +8,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { unlockCreator } from "@/lib/actions/discovery";
 import { initialsOf, fmtNumber } from "@/lib/format";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getMockRecommendations, MATCH_TIER_LABEL, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
 import { DiscoveryFilterBar, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
 
@@ -27,13 +28,9 @@ const AVAILABILITY_TONE: Record<string, string> = {
 const RECENTLY_VIEWED_KEY = "bg_discovery_recently_viewed";
 const RECENTLY_VIEWED_LIMIT = 20;
 
-function StartingRate({ price, symbol }: { price: number | null; symbol: string }) {
+function StartingRate({ price, country }: { price: number | null; country: string | null }) {
   if (!price) return <span>—</span>;
-  return (
-    <span>
-      {symbol.trim()} {price.toLocaleString()}
-    </span>
-  );
+  return <span>{fmtCurrencyLocalized(price, country)}</span>;
 }
 
 function UnlockButton({ creatorId, size = "", block = false }: { creatorId: string; size?: string; block?: boolean }) {
@@ -83,13 +80,13 @@ function ShortlistIconButton({ active, onToggle }: { active: boolean; onToggle: 
 
 function RecommendedCard({
   c,
-  currencySymbol,
+  country,
   shortlisted,
   onToggleShortlist,
   onView,
 }: {
   c: RecommendedCreator;
-  currencySymbol: string;
+  country: string | null;
   shortlisted: boolean;
   onToggleShortlist: () => void;
   onView: () => void;
@@ -125,7 +122,7 @@ function RecommendedCard({
         <div>
           <span>From</span>
           <b>
-            <StartingRate price={c.price_from} symbol={currencySymbol} />
+            <StartingRate price={c.price_from} country={country} />
           </b>
         </div>
       </div>
@@ -143,7 +140,7 @@ function RecommendedCard({
   );
 }
 
-export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: DiscoveryCreator[]; currencySymbol: string }) {
+export function CreatorDiscoveryGrid({ creators, country }: { creators: DiscoveryCreator[]; country: string | null }) {
   const [tab, setTab] = useState<DiscoveryTab>("all");
   const [view, setView] = useState<ViewMode>("grid");
   const { query: search, setQuery: setSearch } = useGlobalSearch();
@@ -308,7 +305,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                 <div>
                   <span className="cdc-rate-label">Starting Rate</span>
                   <div className="cdc-rate">
-                    <StartingRate price={c.price_from} symbol={currencySymbol} />
+                    <StartingRate price={c.price_from} country={country} />
                   </div>
                 </div>
                 <div className="cdc-actions">
@@ -367,7 +364,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                   <td>{fmtNumber(c.followers)}</td>
                   <td className="text-success">{c.engagement}%</td>
                   <td>
-                    <StartingRate price={c.price_from} symbol={currencySymbol} />
+                    <StartingRate price={c.price_from} country={country} />
                   </td>
                   <td>
                     <div className="cdc-actions">
@@ -406,7 +403,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
               {c.primaryPlatform || "—"} · {c.location || "—"}
             </div>
             <div className="cdc-rate">
-              <StartingRate price={c.price_from} symbol={currencySymbol} />
+              <StartingRate price={c.price_from} country={country} />
             </div>
             {c.unlocked ? (
               <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm btn-block" onClick={() => recordView(c.id)}>
@@ -483,6 +480,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
           locationOptions={locationOptions}
           languageOptions={languageOptions}
           search={search}
+          country={country}
           onSearchChange={setSearch}
         />
       )}
@@ -518,7 +516,7 @@ export function CreatorDiscoveryGrid({ creators, currencySymbol }: { creators: D
                   <RecommendedCard
                     key={c.id}
                     c={c}
-                    currencySymbol={currencySymbol}
+                    country={country}
                     shortlisted={shortlisted.has(c.id)}
                     onToggleShortlist={() => toggleShortlist(c.id)}
                     onView={() => recordView(c.id)}

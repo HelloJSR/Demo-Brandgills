@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { DataTable } from "@/components/ui/DataTable";
+import { MetricCard } from "@/components/dashboard/MetricCard";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
+import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { AGREEMENT_STATUS_TONE } from "@/lib/admin/status";
+import { contractIdFor, fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+
+type Search = { status?: string; from?: string; to?: string; page?: string };
+
+const STATUSES = ["draft", "pending_review", "pending_signature", "signed", "rejected", "cancelled", "expired"];
+
+interface AgreementRow {
+  id: string;
+  collaboration_id: string;
+  amount: number;
+  status: string;
+  sent_at: string | null;
+  signed_brand_at: string | null;
+  signed_creator_at: string | null;
+  created_at: string;
+  collaborations: { brand_id: string; creator_id: string; created_at: string } | null;
+}
+
+// Central agreement repository (§4.8 "Maintain a centralized repository of
+// all agreements for future reference, audits, and reporting").
+export default async function AdminAgreementsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  const page = pageFrom(params.page);
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("agreements")
+    .select("id, collaboration_id, amount, status, sent_at, signed_brand_at, signed_creator_at, created_at, collaborations(brand_id, creator_id, created_at)", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  if (params.status && STATUSES.includes(params.status)) query = query.eq("status", params.status);
+  if (fromIso) query = query.gte("created_at", fromIso);
+  if (toIso) query = query.lte("created_at", toIso);
+
+  const [{ data, count }, { data: statusRows }] = await Promise.all([query, supabase.from("agreements").select("status, amount").limit(10000)]);
+  const rows = (data ?? []) as unknown as AgreementRow[];
+  const people = await getProfilesMap(rows.flatMap((r) => [r.collaborations?.brand_id, r.collaborations?.creator_id]));
+  const all = (statusRows ?? []) as { status: string; amount: number }[];
+  const signed = all.filter((a) => a.status === "signed");
+
+  return (
+    <div>
+      <PageHeader title="Agreements" />
+      <div className="grid grid-4 mb-16">
+        <MetricCard label="All Agreements" value={all.length} icon="agreement" />
+        <MetricCard label="Signed" value={signed.length} icon="checkCircle" note={fmtAdmin(signed.reduce((s, a) => s + Number(a.amount), 0))} />
+        <MetricCard label="Awaiting Signature" value={all.filter((a) => a.status === "pending_signature").length} icon="pen" />
+        <MetricCard label="Rejected / Cancelled" value={all.filter((a) => ["rejected", "cancelled", "expired"].includes(a.status)).length} icon="warning" />
+      </div>
+
+      <div className="table-wrap">
+        <FilterBar
+          basePath="/admin/agreements"
+          values={params}
+          dates
+          selects={[{ name: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: humanize(s) })) }]}
+          right={
+            <ExportCsvButton
+              filename="brandgills-agreements.csv"
+              headers={["Contract", "Brand", "Creator", `Amount (${ADMIN_CURRENCY_CODE})`, "Status", "Sent", "Brand signed", "Creator signed", "Created"]}
+              rows={rows.map((r) => [
+                r.collaborations ? contractIdFor(r.collaboration_id, r.collaborations.created_at) : r.id,
+                displayName(people.get(r.collaborations?.brand_id ?? "")),
+                displayName(people.get(r.collaborations?.creator_id ?? "")),
+                toAdmin(r.amount),
+                humanize(r.status),
+                r.sent_at ? fmtDate(r.sent_at) : "",
+                r.signed_brand_at ? fmtDate(r.signed_brand_at) : "",
+                r.signed_creator_at ? fmtDate(r.signed_creator_at) : "",
+                fmtDate(r.created_at),
+              ])}
+            />
+          }
+        />
+        <DataTable<AgreementRow>
+          rows={rows}
+          emptyTitle="No agreements found"
+          columns={[
+            {
+              label: "Contract",
+              render: (r) => (
+                <Link href={`/admin/collaborations/${r.collaboration_id}`} className="admin-user-cell">
+                  <span className="cell-primary">{r.collaborations ? contractIdFor(r.collaboration_id, r.collaborations.created_at) : "Agreement"}</span>
+                  <span className="text-xs text-muted">
+                    {displayName(people.get(r.collaborations?.brand_id ?? ""))} ↔ {displayName(people.get(r.collaborations?.creator_id ?? ""))}
+                  </span>
+                </Link>
+              ),
+            },
+            { label: "Amount", render: (r) => fmtAdmin(Number(r.amount)) },
+            { label: "Status", render: (r) => <StatusBadge tone={AGREEMENT_STATUS_TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge> },
+            { label: "Sent", render: (r) => (r.sent_at ? fmtDate(r.sent_at) : "—") },
+            { label: "Brand signed", render: (r) => (r.signed_brand_at ? fmtDate(r.signed_brand_at) : "—") },
+            { label: "Creator signed", render: (r) => (r.signed_creator_at ? fmtDate(r.signed_creator_at) : "—") },
+          ]}
+        />
+        <Pagination basePath="/admin/agreements" values={params} page={page} pageSize={PAGE_SIZE} total={count ?? 0} />
+      </div>
+    </div>
+  );
+}

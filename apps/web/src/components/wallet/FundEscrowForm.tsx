@@ -2,12 +2,22 @@
 
 import { useActionState } from "react";
 import { fundEscrow, type ActionState } from "@/lib/actions/wallet";
-import { fmtCurrencyLocalized } from "@/lib/currency";
+import { currencyForCountry, inrToLocal } from "@/lib/currency";
 
-const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
+// Quick top-ups (INR values), converted to the brand's currency and rounded
+// to two significant figures so every currency gets tidy numbers.
+const QUICK_AMOUNTS_INR = [10000, 50000, 100000, 500000];
+
+function tidy(n: number): number {
+  if (n <= 0) return 0;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+  return Math.round(n / step) * step;
+}
 
 export function FundEscrowForm({ country }: { country: string | null }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(fundEscrow, undefined);
+  const currency = currencyForCountry(country);
+  const quickAmounts = QUICK_AMOUNTS_INR.map((inr) => tidy(inrToLocal(inr, country)));
 
   return (
     <div className="card mb-16">
@@ -27,11 +37,11 @@ export function FundEscrowForm({ country }: { country: string | null }) {
 
       <form action={formAction}>
         <div className="field">
-          <label htmlFor="fund_amount">Amount</label>
-          <input id="fund_amount" name="amount" type="number" min="1" step="1" placeholder="Enter amount" required />
+          <label htmlFor="fund_amount">Amount ({currency.code})</label>
+          <input id="fund_amount" name="amount" type="number" min="0.01" step="0.01" placeholder="Enter amount" required />
         </div>
         <div className="flex gap-8 mb-16" style={{ flexWrap: "wrap" }}>
-          {QUICK_AMOUNTS.map((amt) => (
+          {quickAmounts.map((amt) => (
             <button
               key={amt}
               type="button"
@@ -41,7 +51,7 @@ export function FundEscrowForm({ country }: { country: string | null }) {
                 if (input) input.value = String(amt);
               }}
             >
-              +{fmtCurrencyLocalized(amt, country)}
+              +{currency.symbol}{amt.toLocaleString(currency.locale)}
             </button>
           ))}
         </div>

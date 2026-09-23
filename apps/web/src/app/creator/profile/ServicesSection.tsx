@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { addService, updateService, type ActionState } from "./actions";
 import { CAMPAIGN_PLATFORMS, SERVICE_CATEGORIES, SERVICE_EQUIPMENT_OPTIONS, type CreatorService } from "@brandgills/shared";
+import { currencyForCountry, inrToLocal } from "@/lib/currency";
 
 function PackageForm({
   action,
@@ -11,6 +12,7 @@ function PackageForm({
   defaults,
   onCancel,
   submitLabel,
+  country,
 }: {
   action: (formData: FormData) => void;
   pending: boolean;
@@ -18,6 +20,8 @@ function PackageForm({
   defaults?: CreatorService;
   onCancel?: () => void;
   submitLabel: string;
+  /** Prices are typed in the creator's own currency (stored in INR). */
+  country: string | null;
 }) {
   return (
     <form action={action}>
@@ -32,9 +36,9 @@ function PackageForm({
         </div>
         <div className="field">
           <label htmlFor="price">
-            Price (₹) <span className="req">*</span>
+            Price ({currencyForCountry(country).code}) <span className="req">*</span>
           </label>
-          <input id="price" name="price" type="number" min="0" placeholder="8000" defaultValue={defaults?.price} required />
+          <input id="price" name="price" type="number" min="0" step="0.01" placeholder="8000" defaultValue={defaults?.price ? inrToLocal(defaults.price, country) : undefined} required />
         </div>
       </div>
       <div className="input-row">
@@ -112,8 +116,8 @@ function PackageForm({
           <input id="addon_label" name="addon_label" type="text" placeholder="RAW Clips" defaultValue={defaults?.addon_label ?? ""} />
         </div>
         <div className="field">
-          <label htmlFor="addon_price">Addon Price (₹)</label>
-          <input id="addon_price" name="addon_price" type="number" min="0" placeholder="450" defaultValue={defaults?.addon_price ?? ""} />
+          <label htmlFor="addon_price">Addon Price ({currencyForCountry(country).code})</label>
+          <input id="addon_price" name="addon_price" type="number" min="0" step="0.01" placeholder="450" defaultValue={defaults?.addon_price ? inrToLocal(defaults.addon_price, country) : ""} />
         </div>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
@@ -130,7 +134,7 @@ function PackageForm({
   );
 }
 
-export function ServicesSection({ items, initialEditId }: { items: CreatorService[]; initialEditId?: string }) {
+export function ServicesSection({ items, initialEditId, country }: { items: CreatorService[]; initialEditId?: string; country: string | null }) {
   const [addState, addAction, addPending] = useActionState<ActionState, FormData>(addService, undefined);
   const [updateState, updateAction, updatePending] = useActionState<ActionState, FormData>(updateService, undefined);
   const [editingId, setEditingId] = useState<string | null>(initialEditId ?? null);
@@ -159,9 +163,10 @@ export function ServicesSection({ items, initialEditId }: { items: CreatorServic
             defaults={editingItem}
             onCancel={() => setEditingId(null)}
             submitLabel="Save Changes"
+            country={country}
           />
         ) : (
-          <PackageForm action={addAction} pending={addPending} error={addState?.error} submitLabel="Add Package" />
+          <PackageForm action={addAction} pending={addPending} error={addState?.error} submitLabel="Add Package" country={country} />
         )}
       </div>
     </div>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { isSupportedCountry, localToInr } from "@/lib/currency";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -93,7 +94,8 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
       bio: bio || null,
       about: about || null,
       location: location || null,
-      price_from: priceFromRaw ? Number(priceFromRaw) : null,
+      // Prices are typed in the creator's own currency; stored in INR.
+      price_from: priceFromRaw ? localToInr(Number(priceFromRaw), profile.country) : null,
       availability,
       is_public: isPublic,
       categories,
@@ -109,9 +111,11 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
 
   if (error) return { error: error.message };
 
-  const country = String(formData.get("country") ?? "").trim();
-  if (country) {
+  const country = String(formData.get("country") ?? "").trim().toUpperCase();
+  if (isSupportedCountry(country) && country !== profile.country) {
     await supabase.from("profiles").update({ country }).eq("id", profile.id);
+    // Every page shows money in this currency — refresh them all.
+    revalidatePath("/", "layout");
   }
 
   revalidatePath("/creator/profile");
@@ -191,7 +195,7 @@ export async function addService(_prev: ActionState, formData: FormData): Promis
   const { error } = await supabase.from("creator_services").insert({
     creator_id: profile.id,
     name: f.name,
-    price: Number(f.priceRaw),
+    price: localToInr(Number(f.priceRaw), profile.country),
     description: f.description || null,
     deliverables: f.deliverables || null,
     turnaround_days: f.turnaroundRaw ? Number(f.turnaroundRaw) : null,
@@ -200,7 +204,7 @@ export async function addService(_prev: ActionState, formData: FormData): Promis
     equipment: f.equipment,
     gear_specs: f.gearSpecs || null,
     addon_label: f.addonLabel || null,
-    addon_price: f.addonPriceRaw ? Number(f.addonPriceRaw) : null,
+    addon_price: f.addonPriceRaw ? localToInr(Number(f.addonPriceRaw), profile.country) : null,
   });
   if (error) return { error: error.message };
   revalidatePackagePaths();
@@ -220,7 +224,7 @@ export async function updateService(_prev: ActionState, formData: FormData): Pro
     .from("creator_services")
     .update({
       name: f.name,
-      price: Number(f.priceRaw),
+      price: localToInr(Number(f.priceRaw), profile.country),
       description: f.description || null,
       deliverables: f.deliverables || null,
       turnaround_days: f.turnaroundRaw ? Number(f.turnaroundRaw) : null,
@@ -229,7 +233,7 @@ export async function updateService(_prev: ActionState, formData: FormData): Pro
       equipment: f.equipment,
       gear_specs: f.gearSpecs || null,
       addon_label: f.addonLabel || null,
-      addon_price: f.addonPriceRaw ? Number(f.addonPriceRaw) : null,
+      addon_price: f.addonPriceRaw ? localToInr(Number(f.addonPriceRaw), profile.country) : null,
     })
     .eq("id", id)
     .eq("creator_id", profile.id);

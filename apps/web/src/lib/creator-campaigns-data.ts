@@ -2,13 +2,20 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import type { CampaignBrief } from "@/lib/campaign-data";
-import type { CollabStage } from "@brandgills/shared";
+import { accessCost, type CollabStage } from "@brandgills/shared";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { brandIdentityRuleFor, getUnlockedTargets } from "@/lib/access";
 
 export type CampaignBoardStatus = "open" | "applied" | "active" | "completed" | "rejected";
 
 export interface CampaignBoardItem {
   campaign: CampaignBrief;
+  /** Real brand name, or a placeholder while the brand is locked. */
   brandName: string;
+  /** Access Control: brand identity hidden until the creator unlocks it. */
+  brandLocked: boolean;
+  /** Credits to unlock the brand (0 = free one-click reveal). */
+  brandUnlockCost: number;
   status: CampaignBoardStatus;
   applicationId: string | null;
   collaborationId: string | null;
@@ -32,6 +39,26 @@ export interface CampaignBoardStats {
 
 const CAMPAIGN_COLUMNS =
   "id, brand_id, title, description, campaign_type, status, budget, category, creator_slots, platforms, location, follower_tier, eligibility, execution_mode, deliverables, content_requirements, cover_url, start_date, application_deadline, created_at";
+
+const HIDDEN_BRAND_NAME = "Brand hidden";
+
+/**
+ * Brand identity lock (Admin → Access Control): hidden unless the rule for
+ * this campaign type is open, the creator unlocked this campaign, or they're
+ * already involved with it (applied / collaborating — they know the brand).
+ */
+async function brandLockState(creatorId: string, campaigns: CampaignBrief[], involved: Set<string>) {
+  const settings = await getPlatformSettings();
+  const unlocked = await getUnlockedTargets(creatorId, "brand_identity_paid", campaigns.map((c) => c.id));
+  const unlockedBarter = await getUnlockedTargets(creatorId, "brand_identity_barter", campaigns.map((c) => c.id));
+  return (c: CampaignBrief) => {
+    const ruleKey = brandIdentityRuleFor(c.campaign_type);
+    const rule = settings.access[ruleKey];
+    const isUnlocked = ruleKey === "brand_identity_barter" ? unlockedBarter.has(c.id) : unlocked.has(c.id);
+    const locked = rule.locked && !isUnlocked && !involved.has(c.id);
+    return { locked, cost: accessCost(rule) };
+  };
+}
 
 const COMPLETED_STAGES = new Set(["completion", "rating"]);
 const TERMINAL_STAGES = new Set(["declined", "cancelled"]);
@@ -86,11 +113,13 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   const brandIds = Array.from(new Set(allCampaigns.map((c) => c.brand_id)));
   const allCampaignIds = allCampaigns.map((c) => c.id);
 
-  const [brandById, { data: everyApplication }] = await Promise.all([
+  const involved = new Set([...appliedByCampaign.keys(), ...collabByCampaign.keys()]);
+  const [brandById, { data: everyApplication }, lockFor] = await Promise.all([
     getPublicProfilesByIds(brandIds),
     allCampaignIds.length
       ? supabase.from("campaign_applications").select("campaign_id").in("campaign_id", allCampaignIds)
       : Promise.resolve({ data: [] as { campaign_id: string }[] }),
+    brandLockState(creatorId, allCampaigns, involved),
   ]);
   const applicantCountByCampaign = new Map<string, number>();
   for (const a of everyApplication ?? []) {
@@ -107,9 +136,12 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
       status = app.status === "rejected" ? "rejected" : "applied";
     }
     const brand = brandById.get(c.brand_id);
+    const lock = lockFor(c);
     return {
       campaign: c,
-      brandName: brand?.business_name || brand?.full_name || "A brand",
+      brandName: lock.locked ? HIDDEN_BRAND_NAME : brand?.business_name || brand?.full_name || "A brand",
+      brandLocked: lock.locked,
+      brandUnlockCost: lock.cost,
       status,
       applicationId: app?.id ?? null,
       collaborationId: collab?.id ?? null,
@@ -156,8 +188,10 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
     supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("brand_id", c.brand_id),
   ]);
 
-  const brandById = await getPublicProfilesByIds([c.brand_id]);
+  const involved = new Set<string>(app || collab ? [c.id] : []);
+  const [brandById, lockFor] = await Promise.all([getPublicProfilesByIds([c.brand_id]), brandLockState(creatorId, [c], involved)]);
   const brand = brandById.get(c.brand_id);
+  const lock = lockFor(c);
 
   let status: CampaignBoardStatus = "open";
   if (collab) {
@@ -168,7 +202,9 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
 
   return {
     campaign: c,
-    brandName: brand?.business_name || brand?.full_name || "A brand",
+    brandName: lock.locked ? HIDDEN_BRAND_NAME : brand?.business_name || brand?.full_name || "A brand",
+    brandLocked: lock.locked,
+    brandUnlockCost: lock.cost,
     brandCategory: brand?.category ?? null,
     status,
     applicationId: app?.id ?? null,

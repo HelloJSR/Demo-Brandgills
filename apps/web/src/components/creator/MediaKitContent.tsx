@@ -5,7 +5,8 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
 import { RateCardSection } from "@/components/creator/RateCardSection";
 import { BrandReviewCard } from "@/components/creator/BrandReviewCard";
-import { fmtCurrency, fmtNumber, initialsOf } from "@/lib/format";
+import { fmtNumber, initialsOf } from "@/lib/format";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import type { ReviewWithReviewer } from "@/lib/media-kit-data";
@@ -21,7 +22,9 @@ export interface MediaKitData {
   membershipPlan: string | null;
 }
 
-export function MediaKitContent({ data, footerAction }: { data: MediaKitData; footerAction: ReactNode }) {
+/** `country` is the VIEWER's country (the creator on their own kit, the brand
+ *  in Discovery) — every price is shown in that currency. */
+export function MediaKitContent({ data, footerAction, country }: { data: MediaKitData; footerAction: ReactNode; country: string | null }) {
   const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan } = data;
   const accounts = data.socialAccounts;
   const followers = totalFollowers(accounts);
@@ -90,7 +93,7 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
         </div>
         <div>
           <span>Starting rate</span>
-          <b>{creatorProfile?.price_from ? fmtCurrency(creatorProfile.price_from) : "—"}</b>
+          <b>{creatorProfile?.price_from ? fmtCurrencyLocalized(creatorProfile.price_from, country) : "—"}</b>
           <small>Flexible campaign bundles</small>
         </div>
       </div>
@@ -237,7 +240,7 @@ export function MediaKitContent({ data, footerAction }: { data: MediaKitData; fo
               <h2>Services &amp; pricing</h2>
             </div>
           </div>
-          <RateCardSection services={services} />
+          <RateCardSection services={services} country={country} />
         </div>
         <div>
           <div className="mk-section-head">

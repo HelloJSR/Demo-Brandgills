@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { parseDeliverableTypes } from "@/lib/deliverables";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { CreatorProfile, CollabStage } from "@brandgills/shared";
 
 export interface DashboardData {
@@ -65,7 +66,7 @@ interface DeliverableRow {
   collaboration_id: string;
 }
 
-export async function getCreatorDashboardData(profileId: string): Promise<DashboardData> {
+export async function getCreatorDashboardData(profileId: string, country: string | null): Promise<DashboardData> {
   const supabase = await createClient();
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -156,7 +157,7 @@ export async function getCreatorDashboardData(profileId: string): Promise<Dashbo
   const earningsSegments = Array.from(byType.entries()).map(([label, value]) => ({
     label,
     value,
-    valueLabel: "₹" + value.toLocaleString("en-IN"),
+    valueLabel: fmtCurrencyLocalized(value, country),
   }));
 
   const ratingCount = reviews?.length ?? 0;
