@@ -714,6 +714,185 @@ export interface FeatureItem {
   href?: string;
   /** rule features: which ACCESS_RULES entry this row edits. */
   rule?: AccessRuleKey;
+  /** Starting setting before an admin changes it (default: Free). */
+  defaults?: FeatureConfig;
+}
+
+// -----------------------------------------------------------------------
+// AI Content Studio tools (proposal §4.12). Each tool is its own action
+// feature per portal ("creator.ai.caption", "brand.ai.ad_copy"…), so the
+// admin prices / disables every tool separately for creators and brands in
+// Access Control. `defaultCredits` is the starting price.
+// -----------------------------------------------------------------------
+export type AiToolKind = "text" | "image" | "video";
+export type AiToolGroup = "write" | "visual" | "plan";
+export interface AiTool {
+  id: string;
+  title: string;
+  description: string;
+  kind: AiToolKind;
+  group: AiToolGroup;
+  portals: FeaturePortal[];
+  defaultCredits: number;
+  /** Prompt box placeholder. */
+  placeholder: string;
+  /** Extra inputs shown for this tool. */
+  options: ("platform" | "tone" | "length")[];
+  /** What the model is asked to do (system instruction). */
+  instruction: string;
+}
+
+export const AI_PLATFORMS = ["Instagram", "Facebook", "YouTube", "LinkedIn", "X (Twitter)", "TikTok"] as const;
+export const AI_TONES = ["Friendly", "Professional", "Witty", "Luxury", "Bold", "Inspirational"] as const;
+export const AI_LENGTHS = ["Short", "Medium", "Long"] as const;
+
+export const AI_TOOLS: AiTool[] = [
+  {
+    id: "caption",
+    title: "Captions",
+    description: "Platform-ready captions with a hook and call to action.",
+    kind: "text",
+    group: "write",
+    portals: ["creator", "brand"],
+    defaultCredits: 1,
+    placeholder: "What's the post about? e.g. Morning skincare routine with the new vitamin C serum",
+    options: ["platform", "tone", "length"],
+    instruction: "Write 3 alternative social media captions. Each has a strong hook in the first line, fits the platform's style and ends with a call to action. Number them.",
+  },
+  {
+    id: "hashtags",
+    title: "Hashtags",
+    description: "Relevant and trending hashtags for a post or campaign.",
+    kind: "text",
+    group: "write",
+    portals: ["creator", "brand"],
+    defaultCredits: 1,
+    placeholder: "Topic, niche or product, e.g. vegan protein bars for gym-goers in Dubai",
+    options: ["platform"],
+    instruction: "Suggest 25 relevant hashtags grouped as: broad reach, niche, and branded/location. Output hashtags only, one group per line with a short label.",
+  },
+  {
+    id: "post",
+    title: "Social post",
+    description: "A complete post: copy, emoji and structure.",
+    kind: "text",
+    group: "write",
+    portals: ["creator", "brand"],
+    defaultCredits: 2,
+    placeholder: "What should the post say? e.g. Announce our Ramadan offer — 20% off all fragrances",
+    options: ["platform", "tone", "length"],
+    instruction: "Write one complete, ready-to-publish social media post for the platform, with line breaks and a clear call to action.",
+  },
+  {
+    id: "script",
+    title: "Reel / video script",
+    description: "A shot-by-shot script for a reel, short or YouTube video.",
+    kind: "text",
+    group: "write",
+    portals: ["creator", "brand"],
+    defaultCredits: 2,
+    placeholder: "Video idea, e.g. 30-second reel reviewing wireless earbuds for runners",
+    options: ["platform", "tone", "length"],
+    instruction: "Write a short-form video script with a hook (first 3 seconds), scenes with on-screen text and voice-over, and a closing call to action.",
+  },
+  {
+    id: "blog",
+    title: "Blog / article",
+    description: "Long-form marketing content with headings.",
+    kind: "text",
+    group: "write",
+    portals: ["brand"],
+    defaultCredits: 3,
+    placeholder: "Topic and audience, e.g. 5 ways cafés can use influencer marketing in 2026",
+    options: ["tone", "length"],
+    instruction: "Write a well-structured marketing blog article with a title, short intro, H2 sections and a conclusion with a call to action. Use Markdown headings.",
+  },
+  {
+    id: "ad_copy",
+    title: "Ad copy",
+    description: "High-converting copy for Meta, Google and LinkedIn ads.",
+    kind: "text",
+    group: "write",
+    portals: ["brand"],
+    defaultCredits: 2,
+    placeholder: "Product, offer and audience, e.g. Online yoga classes, first month free, women 25-40",
+    options: ["platform", "tone"],
+    instruction: "Write 3 ad variations. Each has a headline (max 40 characters), primary text (max 125 characters) and a call-to-action button label.",
+  },
+  {
+    id: "email",
+    title: "Email copy",
+    description: "Subject lines and body for a marketing email.",
+    kind: "text",
+    group: "write",
+    portals: ["brand"],
+    defaultCredits: 2,
+    placeholder: "What's the email for? e.g. Invite past customers to our new store opening",
+    options: ["tone", "length"],
+    instruction: "Write a marketing email: 3 subject line options, a preview line, and the email body with a clear call to action.",
+  },
+  {
+    id: "ideas",
+    title: "Content & campaign ideas",
+    description: "Ideas, target audience and a posting plan.",
+    kind: "text",
+    group: "plan",
+    portals: ["creator", "brand"],
+    defaultCredits: 2,
+    placeholder: "Goal, e.g. Grow my food channel with 10 reel ideas for Dubai cafés",
+    options: ["platform"],
+    instruction: "Suggest 10 specific content or campaign ideas for the goal, the ideal target audience, and a simple weekly posting schedule.",
+  },
+  {
+    id: "image",
+    title: "AI image",
+    description: "Promotional images and social creatives.",
+    kind: "image",
+    group: "visual",
+    portals: ["creator", "brand"],
+    defaultCredits: 5,
+    placeholder: "Describe the image, e.g. Flat-lay of a gold perfume bottle on white marble, soft morning light",
+    options: [],
+    instruction: "",
+  },
+  {
+    id: "poster",
+    title: "Poster / banner",
+    description: "Banners, posters and ad creatives with space for text.",
+    kind: "image",
+    group: "visual",
+    portals: ["brand"],
+    defaultCredits: 6,
+    placeholder: "Describe the poster, e.g. Summer sale banner for a sneaker store, bold colours",
+    options: [],
+    instruction: "Design a clean marketing poster/banner with clear empty space for headline text.",
+  },
+  {
+    id: "video",
+    title: "AI video",
+    description: "Short promotional videos and reels.",
+    kind: "video",
+    group: "visual",
+    portals: ["creator", "brand"],
+    defaultCredits: 20,
+    placeholder: "Describe the video, e.g. 8-second product showcase of a rotating smartwatch",
+    options: [],
+    instruction: "",
+  },
+];
+
+export function aiToolFeatureKey(portal: FeaturePortal, toolId: string): string {
+  return `${portal}.ai.${toolId}`;
+}
+
+function aiToolItems(portal: FeaturePortal): FeatureItem[] {
+  return AI_TOOLS.filter((t) => t.portals.includes(portal)).map((t) => ({
+    key: aiToolFeatureKey(portal, t.id),
+    title: `AI — ${t.title}`,
+    description: t.description,
+    kind: "action" as const,
+    defaults: { mode: "credits" as const, credits: t.defaultCredits },
+  }));
 }
 export interface FeatureModule {
   id: string;
@@ -771,12 +950,18 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
     },
     {
       id: "ai",
-      title: "AI & Insights",
+      title: "AI Content Studio",
       icon: "ai",
       items: [
-        { key: "creator.ai_studio", title: "AI Content Studio", description: "Captions, hashtags, scripts and creatives. Per-generation credits are set under AI Usage.", kind: "page", href: "/creator/ai-studio" },
-        { key: "creator.reports", title: "Reports", description: "Earnings, collaboration and profile reports.", kind: "page", href: "/creator/reports" },
+        { key: "creator.ai_studio", title: "Open AI Content Studio", description: "Access to the studio itself. Each tool below is priced per generation.", kind: "page", href: "/creator/ai-studio" },
+        ...aiToolItems("creator"),
       ],
+    },
+    {
+      id: "insights",
+      title: "Insights",
+      icon: "reports",
+      items: [{ key: "creator.reports", title: "Reports", description: "Earnings, collaboration and profile reports.", kind: "page", href: "/creator/reports" }],
     },
     {
       id: "account",
@@ -830,11 +1015,19 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       ],
     },
     {
-      id: "marketing",
-      title: "AI Marketing",
+      id: "ai",
+      title: "AI Content Studio",
       icon: "ai",
       items: [
-        { key: "brand.ai_studio", title: "AI Content Studio", description: "Posts, ad copy and creatives. Per-generation credits are set under AI Usage.", kind: "page", href: "/brand/ai-studio" },
+        { key: "brand.ai_studio", title: "Open AI Content Studio", description: "Access to the studio itself. Each tool below is priced per generation.", kind: "page", href: "/brand/ai-studio" },
+        ...aiToolItems("brand"),
+      ],
+    },
+    {
+      id: "marketing",
+      title: "Marketing",
+      icon: "marketing",
+      items: [
         { key: "brand.marketing", title: "Email & WhatsApp marketing", description: "Audience lists and broadcast campaigns.", kind: "page", href: "/brand/marketing" },
         { key: "brand.google_business", title: "Google Business & reviews", description: "Manage Google Business Profile and reviews.", kind: "page", href: "/brand/google-business" },
         { key: "brand.ai_ads", title: "AI Ads Manager", description: "Meta and TikTok ads.", kind: "page", href: "/brand/ai-ads" },
@@ -927,7 +1120,7 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
   const storedFeatures = (s.features ?? {}) as Record<string, Partial<FeatureConfig>>;
   out.features = Object.fromEntries(
     FEATURE_KEYS.map((k) => {
-      const f = { ...DEFAULT_FEATURE, ...(storedFeatures[k] ?? {}) };
+      const f = { ...DEFAULT_FEATURE, ...(featureItem(k)?.defaults ?? {}), ...(storedFeatures[k] ?? {}) };
       return [k, { mode: (FEATURE_MODES as readonly string[]).includes(f.mode) ? f.mode : "free", credits: Math.max(0, Math.round(Number(f.credits) || 0)) }];
     }),
   );

@@ -142,9 +142,11 @@ export default async function AdminAiUsagePage() {
                 <b>{settings.ai.text_model || "—"}</b>
               </div>
               <div>
-                <span>Credits per text / image / video</span>
+                <span>Per-tool prices</span>
                 <b>
-                  {settings.ai.credits_per_text} / {settings.ai.credits_per_image} / {settings.ai.credits_per_video}
+                  <Link className="link" href="/admin/access">
+                    Access Control →
+                  </Link>
                 </b>
               </div>
               <div>

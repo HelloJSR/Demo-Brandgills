@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon } from "@/components/icons/Icon";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -23,7 +25,10 @@ export default async function AiSettingsPage() {
             </div>
           </label>
         </FormSection>
-        <FormSection title="Provider & models" hint="The provider's API key is set as a server environment variable.">
+        <FormSection
+          title="Provider & models"
+          hint="Text tools use this provider; images always use OpenAI. Set the matching key as a server environment variable (OPENAI_API_KEY, GEMINI_API_KEY or ANTHROPIC_API_KEY). Example text models — OpenAI: gpt-5-mini · Gemini: gemini-2.5-flash · Claude: claude-sonnet-5."
+        >
           <div className="adm-fields-2">
             <div className="field">
               <label htmlFor="provider">Provider</label>
@@ -47,21 +52,10 @@ export default async function AiSettingsPage() {
             </div>
           </div>
         </FormSection>
-        <FormSection title="Credit costs" hint="Deducted from the user's credits on every generation.">
-          <div className="adm-fields-3">
-            <div className="field">
-              <label htmlFor="credits_per_text">Per text generation</label>
-              <input id="credits_per_text" name="credits_per_text" type="number" min="0" defaultValue={settings.ai.credits_per_text} />
-            </div>
-            <div className="field">
-              <label htmlFor="credits_per_image">Per image</label>
-              <input id="credits_per_image" name="credits_per_image" type="number" min="0" defaultValue={settings.ai.credits_per_image} />
-            </div>
-            <div className="field">
-              <label htmlFor="credits_per_video">Per video</label>
-              <input id="credits_per_video" name="credits_per_video" type="number" min="0" defaultValue={settings.ai.credits_per_video} />
-            </div>
-          </div>
+        <FormSection title="Credit costs" hint="Every AI tool (captions, hashtags, blog, ad copy, image, poster, video…) has its own price — separately for creators and brands.">
+          <Link href="/admin/access" className="btn btn-secondary btn-sm">
+            <Icon name="lock" size={13} /> Set prices in Access Control → AI Content Studio
+          </Link>
         </FormSection>
         <FormSection title="Free allowance" hint="Members get their plan's AI limit instead (set per plan under Membership Plans).">
           <div className="field" style={{ maxWidth: 260 }}>

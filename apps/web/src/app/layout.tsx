@@ -4,6 +4,7 @@ import "./globals.css";
 import "./admin.css";
 import "./admin-console.css";
 import "./access-matrix.css";
+import "./ai-studio.css";
 import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css

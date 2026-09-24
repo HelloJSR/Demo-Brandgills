@@ -1,11 +1,20 @@
-import { ComingSoon } from "@/components/ui/ComingSoon";
+import { getCurrentProfile } from "@/lib/auth/require-role";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { getAiAllowance, getAiHistory, portalOf, studioTools } from "@/lib/ai-studio";
+import { AiStudio } from "@/components/ai/AiStudio";
 
-export default function CreatorAiStudioPage() {
+export default async function AiStudioPage() {
+  const profile = await getCurrentProfile();
+  const settings = await getPlatformSettings();
+  const portal = portalOf(profile);
+  const [allowance, history] = await Promise.all([getAiAllowance(profile, settings), getAiHistory(profile.id)]);
   return (
-    <ComingSoon
-      title="AI Content Studio"
-      icon="ai"
-      note="AI-generated captions, hashtags and content ideas. Waiting on an AI provider (OpenAI/Gemini/Claude) to be connected — see the Phase 1 roadmap notes."
+    <AiStudio
+      tools={studioTools(portal, settings)}
+      allowance={allowance}
+      credits={profile.credits ?? 0}
+      history={history}
+      walletHref={`/${portal}/wallet`}
     />
   );
 }

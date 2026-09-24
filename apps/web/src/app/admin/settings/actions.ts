@@ -64,20 +64,14 @@ function parseSection(section: Section, fd: FormData): object | string {
       return { unlock_creator: unlock, reveal_paid_campaign_brand: paid, reveal_barter_campaign_brand: barter };
     }
     case "ai": {
-      const perText = num(fd, "credits_per_text", { min: 0, int: true });
-      const perImage = num(fd, "credits_per_image", { min: 0, int: true });
-      const perVideo = num(fd, "credits_per_video", { min: 0, int: true });
       const limit = num(fd, "free_monthly_limit", { min: 0, int: true });
-      for (const v of [perText, perImage, perVideo, limit]) if (typeof v === "string") return v;
+      if (typeof limit === "string") return limit;
       return {
         provider: text(fd, "provider") || "openai",
         text_model: text(fd, "text_model"),
         image_model: text(fd, "image_model"),
         video_model: text(fd, "video_model"),
         enabled: bool(fd, "enabled"),
-        credits_per_text: perText,
-        credits_per_image: perImage,
-        credits_per_video: perVideo,
         free_monthly_limit: limit,
       };
     }
