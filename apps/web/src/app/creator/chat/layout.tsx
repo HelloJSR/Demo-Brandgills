@@ -9,7 +9,7 @@ export default async function CreatorChatLayout({ children }: { children: React.
 
   return (
     <div>
-      <PageHeader title="Chat & Negotiation" sub="Campaign conversations, organized by collaboration." />
+      <PageHeader title="Chat & Negotiation" sub="Brand conversations, organized by collaboration." />
       <div className="chat-shell">
         <ChatSidebar conversations={conversations} stats={stats} basePath="/creator/chat" />
         <div className="chat-main">{children}</div>

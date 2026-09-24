@@ -27,14 +27,14 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
     <div className="form-page-centered">
       <div className="breadcrumb">
         <Link className="bc-link" href="/creator/campaigns">
-          Campaigns
+          Find Collaborations
         </Link>
         <Icon name="chevronRight" size={11} />
         <span>Apply</span>
       </div>
       <PageHeader
         title={campaign.title}
-        sub={`Apply to ${item.brandName}'s campaign brief — ${fmtCurrencyLocalized(payoutPerCreator, profile.country)} per creator.`}
+        sub={`Apply to ${item.brandName}'s collaboration brief — ${fmtCurrencyLocalized(payoutPerCreator, profile.country)} per creator.`}
         actions={
           <Link href="/creator/campaigns" className="btn btn-secondary">
             <Icon name="close" size={15} /> Cancel

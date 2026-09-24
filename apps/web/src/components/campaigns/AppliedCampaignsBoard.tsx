@@ -101,7 +101,7 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search your applied campaigns…"
-              aria-label="Search applied campaigns"
+              aria-label="Search my collaborations"
             />
             {search && (
               <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
@@ -130,7 +130,7 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
             <Icon name="send" size={26} />
           </div>
           <h3>No applications here</h3>
-          <p>Try a different tab, or browse open campaigns to apply.</p>
+          <p>Try a different tab, or browse open collaborations to apply.</p>
         </div>
       ) : view === "grid" ? (
         <div className="card-grid-auto">
@@ -194,7 +194,7 @@ export function AppliedCampaignsBoard({ items, country }: { items: AppliedCampai
             <thead>
               <tr>
                 <th>Brand</th>
-                <th>Campaign</th>
+                <th>Collaboration</th>
                 <th>Budget</th>
                 <th>Applied</th>
                 <th>Status</th>

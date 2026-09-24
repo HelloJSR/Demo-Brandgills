@@ -18,14 +18,14 @@ export default async function CreatorDeliverablesPage() {
     <div>
       <PageHeader
         title="Deliverables Management"
-        sub="Overview of all completed and pending deliverables across active brand campaigns."
+        sub="Overview of all completed and pending deliverables across active brand collaborations."
         actions={<span className="badge badge-success">Escrow Vault Active</span>}
       />
 
       <div className="grid grid-3 gap-16 mb-16">
-        <MetricCard label="Total Brand Campaigns" value={`${brandCount} Brands`} icon="checkCircle" />
-        <MetricCard label="Pending Campaigns" value={`${pendingCount} Pending`} icon="clock" />
-        <MetricCard label="Completed Campaigns" value={`${completedCount} Completed`} icon="checkCircle" />
+        <MetricCard label="Total Brand Collaborations" value={`${brandCount} Brands`} icon="checkCircle" />
+        <MetricCard label="Pending Collaborations" value={`${pendingCount} Pending`} icon="clock" />
+        <MetricCard label="Completed Collaborations" value={`${completedCount} Completed`} icon="checkCircle" />
       </div>
 
       <DeliverablesBoard groups={groups} country={profile.country} basePath="/creator/collaborations" partyLabel="Brand" viewerRole="creator" />

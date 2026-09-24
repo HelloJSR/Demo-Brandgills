@@ -71,7 +71,7 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
             <input id="brand_name" name="brand_name" type="text" placeholder="Luxeva Cosmetics" required />
           </div>
           <div className="field">
-            <label htmlFor="campaign_name">Campaign</label>
+            <label htmlFor="campaign_name">Project / collaboration</label>
             <input id="campaign_name" name="campaign_name" type="text" placeholder="Vitamin C Glow Week" />
           </div>
         </div>

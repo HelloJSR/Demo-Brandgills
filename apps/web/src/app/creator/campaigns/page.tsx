@@ -11,11 +11,11 @@ export default async function CreatorCampaignsPage() {
 
   return (
     <div>
-      <PageHeader title="Campaigns" sub="Discover opportunities and track every campaign you're participating in." />
+      <PageHeader title="Find Collaborations" sub="Discover brand collaborations and track every one you're part of." />
 
       <div className="grid grid-4 gap-16 mb-16">
         <MetricCard
-          label="Active Campaigns"
+          label="Active Collaborations"
           value={stats.activeCount}
           icon="collab"
           note={stats.deliverablesDueSoon > 0 ? `${stats.deliverablesDueSoon} deliverable${stats.deliverablesDueSoon === 1 ? "" : "s"} due soon` : undefined}

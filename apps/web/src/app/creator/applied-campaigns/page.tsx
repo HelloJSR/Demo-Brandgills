@@ -10,7 +10,7 @@ export default async function AppliedCampaignsPage() {
   return (
     <div>
       <PageHeader
-        title="Applied Campaigns"
+        title="My Collaborations"
         sub="Track and manage your collaboration requests. Monitor status updates and deadlines in one place."
       />
       <AppliedCampaignsBoard items={items} country={profile.country} />

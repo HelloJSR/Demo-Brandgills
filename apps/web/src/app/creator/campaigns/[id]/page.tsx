@@ -29,7 +29,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
     <div>
       <div className="breadcrumb">
         <Link className="bc-link" href="/creator/campaigns">
-          Campaigns
+          Find Collaborations
         </Link>
         <Icon name="chevronRight" size={11} />
         <span>{c.title}</span>
@@ -79,7 +79,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
           <b>{c.application_deadline ? fmtDate(c.application_deadline) : "Rolling"}</b>
         </div>
         <div>
-          <span>Campaign Window</span>
+          <span>Collaboration Window</span>
           <b>
             {c.start_date ? fmtDate(c.start_date) : "TBD"}
             {c.application_deadline ? ` – ${fmtDate(c.application_deadline)}` : ""}
@@ -90,9 +90,9 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
       <div className="camp-detail-layout">
         <div className="camp-detail-main">
           <div className="card">
-            <div className="camp-section-eyebrow">01 · Campaign Brief</div>
+            <div className="camp-section-eyebrow">01 · Collaboration Brief</div>
             <div className="camp-section-title">What the brand is looking for</div>
-            <p className="camp-desc">{c.description || "No additional brief was provided for this campaign."}</p>
+            <p className="camp-desc">{c.description || "No additional brief was provided for this collaboration."}</p>
           </div>
 
           <div className="card">
@@ -123,7 +123,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             <div className="camp-opportunity-sub">Estimated payout per creator</div>
             <div className="camp-detail-grid">
               <div>
-                <span>Campaign Type</span>
+                <span>Collaboration Type</span>
                 <b>{CAMPAIGN_TYPE_META[c.campaign_type]?.label ?? c.campaign_type}</b>
               </div>
               <div>
@@ -147,18 +147,18 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             {item.status === "open" &&
               (item.brandLocked ? (
                 <div className="camp-sidebar-cta access-lock-box">
-                  <div className="text-xs text-muted mb-8">Unlock the brand to see who posted this campaign and apply.</div>
+                  <div className="text-xs text-muted mb-8">Unlock the brand to see who posted this collaboration and apply.</div>
                   <UnlockButton
                     action={unlockCampaignBrand.bind(null, c.id)}
                     credits={item.brandUnlockCost}
                     label="Unlock brand & apply"
-                    what="the brand behind this campaign"
+                    what="the brand behind this collaboration"
                     className="btn btn-gold btn-block"
                   />
                 </div>
               ) : (
                 <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold camp-sidebar-cta">
-                  <Icon name="send" size={15} /> Apply to This Campaign
+                  <Icon name="send" size={15} /> Apply to This Collaboration
                 </Link>
               ))}
             {(item.status === "active" || item.status === "completed") && item.collaborationId && (
@@ -176,7 +176,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
               {item.brandLocked && <Icon name="lock" size={13} />} {item.brandName}
             </div>
             {item.brandCategory && <p className="camp-desc" style={{ margin: "0 0 10px" }}>{item.brandCategory}</p>}
-            {item.brandLocked && <p className="text-xs text-muted">The brand&apos;s name is revealed once you unlock this campaign.</p>}
+            {item.brandLocked && <p className="text-xs text-muted">The brand&apos;s name is revealed once you unlock this collaboration.</p>}
             <span className="text-muted text-xs">
               {item.brandCampaignCount} campaign{item.brandCampaignCount === 1 ? "" : "s"} run on BrandGills
             </span>

@@ -8,7 +8,7 @@ export default function CreatorChatIndexPage() {
           <Icon name="chat" size={26} />
         </div>
         <h3>Select a conversation</h3>
-        <p>Pick a collaboration on the left to see the full chat and campaign context.</p>
+        <p>Pick a collaboration on the left to see the full chat and collaboration context.</p>
       </div>
     </div>
   );

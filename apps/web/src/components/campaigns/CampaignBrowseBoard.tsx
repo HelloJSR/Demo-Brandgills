@@ -18,7 +18,6 @@ const TABS: { key: "all" | CampaignBoardStatus; label: string }[] = [
   { key: "all", label: "All" },
   { key: "active", label: "Active" },
   { key: "open", label: "Open to Apply" },
-  { key: "applied", label: "Applied" },
   { key: "completed", label: "Completed" },
 ];
 
@@ -93,7 +92,7 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
             </Link>
             {item.status === "open" &&
               (item.brandLocked ? (
-                <UnlockButton action={unlockCampaignBrand.bind(null, c.id)} credits={item.brandUnlockCost} label="Unlock to apply" what="the brand behind this campaign" />
+                <UnlockButton action={unlockCampaignBrand.bind(null, c.id)} credits={item.brandUnlockCost} label="Unlock to apply" what="the brand behind this collaboration" />
               ) : (
                 <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold btn-sm">
                   Apply Now
@@ -163,8 +162,8 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search campaigns, brands or categories…"
-              aria-label="Search campaigns"
+              placeholder="Search collaborations, brands or categories…"
+              aria-label="Search collaborations"
             />
             {search && (
               <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
@@ -207,7 +206,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
           <div className="es-icon">
             <Icon name="campaigns" size={26} />
           </div>
-          <h3>No campaigns here</h3>
+          <h3>No collaborations here</h3>
           <p>Try a different tab, or clear your search and filters.</p>
         </div>
       ) : (

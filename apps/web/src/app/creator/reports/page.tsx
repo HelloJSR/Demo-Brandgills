@@ -5,7 +5,7 @@ export default function CreatorReportsPage() {
     <ComingSoon
       title="Reports"
       icon="reports"
-      note="Deeper earnings, engagement and campaign-performance reporting, once there's enough real activity to report on."
+      note="Deeper earnings, engagement and collaboration-performance reporting, once there's enough real activity to report on."
     />
   );
 }

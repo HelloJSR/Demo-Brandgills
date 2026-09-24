@@ -18,7 +18,7 @@ const ACTIVITY_ICON: Record<string, IconName> = {
 };
 
 const QUICK: { href: string; label: string; sub: string; icon: IconName }[] = [
-  { href: "/creator/campaigns", label: "Find campaigns", sub: "Brand deals for you", icon: "discovery" },
+  { href: "/creator/campaigns", label: "Find collaborations", sub: "Brand deals for you", icon: "discovery" },
   { href: "/creator/ai-studio", label: "AI studio", sub: "Captions & ideas", icon: "ai" },
   { href: "/creator/media-kit", label: "Media kit", sub: "Share your reach", icon: "mediakit" },
   { href: "/creator/collaborations", label: "Collaborations", sub: "Invite to payout", icon: "collab" },
@@ -57,7 +57,7 @@ export default async function CreatorDashboardPage() {
   const heroSub =
     data.upcomingDeliverables > 0
       ? `You have ${data.upcomingDeliverables} deliverable${data.upcomingDeliverables === 1 ? "" : "s"} coming up. Keep the momentum going.`
-      : "Browse fresh campaigns, polish your media kit and let brands find you.";
+      : "Browse fresh collaborations, polish your media kit and let brands find you.";
 
   return (
     <div className="cs-dash">
@@ -71,7 +71,7 @@ export default async function CreatorDashboardPage() {
             <p>{heroSub}</p>
             <div className="cs-row">
               <Link href="/creator/campaigns" className="cs-btn cs-btn-gold">
-                Explore campaigns <Icon name="arrowRight" size={15} />
+                Explore collaborations <Icon name="arrowRight" size={15} />
               </Link>
               <Link href="/creator/media-kit" className="cs-btn cs-btn-soft">
                 Share media kit
@@ -225,7 +225,7 @@ export default async function CreatorDashboardPage() {
           <span className="cs-kpi-ic">
             <Icon name="collab" size={18} />
           </span>
-          <span className="cs-kpi-label">Active campaigns</span>
+          <span className="cs-kpi-label">Active collaborations</span>
           <b>{data.activeCollaborations}</b>
           <span className="cs-kpi-note">{data.endingSoonCount > 0 ? `${data.endingSoonCount} ending this week` : "In progress now"}</span>
         </div>
@@ -233,7 +233,7 @@ export default async function CreatorDashboardPage() {
           <span className="cs-kpi-ic">
             <Icon name="checkCircle" size={18} />
           </span>
-          <span className="cs-kpi-label">Completed campaigns</span>
+          <span className="cs-kpi-label">Completed collaborations</span>
           <b>{data.completedCount}</b>
           <span className="cs-kpi-note">{data.successRatePct !== null ? `${Math.round(data.successRatePct)}% success rate` : "Your track record"}</span>
         </div>
@@ -250,7 +250,7 @@ export default async function CreatorDashboardPage() {
       <section className="cs-grid">
         <div className="cs-card">
           <div className="cs-head">
-            <h3>Active campaigns</h3>
+            <h3>Active collaborations</h3>
             <Link href="/creator/collaborations" className="cs-link">
               View all <Icon name="chevronRight" size={12} />
             </Link>
@@ -258,11 +258,11 @@ export default async function CreatorDashboardPage() {
           {data.activeCampaignCards.length === 0 ? (
             <EmptyState
               icon="collab"
-              title="No active campaigns right now"
-              desc="Browse open campaigns to start your next collaboration."
+              title="No active collaborations right now"
+              desc="Browse open collaborations to start your next one."
               action={
                 <Link href="/creator/campaigns" className="cs-btn cs-btn-gold cs-btn-sm">
-                  Browse campaigns
+                  Browse collaborations
                 </Link>
               }
               compact
@@ -334,7 +334,7 @@ export default async function CreatorDashboardPage() {
               </Link>
             </div>
             {data.recentActivity.length === 0 ? (
-              <EmptyState icon="notification" title="No recent activity" desc="Updates from your campaigns will show up here." compact />
+              <EmptyState icon="notification" title="No recent activity" desc="Updates from your collaborations will show up here." compact />
             ) : (
               <ul className="cs-activity">
                 {data.recentActivity.map((a) => (

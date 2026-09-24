@@ -28,8 +28,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Opportunities",
       items: [
-        { id: "campaigns", label: "Search Campaigns", icon: "campaigns", href: "/creator/campaigns" },
-        { id: "appliedCampaigns", label: "My Campaigns", icon: "send", href: "/creator/applied-campaigns" },
+        { id: "campaigns", label: "Find Collaborations", icon: "campaigns", href: "/creator/campaigns" },
+        { id: "appliedCampaigns", label: "My Collaborations", icon: "send", href: "/creator/applied-campaigns" },
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/creator/collaborations" },
         { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/creator/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/creator/agreements" },

@@ -19,7 +19,7 @@ export function ApplyCampaignForm({ campaignId, currencySymbol }: { campaignId: 
 
       <div className="field">
         <label htmlFor="notes">Pitch / Message to the Brand</label>
-        <textarea id="notes" name="notes" placeholder="Why you're a good fit for this campaign, past relevant work, availability…" rows={5} />
+        <textarea id="notes" name="notes" placeholder="Why you're a good fit for this collaboration, past relevant work, availability…" rows={5} />
       </div>
 
       <button className="btn btn-gold btn-block" type="submit" disabled={pending}>
