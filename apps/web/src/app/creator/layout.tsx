@@ -12,7 +12,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
   const profile = await requireRole("creator");
   const supabase = await createClient();
 
-  const [{ data: notifRows }, { data: creatorProfile }, chatUnread, pendingSignatures, deliverablesNeedingRevision, extras, navLocks] = await Promise.all([
+  const [{ data: notifRows }, { data: creatorProfile }, chatUnread, pendingSignatures, deliverablesNeedingRevision, extras, navLocks, { count: pendingInvites }] = await Promise.all([
     supabase
       .from("notifications")
       .select("id, category, title, sub, unread, created_at")
@@ -25,6 +25,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
     getDeliverablesActionCount(profile.id, "creator"),
     getShellExtras(),
     navFeatureLocks(profile.id, "creator"),
+    supabase.from("collaborations").select("id", { count: "exact", head: true }).eq("creator_id", profile.id).eq("stage", "invitation"),
   ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
@@ -42,6 +43,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
     chat: chatUnread,
     agreements: pendingSignatures,
     deliverables: deliverablesNeedingRevision,
+    collaborations: pendingInvites ?? 0,
   };
 
   return (

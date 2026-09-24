@@ -21,7 +21,7 @@ const QUICK: { href: string; label: string; sub: string; icon: IconName }[] = [
   { href: "/creator/campaigns", label: "Find collaborations", sub: "Brand deals for you", icon: "discovery" },
   { href: "/creator/ai-studio", label: "AI studio", sub: "Captions & ideas", icon: "ai" },
   { href: "/creator/media-kit", label: "Media kit", sub: "Share your reach", icon: "mediakit" },
-  { href: "/creator/collaborations", label: "Collaborations", sub: "Invite to payout", icon: "collab" },
+  { href: "/creator/collaborations", label: "My collaborations", sub: "Invites to payout", icon: "collab" },
   { href: "/creator/chat", label: "Messages", sub: "Brands & offers", icon: "chat" },
   { href: "/creator/wallet", label: "Withdraw", sub: "Your earnings", icon: "wallet" },
 ];

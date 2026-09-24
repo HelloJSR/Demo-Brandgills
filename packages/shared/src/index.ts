@@ -919,7 +919,6 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
         { key: "rule.brand_identity_paid", title: "Reveal brand — paid campaigns", description: "See which brand posted a paid campaign (needed to apply).", kind: "rule", rule: "brand_identity_paid" },
         { key: "rule.brand_identity_barter", title: "Reveal brand — barter campaigns", description: "Same for barter / product-exchange campaigns.", kind: "rule", rule: "brand_identity_barter" },
         { key: "rule.campaign_apply", title: "Apply to a campaign", description: "Submit an application with a quote and notes.", kind: "rule", rule: "campaign_apply" },
-        { key: "creator.applied_campaigns", title: "My campaigns", description: "Track applications and their status.", kind: "page", href: "/creator/applied-campaigns" },
       ],
     },
     {

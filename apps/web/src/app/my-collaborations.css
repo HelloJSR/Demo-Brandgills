@@ -1,0 +1,248 @@
+/* Creator → My Collaborations board (mc-*). Uses the creator tokens (--cs-*). */
+.mc {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.mc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mc-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  overflow-x: auto;
+  max-width: 100%;
+}
+.mc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.mc-tab:hover {
+  color: var(--color-text);
+}
+.mc-tab.active {
+  background: var(--cs-grad);
+  color: #20160a;
+  box-shadow: 0 10px 22px -10px rgba(224, 179, 92, 0.7);
+}
+.mc-count {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.mc-tab.active .mc-count {
+  background: rgba(32, 22, 10, 0.18);
+}
+.mc-count.hot {
+  background: var(--cs-pink);
+  color: #fff;
+}
+.mc-search {
+  flex: 0 1 320px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  color: var(--color-muted);
+}
+.mc-search:focus-within {
+  border-color: var(--cs-line-2);
+}
+.mc-search input,
+.mc-search input:focus {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+.mc-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  color: var(--color-text);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s, border-color 0.3s;
+}
+.mc-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--cs-line-2);
+  box-shadow: var(--cs-3d), var(--cs-glow);
+}
+.mc-card.group-invites {
+  border-color: var(--cs-line-2);
+}
+.mc-cover {
+  position: relative;
+  height: 110px;
+  background: radial-gradient(140px 90px at 70% 35%, color-mix(in srgb, var(--cs-gold) 40%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 22%, #1a130c), #0f0b08) center / cover;
+}
+:root[data-theme="light"] .mc-cover {
+  background-color: #f1e4c3;
+  background-image: radial-gradient(140px 90px at 70% 35%, rgba(231, 198, 110, 0.55), transparent 70%), linear-gradient(135deg, #f6ecd4, #ead9b0);
+}
+.mc-cover[style] {
+  background-size: cover;
+  background-position: center;
+}
+.mc-status,
+.mc-platform {
+  position: absolute;
+  top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+.mc-status {
+  left: 12px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #f3efe8;
+}
+.mc-status.group-invites {
+  background: var(--cs-grad);
+  color: #20160a;
+}
+.mc-status.group-active {
+  background: rgba(62, 207, 142, 0.9);
+  color: #06281a;
+}
+.mc-status.group-declined {
+  background: rgba(120, 120, 120, 0.7);
+}
+.mc-platform {
+  right: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #f3efe8;
+}
+.mc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 18px 18px;
+}
+.mc-brand {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: -24px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.mc-brand .cs-ring.md {
+  width: 50px;
+}
+.mc-body h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.mc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.mc-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cs-line);
+}
+.mc-foot small {
+  display: block;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.mc-foot b {
+  font-size: 17px;
+  font-weight: 800;
+}
+.mc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+  border-radius: 22px;
+  background: var(--cs-card-bg);
+  border: 1px dashed var(--cs-line-2);
+}
+.mc-empty-ic {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--cs-gold-hi);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--cs-gold) 30%, transparent), color-mix(in srgb, var(--cs-gold) 6%, transparent) 70%);
+  box-shadow: inset 0 0 0 1px var(--cs-line-2);
+}
+.mc-empty p {
+  margin: 0 0 6px;
+  max-width: 420px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+@media (max-width: 720px) {
+  .mc-search {
+    flex: 1 1 100%;
+  }
+}
