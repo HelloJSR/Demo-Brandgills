@@ -27,7 +27,7 @@ export async function getAiAllowance(profile: Profile, settings: PlatformSetting
   const admin = createAdminClient();
   const activeMember = !!profile.membership_plan && !!profile.membership_expires_at && new Date(profile.membership_expires_at).getTime() > Date.now();
   const [{ count }, plan] = await Promise.all([
-    admin.from("ai_usage_logs").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).eq("status", "success").gte("created_at", monthStartIso()),
+    admin.from("ai_usage_logs").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).in("status", ["success", "pending"]).gte("created_at", monthStartIso()),
     activeMember
       ? admin.from("membership_plans").select("ai_monthly_limit").eq("name", profile.membership_plan!).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -68,6 +68,7 @@ export interface AiHistoryItem {
   prompt: string | null;
   output: string | null;
   credits_used: number;
+  status: "success" | "pending";
   created_at: string;
 }
 
@@ -75,11 +76,11 @@ export interface AiHistoryItem {
 export async function getAiHistory(profileId: string): Promise<AiHistoryItem[]> {
   const { data, error } = await createAdminClient()
     .from("ai_usage_logs")
-    .select("id, tool, prompt, output, credits_used, created_at")
+    .select("id, tool, prompt, output, credits_used, status, created_at")
     .eq("profile_id", profileId)
-    .eq("status", "success")
+    .in("status", ["success", "pending"])
     .order("created_at", { ascending: false })
-    .limit(12);
+    .limit(60);
   if (error) return [];
   return (data ?? []) as AiHistoryItem[];
 }

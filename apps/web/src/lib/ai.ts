@@ -6,6 +6,7 @@ import type { AiToolKind, PlatformSettings } from "@brandgills/shared";
 // of the three providers can be switched on by adding its key.
 
 const TIMEOUT_MS = 90_000;
+const GEMINI_TEXT_FALLBACK = "gemini-3.5-flash-lite";
 
 const TEXT_KEYS = {
   openai: "OPENAI_API_KEY",
@@ -27,9 +28,11 @@ export function aiAvailability(settings: PlatformSettings, kind: AiToolKind): Ai
     return envKey && process.env[envKey] ? { ok: true } : { ok: false, reason: "The AI text provider isn't connected yet." };
   }
   if (kind === "image") {
-    return process.env.OPENAI_API_KEY ? { ok: true } : { ok: false, reason: "AI images need an OpenAI key, which isn't connected yet." };
+    const env = imageProviderOf(settings) === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY";
+    return process.env[env] ? { ok: true } : { ok: false, reason: "The AI image provider isn't connected yet." };
   }
-  return { ok: false, reason: "AI video needs a video provider (Kling / Runway), which isn't connected yet." };
+  if (!/^veo-/i.test(settings.ai.video_model)) return { ok: false, reason: "AI video needs a Google Veo model (Admin → AI Usage → settings)." };
+  return process.env.GEMINI_API_KEY ? { ok: true } : { ok: false, reason: "The AI video provider isn't connected yet." };
 }
 
 async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<Record<string, unknown>> {
@@ -78,14 +81,26 @@ export async function generateText(settings: PlatformSettings, system: string, p
   }
 
   if (provider === "gemini") {
-    const json = await postJson(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-      { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] },
-    );
-    const parts = ((json.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]?.content?.parts ?? []) as { text?: string }[];
-    const usage = json.usageMetadata as { totalTokenCount?: number } | undefined;
-    return { text: parts.map((p) => p.text ?? "").join("").trim(), tokens: usage?.totalTokenCount ?? null, model };
+    const call = async (m: string): Promise<TextResult> => {
+      const json = await postJson(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
+        { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+        { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] },
+      );
+      const parts = ((json.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]?.content?.parts ?? []) as { text?: string }[];
+      const usage = json.usageMetadata as { totalTokenCount?: number } | undefined;
+      return { text: parts.map((p) => p.text ?? "").join("").trim(), tokens: usage?.totalTokenCount ?? null, model: m };
+    };
+    try {
+      return await call(model);
+    } catch (e) {
+      // Google's bigger Flash models regularly answer "high demand", and
+      // older model names get retired ("no longer available", "not found") —
+      // fall back to the lite model instead of failing the user's generation.
+      const recoverable = /high demand|overloaded|unavailable|try again later|no longer available|not found|not supported/i.test(e instanceof Error ? e.message : "");
+      if (!recoverable || model === GEMINI_TEXT_FALLBACK) throw e;
+      return call(GEMINI_TEXT_FALLBACK);
+    }
   }
 
   // OpenAI (default)
@@ -111,7 +126,39 @@ export interface ImageResult {
   model: string;
 }
 
+/** Images: OpenAI for gpt-image / dall-e models, Google (Gemini / Imagen) otherwise. */
+export function imageProviderOf(settings: PlatformSettings): "openai" | "gemini" {
+  return /^(gpt-image|dall-e)/i.test(settings.ai.image_model || "gpt-image-1") ? "openai" : "gemini";
+}
+
+const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta";
+const geminiKey = () => ({ "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" });
+
+async function generateGeminiImage(model: string, prompt: string): Promise<ImageResult> {
+  // Imagen models use :predict; Gemini image models answer through generateContent.
+  if (/^imagen/i.test(model)) {
+    const json = await postJson(`${GEMINI_API}/models/${encodeURIComponent(model)}:predict`, geminiKey(), {
+      instances: [{ prompt }],
+      parameters: { sampleCount: 1 },
+    });
+    const p = (json.predictions as { bytesBase64Encoded?: string; mimeType?: string }[] | undefined)?.[0];
+    if (p?.bytesBase64Encoded) return { src: `data:${p.mimeType ?? "image/png"};base64,${p.bytesBase64Encoded}`, model };
+    throw new Error("The image was blocked or empty — try describing it differently.");
+  }
+  const json = await postJson(`${GEMINI_API}/models/${encodeURIComponent(model)}:generateContent`, geminiKey(), {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+  });
+  const parts = ((json.candidates as { content?: { parts?: unknown[] } }[] | undefined)?.[0]?.content?.parts ?? []) as {
+    inlineData?: { mimeType?: string; data?: string };
+  }[];
+  const img = parts.find((p) => p.inlineData?.data)?.inlineData;
+  if (img?.data) return { src: `data:${img.mimeType ?? "image/png"};base64,${img.data}`, model };
+  throw new Error("The image was blocked or empty — try describing it differently.");
+}
+
 export async function generateImage(settings: PlatformSettings, prompt: string): Promise<ImageResult> {
+  if (imageProviderOf(settings) === "gemini") return generateGeminiImage(settings.ai.image_model, prompt);
   const model = settings.ai.image_model || "gpt-image-1";
   const json = await postJson(
     "https://api.openai.com/v1/images/generations",
@@ -122,4 +169,57 @@ export async function generateImage(settings: PlatformSettings, prompt: string):
   if (first?.b64_json) return { src: `data:image/png;base64,${first.b64_json}`, model };
   if (first?.url) return { src: first.url, model };
   throw new Error("The image provider returned no image.");
+}
+
+// ---- Video (Google Veo) ----
+// Veo renders take a minute or more, so it's a job: start it, then poll the
+// operation until the video is ready and download it with the same key.
+
+export interface VideoJob {
+  /** Google operation name, e.g. "models/veo-…/operations/abc". */
+  operation: string;
+  model: string;
+}
+
+export async function startVideo(settings: PlatformSettings, prompt: string): Promise<VideoJob> {
+  const model = settings.ai.video_model;
+  const url = `${GEMINI_API}/models/${encodeURIComponent(model)}:predictLongRunning`;
+  let json: Record<string, unknown>;
+  try {
+    // Vertical for reels / shorts; not every Veo model accepts 9:16.
+    json = await postJson(url, geminiKey(), { instances: [{ prompt }], parameters: { aspectRatio: "9:16" } });
+  } catch (e) {
+    if (!/aspect/i.test(e instanceof Error ? e.message : "")) throw e;
+    json = await postJson(url, geminiKey(), { instances: [{ prompt }] });
+  }
+  const operation = typeof json.name === "string" ? json.name : "";
+  if (!operation) throw new Error("The video provider didn't start the job.");
+  return { operation, model };
+}
+
+export type VideoStatus = { state: "running" } | { state: "done"; uri: string } | { state: "failed"; error: string };
+
+export async function checkVideo(operation: string): Promise<VideoStatus> {
+  if (!/^models\/[\w.-]+\/operations\/[\w-]+$/.test(operation)) return { state: "failed", error: "Unknown video job." };
+  const res = await fetch(`${GEMINI_API}/${operation}`, { headers: geminiKey(), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const json = (await res.json().catch(() => ({}))) as {
+    done?: boolean;
+    error?: { message?: string };
+    response?: { generateVideoResponse?: { generatedSamples?: { video?: { uri?: string } }[]; raiMediaFilteredReasons?: string[] } };
+  };
+  if (!res.ok) return { state: "failed", error: json.error?.message || `Video provider returned ${res.status}` };
+  if (!json.done) return { state: "running" };
+  if (json.error) return { state: "failed", error: json.error.message || "The video couldn't be generated." };
+  const out = json.response?.generateVideoResponse;
+  const uri = out?.generatedSamples?.[0]?.video?.uri;
+  if (uri) return { state: "done", uri };
+  return { state: "failed", error: out?.raiMediaFilteredReasons?.[0] || "The video was blocked — try describing it differently." };
+}
+
+/** Downloads a finished Veo video (the file URL needs the API key). */
+export async function downloadVideo(uri: string): Promise<ArrayBuffer> {
+  if (!uri.startsWith("https://generativelanguage.googleapis.com/")) throw new Error("Unexpected video location.");
+  const res = await fetch(uri, { headers: geminiKey(), redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`Couldn't download the video (${res.status}).`);
+  return res.arrayBuffer();
 }

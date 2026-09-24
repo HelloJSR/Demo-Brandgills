@@ -6,7 +6,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { pageAccess } from "@/lib/features";
-import { aiAvailability, generateImage, generateText } from "@/lib/ai";
+import { aiAvailability, checkVideo, downloadVideo, generateImage, generateText, imageProviderOf, startVideo } from "@/lib/ai";
 import { freeLeft, getAiAllowance, portalOf } from "@/lib/ai-studio";
 import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, featureCost } from "@brandgills/shared";
 
@@ -15,6 +15,8 @@ export type AiGenerateState =
       error?: string;
       text?: string;
       image?: string;
+      /** Video job id (ai_usage_logs row) to poll with checkAiVideo. */
+      videoJob?: string;
       charged?: number;
       /** Free generations left this month after this one (null = unlimited). */
       freeLeft?: number | null;
@@ -65,23 +67,38 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
     }
   }
 
+  const provider = tool.kind === "image" ? imageProviderOf(settings) : tool.kind === "video" ? "gemini" : settings.ai.provider;
   const log = (row: Record<string, unknown>) =>
     admin
       .from("ai_usage_logs")
-      .insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider: tool.kind === "image" ? "openai" : settings.ai.provider, prompt, ...row })
+      .insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider, prompt, ...row })
       .then(({ error }) => {
         // Before migration 0038 the prompt/output/error columns don't exist —
         // still record the usage itself.
-        if (error) return admin.from("ai_usage_logs").insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider: settings.ai.provider, model: row.model, credits_used: row.credits_used, tokens_used: row.tokens_used, status: row.status });
+        if (error) return admin.from("ai_usage_logs").insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider, model: row.model, credits_used: row.credits_used, tokens_used: row.tokens_used, status: row.status });
       });
 
+  const brief = tool.instruction ? `${tool.instruction} ${prompt}` : prompt;
+  const nextFree = left === null ? null : Math.max(0, left - 1);
   try {
+    if (tool.kind === "video") {
+      const job = await startVideo(settings, brief);
+      const { data, error } = await admin
+        .from("ai_usage_logs")
+        .insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider, model: job.model, prompt, credits_used: cost, status: "pending", output: job.operation })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error("AI video history isn't set up yet (run migration 0038).");
+      return { videoJob: data.id as string, charged: cost, freeLeft: nextFree, at: Date.now() };
+    }
+
     if (tool.kind === "image") {
-      const brief = tool.instruction ? `${tool.instruction} ${prompt}` : prompt;
       const img = await generateImage(settings, brief);
-      await log({ model: img.model, credits_used: cost, status: "success", output: "[image]" });
+      // Keep a copy so it shows up in history; the data URL still works if storage fails.
+      const stored = img.src.startsWith("data:") ? await storeDataUrl(profile.id, img.src) : null;
+      await log({ model: img.model, credits_used: cost, status: "success", output: stored ?? "[image]" });
       revalidatePath(`/${portal}/ai-studio`);
-      return { image: img.src, charged: cost, freeLeft: left === null ? null : Math.max(0, left - 1), at: Date.now() };
+      return { image: stored ?? img.src, charged: cost, freeLeft: nextFree, at: Date.now() };
     }
 
     const system = [
@@ -98,20 +115,106 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
     if (!res.text) throw new Error("The AI returned an empty answer — try rephrasing.");
     await log({ model: res.model, credits_used: cost, tokens_used: res.tokens, status: "success", output: res.text });
     revalidatePath(`/${portal}/ai-studio`);
-    return { text: res.text, charged: cost, freeLeft: left === null ? null : Math.max(0, left - 1), at: Date.now() };
+    return { text: res.text, charged: cost, freeLeft: nextFree, at: Date.now() };
   } catch (e) {
     const message = e instanceof Error ? e.message : "The AI provider failed.";
-    if (cost > 0) {
-      // Refund — the user shouldn't pay for a generation that didn't happen.
-      await admin.from("credit_transactions").insert({
-        profile_id: profile.id,
-        type: "ai_refund",
-        description: `Refund: ${tool.title} generation failed`,
-        amount: cost,
-        direction: "credit",
-      });
-    }
+    if (cost > 0) await refund(profile.id, tool.title, cost);
     await log({ model: null, credits_used: 0, status: "failed", error: message.slice(0, 500) });
-    return { error: `Couldn't generate: ${message}${cost > 0 ? " Your credits were refunded." : ""}` };
+    return { error: `${friendlyError(message)}${cost > 0 ? " Your credits were refunded." : ""}` };
+  }
+}
+
+const MEDIA_BUCKET = "ai-media";
+
+// What the user sees when a provider fails. The raw provider message (with
+// its links and model names) stays in ai_usage_logs for Admin → AI Usage.
+function friendlyError(raw: string): string {
+  if (/quota|billing|rate.?limit|exceeded|resource.?exhausted|429/i.test(raw)) {
+    return "This AI tool has reached its usage limit for now. Please try again later — BrandGills has been notified.";
+  }
+  if (/high demand|overloaded|unavailable|try again later|503/i.test(raw)) return "The AI is busy right now. Please try again in a minute.";
+  if (/safety|blocked|policy|filtered|responsible/i.test(raw)) return "That request was blocked by the AI's safety filters — try describing it differently.";
+  if (/api key|permission|unauthori[sz]ed|401|403/i.test(raw)) return "The AI service isn't set up correctly yet. BrandGills has been notified.";
+  if (raw.length > 160 || /https?:\/\//.test(raw)) return "Couldn't generate this time. Please try again.";
+  return `Couldn't generate: ${raw}`;
+}
+
+const VIDEO_GIVE_UP_MS = 20 * 60_000;
+
+// Refund — the user shouldn't pay for a generation that didn't happen.
+async function refund(profileId: string, title: string, amount: number) {
+  await createAdminClient().from("credit_transactions").insert({
+    profile_id: profileId,
+    type: "ai_refund",
+    description: `Refund: ${title} generation failed`,
+    amount,
+    direction: "credit",
+  });
+}
+
+/** Saves generated media to the public ai-media bucket; null when storage isn't set up. */
+async function storeMedia(profileId: string, bytes: ArrayBuffer | Buffer, contentType: string, ext: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const path = `${profileId}/${randomUUID()}.${ext}`;
+  const { error } = await admin.storage.from(MEDIA_BUCKET).upload(path, bytes, { contentType, upsert: false });
+  if (error) return null;
+  return admin.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+async function storeDataUrl(profileId: string, dataUrl: string): Promise<string | null> {
+  const m = /^data:(image\/(png|jpeg|webp));base64,(.+)$/.exec(dataUrl);
+  if (!m) return null;
+  return storeMedia(profileId, Buffer.from(m[3], "base64"), m[1], m[2] === "jpeg" ? "jpg" : m[2]);
+}
+
+export type AiVideoStatus = { state: "running" } | { state: "done"; video: string } | { state: "failed"; error: string };
+
+// Polled by the studio while a video renders. Finishing is idempotent: only
+// the call that flips the row out of "pending" stores the result or refunds.
+export async function checkAiVideo(jobId: string): Promise<AiVideoStatus> {
+  const profile = await getCurrentProfile();
+  const admin = createAdminClient();
+  const { data: row } = await admin
+    .from("ai_usage_logs")
+    .select("id, tool, status, output, error, credits_used, created_at")
+    .eq("id", jobId)
+    .eq("profile_id", profile.id)
+    .maybeSingle();
+  if (!row) return { state: "failed", error: "Video job not found." };
+  if (row.status === "success") return { state: "done", video: row.output as string };
+  if (row.status === "failed") return { state: "failed", error: (row.error as string) || "The video couldn't be generated." };
+
+  const title = AI_TOOLS.find((t) => (row.tool as string).endsWith(`.${t.id}`))?.title ?? "AI video";
+  const tooOld = () => Date.now() - new Date(row.created_at as string).getTime() > VIDEO_GIVE_UP_MS;
+  const fail = async (message: string): Promise<AiVideoStatus> => {
+    const { data: flipped } = await admin
+      .from("ai_usage_logs")
+      .update({ status: "failed", error: message.slice(0, 500), credits_used: 0 })
+      .eq("id", row.id)
+      .eq("status", "pending")
+      .select("id");
+    const charged = Number(row.credits_used) || 0;
+    if (flipped?.length && charged > 0) await refund(profile.id, title, charged);
+    return { state: "failed", error: `${friendlyError(message)}${charged > 0 ? " Your credits were refunded." : ""}` };
+  };
+
+  try {
+    const status = await checkVideo(row.output as string);
+    if (status.state === "running") return tooOld() ? fail("The video took too long.") : { state: "running" };
+    if (status.state === "failed") return fail(status.error);
+
+    const url = await storeMedia(profile.id, await downloadVideo(status.uri), "video/mp4", "mp4");
+    if (!url) return fail("Couldn't save the video (AI media storage isn't set up — run migration 0038).");
+    const { data: flipped } = await admin.from("ai_usage_logs").update({ status: "success", output: url }).eq("id", row.id).eq("status", "pending").select("id");
+    if (!flipped?.length) {
+      // Another poll finished it first — use its copy.
+      const { data: done } = await admin.from("ai_usage_logs").select("output").eq("id", row.id).maybeSingle();
+      return { state: "done", video: (done?.output as string) ?? url };
+    }
+    revalidatePath(`/${portalOf(profile)}/ai-studio`);
+    return { state: "done", video: url };
+  } catch (e) {
+    // A network hiccup while polling — keep waiting rather than failing the job.
+    return tooOld() ? fail(e instanceof Error ? e.message : "The video failed.") : { state: "running" };
   }
 }

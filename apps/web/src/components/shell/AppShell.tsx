@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
 import { AnnouncementBar, type ShellBanner } from "./AnnouncementBar";
 import { IdleLogout } from "./IdleLogout";
+import { LAST_PORTAL_PATH_KEY } from "@/components/chat/ChatFocusBar";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import type { NavSection } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
@@ -198,6 +199,18 @@ function AppShellInner({
     window.dispatchEvent(new Event(FOLDED_EVENT));
   }
   const pendingIntegrations = systemStatus ? systemStatus.total - systemStatus.connected : 0;
+  // Chat and the AI Studio open full screen (Teams / WhatsApp style): no portal sidebar or
+  // topbar; their own bar has a Back button to the last portal page.
+  const focusMode = !isAdmin && /^\/(creator|brand)\/(chat|ai-studio)(\/|$)/.test(pathname);
+
+  useEffect(() => {
+    if (isAdmin || focusMode) return;
+    try {
+      sessionStorage.setItem(LAST_PORTAL_PATH_KEY, pathname);
+    } catch {
+      // Storage blocked — Back from chat goes to the dashboard instead.
+    }
+  }, [isAdmin, focusMode, pathname]);
 
   // Admin: "/" jumps to the user search, like most SaaS consoles.
   useEffect(() => {
@@ -213,7 +226,11 @@ function AppShellInner({
   }, [isAdmin]);
 
   return (
-    <div id="app" className={isAdmin ? "shell-admin" : role === "creator" ? "shell-creator" : undefined} style={{ display: "flex" }}>
+    <div
+      id="app"
+      className={[isAdmin ? "shell-admin" : role === "creator" ? "shell-creator" : "", focusMode ? "app-focus" : ""].filter(Boolean).join(" ") || undefined}
+      style={{ display: "flex" }}
+    >
       <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
         <div className="sidebar-brand">
           <div className="mark">BG</div>
