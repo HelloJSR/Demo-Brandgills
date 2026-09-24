@@ -4,7 +4,17 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
-import { ACCESS_HIDE_FIELDS, ACCESS_RULE_KEYS, mergePlatformSettings, type AccessRuleConfig, type AccessRuleKey } from "@brandgills/shared";
+import {
+  ACCESS_HIDE_FIELDS,
+  ACCESS_RULE_KEYS,
+  FEATURE_CATALOG,
+  FEATURE_MODES,
+  mergePlatformSettings,
+  type AccessRuleConfig,
+  type AccessRuleKey,
+  type FeatureMode,
+  type FeaturePortal,
+} from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 
 // Saves one Access Control lock point: locked on/off, unlock price, plus the
@@ -43,4 +53,51 @@ export async function saveAccessRule(key: AccessRuleKey, _prev: AdminActionState
   revalidatePath("/creator", "layout");
   revalidatePath("/brand", "layout");
   return { success: "Saved — live for everyone now." };
+}
+
+// Saves the whole feature matrix for one portal in one go: every page/action
+// feature's mode (free / credits / off) + credit price, and the lock points
+// (ACCESS_RULES) that appear in that portal's modules. Rule-specific extras
+// (hidden creator details, chat contact unlocking) keep their current values
+// — they're edited on the rule's own page.
+export async function saveFeatureMatrix(portal: FeaturePortal, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  if (!(portal in FEATURE_CATALOG)) return { error: "Unknown portal." };
+
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
+  const stored = (row?.settings ?? {}) as Record<string, unknown>;
+  const current = mergePlatformSettings(stored);
+  const features = { ...current.features };
+  const access = { ...current.access };
+  const readCredits = (name: string) => {
+    const n = Number(String(formData.get(name) ?? "0").trim() || 0);
+    return Number.isInteger(n) && n >= 0 && n <= 10000 ? n : null;
+  };
+
+  for (const item of FEATURE_CATALOG[portal].flatMap((m) => m.items)) {
+    if (item.kind === "page" || item.kind === "action") {
+      const mode = String(formData.get(`mode:${item.key}`) ?? "free") as FeatureMode;
+      const credits = readCredits(`credits:${item.key}`);
+      if (!FEATURE_MODES.includes(mode)) return { error: `Invalid setting for “${item.title}”.` };
+      if (credits === null) return { error: `Credits for “${item.title}” must be a whole number from 0 to 10,000.` };
+      features[item.key] = { mode, credits };
+    } else if (item.kind === "rule" && item.rule) {
+      const mode = String(formData.get(`mode:${item.key}`) ?? "free");
+      const credits = readCredits(`credits:${item.key}`);
+      if (credits === null) return { error: `Credits for “${item.title}” must be a whole number from 0 to 10,000.` };
+      access[item.rule] = { ...access[item.rule], locked: mode === "credits", credits };
+    }
+  }
+
+  const { error } = await supabase
+    .from("platform_settings")
+    .upsert({ id: true, settings: { ...stored, features, access }, updated_at: new Date().toISOString(), updated_by: admin.id });
+  if (error) return { error: error.message };
+
+  await logAdminAction(admin.id, "settings.feature_access", { entityType: "feature_matrix", entityId: portal, metadata: { features, access } });
+  revalidatePath("/admin/access");
+  revalidatePath("/creator", "layout");
+  revalidatePath("/brand", "layout");
+  return { success: `${portal === "creator" ? "Creator" : "Brand"} portal access saved — live for everyone now.` };
 }

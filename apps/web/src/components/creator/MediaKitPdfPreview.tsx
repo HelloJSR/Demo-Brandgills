@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons/Icon";
+import { payForClientFeature } from "@/lib/actions/features";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtNumber, initialsOf } from "@/lib/format";
@@ -41,11 +42,20 @@ function slugify(name: string) {
 export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; onClose: () => void }) {
   const docRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   async function handleDownload() {
     if (!docRef.current) return;
     setDownloading(true);
+    setDownloadError(null);
     try {
+      // Access Control: the PDF may be turned off or cost credits — checked
+      // (and charged) on the server before anything is generated.
+      const gate = await payForClientFeature("creator.media_kit_pdf");
+      if (!gate.ok) {
+        setDownloadError(gate.error);
+        return;
+      }
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
       const canvas = await html2canvas(docRef.current, { scale: 2, useCORS: true, backgroundColor: "#0b0b0c" });
       const imgData = canvas.toDataURL("image/png");
@@ -85,6 +95,7 @@ export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; o
             <button className="btn btn-gold btn-sm" type="button" onClick={handleDownload} disabled={downloading}>
               <Icon name="download" size={14} /> {downloading ? "Preparing…" : "Download PDF"}
             </button>
+            {downloadError && <span className="unlock-error">{downloadError}</span>}
             <button className="icon-btn" type="button" title="Close" onClick={onClose}>
               <Icon name="close" size={15} />
             </button>

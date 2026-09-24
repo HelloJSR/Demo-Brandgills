@@ -12,6 +12,7 @@ import { fmtForProfile } from "@/lib/profile-currency";
 import { parseDeliverableTypes } from "@/lib/deliverables";
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
+import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -91,6 +92,10 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
 
   const creator = await findCreatorByUsername(creatorUsername);
   if (!creator) return { error: `No creator found with username @${creatorUsername}.` };
+
+  // Access Control: inviting a creator may be turned off or cost credits.
+  const inviteGate = await gateActionFeature(profile.id, "brand.invite");
+  if (!inviteGate.ok) return { error: inviteGate.error };
 
   const { data: existingUnlock } = await supabase
     .from("creator_unlocks")
@@ -805,6 +810,10 @@ export async function sendChatFile(_prev: ActionState, formData: FormData): Prom
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
+  if (kind !== "voice") {
+    const fileGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.chat_file" : "creator.chat_file");
+    if (!fileGate.ok) return { error: fileGate.error };
+  }
 
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {
@@ -873,6 +882,8 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is already closed." };
+  const offerGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.chat_offer" : "creator.chat_offer");
+  if (!offerGate.ok) return { error: offerGate.error };
 
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {

@@ -595,6 +595,8 @@ export interface PlatformSettings {
      */
     override_pcts: number[];
   };
+  /** Feature access matrix — one entry per page/action feature (see FEATURE_CATALOG). Missing = free. */
+  features: Record<string, FeatureConfig>;
   /** Access Control Center — one entry per lock point (see ACCESS_RULES). */
   access: Record<AccessRuleKey, AccessRuleConfig>;
 }
@@ -685,6 +687,195 @@ const DEFAULT_ACCESS: Record<AccessRuleKey, AccessRuleConfig> = {
   chat_contact: { locked: true, credits: 10, allow_unlock: true },
 };
 
+// -----------------------------------------------------------------------
+// Feature access matrix (Admin → Access Control). Every function of the
+// Creator and Brand portals, grouped by module. Each feature is one of:
+//  * page   — a whole screen. Free / Credits (a one-time unlock per user,
+//             after which it stays open) / Off (hidden from the sidebar and
+//             blocked).
+//  * action — something done repeatedly. Free / Credits (charged on every
+//             use) / Off (blocked).
+//  * rule   — one of the ACCESS_RULES lock points above (per-target unlock).
+//  * core   — always on; turning it off would break an in-flight deal.
+// -----------------------------------------------------------------------
+export const FEATURE_MODES = ["free", "credits", "off"] as const;
+export type FeatureMode = (typeof FEATURE_MODES)[number];
+export interface FeatureConfig {
+  mode: FeatureMode;
+  credits: number;
+}
+export type FeatureKind = "page" | "action" | "rule" | "core";
+export interface FeatureItem {
+  key: string;
+  title: string;
+  description: string;
+  kind: FeatureKind;
+  /** page features: the route it gates (also hides/locks the sidebar link). */
+  href?: string;
+  /** rule features: which ACCESS_RULES entry this row edits. */
+  rule?: AccessRuleKey;
+}
+export interface FeatureModule {
+  id: string;
+  title: string;
+  icon: string;
+  items: FeatureItem[];
+}
+export type FeaturePortal = "creator" | "brand";
+
+export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
+  creator: [
+    {
+      id: "dashboard",
+      title: "Dashboard",
+      icon: "dashboard",
+      items: [{ key: "creator.dashboard", title: "View dashboard", description: "Earnings, invitations, tasks and profile completion.", kind: "core" }],
+    },
+    {
+      id: "campaigns",
+      title: "Campaigns",
+      icon: "campaigns",
+      items: [
+        { key: "creator.campaigns", title: "Search campaigns", description: "Browse open campaign briefs.", kind: "page", href: "/creator/campaigns" },
+        { key: "rule.brand_identity_paid", title: "Reveal brand — paid campaigns", description: "See which brand posted a paid campaign (needed to apply).", kind: "rule", rule: "brand_identity_paid" },
+        { key: "rule.brand_identity_barter", title: "Reveal brand — barter campaigns", description: "Same for barter / product-exchange campaigns.", kind: "rule", rule: "brand_identity_barter" },
+        { key: "rule.campaign_apply", title: "Apply to a campaign", description: "Submit an application with a quote and notes.", kind: "rule", rule: "campaign_apply" },
+        { key: "creator.applied_campaigns", title: "My campaigns", description: "Track applications and their status.", kind: "page", href: "/creator/applied-campaigns" },
+      ],
+    },
+    {
+      id: "collaboration",
+      title: "Collaborations & Chat",
+      icon: "collab",
+      items: [
+        { key: "creator.collaborations", title: "Collaborations", description: "Accept, decline and run collaborations.", kind: "core" },
+        { key: "creator.chat_offer", title: "Send an offer in chat", description: "Counter-offer budget, deliverables and deadline.", kind: "action" },
+        { key: "creator.chat_file", title: "Share files in chat", description: "Attach briefs, drafts and mock-ups.", kind: "action" },
+        { key: "rule.chat_contact", title: "Contact details in chat", description: "Phone numbers, e-mails and links are hidden until unlocked. Shared with the Brand portal.", kind: "rule", rule: "chat_contact" },
+        { key: "creator.agreements", title: "Review & sign agreements", description: "Digital agreement signing.", kind: "core" },
+        { key: "creator.deliverables", title: "Submit deliverables", description: "Hand in content for brand review.", kind: "core" },
+        { key: "creator.calendar", title: "Events & calendar", description: "Visits, deadlines and publishing schedule.", kind: "page", href: "/creator/calendar" },
+      ],
+    },
+    {
+      id: "profile",
+      title: "Profile & Media Kit",
+      icon: "mediakit",
+      items: [
+        { key: "creator.profile", title: "Edit profile, packages & pricing", description: "Bio, categories, rate card and availability.", kind: "core" },
+        { key: "creator.portfolio_add", title: "Add portfolio items", description: "Upload past work and campaign highlights.", kind: "action" },
+        { key: "creator.media_kit", title: "Media kit", description: "The presentation-ready media kit page.", kind: "page", href: "/creator/media-kit" },
+        { key: "creator.media_kit_pdf", title: "Download media kit PDF", description: "Generate the PDF to share outside BrandGills.", kind: "action" },
+        { key: "creator.social", title: "Social accounts", description: "Connect Instagram, YouTube and other platforms.", kind: "page", href: "/creator/social" },
+      ],
+    },
+    {
+      id: "ai",
+      title: "AI & Insights",
+      icon: "ai",
+      items: [
+        { key: "creator.ai_studio", title: "AI Content Studio", description: "Captions, hashtags, scripts and creatives. Per-generation credits are set under AI Usage.", kind: "page", href: "/creator/ai-studio" },
+        { key: "creator.reports", title: "Reports", description: "Earnings, collaboration and profile reports.", kind: "page", href: "/creator/reports" },
+      ],
+    },
+    {
+      id: "account",
+      title: "Wallet & Account",
+      icon: "wallet",
+      items: [
+        { key: "creator.wallet", title: "Wallet, credits & payouts", description: "Buy credits, memberships and withdraw earnings.", kind: "core" },
+        { key: "creator.support", title: "Help & support", description: "Raise and follow support tickets.", kind: "core" },
+      ],
+    },
+  ],
+  brand: [
+    {
+      id: "dashboard",
+      title: "Dashboard & Profile",
+      icon: "dashboard",
+      items: [
+        { key: "brand.dashboard", title: "View dashboard", description: "Campaign stats, escrow and pending approvals.", kind: "core" },
+        { key: "brand.profile", title: "Brand profile", description: "Company details and verification documents.", kind: "core" },
+      ],
+    },
+    {
+      id: "discovery",
+      title: "Creator Discovery",
+      icon: "discovery",
+      items: [
+        { key: "brand.discovery", title: "Search creators", description: "Browse and filter creators.", kind: "page", href: "/brand/discovery" },
+        { key: "rule.creator_profile", title: "Unlock creator identity & full profile", description: "Reveal the @handle, full media kit and social links; needed to invite.", kind: "rule", rule: "creator_profile" },
+      ],
+    },
+    {
+      id: "campaigns",
+      title: "Campaigns",
+      icon: "campaigns",
+      items: [
+        { key: "brand.campaign_create", title: "Post a campaign", description: "Publish a new campaign brief.", kind: "action" },
+        { key: "brand.applications", title: "Review applications", description: "Accept or decline creator applications.", kind: "core" },
+      ],
+    },
+    {
+      id: "collaboration",
+      title: "Collaborations & Chat",
+      icon: "collab",
+      items: [
+        { key: "brand.invite", title: "Invite a creator", description: "Start a 1-on-1 collaboration with a creator.", kind: "action" },
+        { key: "brand.chat_offer", title: "Send an offer in chat", description: "Propose budget, deliverables and deadline.", kind: "action" },
+        { key: "brand.chat_file", title: "Share files in chat", description: "Attach briefs, product sheets and references.", kind: "action" },
+        { key: "rule.chat_contact", title: "Contact details in chat", description: "Phone numbers, e-mails and links are hidden until unlocked. Shared with the Creator portal.", kind: "rule", rule: "chat_contact" },
+        { key: "brand.agreements", title: "Agreements, escrow & approvals", description: "Send agreements, fund escrow and approve deliverables.", kind: "core" },
+        { key: "brand.calendar", title: "Events & calendar", description: "Visits, deadlines and publishing schedule.", kind: "page", href: "/brand/calendar" },
+      ],
+    },
+    {
+      id: "marketing",
+      title: "AI Marketing",
+      icon: "ai",
+      items: [
+        { key: "brand.ai_studio", title: "AI Content Studio", description: "Posts, ad copy and creatives. Per-generation credits are set under AI Usage.", kind: "page", href: "/brand/ai-studio" },
+        { key: "brand.marketing", title: "Email & WhatsApp marketing", description: "Audience lists and broadcast campaigns.", kind: "page", href: "/brand/marketing" },
+        { key: "brand.google_business", title: "Google Business & reviews", description: "Manage Google Business Profile and reviews.", kind: "page", href: "/brand/google-business" },
+        { key: "brand.ai_ads", title: "AI Ads Manager", description: "Meta and TikTok ads.", kind: "page", href: "/brand/ai-ads" },
+      ],
+    },
+    {
+      id: "finance",
+      title: "Finance & Reports",
+      icon: "wallet",
+      items: [
+        { key: "brand.wallet", title: "Wallet, credits & payments", description: "Escrow top-ups, credits, memberships and payments.", kind: "core" },
+        { key: "brand.reports", title: "Reports", description: "Campaign performance and spend reports.", kind: "page", href: "/brand/reports" },
+        { key: "brand.support", title: "Help & support", description: "Raise and follow support tickets.", kind: "core" },
+      ],
+    },
+  ],
+};
+
+/** Every page/action feature key (rule and core rows are configured elsewhere / not configurable). */
+export const FEATURE_KEYS: string[] = Object.values(FEATURE_CATALOG)
+  .flatMap((mods) => mods.flatMap((m) => m.items))
+  .filter((i) => i.kind === "page" || i.kind === "action")
+  .map((i) => i.key);
+
+export function featureItem(key: string): FeatureItem | undefined {
+  for (const mods of Object.values(FEATURE_CATALOG)) {
+    for (const m of mods) {
+      const hit = m.items.find((i) => i.key === key);
+      if (hit) return hit;
+    }
+  }
+  return undefined;
+}
+
+const DEFAULT_FEATURE: FeatureConfig = { mode: "free", credits: 0 };
+
+/** Credits a feature costs right now (0 unless it's in Credits mode). */
+export function featureCost(f: FeatureConfig | undefined): number {
+  return f && f.mode === "credits" ? Math.max(0, Math.round(f.credits)) : 0;
+}
+
 /** Credits to unlock a rule's target right now (0 when the rule is open). */
 export function accessCost(rule: AccessRuleConfig): number {
   return rule.locked ? Math.max(0, Math.round(rule.credits)) : 0;
@@ -715,6 +906,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   notifications: { email: true, whatsapp: false, sms: false, push: false },
   sales: { default_commission_pct: 10, override_pcts: [] },
   access: DEFAULT_ACCESS,
+  features: {},
 };
 
 /** Deep-merges stored settings over the defaults, one section at a time. */
@@ -732,6 +924,13 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
   const legacyUnlock = (s.credits as { unlock_creator?: number } | undefined)?.unlock_creator;
   if (storedAccess.creator_profile?.credits === undefined && typeof legacyUnlock === "number") access.creator_profile.credits = legacyUnlock;
   out.access = access;
+  const storedFeatures = (s.features ?? {}) as Record<string, Partial<FeatureConfig>>;
+  out.features = Object.fromEntries(
+    FEATURE_KEYS.map((k) => {
+      const f = { ...DEFAULT_FEATURE, ...(storedFeatures[k] ?? {}) };
+      return [k, { mode: (FEATURE_MODES as readonly string[]).includes(f.mode) ? f.mode : "free", credits: Math.max(0, Math.round(Number(f.credits) || 0)) }];
+    }),
+  );
   return out as unknown as PlatformSettings;
 }
 

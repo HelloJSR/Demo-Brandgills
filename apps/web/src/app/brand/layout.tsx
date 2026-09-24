@@ -7,13 +7,14 @@ import { getPendingApplicationsCount } from "@/lib/application-data";
 import { getPendingSignatureCount } from "@/lib/agreement-data";
 import { getDeliverablesActionCount } from "@/lib/deliverables-data";
 import { getShellExtras } from "@/lib/shell-extras";
+import { navFeatureLocks } from "@/lib/features";
 import { BUSINESS_TYPE_LABEL, businessTypeOf } from "@brandgills/shared";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
   const supabase = await createClient();
 
-  const [{ data: notifRows }, chatUnread, pendingApplications, pendingSignatures, deliverablesNeedingReview, extras] = await Promise.all([
+  const [{ data: notifRows }, chatUnread, pendingApplications, pendingSignatures, deliverablesNeedingReview, extras, navLocks] = await Promise.all([
     supabase
       .from("notifications")
       .select("id, category, title, sub, unread, created_at")
@@ -25,6 +26,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
     getPendingSignatureCount(profile.id, "brand"),
     getDeliverablesActionCount(profile.id, "brand"),
     getShellExtras(),
+    navFeatureLocks(profile.id, "brand"),
   ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
@@ -53,6 +55,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}
+      navLocks={navLocks}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       roleLabel={BUSINESS_TYPE_LABEL[businessTypeOf(profile.metadata)]}

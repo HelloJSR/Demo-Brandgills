@@ -1,0 +1,88 @@
+import { randomUUID } from "crypto";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { FEATURE_CATALOG, featureCost, featureItem, type FeatureConfig, type FeaturePortal } from "@brandgills/shared";
+
+// Server-side enforcement of the feature access matrix (Admin → Access
+// Control; FEATURE_CATALOG in @brandgills/shared).
+//  * page features in Credits mode are a one-time unlock per user, recorded
+//    in access_unlocks as (rule_key = feature key, target_id = "page").
+//  * action features in Credits mode charge on every use — each use is its
+//    own access_unlocks row with a fresh target id, written by the same
+//    atomic unlock_access() function (balance check + debit + record).
+
+const PAGE_TARGET = "page";
+
+export async function getFeatureConfig(key: string): Promise<FeatureConfig> {
+  return (await getPlatformSettings()).features[key] ?? { mode: "free", credits: 0 };
+}
+
+/** Page features this user has already paid to unlock. */
+async function unlockedPages(profileId: string, keys: string[]): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  const supabase = await createClient();
+  const { data } = await supabase.from("access_unlocks").select("rule_key").eq("profile_id", profileId).eq("target_id", PAGE_TARGET).in("rule_key", keys);
+  return new Set((data ?? []).map((r) => r.rule_key as string));
+}
+
+export type PageAccess = { state: "open" } | { state: "off" } | { state: "locked"; credits: number };
+
+/** Can this user open a page feature right now? */
+export async function pageAccess(profileId: string, key: string): Promise<PageAccess> {
+  const f = await getFeatureConfig(key);
+  if (f.mode === "off") return { state: "off" };
+  if (f.mode === "free" || featureCost(f) === 0) return { state: "open" };
+  const unlocked = await unlockedPages(profileId, [key]);
+  return unlocked.has(key) ? { state: "open" } : { state: "locked", credits: featureCost(f) };
+}
+
+/** Sidebar state per route for one portal: hidden (off) or locked (not yet unlocked). */
+export async function navFeatureLocks(profileId: string, portal: FeaturePortal): Promise<Record<string, "off" | "locked">> {
+  const settings = await getPlatformSettings();
+  const pages = FEATURE_CATALOG[portal].flatMap((m) => m.items).filter((i) => i.kind === "page" && i.href);
+  const paid = pages.filter((i) => settings.features[i.key]?.mode === "credits" && featureCost(settings.features[i.key]) > 0);
+  const unlocked = await unlockedPages(
+    profileId,
+    paid.map((i) => i.key),
+  );
+  const out: Record<string, "off" | "locked"> = {};
+  for (const i of pages) {
+    const mode = settings.features[i.key]?.mode;
+    if (mode === "off") out[i.href!] = "off";
+    else if (paid.includes(i) && !unlocked.has(i.key)) out[i.href!] = "locked";
+  }
+  return out;
+}
+
+async function charge(profileId: string, key: string, target: string, cost: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await createAdminClient().rpc("unlock_access", { p_profile: profileId, p_rule: key, p_target: target, p_cost: cost });
+  if (error) {
+    if (/insufficient_credits/.test(error.message)) return { ok: false, error: `You need ${cost} credits for this — top up from Wallet.` };
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
+/** One-time unlock of a page feature (Credits mode). */
+export async function unlockPageFeature(profileId: string, key: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const item = featureItem(key);
+  if (!item || item.kind !== "page") return { ok: false, error: "Unknown feature." };
+  const f = await getFeatureConfig(key);
+  if (f.mode === "off") return { ok: false, error: "This feature is turned off." };
+  return charge(profileId, key, PAGE_TARGET, featureCost(f));
+}
+
+/**
+ * Gate for an action feature, called from its server action before doing
+ * the work: blocks it when Off, charges the configured credits when in
+ * Credits mode (per use), and lets it through when Free.
+ */
+export async function gateActionFeature(profileId: string, key: string): Promise<{ ok: true; charged: number } | { ok: false; error: string }> {
+  const f = await getFeatureConfig(key);
+  if (f.mode === "off") return { ok: false, error: `${featureItem(key)?.title ?? "This feature"} is currently turned off by BrandGills.` };
+  const cost = featureCost(f);
+  if (cost === 0) return { ok: true, charged: 0 };
+  const res = await charge(profileId, key, randomUUID(), cost);
+  return res.ok ? { ok: true, charged: cost } : res;
+}

@@ -116,6 +116,8 @@ export function AppShell(props: {
   /** Nav item id -> count, for the small badge next to that sidebar link
    *  (e.g. unread chats, pending applications). Zero/undefined = no badge. */
   navBadges?: Record<string, number>;
+  /** Access Control: route → "off" (hidden from the sidebar) or "locked" (lock icon until unlocked). */
+  navLocks?: Record<string, "off" | "locked">;
   /** Live admin announcements / maintenance notice shown above the page. */
   banners?: ShellBanner[];
   /** Auto sign-out after this many idle minutes (admin setting). */
@@ -141,6 +143,7 @@ function AppShellInner({
   country,
   notifications,
   navBadges = {},
+  navLocks = {},
   banners = [],
   idleTimeoutMinutes,
   roleLabel,
@@ -155,6 +158,8 @@ function AppShellInner({
   country?: string | null;
   notifications: ShellNotification[];
   navBadges?: Record<string, number>;
+  /** Access Control: route → "off" (hidden from the sidebar) or "locked" (lock icon until unlocked). */
+  navLocks?: Record<string, "off" | "locked">;
   banners?: ShellBanner[];
   idleTimeoutMinutes?: number;
   roleLabel?: string;
@@ -256,7 +261,7 @@ function AppShellInner({
                 ) : (
                   <div className="sidebar-section-label">{sec.section}</div>
                 ))}
-              {!folded && sec.items.map((item) => {
+              {!folded && sec.items.filter((item) => navLocks[item.href] !== "off").map((item) => {
                 const active = isAdmin ? item.href === activeHref : pathname === item.href;
                 const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;
                 return (
@@ -276,6 +281,11 @@ function AppShellInner({
                       )}
                       <span className="label">{item.label}</span>
                       {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
+                      {navLocks[item.href] === "locked" && (
+                        <span className="nav-lock" title="Unlock with credits">
+                          <Icon name="lock" size={12} />
+                        </span>
+                      )}
                     </Link>
                     {item.subItems && active && !collapsed && (
                       <div className="nav-subitems">

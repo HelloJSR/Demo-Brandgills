@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { isSupportedCountry, localToInr } from "@/lib/currency";
+import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -134,6 +135,10 @@ export async function addPortfolioItem(_prev: ActionState, formData: FormData): 
   const resultText = String(formData.get("result_text") ?? "").trim();
 
   if (!brandName) return { error: "Brand name is required." };
+
+  // Access Control: adding portfolio items may be turned off or cost credits.
+  const portfolioGate = await gateActionFeature(profile.id, "creator.portfolio_add");
+  if (!portfolioGate.ok) return { error: portfolioGate.error };
 
   const cover = await uploadPhoto(supabase, profile.id, formData, "cover_photo", "remove_cover", "portfolio");
   if (cover.error) return { error: cover.error };

@@ -81,8 +81,9 @@ function parseSection(section: Section, fd: FormData): object | string {
         free_monthly_limit: limit,
       };
     }
+    case "features":
     case "access":
-      // Saved rule-by-rule from Admin → Access Control (saveAccessRule).
+      // Saved from Admin → Access Control (saveFeatureMatrix / saveAccessRule).
       return "Access rules are managed on the Access Control page.";
     case "notifications":
       return { email: bool(fd, "email"), whatsapp: bool(fd, "whatsapp"), sms: bool(fd, "sms"), push: bool(fd, "push") };

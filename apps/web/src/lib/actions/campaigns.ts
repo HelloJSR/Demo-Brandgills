@@ -8,6 +8,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { countWords } from "@/lib/format";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { gateActionFeature } from "@/lib/features";
 import {
   CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
@@ -168,6 +169,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       };
     }
   }
+
+  // Access Control: posting a campaign may be turned off or cost credits.
+  const postGate = await gateActionFeature(profile.id, "brand.campaign_create");
+  if (!postGate.ok) return { error: postGate.error };
 
   const { data: campaign, error: campaignError } = await supabase
     .from("campaigns")
