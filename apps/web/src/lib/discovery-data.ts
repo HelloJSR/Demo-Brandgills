@@ -7,7 +7,7 @@ import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { maskedCreatorName } from "@/lib/access";
+import { maskName } from "@/lib/access";
 
 export type { DiscoveryCreator } from "@/lib/discovery-types";
 
@@ -63,7 +63,8 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
     const { avg: rating, count: ratingCount } = ratingSummary(reviewsByCreator.get(p.profile_id) ?? []);
     return {
       id: p.profile_id,
-      full_name: !unlocked && hideName ? maskedCreatorName(p.categories) : (base?.full_name ?? null),
+      full_name: !unlocked && hideName ? maskName(base?.full_name) : (base?.full_name ?? null),
+      name_locked: !unlocked && hideName,
       username: unlocked ? (base?.username ?? null) : null,
       location: p.location,
       categories: p.categories,

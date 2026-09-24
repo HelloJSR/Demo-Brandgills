@@ -68,6 +68,7 @@ export function InviteCreatorsPicker({
                     </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div className="fw-600 text-sm flex items-center gap-6">
+                        {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                         {c.full_name || "Creator"}
                         {c.verified && <Icon name="checkCircle" size={12} />}
                         {!c.unlocked && <span className="badge badge-neutral">Unlock</span>}

@@ -74,8 +74,13 @@ export async function getChatContactState(collaborationId: string): Promise<Chat
   return { hidden: !unlocked, canUnlock: !unlocked && rule.allow_unlock !== false, credits: accessCost(rule) };
 }
 
-/** Masked label shown instead of a creator's real name while locked. */
-export function maskedCreatorName(categories: string[] | null | undefined): string {
-  const primary = categories?.[0];
-  return primary ? `${primary} Creator` : "BrandGills Creator";
+/**
+ * What a locked name looks like everywhere (brand names for creators, creator
+ * names for brands): the first letter and a fixed run of stars — e.g.
+ * "N******". Always the same length so it never hints at how long the real
+ * name is. Built on the server; the real name never reaches the browser.
+ */
+export function maskName(name: string | null | undefined): string {
+  const first = (name ?? "").trim().charAt(0).toUpperCase();
+  return `${first || "*"}******`;
 }

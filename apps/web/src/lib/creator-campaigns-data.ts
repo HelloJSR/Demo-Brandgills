@@ -4,7 +4,7 @@ import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import type { CampaignBrief } from "@/lib/campaign-data";
 import { accessCost, type CollabStage } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { brandIdentityRuleFor, getUnlockedTargets } from "@/lib/access";
+import { brandIdentityRuleFor, getUnlockedTargets, maskName } from "@/lib/access";
 
 export type CampaignBoardStatus = "open" | "applied" | "active" | "completed" | "rejected";
 
@@ -40,7 +40,6 @@ export interface CampaignBoardStats {
 const CAMPAIGN_COLUMNS =
   "id, brand_id, title, description, campaign_type, status, budget, category, creator_slots, platforms, location, follower_tier, eligibility, execution_mode, deliverables, content_requirements, cover_url, start_date, application_deadline, created_at";
 
-const HIDDEN_BRAND_NAME = "Brand hidden";
 
 /**
  * Brand identity lock (Admin → Access Control): hidden unless the rule for
@@ -139,7 +138,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
     const lock = lockFor(c);
     return {
       campaign: c,
-      brandName: lock.locked ? HIDDEN_BRAND_NAME : brand?.business_name || brand?.full_name || "A brand",
+      brandName: lock.locked ? maskName(brand?.business_name || brand?.full_name) : brand?.business_name || brand?.full_name || "A brand",
       brandLocked: lock.locked,
       brandUnlockCost: lock.cost,
       status,
@@ -202,7 +201,7 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
 
   return {
     campaign: c,
-    brandName: lock.locked ? HIDDEN_BRAND_NAME : brand?.business_name || brand?.full_name || "A brand",
+    brandName: lock.locked ? maskName(brand?.business_name || brand?.full_name) : brand?.business_name || brand?.full_name || "A brand",
     brandLocked: lock.locked,
     brandUnlockCost: lock.cost,
     brandCategory: brand?.category ?? null,

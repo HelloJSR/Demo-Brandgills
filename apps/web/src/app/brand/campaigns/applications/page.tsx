@@ -22,6 +22,7 @@ export default async function BrandApplicationsPage() {
     return {
       id: a.id,
       creatorName: applicant?.fullName || applicant?.username || "Creator",
+      nameLocked: applicant?.nameLocked ?? false,
       campaignTitle: a.campaign.title,
       quote: a.quote,
       notes: a.notes,

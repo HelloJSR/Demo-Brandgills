@@ -20,6 +20,7 @@ const STATUS_TONE: Record<ApplicationStatus, string> = {
 export function ApplicationReviewRow({
   applicationId,
   creatorName,
+  nameLocked,
   campaignTitle,
   quote,
   notes,
@@ -34,6 +35,8 @@ export function ApplicationReviewRow({
 }: {
   applicationId: string;
   creatorName: string;
+  /** Access Control: creatorName is masked until the creator is unlocked. */
+  nameLocked?: boolean;
   campaignTitle: string;
   quote: string | null;
   notes: string | null;
@@ -73,7 +76,10 @@ export function ApplicationReviewRow({
           {verified && <span className="avatar-verified-dot" />}
         </div>
         <div style={{ minWidth: 0 }}>
-          <div className="fw-600">{creatorName}</div>
+          <div className="fw-600">
+            {nameLocked && <Icon name="lock" size={11} className="name-lock" />}
+            {creatorName}
+          </div>
           <div className="cr-meta">
             Applied to <b>{campaignTitle}</b>
           </div>

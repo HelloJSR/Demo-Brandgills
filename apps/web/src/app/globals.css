@@ -10845,3 +10845,10 @@ small,
 .sidebar.collapsed .nav-item .nav-lock {
   display: none;
 }
+/* Access Control: masked names ("N******") carry a small lock. */
+.name-lock {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--color-gold);
+}

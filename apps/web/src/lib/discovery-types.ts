@@ -8,6 +8,8 @@ export interface DiscoveryCreator {
   full_name: string | null;
   /** null unless this brand has already spent credits to unlock this creator — never sent to the client otherwise. */
   username: string | null;
+  /** Access Control: full_name is masked ("N******") until unlocked. */
+  name_locked?: boolean;
   location: string | null;
   categories: string[];
   languages: string[];

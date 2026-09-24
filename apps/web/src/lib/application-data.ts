@@ -5,6 +5,7 @@ import type { ApplicationStatus } from "@brandgills/shared";
 import { tierForFollowers, weightedEngagement } from "@/lib/creator-stats";
 import { computeApplicationTags, type ApplicationFitSignals } from "@/lib/campaign-match";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { maskName } from "@/lib/access";
 
 /** Open campaign briefs a creator can browse and apply to. */
 export async function getOpenCampaigns(): Promise<CampaignBrief[]> {
@@ -107,6 +108,8 @@ export interface ApplicantProfile {
   avatarUrl: string | null;
   verified: boolean;
   unlocked: boolean;
+  /** Access Control: fullName is masked ("N******") until unlocked. */
+  nameLocked: boolean;
 }
 
 /** Avatar/verification for the applicant list — full_name/username needs the
@@ -137,7 +140,8 @@ export async function getApplicantProfiles(brandId: string, creatorIds: string[]
     const cp = creatorProfileById.get(id);
     const unlocked = !rule.locked || unlockedSet.has(id);
     result.set(id, {
-      fullName: !unlocked && hide.includes("name") ? "Applicant (name hidden)" : (base?.full_name ?? null),
+      fullName: !unlocked && hide.includes("name") ? maskName(base?.full_name || base?.username) : (base?.full_name ?? null),
+      nameLocked: !unlocked && hide.includes("name"),
       username: unlocked ? (base?.username ?? null) : null,
       avatarUrl: !unlocked && hide.includes("photo") ? null : (cp?.avatar_url ?? null),
       verified: cp?.verified ?? false,

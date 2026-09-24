@@ -33,7 +33,7 @@ function StartingRate({ price, country }: { price: number | null; country: strin
   return <span>{fmtCurrencyLocalized(price, country)}</span>;
 }
 
-function UnlockButton({ creatorId, size = "", block = false }: { creatorId: string; size?: string; block?: boolean }) {
+function UnlockButton({ creatorId, cost, size = "", block = false }: { creatorId: string; cost: number; size?: string; block?: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +50,7 @@ function UnlockButton({ creatorId, size = "", block = false }: { creatorId: stri
           })
         }
       >
-        <Icon name="lock" size={13} /> Unlock (5 Cr)
+        <Icon name="lock" size={13} /> Unlock ({cost > 0 ? `${cost} Cr` : "Free"})
       </button>
       {error && <div className="unlock-error">{error}</div>}
     </div>
@@ -81,12 +81,14 @@ function ShortlistIconButton({ active, onToggle }: { active: boolean; onToggle: 
 function RecommendedCard({
   c,
   country,
+  unlockCost,
   shortlisted,
   onToggleShortlist,
   onView,
 }: {
   c: RecommendedCreator;
   country: string | null;
+  unlockCost: number;
   shortlisted: boolean;
   onToggleShortlist: () => void;
   onView: () => void;
@@ -100,6 +102,7 @@ function RecommendedCard({
         {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="44px" /> : initialsOf(c.full_name || "Creator")}
       </div>
       <div className="cdc-name">
+        {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
         {c.full_name || "Creator"}
         {c.verified && <Icon name="checkCircle" size={14} />}
       </div>
@@ -133,14 +136,14 @@ function RecommendedCard({
             View Profile
           </Link>
         ) : (
-          <UnlockButton creatorId={c.id} size="btn-sm" />
+          <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" />
         )}
       </div>
     </div>
   );
 }
 
-export function CreatorDiscoveryGrid({ creators, country }: { creators: DiscoveryCreator[]; country: string | null }) {
+export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creators: DiscoveryCreator[]; country: string | null; unlockCost: number }) {
   const [tab, setTab] = useState<DiscoveryTab>("all");
   const [view, setView] = useState<ViewMode>("grid");
   const { query: search, setQuery: setSearch } = useGlobalSearch();
@@ -274,6 +277,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div className="cdc-name">
+                    {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                     {c.full_name || "Creator"}
                     {c.verified && <Icon name="checkCircle" size={14} />}
                   </div>
@@ -314,7 +318,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
                       <Icon name="eye" size={13} /> Profile
                     </Link>
                   ) : (
-                    <UnlockButton creatorId={c.id} size="btn-sm" />
+                    <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" />
                   )}
                   <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
                     <Icon name="send" size={13} /> Send Offer
@@ -352,6 +356,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
                       </div>
                       <div>
                         <div className="fw-600">
+                          {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                           {c.full_name || "Creator"}
                           {c.verified && <Icon name="checkCircle" size={12} />}
                         </div>
@@ -373,7 +378,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
                           View Full Profile
                         </Link>
                       ) : (
-                        <UnlockButton creatorId={c.id} size="btn-sm" />
+                        <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" />
                       )}
                       <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
                         Send Offer
@@ -396,6 +401,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
               {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
             </div>
             <div className="cdc-name">
+              {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
               {c.full_name || "Creator"}
               {c.verified && <Icon name="checkCircle" size={12} />}
             </div>
@@ -410,7 +416,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
                 Full Profile
               </Link>
             ) : (
-              <UnlockButton creatorId={c.id} size="btn-sm" block />
+              <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" block />
             )}
           </div>
         ))}
@@ -517,6 +523,7 @@ export function CreatorDiscoveryGrid({ creators, country }: { creators: Discover
                     key={c.id}
                     c={c}
                     country={country}
+                    unlockCost={unlockCost}
                     shortlisted={shortlisted.has(c.id)}
                     onToggleShortlist={() => toggleShortlist(c.id)}
                     onView={() => recordView(c.id)}
