@@ -63,6 +63,7 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
         </div>
       </div>
 
+      <div className="fm-head-row">
       <div className="fm-portal-tabs" role="tablist">
         {PORTALS.map((p) => (
           <Link
@@ -104,6 +105,8 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
           <span>Credits earned (all portals)</span>
           <b>{totalCredits.toLocaleString("en-IN")}</b>
         </div>
+      </div>
+
       </div>
 
       <FeatureMatrix
