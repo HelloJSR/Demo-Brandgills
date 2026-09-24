@@ -7,6 +7,7 @@ import "./access-matrix.css";
 import "./ai-studio.css";
 import "./creator-social.css";
 import "./creator-shell.css";
+import "./creator-pages.css";
 import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css

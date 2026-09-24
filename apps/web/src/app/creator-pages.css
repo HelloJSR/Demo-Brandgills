@@ -1,0 +1,305 @@
+/* ============================================================================
+   Creator portal — every page (campaigns, collaborations, chat, agreements,
+   deliverables, events, media kit, profile, social, wallet, notifications,
+   support). These components are shared with the Brand portal, so every
+   rule is scoped to .shell-creator. Tokens (--cs-*) come from
+   creator-social.css; base theme tokens are overridden in creator-shell.css.
+   ========================================================================== */
+.shell-creator {
+  --font: var(--font-jakarta), system-ui, sans-serif;
+  --radius: 14px;
+  --radius-lg: 22px;
+}
+
+/* ---------- Glass cards: one depth language for every card-like block ---------- */
+.shell-creator :is(
+    .camp-card,
+    .deliv-card,
+    .deliv-kanban-card,
+    .event-card,
+    .event-grid-card,
+    .event-kanban-card,
+    .agreement-card,
+    .credit-pkg-card,
+    .social-account-card,
+    .social-profile-card,
+    .profile-bio-card,
+    .rate-card,
+    .chat-agreement-card,
+    .escrow-strip,
+    .collab-row
+  ) {
+  border-radius: 20px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  backdrop-filter: blur(14px);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s, border-color 0.3s;
+}
+.shell-creator :is(.camp-card, .deliv-card, .deliv-kanban-card, .event-card, .event-grid-card, .event-kanban-card, .agreement-card, .credit-pkg-card, .social-account-card, .rate-card):hover {
+  transform: translateY(-3px);
+  border-color: var(--cs-line-2);
+  box-shadow: var(--cs-3d), var(--cs-glow);
+}
+.shell-creator .deliv-kanban-col {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-text) 2.5%, transparent);
+  border: 1px solid var(--cs-line);
+}
+
+/* Media areas on cards: warm gold wash instead of flat grey */
+.shell-creator :is(.camp-card-media, .event-card-media, .event-grid-media, .deliv-kanban-card-media, .camp-detail-hero) {
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+}
+.shell-creator :is(.camp-media-fallback, .deliv-kanban-card-media-fallback, .camp-detail-hero-fallback) {
+  background: radial-gradient(140px 100px at 70% 35%, color-mix(in srgb, var(--cs-gold) 45%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 26%, #1a130c), #0f0b08);
+}
+:root[data-theme="light"] .shell-creator :is(.camp-media-fallback, .deliv-kanban-card-media-fallback, .camp-detail-hero-fallback) {
+  background: radial-gradient(140px 100px at 70% 35%, rgba(231, 198, 110, 0.55), transparent 70%), linear-gradient(135deg, #f6ecd4, #ead9b0);
+}
+.shell-creator :is(.camp-media-fallback-badge, .camp-detail-hero-fallback-badge) {
+  border-radius: 50%;
+  background: var(--cs-grad);
+  color: #20160a;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-background) 80%, transparent), 0 10px 26px -8px rgba(224, 179, 92, 0.7);
+}
+
+/* Titles & money */
+.shell-creator :is(.camp-title, .event-card-title, .agreement-card-campaign, .credit-pkg-name, .social-account-name) {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.shell-creator :is(.camp-opportunity-payout, .credit-pkg-price, .rate-card-price, .chat-agreement-card-amount) {
+  background: var(--cs-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+}
+.shell-creator .camp-brand-name.locked {
+  color: var(--cs-gold);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Chips, pills, badges ---------- */
+.shell-creator .badge {
+  border-radius: 999px;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+.shell-creator .badge-gold {
+  background: color-mix(in srgb, var(--cs-gold) 15%, transparent);
+  color: var(--cs-gold);
+  border-color: transparent;
+}
+.shell-creator :is(.camp-req-chip, .camp-media-tag, .event-card-tag, .rate-card-addon-pill, .rate-card-equipment-tag, .deliv-service-pill) {
+  border-radius: 999px;
+  border: 1px solid var(--cs-line);
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+.shell-creator .camp-match-badge {
+  border-radius: 999px;
+  background: var(--cs-grad);
+  color: #20160a;
+  font-weight: 700;
+}
+
+/* ---------- Toolbars: segmented tabs, search, view toggle ---------- */
+.shell-creator :is(.deliv-toolbar, .events-toolbar) {
+  gap: 12px;
+}
+.shell-creator .deliv-filter-tabs button,
+.shell-creator .profile-tab-bar button {
+  border-radius: 999px;
+  border: 1px solid var(--cs-line);
+  background: var(--cs-card-bg);
+  color: var(--color-text-secondary);
+  box-shadow: var(--cs-3d);
+}
+.shell-creator .deliv-filter-tabs button:hover,
+.shell-creator .profile-tab-bar button:hover {
+  border-color: var(--cs-line-2);
+  color: var(--color-text);
+}
+.shell-creator .deliv-filter-tabs button.active,
+.shell-creator .profile-tab-bar button.active {
+  background: var(--cs-grad);
+  border-color: transparent;
+  color: #20160a;
+  box-shadow: 0 10px 22px -10px rgba(224, 179, 92, 0.7);
+}
+.shell-creator .view-toggle {
+  border-radius: 999px;
+  padding: 4px;
+  background: var(--cs-card-bg);
+  border-color: var(--cs-line);
+}
+.shell-creator .view-toggle button {
+  border-radius: 999px;
+}
+.shell-creator .view-toggle button.active {
+  background: var(--cs-grad);
+  color: #20160a;
+}
+.shell-creator :is(.discovery-search-box, .app-filter-search, .toolbar-search) {
+  border-radius: 999px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+}
+.shell-creator :is(.discovery-search-box, .app-filter-search, .toolbar-search):focus-within {
+  border-color: var(--cs-line-2);
+  box-shadow: var(--cs-3d), 0 0 0 3px color-mix(in srgb, var(--cs-gold) 18%, transparent);
+}
+.shell-creator .tabs {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--cs-line);
+  background: var(--cs-card-bg);
+  width: fit-content;
+  max-width: 100%;
+}
+.shell-creator .tab-item {
+  border: 0;
+  border-radius: 999px;
+  margin: 0;
+}
+.shell-creator .tab-item.active {
+  background: var(--cs-grad);
+  color: #20160a;
+}
+
+/* ---------- Forms ---------- */
+.shell-creator :is(input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], input[type="date"], input[type="url"], input:not([type]), select, textarea) {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-text) 4%, var(--cs-card-bg));
+  border-color: var(--cs-line);
+}
+.shell-creator :is(input, select, textarea):focus {
+  border-color: var(--cs-gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-gold) 18%, transparent);
+}
+.shell-creator .field label {
+  font-weight: 600;
+}
+.shell-creator :is(.btn-secondary, .btn-ghost) {
+  border-radius: 999px;
+}
+.shell-creator .btn-secondary {
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  border-color: var(--cs-line-2);
+}
+
+/* ---------- Progress, empty states, tables ---------- */
+.shell-creator .progress {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.shell-creator .progress-bar {
+  border-radius: inherit;
+  background: var(--cs-grad);
+  box-shadow: 0 0 10px rgba(251, 227, 160, 0.4);
+}
+.shell-creator .empty-state .es-icon {
+  border-radius: 50%;
+  color: var(--cs-gold-hi);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--cs-gold) 30%, transparent), color-mix(in srgb, var(--cs-gold) 6%, transparent) 70%);
+  box-shadow: inset 0 0 0 1px var(--cs-line-2), 0 12px 26px -12px rgba(224, 179, 92, 0.5);
+}
+.shell-creator table.dtable th {
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+  font-weight: 600;
+}
+.shell-creator table.dtable tbody tr:hover {
+  background: color-mix(in srgb, var(--cs-gold) 5%, transparent);
+}
+
+/* ---------- Avatars get a thin gold ring (story feel) ---------- */
+.shell-creator .content .avatar {
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 3.5px color-mix(in srgb, var(--cs-gold) 70%, transparent);
+}
+
+/* ---------- Chat ---------- */
+.shell-creator .chat-bubble {
+  border-radius: 18px 18px 18px 6px;
+  background: var(--cs-card-bg);
+  border-color: var(--cs-line);
+}
+.shell-creator .chat-bubble-row.mine .chat-bubble {
+  border-radius: 18px 18px 6px 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 30%, var(--cs-card-bg)), color-mix(in srgb, var(--cs-gold) 14%, var(--cs-card-bg)));
+  border-color: var(--cs-line-2);
+}
+.shell-creator .chat-composer {
+  border-radius: 999px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+}
+.shell-creator :is(.chat-conv-row.active, .chat-conv-row[aria-current="true"]) {
+  background: color-mix(in srgb, var(--cs-gold) 12%, transparent);
+}
+.shell-creator .chat-conv-unread-dot {
+  background: var(--cs-pink);
+}
+.shell-creator :is(.chat-context-panel, .chat-context-banner) {
+  background: var(--cs-card-bg);
+  border-color: var(--cs-line);
+}
+
+/* ---------- Media kit & profile ---------- */
+.shell-creator .mk-section-head,
+.shell-creator .profile-section-heading {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.shell-creator .mk-eyebrow {
+  color: var(--cs-gold);
+}
+.shell-creator :is(.mk-proof-strip, .profile-insight-strip) {
+  border-radius: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 12%, var(--cs-card-bg)), var(--cs-card-bg));
+  border: 1px solid var(--cs-line-2);
+}
+.shell-creator .verified-tick {
+  color: #5aa8ff;
+}
+
+/* ---------- Wallet ---------- */
+.shell-creator .credit-pkg-card {
+  position: relative;
+  overflow: hidden;
+}
+.shell-creator .credit-pkg-card::after {
+  content: "";
+  position: absolute;
+  right: -50px;
+  top: -50px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--cs-gold) 22%, transparent), transparent 65%);
+  pointer-events: none;
+}
+.shell-creator .credit-pkg-tag {
+  border-radius: 999px;
+  background: var(--cs-grad);
+  color: #20160a;
+}
+
+/* ---------- Notifications list ---------- */
+.shell-creator .ni-icon {
+  border-radius: 50%;
+  color: var(--cs-gold-hi);
+  background: color-mix(in srgb, var(--cs-gold) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-creator :is(.camp-card, .deliv-card, .deliv-kanban-card, .event-card, .event-grid-card, .event-kanban-card, .agreement-card, .credit-pkg-card, .social-account-card, .rate-card):hover {
+    transform: none;
+  }
+}
