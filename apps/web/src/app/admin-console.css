@@ -1729,3 +1729,87 @@
   gap: 8px;
   flex: none;
 }
+.adm-summary-link {
+  color: var(--color-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.adm-summary-link:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow);
+}
+.adm-summary-link .adm-summary-top > svg {
+  align-self: center;
+  color: var(--color-muted);
+}
+.access-card-summary {
+  margin: 12px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.access-card-stats .access-edit-btn {
+  margin-left: auto;
+}
+.shell-admin .access-card-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* User detail — "Manage account" links (each opens its own form page). */
+.adm-manage-primary {
+  margin-bottom: 12px;
+}
+.adm-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+}
+.adm-manage-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 10px;
+  color: var(--color-text);
+  transition: background 0.12s;
+}
+.adm-manage-link:hover {
+  background: var(--color-surface-alt);
+}
+.adm-manage-link > svg {
+  color: var(--color-muted);
+  flex: none;
+}
+.adm-manage-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}
+.adm-manage-link.danger .adm-manage-icon {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.adm-manage-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.adm-manage-text b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm-manage-text span {
+  font-size: 12px;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

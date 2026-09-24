@@ -11,9 +11,9 @@ import { AGREEMENT_STATUS_TONE, COLLAB_STAGE_TONE, DELIVERABLE_STATUS_TONE } fro
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
-import { adminReleasePayout, cancelCollaboration, postAdminChatNote, setChatLock } from "../actions";
+import { setChatLock } from "../actions";
 
-const ESCROW_HELD_STAGES = ["escrow_funded", "content_creation", "content_submission", "review", "revision", "approval"];
+import { CLOSED_STAGES, ESCROW_HELD_STAGES } from "./load";
 
 interface ChatMessageRow {
   id: string;
@@ -74,7 +74,7 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
   const pct = commissionPctFor(settings, c.campaigns?.campaign_type);
   const fee = platformFeeFor(amount, pct);
   const escrowHeld = ESCROW_HELD_STAGES.includes(c.stage);
-  const closed = ["cancelled", "declined", "payment", "completion", "rating"].includes(c.stage);
+  const closed = CLOSED_STAGES.includes(c.stage);
 
   return (
     <div>
@@ -225,50 +225,59 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
         </div>
 
         <div>
-          {thread && (
-            <SectionCard title="Message Both Parties">
-              <p className="text-xs text-muted mb-12">Posts a system message into their chat, signed &ldquo;BrandGills Support&rdquo;.</p>
-              <ActionForm action={postAdminChatNote.bind(null, id)} submitLabel="Post to chat">
-                <textarea name="body" rows={3} placeholder="e.g. We're reviewing the dispute and will update you within 24 hours." />
-              </ActionForm>
-              <div className="form-section">
+          <SectionCard title="Admin actions">
+            <p className="text-xs text-muted mb-12">Each action opens its own page; both parties are notified.</p>
+            {thread && (
+              <div className="adm-manage-primary">
                 {thread.locked ? (
-                  <ActionForm action={setChatLock.bind(null, id, false)} submitLabel="Unlock chat" submitClassName="btn btn-secondary btn-sm" />
+                  <ActionForm action={setChatLock.bind(null, id, false)} submitLabel="Unlock chat" submitClassName="btn btn-secondary btn-sm" inline />
                 ) : (
-                  <ActionForm action={setChatLock.bind(null, id, true)} submitLabel="Lock chat" submitClassName="btn btn-secondary btn-sm" />
+                  <ActionForm action={setChatLock.bind(null, id, true)} submitLabel="Lock chat" submitClassName="btn btn-secondary btn-sm" inline />
                 )}
               </div>
-            </SectionCard>
-          )}
-
-          {escrowHeld && (
-            <SectionCard title="Release Payout (dispute)">
-              <p className="text-xs text-muted mb-12">
-                Releases {fmtAdmin(amount - fee)} to the creator ({pct}% fee = {fmtAdmin(fee)}) and marks the collaboration complete.
-              </p>
-              <ActionForm action={adminReleasePayout.bind(null, id)} submitLabel="Release payout" confirmMessage="Release this payout to the creator? This can't be undone.">
-                <textarea name="note" rows={2} placeholder="Why is BrandGills releasing this? (shown to the brand)" />
-              </ActionForm>
-            </SectionCard>
-          )}
-
-          {!closed && (
-            <SectionCard title="Cancel Collaboration">
-              <ActionForm
-                action={cancelCollaboration.bind(null, id)}
-                submitLabel="Cancel collaboration"
-                submitClassName="btn btn-outline-danger btn-sm"
-                confirmMessage="Cancel this collaboration? Both parties will be notified and the chat will be locked."
-              >
-                <textarea name="reason" rows={2} placeholder="Reason (sent to both parties)" />
-                {escrowHeld && (
-                  <label className="checkbox-row mt-8 mb-8">
-                    <input type="checkbox" name="refund_escrow" defaultChecked /> Refund {fmtAdmin(amount)} escrow to the brand
-                  </label>
-                )}
-              </ActionForm>
-            </SectionCard>
-          )}
+            )}
+            <div className="adm-manage-list">
+              {thread && (
+                <Link href={`/admin/collaborations/${id}/message`} className="adm-manage-link">
+                  <span className="adm-manage-icon">
+                    <Icon name="chat" size={14} />
+                  </span>
+                  <span className="adm-manage-text">
+                    <b>Message both parties</b>
+                    <span>Post a note into their chat</span>
+                  </span>
+                  <Icon name="chevronRight" size={13} />
+                </Link>
+              )}
+              {escrowHeld && (
+                <Link href={`/admin/collaborations/${id}/release`} className="adm-manage-link">
+                  <span className="adm-manage-icon">
+                    <Icon name="wallet" size={14} />
+                  </span>
+                  <span className="adm-manage-text">
+                    <b>Release payout (dispute)</b>
+                    <span>
+                      {fmtAdmin(amount - fee)} to the creator after {pct}% fee
+                    </span>
+                  </span>
+                  <Icon name="chevronRight" size={13} />
+                </Link>
+              )}
+              {!closed && (
+                <Link href={`/admin/collaborations/${id}/cancel`} className="adm-manage-link danger">
+                  <span className="adm-manage-icon">
+                    <Icon name="close" size={14} />
+                  </span>
+                  <span className="adm-manage-text">
+                    <b>Cancel collaboration</b>
+                    <span>{escrowHeld ? `Optionally refund ${fmtAdmin(amount)} escrow` : "Notify both parties and lock chat"}</span>
+                  </span>
+                  <Icon name="chevronRight" size={13} />
+                </Link>
+              )}
+              {!thread && !escrowHeld && closed && <div className="text-sm text-muted">No actions available — this collaboration is closed.</div>}
+            </div>
+          </SectionCard>
         </div>
       </div>
     </div>

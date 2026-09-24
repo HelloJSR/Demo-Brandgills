@@ -5,13 +5,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
-import { Icon } from "@/components/icons/Icon";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { KeyValueList, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, accountLabel, displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data";
-import { fmtDate, fmtDateTime, fmtAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
-import { COLLAB_STAGE_LABEL, type CollabStage, type CreatorProfile, type MembershipPlan, type Profile } from "@brandgills/shared";
-import { adjustCredits, adjustWallet, assignMembership, changeAccountStatus, requestMoreInfo, setCreatorFlags } from "../actions";
+import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
+import { COLLAB_STAGE_LABEL, type CollabStage, type CreatorProfile, type Profile } from "@brandgills/shared";
+import { changeAccountStatus } from "../actions";
 
 interface LedgerRow {
   id: string;
@@ -60,7 +60,6 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     { data: walletTx },
     { data: creditTx },
     { data: collabs },
-    { data: plans },
     { data: tickets },
     { data: audit },
     { count: campaignCount },
@@ -73,7 +72,6 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     supabase.from("wallet_transactions").select("id, type, description, amount, direction, created_at").eq("profile_id", id).order("created_at", { ascending: false }).limit(15),
     supabase.from("credit_transactions").select("id, type, description, amount, direction, created_at").eq("profile_id", id).order("created_at", { ascending: false }).limit(15),
     supabase.from("collaborations").select("id, brand_id, creator_id, stage, amount, created_at").or(`brand_id.eq.${id},creator_id.eq.${id}`).order("created_at", { ascending: false }).limit(10),
-    supabase.from("membership_plans").select("*").eq("active", true).order("sort_order"),
     supabase.from("support_tickets").select("id, subject, status, created_at").eq("profile_id", id).order("created_at", { ascending: false }).limit(5),
     supabase.from("admin_audit_log").select("id, admin_id, action, notes, created_at").eq("target_user_id", id).order("created_at", { ascending: false }).limit(15),
     supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("brand_id", id),
@@ -101,10 +99,22 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     licenseUrl = data?.signedUrl ?? null;
   }
 
-  const planList = (plans ?? []) as MembershipPlan[];
-  const eligiblePlans = planList.filter((p) => p.audience === "all" || (isCreator ? p.audience === "creator" : p.audience === "brand"));
+  const base = `/admin/users/${id}`;
+  const manageLinks: { href: string; label: string; desc: string; icon: IconName; danger?: boolean }[] = [
+    ...(isCreator && creatorProfile ? [{ href: `${base}/visibility`, label: "Visibility & badges", desc: "Verified, featured, shown in discovery", icon: "star" as IconName }] : []),
+    { href: `${base}/membership`, label: "Membership", desc: profile.membership_plan ? `Current: ${profile.membership_plan}` : "Assign a plan", icon: "loyalty" },
+    { href: `${base}/wallet`, label: "Wallet adjustment / refund", desc: `Balance ${fmtAdmin(Number(profile.wallet_balance ?? 0))}`, icon: "wallet" },
+    { href: `${base}/credits`, label: "Credits adjustment", desc: `Balance ${profile.credits ?? 0} credits`, icon: "target" },
+  ];
   const status = profile.status;
   const isAdminAccount = profile.account_type === "admin";
+  if (!isAdminAccount) {
+    if (status === "pending_approval") manageLinks.push({ href: `${base}/status/request_info`, label: "Request more information", desc: "Keep pending and ask for documents", icon: "info" });
+    if (status === "pending_approval" || status === "pending_verification")
+      manageLinks.push({ href: `${base}/status/reject`, label: "Reject registration", desc: "With a reason shown to the user", icon: "close", danger: true });
+    if (status === "active") manageLinks.push({ href: `${base}/status/suspend`, label: "Suspend account", desc: "Sign them out until reactivated", icon: "lock", danger: true });
+    if (status !== "deactivated") manageLinks.push({ href: `${base}/status/deactivate`, label: "Deactivate account", desc: "Close the account", icon: "eyeOff", danger: true });
+  }
   const totalFollowers = ((socials ?? []) as { followers: number }[]).reduce((s, a) => s + (a.followers ?? 0), 0);
 
   return (
@@ -213,19 +223,6 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   },
                 ]}
               />
-              <div className="form-section">
-                <ActionForm action={setCreatorFlags.bind(null, id)} submitLabel="Save visibility & badges">
-                  <label className="checkbox-row mb-8">
-                    <input type="checkbox" name="verified" defaultChecked={creatorProfile.verified} /> Verified badge
-                  </label>
-                  <label className="checkbox-row mb-8">
-                    <input type="checkbox" name="featured" defaultChecked={creatorProfile.featured} /> Featured creator
-                  </label>
-                  <label className="checkbox-row mb-8">
-                    <input type="checkbox" name="is_public" defaultChecked={creatorProfile.is_public} /> Profile visible in discovery
-                  </label>
-                </ActionForm>
-              </div>
             </SectionCard>
           )}
 
@@ -313,123 +310,31 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
         </div>
 
         <div>
-          {!isAdminAccount && (
-            <SectionCard title="Account Actions">
-              <p className="text-xs text-muted mb-12">The user is notified in-app (and by e-mail when enabled) about every change.</p>
-              {(status === "pending_approval" || status === "pending_verification" || status === "rejected") && (
-                <div className="admin-action-block">
-                  <ActionForm action={changeAccountStatus.bind(null, id, "approve")} submitLabel="Approve & activate" />
-                </div>
-              )}
-              {status === "pending_approval" && (
-                <div className="admin-action-block">
-                  <ActionForm action={requestMoreInfo.bind(null, id)} submitLabel="Request more information" submitClassName="btn btn-secondary btn-sm">
-                    <textarea name="note" rows={2} placeholder="What's missing? e.g. GST certificate, company website…" />
-                  </ActionForm>
-                </div>
-              )}
-              {(status === "pending_approval" || status === "pending_verification") && (
-                <div className="admin-action-block">
-                  <ActionForm action={changeAccountStatus.bind(null, id, "reject")} submitLabel="Reject registration" submitClassName="btn btn-outline-danger btn-sm" confirmMessage="Reject this registration?">
-                    <input name="reason" placeholder="Reason (shown to the user)" />
-                  </ActionForm>
-                </div>
-              )}
-              {status === "active" && (
-                <div className="admin-action-block">
-                  <ActionForm action={changeAccountStatus.bind(null, id, "suspend")} submitLabel="Suspend account" submitClassName="btn btn-outline-danger btn-sm" confirmMessage="Suspend this account? The user will be signed out of every portal page.">
-                    <input name="reason" placeholder="Reason (shown to the user)" />
-                  </ActionForm>
-                </div>
-              )}
-              {(status === "suspended" || status === "deactivated") && (
-                <div className="admin-action-block">
-                  <ActionForm action={changeAccountStatus.bind(null, id, "reactivate")} submitLabel="Reactivate account" />
-                </div>
-              )}
-              {status !== "deactivated" && (
-                <div className="admin-action-block">
-                  <ActionForm action={changeAccountStatus.bind(null, id, "deactivate")} submitLabel="Deactivate account" submitClassName="btn btn-ghost btn-sm" confirmMessage="Deactivate this account?">
-                    <input name="reason" placeholder="Reason (optional)" />
-                  </ActionForm>
-                </div>
-              )}
-            </SectionCard>
-          )}
-
-          <SectionCard title="Membership">
-            <ActionForm action={assignMembership.bind(null, id)} submitLabel="Update membership">
-              <div className="field">
-                <label>Plan</label>
-                <select name="plan_id" defaultValue="">
-                  <option value="">No membership</option>
-                  {eligiblePlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — {fmtAdmin(Number(p.price_inr))} / {p.duration_days} days
-                    </option>
-                  ))}
-                </select>
-                {eligiblePlans.length === 0 && (
-                  <div className="hint">
-                    No active plans for this role yet — <Link className="link" href="/admin/memberships">create one</Link>.
-                  </div>
+          <SectionCard title="Manage account">
+            <p className="text-xs text-muted mb-12">The user is notified in-app (and by e-mail when enabled) about every change.</p>
+            {!isAdminAccount && (status === "pending_approval" || status === "pending_verification" || status === "rejected" || status === "suspended" || status === "deactivated") && (
+              <div className="adm-manage-primary">
+                {status === "suspended" || status === "deactivated" ? (
+                  <ActionForm action={changeAccountStatus.bind(null, id, "reactivate")} submitLabel="Reactivate account" submitClassName="btn btn-gold btn-sm" inline />
+                ) : (
+                  <ActionForm action={changeAccountStatus.bind(null, id, "approve")} submitLabel="Approve & activate" submitClassName="btn btn-gold btn-sm" inline />
                 )}
               </div>
-              <label className="checkbox-row mb-12">
-                <input type="checkbox" name="grant_credits" defaultChecked /> Also grant the plan&apos;s included credits
-              </label>
-            </ActionForm>
-          </SectionCard>
-
-          <SectionCard title="Wallet Adjustment / Refund">
-            <ActionForm action={adjustWallet.bind(null, id)} submitLabel="Apply to wallet" confirmMessage="Apply this wallet adjustment?">
-              <div className="field-grid admin-compact-grid">
-                <div className="field">
-                  <label>Type</label>
-                  <select name="kind" defaultValue="adjustment">
-                    <option value="adjustment">Adjustment</option>
-                    <option value="refund">Refund (credit)</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Direction</label>
-                  <select name="direction" defaultValue="credit">
-                    <option value="credit">Credit (+)</option>
-                    <option value="debit">Debit (−)</option>
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <label>Amount ({ADMIN_CURRENCY_CODE})</label>
-                <input name="amount" type="number" min="1" step="0.01" required />
-              </div>
-              <div className="field">
-                <label>Reason</label>
-                <input name="reason" placeholder="Shown on the user's ledger" required />
-              </div>
-            </ActionForm>
-          </SectionCard>
-
-          <SectionCard title="Credits Adjustment">
-            <ActionForm action={adjustCredits.bind(null, id)} submitLabel="Apply to credits">
-              <div className="field-grid admin-compact-grid">
-                <div className="field">
-                  <label>Action</label>
-                  <select name="direction" defaultValue="credit">
-                    <option value="credit">Add credits</option>
-                    <option value="debit">Remove credits</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Credits</label>
-                  <input name="amount" type="number" min="1" step="1" required />
-                </div>
-              </div>
-              <div className="field">
-                <label>Reason</label>
-                <input name="reason" placeholder="e.g. Goodwill credit for a failed unlock" required />
-              </div>
-            </ActionForm>
+            )}
+            <div className="adm-manage-list">
+              {manageLinks.map((l) => (
+                <Link key={l.href} href={l.href} className={`adm-manage-link${l.danger ? " danger" : ""}`}>
+                  <span className="adm-manage-icon">
+                    <Icon name={l.icon} size={14} />
+                  </span>
+                  <span className="adm-manage-text">
+                    <b>{l.label}</b>
+                    <span>{l.desc}</span>
+                  </span>
+                  <Icon name="chevronRight" size={13} />
+                </Link>
+              ))}
+            </div>
           </SectionCard>
 
           <SectionCard title="Support Tickets">

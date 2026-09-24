@@ -4,12 +4,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { Icon } from "@/components/icons/Icon";
-import { ActionForm } from "@/components/admin/ActionForm";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDateTime, nowMs } from "@/lib/format";
-import { savePlatformSettings } from "../settings/actions";
 
 interface UsageRow {
   id: string;
@@ -122,53 +120,38 @@ export default async function AdminAiUsagePage() {
         </div>
 
         <div>
-          <SectionCard title="Providers, Costs & Limits">
-            <ActionForm action={savePlatformSettings.bind(null, "ai")} submitLabel="Save AI settings">
-              <label className="checkbox-row mb-12">
-                <input type="checkbox" name="enabled" defaultChecked={settings.ai.enabled} /> AI tools enabled for users
-              </label>
-              <div className="field">
-                <label>Provider</label>
-                <select name="provider" defaultValue={settings.ai.provider}>
-                  <option value="openai">OpenAI</option>
-                  <option value="gemini">Google Gemini</option>
-                  <option value="anthropic">Anthropic Claude</option>
-                </select>
+          <SectionCard
+            title="Providers, Costs & Limits"
+            actions={
+              <Link href="/admin/ai-usage/settings" className="btn btn-secondary btn-sm">
+                <Icon name="edit" size={13} /> Edit
+              </Link>
+            }
+          >
+            <div className="adm-summary-rows">
+              <div>
+                <span>AI tools</span>
+                <b>{settings.ai.enabled ? "Enabled" : "Disabled"}</b>
               </div>
-              <div className="field">
-                <label>Text model</label>
-                <input name="text_model" defaultValue={settings.ai.text_model} />
+              <div>
+                <span>Provider</span>
+                <b>{humanize(settings.ai.provider)}</b>
               </div>
-              <div className="field-grid admin-compact-grid">
-                <div className="field">
-                  <label>Image model</label>
-                  <input name="image_model" defaultValue={settings.ai.image_model} />
-                </div>
-                <div className="field">
-                  <label>Video model</label>
-                  <input name="video_model" defaultValue={settings.ai.video_model} />
-                </div>
+              <div>
+                <span>Text model</span>
+                <b>{settings.ai.text_model || "—"}</b>
               </div>
-              <div className="field-grid admin-compact-grid">
-                <div className="field">
-                  <label>Credits / text generation</label>
-                  <input name="credits_per_text" type="number" min="0" defaultValue={settings.ai.credits_per_text} />
-                </div>
-                <div className="field">
-                  <label>Credits / image</label>
-                  <input name="credits_per_image" type="number" min="0" defaultValue={settings.ai.credits_per_image} />
-                </div>
-                <div className="field">
-                  <label>Credits / video</label>
-                  <input name="credits_per_video" type="number" min="0" defaultValue={settings.ai.credits_per_video} />
-                </div>
-                <div className="field">
-                  <label>Free generations / month</label>
-                  <input name="free_monthly_limit" type="number" min="0" defaultValue={settings.ai.free_monthly_limit} />
-                </div>
+              <div>
+                <span>Credits per text / image / video</span>
+                <b>
+                  {settings.ai.credits_per_text} / {settings.ai.credits_per_image} / {settings.ai.credits_per_video}
+                </b>
               </div>
-              <div className="hint mb-12">Members get their plan&apos;s AI limit instead (set per plan under Membership Plans).</div>
-            </ActionForm>
+              <div>
+                <span>Free generations / month</span>
+                <b>{settings.ai.free_monthly_limit}</b>
+              </div>
+            </div>
           </SectionCard>
         </div>
       </div>

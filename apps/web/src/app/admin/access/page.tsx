@@ -2,11 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { ActionForm } from "@/components/admin/ActionForm";
+import Link from "next/link";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { ACCESS_RULES, ACCESS_RULE_KEYS, type AccessRuleKey } from "@brandgills/shared";
-import { saveAccessRule } from "./actions";
 
 const PORTAL_META: Record<string, { label: string; icon: IconName; blurb: string }> = {
   creator: { label: "Creator Portal", icon: "creators", blurb: "What creators can see about brands" },
@@ -14,10 +13,6 @@ const PORTAL_META: Record<string, { label: string; icon: IconName; blurb: string
   both: { label: "Chat (both sides)", icon: "chat", blurb: "What either side can share in chat" },
 };
 
-const HIDE_LABEL: Record<string, string> = {
-  name: "Real name (shown as e.g. “Beauty Creator”)",
-  photo: "Profile photo",
-};
 
 // Access Control Center: every place where brands and creators could learn
 // who the other is — and take the deal off-platform — is a lock point the
@@ -119,42 +114,29 @@ function AccessRuleCard({
         ))}
       </div>
 
-      <ActionForm action={saveAccessRule.bind(null, ruleKey)} submitLabel="Save" submitClassName="btn btn-secondary btn-sm">
-        <div className="access-controls">
-          <label className="access-toggle">
-            <input type="checkbox" name="locked" defaultChecked={settings.locked} />
-            <span>Locked</span>
-          </label>
-          <div className="access-credits">
-            <label>Unlock cost</label>
-            <div className="access-credits-input">
-              <input name="credits" type="number" min="0" max="10000" step="1" defaultValue={settings.credits} />
-              <span>credits</span>
-            </div>
-          </div>
+      <div className="adm-summary-rows access-card-summary">
+        <div>
+          <span>Unlock cost</span>
+          <b>{settings.credits > 0 ? `${settings.credits} credits` : "Free"}</b>
         </div>
-
         {ruleKey === "creator_profile" && (
-          <div className="access-extra">
-            <div className="text-xs fw-600 mb-8">Also hide until unlocked (the @handle, social links and full media kit are always hidden):</div>
-            {(["name", "photo"] as const).map((f) => (
-              <label className="checkbox-row mb-8" key={f}>
-                <input type="checkbox" name={`hide_${f}`} defaultChecked={(settings.hide ?? []).includes(f)} /> {HIDE_LABEL[f]}
-              </label>
-            ))}
+          <div>
+            <span>Also hidden</span>
+            <b>{(settings.hide ?? []).length ? (settings.hide ?? []).map((f) => (f === "name" ? "Name" : "Photo")).join(", ") : "—"}</b>
           </div>
         )}
         {ruleKey === "chat_contact" && (
-          <div className="access-extra">
-            <label className="checkbox-row mb-8">
-              <input type="checkbox" name="allow_unlock" defaultChecked={settings.allow_unlock !== false} /> Let users pay to unlock contact sharing
-            </label>
-            <div className="hint">Untick to keep contact details hidden in every chat, with no way to unlock.</div>
+          <div>
+            <span>Can be unlocked</span>
+            <b>{settings.allow_unlock !== false ? "Yes" : "No"}</b>
           </div>
         )}
-      </ActionForm>
+      </div>
 
       <div className="access-card-stats">
+        <Link href={`/admin/access/${ruleKey}`} className="btn btn-secondary btn-sm access-edit-btn">
+          <Icon name="edit" size={13} /> Edit rule
+        </Link>
         <span>
           <Icon name="lock" size={11} /> {stat.count} unlock{stat.count === 1 ? "" : "s"}
         </span>

@@ -1,110 +1,146 @@
 import Link from "next/link";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { ActionForm } from "@/components/admin/ActionForm";
-import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { StatusBadge } from "@/components/admin/AdminUi";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getIntegrations } from "@/lib/admin/integrations";
-import { savePlatformSettings } from "./actions";
 
 // General platform configuration (§4.18 "Manage general platform settings
 // including branding, notification settings, email configurations, payment
 // integrations, communication channels, and platform preferences").
-// Provider API keys are environment variables — this page only reports
-// whether each one is configured, never its value.
+// Overview only — each group is edited on its own page. Provider API keys
+// are environment variables; this page only reports whether each one is
+// configured, never its value.
 export default async function AdminSettingsPage() {
   const settings = await getPlatformSettings();
-
   const integrations = getIntegrations();
+  const channels = (["email", "whatsapp", "sms", "push"] as const).filter((c) => settings.notifications[c]);
+
+  const related: { href: string; label: string; desc: string; icon: IconName }[] = [
+    { href: "/admin/pricing", label: "Credits & Commission", desc: "Credit packages, commission and payout rules", icon: "target" },
+    { href: "/admin/memberships", label: "Membership Plans", desc: "Plans, prices and benefits", icon: "loyalty" },
+    { href: "/admin/access", label: "Access Control", desc: "What's locked and what unlocking costs", icon: "lock" },
+    { href: "/admin/ai-usage/settings", label: "AI providers & limits", desc: "Providers, credit costs and limits", icon: "ai" },
+    { href: "/admin/sales/settings", label: "Sales commission", desc: "Direct and team commission levels", icon: "sales" },
+    { href: "/admin/content", label: "Website Content", desc: "Terms, privacy policy, FAQs and blog", icon: "mediakit" },
+  ];
 
   return (
     <div>
-      <PageHeader title="Platform Settings" />
-      <div className="admin-two-col">
+      <div className="adm-list-head">
         <div>
-          <SectionCard title="General">
-            <ActionForm action={savePlatformSettings.bind(null, "general")} submitLabel="Save general settings">
-              <div className="field">
-                <label>Platform name</label>
-                <input name="platform_name" defaultValue={settings.general.platform_name} />
-              </div>
-              <div className="field-grid admin-compact-grid">
-                <div className="field">
-                  <label>Support e-mail</label>
-                  <input name="support_email" type="email" defaultValue={settings.general.support_email} placeholder="support@brandgills.com" />
-                </div>
-                <div className="field">
-                  <label>Support phone</label>
-                  <input name="support_phone" defaultValue={settings.general.support_phone} placeholder="+91 …" />
-                </div>
-              </div>
-              <div className="field">
-                <label>Auto sign-out after inactivity (minutes)</label>
-                <input name="session_timeout_minutes" type="number" min="5" max="1440" defaultValue={settings.general.session_timeout_minutes} />
-                <div className="hint">Applies to every portal (§9 Secure Authentication — automatic session timeout).</div>
-              </div>
-              <label className="checkbox-row mb-12">
-                <input type="checkbox" name="maintenance_mode" defaultChecked={settings.general.maintenance_mode} /> Maintenance mode — show a maintenance
-                banner across the Creator and Brand portals
-              </label>
-            </ActionForm>
-          </SectionCard>
-
-          <SectionCard title="Notification Channels">
-            <p className="text-xs text-muted mb-12">
-              Which channels BrandGills may use for automatic notifications. In-app notifications are always on. A channel only sends once its provider is
-              configured (see Integrations).
-            </p>
-            <ActionForm action={savePlatformSettings.bind(null, "notifications")} submitLabel="Save channels">
-              <label className="checkbox-row mb-8">
-                <input type="checkbox" name="email" defaultChecked={settings.notifications.email} /> E-mail
-              </label>
-              <label className="checkbox-row mb-8">
-                <input type="checkbox" name="whatsapp" defaultChecked={settings.notifications.whatsapp} /> WhatsApp
-              </label>
-              <label className="checkbox-row mb-8">
-                <input type="checkbox" name="sms" defaultChecked={settings.notifications.sms} /> SMS
-              </label>
-              <label className="checkbox-row mb-12">
-                <input type="checkbox" name="push" defaultChecked={settings.notifications.push} /> Browser / mobile push
-              </label>
-            </ActionForm>
-          </SectionCard>
+          <h3>Platform</h3>
+          <p>Identity, security and how BrandGills talks to users.</p>
+        </div>
+      </div>
+      <div className="adm-summary-grid">
+        <div className="adm-summary">
+          <div className="adm-summary-top">
+            <span className="adm-summary-icon">
+              <Icon name="settings" size={16} />
+            </span>
+            <div className="adm-summary-title">
+              <h4>General</h4>
+              <p>Name, support contacts, security</p>
+            </div>
+            {settings.general.maintenance_mode && <StatusBadge tone="warning">Maintenance on</StatusBadge>}
+          </div>
+          <div className="adm-summary-rows">
+            <div>
+              <span>Platform name</span>
+              <b>{settings.general.platform_name}</b>
+            </div>
+            <div>
+              <span>Support e-mail</span>
+              <b>{settings.general.support_email || "—"}</b>
+            </div>
+            <div>
+              <span>Support phone</span>
+              <b>{settings.general.support_phone || "—"}</b>
+            </div>
+            <div>
+              <span>Auto sign-out</span>
+              <b>{settings.general.session_timeout_minutes} min</b>
+            </div>
+          </div>
+          <div className="adm-summary-foot">
+            <span />
+            <Link href="/admin/settings/general" className="btn btn-secondary btn-sm">
+              <Icon name="edit" size={13} /> Edit
+            </Link>
+          </div>
         </div>
 
-        <div>
-          <div id="integrations" />
-          <SectionCard title="Integrations">
-            {integrations.map((i) => (
-              <div className="partner-row" key={i.name}>
-                <span className="text-sm">{i.name}</span>
-                <StatusBadge tone={i.ok ? "success" : "neutral"}>{i.ok ? "Configured" : "Not configured"}</StatusBadge>
+        <div className="adm-summary">
+          <div className="adm-summary-top">
+            <span className="adm-summary-icon">
+              <Icon name="bell" size={16} />
+            </span>
+            <div className="adm-summary-title">
+              <h4>Notification channels</h4>
+              <p>In-app notifications are always on</p>
+            </div>
+          </div>
+          <div className="adm-summary-rows">
+            {(["email", "whatsapp", "sms", "push"] as const).map((c) => (
+              <div key={c}>
+                <span>{c === "push" ? "Push" : c === "sms" ? "SMS" : c === "email" ? "E-mail" : "WhatsApp"}</span>
+                <b>{settings.notifications[c] ? "On" : "Off"}</b>
               </div>
             ))}
-            <p className="text-xs text-muted mt-8">
-              API keys are set as server environment variables (see <code>.env.example</code>) and are never stored in the database or shown here.
-            </p>
-          </SectionCard>
-
-          <SectionCard title="Related Settings">
-            <div className="admin-quick-links">
-              <Link className="link" href="/admin/pricing">
-                Commission, credit packages & payout rules →
-              </Link>
-              <Link className="link" href="/admin/memberships">
-                Membership plans →
-              </Link>
-              <Link className="link" href="/admin/ai-usage">
-                AI providers, costs & limits →
-              </Link>
-              <Link className="link" href="/admin/sales">
-                Sales commission defaults →
-              </Link>
-              <Link className="link" href="/admin/content">
-                Terms, privacy policy, FAQs & blog →
-              </Link>
-            </div>
-          </SectionCard>
+          </div>
+          <div className="adm-summary-foot">
+            <span className="text-xs text-muted">{channels.length} of 4 enabled</span>
+            <Link href="/admin/settings/notifications" className="btn btn-secondary btn-sm">
+              <Icon name="edit" size={13} /> Edit
+            </Link>
+          </div>
         </div>
+      </div>
+
+      <div className="adm-list-head adm-section-gap" id="integrations">
+        <div>
+          <h3>Integrations</h3>
+          <p>API keys are server environment variables (see .env.example) — never stored in the database or shown here.</p>
+        </div>
+      </div>
+      <div className="card mb-16">
+        <ul className="adm-health-list">
+          {integrations.map((i) => (
+            <li key={i.key}>
+              <span className="adm-health-icon">
+                <Icon name={i.icon} size={13} />
+              </span>
+              <span className="adm-health-name">
+                {i.name}
+                {!i.ok && <span className="text-xs text-muted"> — {i.impact}</span>}
+              </span>
+              <span className={`adm-health-state ${i.ok ? "ok" : "off"}`}>{i.ok ? "Configured" : "Not configured"}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="adm-list-head adm-section-gap">
+        <div>
+          <h3>Related settings</h3>
+          <p>Other configuration lives next to the feature it controls.</p>
+        </div>
+      </div>
+      <div className="adm-summary-grid">
+        {related.map((r) => (
+          <Link href={r.href} className="adm-summary adm-summary-link" key={r.href}>
+            <div className="adm-summary-top">
+              <span className="adm-summary-icon">
+                <Icon name={r.icon} size={16} />
+              </span>
+              <div className="adm-summary-title">
+                <h4>{r.label}</h4>
+                <p>{r.desc}</p>
+              </div>
+              <Icon name="chevronRight" size={14} />
+            </div>
+          </Link>
+        ))}
       </div>
     </div>
   );

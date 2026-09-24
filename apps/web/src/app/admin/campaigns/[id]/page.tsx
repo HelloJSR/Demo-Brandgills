@@ -4,13 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { Icon } from "@/components/icons/Icon";
-import { ActionForm } from "@/components/admin/ActionForm";
 import { KeyValueList, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data";
 import { APPLICATION_STATUS_TONE, CAMPAIGN_STATUS_TONE, COLLAB_STAGE_TONE } from "@/lib/admin/status";
-import { fmtDate, fmtDateTime, fmtAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
 import { APPLICATION_STATUS_LABEL, CAMPAIGN_TYPE_META, COLLAB_STAGE_LABEL, type ApplicationStatus, type CollabStage } from "@brandgills/shared";
-import { setCampaignStatus } from "../actions";
 
 interface CampaignDetail {
   id: string;
@@ -146,29 +144,17 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
 
         <div>
           <SectionCard title="Moderation">
-            <ActionForm action={setCampaignStatus.bind(null, id)} submitLabel="Apply" confirmMessage="Change this campaign's status? The brand will be notified.">
-              <div className="field">
-                <label>Set status</label>
-                <select name="status" defaultValue="">
-                  <option value="" disabled>
-                    Choose…
-                  </option>
-                  <option value="published">Re-publish</option>
-                  <option value="draft">Unpublish (back to draft)</option>
-                  <option value="cancelled">Cancel campaign</option>
-                  <option value="archived">Archive</option>
-                </select>
-              </div>
-              <div className="field">
-                <label>Reason (sent to the brand)</label>
-                <textarea name="reason" rows={2} placeholder="Required when cancelling or unpublishing" />
-              </div>
-              <div className="field">
-                <label>Refund to brand wallet ({ADMIN_CURRENCY_CODE}, optional)</label>
-                <input name="refund_amount" type="number" min="0" step="0.01" placeholder="0" />
-                <div className="hint">Up to the campaign budget ({fmtAdmin(Number(campaign.budget ?? 0))}).</div>
-              </div>
-            </ActionForm>
+            <p className="text-xs text-muted mb-12">Re-publish, unpublish, cancel or archive — with an optional refund. The brand is notified.</p>
+            <Link href={`/admin/campaigns/${id}/moderate`} className="adm-manage-link">
+              <span className="adm-manage-icon">
+                <Icon name="flag" size={14} />
+              </span>
+              <span className="adm-manage-text">
+                <b>Change status</b>
+                <span>Current: {humanize(campaign.status)}</span>
+              </span>
+              <Icon name="chevronRight" size={13} />
+            </Link>
           </SectionCard>
 
           <SectionCard title="Admin History">
