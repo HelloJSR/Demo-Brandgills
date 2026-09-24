@@ -1,0 +1,857 @@
+/* ============================================================================
+   Creator portal — social / influencer styling (story rings, glass cards,
+   3D phone). Classes are prefixed cs-. Dark mode gets the full black + gold
+   glow; light mode stays clean on the same structure.
+   ========================================================================== */
+.shell-creator,
+.cs-dash {
+  --cs-gold: #e0b35c;
+  --cs-gold-hi: #f6d88f;
+  --cs-grad: linear-gradient(135deg, #fbe3a0 0%, #e0b35c 45%, #b3822f 100%);
+  --cs-ring: conic-gradient(from 210deg, #fbe3a0, #e0b35c, #b3822f, #f3cf83, #fbe3a0);
+  --cs-pink: #f08aa9;
+  --cs-card-bg: rgba(22, 21, 26, 0.72);
+  --cs-line: rgba(233, 196, 120, 0.12);
+  --cs-line-2: rgba(233, 196, 120, 0.3);
+  --cs-3d: inset 0 1px 0 rgba(255, 244, 220, 0.07), 0 1px 0 rgba(0, 0, 0, 0.6), 0 20px 45px -18px rgba(0, 0, 0, 0.9), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+  --cs-glow: 0 24px 48px -22px rgba(224, 179, 92, 0.28);
+}
+.cs-dash {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--font-jakarta, var(--font));
+}
+:root[data-theme="light"] .shell-creator,
+:root[data-theme="light"] .cs-dash {
+  --cs-gold: #b8860b;
+  --cs-gold-hi: #a6780a;
+  --cs-grad: linear-gradient(135deg, #e7c66e 0%, #c99a2e 50%, #a5761b 100%);
+  --cs-card-bg: #ffffff;
+  --cs-line: #ece4d0;
+  --cs-line-2: #dcc998;
+  --cs-3d: 0 1px 2px rgba(60, 45, 10, 0.05), 0 12px 30px -16px rgba(60, 45, 10, 0.18);
+  --cs-glow: 0 20px 40px -20px rgba(184, 134, 11, 0.3);
+}
+
+.cs-serif {
+  font-family: var(--font-fraunces, Georgia, serif);
+  font-style: italic;
+  font-weight: 600;
+}
+.cs-gold {
+  background: var(--cs-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cards */
+.cs-card {
+  position: relative;
+  border-radius: 22px;
+  padding: 20px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  backdrop-filter: blur(16px);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+  min-width: 0;
+}
+.cs-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--cs-3d), var(--cs-glow);
+}
+.cs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.cs-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cs-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cs-gold);
+}
+
+/* Buttons */
+.cs-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.cs-btn:hover {
+  transform: translateY(-1px);
+}
+.cs-btn-gold {
+  background: var(--cs-grad);
+  color: #20160a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 4px rgba(0, 0, 0, 0.2), 0 12px 26px -10px rgba(224, 179, 92, 0.7);
+}
+.cs-btn-soft {
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--cs-line-2);
+}
+.cs-btn-sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+/* Story ring (Instagram-style, gold) */
+.cs-ring {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: var(--cs-ring);
+  box-shadow: 0 6px 18px -6px rgba(224, 179, 92, 0.55);
+}
+.cs-ring-in {
+  display: block;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: var(--color-background);
+}
+.cs-ph {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #3b2c1d, #1b1612) center / cover;
+  color: var(--cs-gold-hi);
+  font-weight: 700;
+}
+:root[data-theme="light"] .cs-ph {
+  background-color: #f4ead2;
+  background-image: linear-gradient(135deg, #f7ecd2, #eadbb5);
+  color: #8a6212;
+}
+.cs-ring.sm {
+  width: 24px;
+  padding: 1.5px;
+}
+.cs-ring.sm .cs-ring-in {
+  padding: 1.5px;
+}
+.cs-ring.sm .cs-ph {
+  font-size: 7px;
+}
+.cs-ring.md {
+  width: 52px;
+}
+.cs-ring.md .cs-ph {
+  font-size: 14px;
+}
+.cs-ring.lg {
+  width: 76px;
+}
+.cs-ring.lg .cs-ph {
+  font-size: 22px;
+}
+.cs-online {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #3ecf8e;
+  box-shadow: 0 0 0 3px var(--color-background);
+}
+
+/* Hero */
+.cs-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.cs-hero-card {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 10px;
+  min-height: 300px;
+  padding: 28px;
+}
+.cs-hero-card::before {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -60px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 227, 160, 0.2), transparent 62%);
+  pointer-events: none;
+}
+.cs-hero-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.cs-hi {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.cs-hero-copy h2 {
+  margin: 8px 0 10px;
+  font-size: 32px;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.cs-hero-copy h2 .cs-serif {
+  font-size: 1.1em;
+}
+.cs-hero-copy p {
+  margin: 0 0 20px;
+  max-width: 360px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* 3D phone */
+.cs-stage {
+  position: relative;
+  perspective: 900px;
+  min-height: 260px;
+}
+.cs-phone {
+  position: absolute;
+  left: 34px;
+  top: 0;
+  width: 160px;
+  height: 284px;
+  padding: 7px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #2b2620, #0d0c0b);
+  box-shadow: inset 0 0 0 1.5px rgba(251, 227, 160, 0.35), 0 40px 60px -20px rgba(0, 0, 0, 0.9), 0 0 50px -10px rgba(224, 179, 92, 0.35);
+  transform: rotateY(-18deg) rotateX(8deg) rotateZ(4deg);
+  animation: cs-float 6s ease-in-out infinite;
+}
+@keyframes cs-float {
+  50% {
+    transform: rotateY(-14deg) rotateX(6deg) rotateZ(3deg) translateY(-8px);
+  }
+}
+.cs-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  color: #f8efdd;
+  background: radial-gradient(120px 140px at 60% 35%, rgba(251, 227, 160, 0.55), transparent 70%), linear-gradient(170deg, #5a4125 0%, #2a1d12 45%, #0f0b08 100%);
+}
+.cs-screen-who {
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  max-width: 130px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cs-screen-who .cs-ring-in {
+  background: #1a130c;
+}
+.cs-screen-prop {
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  width: 46px;
+  height: 84px;
+  margin-left: -23px;
+  border-radius: 10px 10px 14px 14px;
+  background: linear-gradient(90deg, #a67a2f, #fbe3a0 45%, #c89543 60%, #7a5520);
+  box-shadow: 0 16px 24px rgba(0, 0, 0, 0.6);
+}
+.cs-screen-prop::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: -17px;
+  width: 20px;
+  height: 18px;
+  border-radius: 4px;
+  background: #1b1714;
+  box-shadow: inset 0 0 0 1px rgba(251, 227, 160, 0.4);
+}
+.cs-screen-cap {
+  position: absolute;
+  left: 10px;
+  right: 40px;
+  bottom: 14px;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+.cs-screen-rail {
+  position: absolute;
+  right: 7px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  font-size: 8px;
+  font-weight: 700;
+}
+.cs-screen-rail span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cs-screen-rail i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.cs-screen-rail i.heart {
+  background: var(--cs-pink);
+}
+.cs-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--cs-card-bg) 92%, transparent);
+  border: 1px solid var(--cs-line-2);
+  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px);
+  animation: cs-bob 7s ease-in-out infinite;
+}
+.cs-chip small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+@keyframes cs-bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.cs-chip-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--cs-grad);
+  color: #20160a;
+}
+.cs-chip-ic.pink {
+  background: linear-gradient(135deg, #ffb1c6, #f08aa9);
+  color: #3a0f1c;
+}
+.cs-chip-1 {
+  right: -6px;
+  top: 16px;
+}
+.cs-chip-2 {
+  left: -26px;
+  bottom: 56px;
+  animation-delay: -2s;
+}
+.cs-chip-3 {
+  right: -2px;
+  bottom: 6px;
+  animation-delay: -4s;
+}
+
+/* Profile card */
+.cs-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cs-profile-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cs-profile-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cs-profile-id b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.cs-verified {
+  color: #5aa8ff;
+}
+.cs-profile-id span {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.cs-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.cs-pill.gold {
+  color: var(--cs-gold);
+  background: color-mix(in srgb, var(--cs-gold) 14%, transparent);
+}
+.cs-quote {
+  margin: 0;
+  font-family: var(--font-fraunces, Georgia, serif);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.cs-completion {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cs-gold) 7%, transparent);
+  border: 1px dashed var(--cs-line-2);
+}
+.cs-completion > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cs-completion b {
+  font-size: 13.5px;
+}
+.cs-completion span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cs-donut {
+  --p: 0;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, var(--cs-card-bg) 74%, transparent 76%), conic-gradient(var(--cs-gold) calc(var(--p) * 1%), color-mix(in srgb, var(--color-text) 8%, transparent) 0);
+  filter: drop-shadow(0 0 8px rgba(224, 179, 92, 0.35));
+}
+.cs-donut span {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+/* Quick actions */
+.cs-quick {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.cs-quick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  color: var(--color-text);
+  transition: transform 0.2s, border-color 0.2s;
+  min-width: 0;
+}
+.cs-quick-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--cs-line-2);
+}
+.cs-quick-ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--cs-gold-hi);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--cs-gold) 30%, transparent), color-mix(in srgb, var(--cs-gold) 6%, transparent) 70%);
+  box-shadow: inset 0 0 0 1px var(--cs-line-2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.cs-quick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cs-quick-text b {
+  font-size: 13px;
+  font-weight: 700;
+}
+.cs-quick-text span {
+  font-size: 11.5px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* KPIs */
+.cs-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.cs-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+}
+.cs-kpi-ic {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--cs-gold-hi);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cs-gold) 22%, transparent), color-mix(in srgb, var(--cs-gold) 5%, transparent));
+  box-shadow: inset 0 0 0 1px var(--cs-line-2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.cs-kpi-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.cs-kpi b {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-kpi-note {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cs-delta {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.cs-delta.up {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+}
+.cs-delta.down {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+/* Main grid */
+.cs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.cs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.cs-camps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cs-camp {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+.cs-camp-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.cs-camp-text > b {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-camp-text > span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cs-camp-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+.cs-sched,
+.cs-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cs-sched li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+.cs-date {
+  width: 48px;
+  flex: none;
+  padding: 6px 0;
+  text-align: center;
+  border-radius: 12px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cs-gold) 20%, transparent), color-mix(in srgb, var(--cs-gold) 4%, transparent));
+  box-shadow: inset 0 0 0 1px var(--cs-line-2);
+}
+.cs-date b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+.cs-date small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--cs-gold);
+}
+.cs-sched-text,
+.cs-act-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.cs-sched-text b,
+.cs-act-text b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cs-sched-text span,
+.cs-act-text span {
+  font-size: 11.5px;
+  color: var(--color-muted);
+  text-transform: capitalize;
+}
+.cs-activity li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cs-act-ic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--cs-gold-hi);
+  background: color-mix(in srgb, var(--cs-gold) 12%, transparent);
+}
+.cs-act-text span {
+  text-transform: none;
+}
+.cs-activity time {
+  flex: none;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+/* Social performance (existing component) sits in the same card look */
+.cs-social > .card {
+  border-radius: 22px;
+  background: var(--cs-card-bg);
+  border-color: var(--cs-line);
+  box-shadow: var(--cs-3d);
+}
+
+/* Bottom row */
+.cs-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.cs-coach {
+  display: flex;
+  gap: 14px;
+  overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cs-gold) 14%, var(--cs-card-bg)), var(--cs-card-bg) 70%);
+  border-color: var(--cs-line-2);
+}
+.cs-coach::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 227, 160, 0.3), transparent 65%);
+  pointer-events: none;
+}
+.cs-coach-ic {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--cs-grad);
+  color: #20160a;
+}
+.cs-coach-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 700;
+}
+.cs-soon {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--cs-gold);
+  background: color-mix(in srgb, var(--cs-gold) 14%, transparent);
+}
+.cs-coach p {
+  margin: 6px 0 12px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.cs-coach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.cs-coach-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cs-coach-list svg {
+  color: var(--cs-gold);
+}
+
+@media (max-width: 1400px) {
+  .cs-quick {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1200px) {
+  .cs-hero,
+  .cs-grid,
+  .cs-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cs-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .cs-hero-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cs-stage {
+    min-height: 300px;
+  }
+  .cs-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cs-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-phone,
+  .cs-chip {
+    animation: none;
+  }
+}

@@ -1,0 +1,183 @@
+/* ============================================================================
+   Creator portal shell — social styling for the sidebar, topbar and every
+   creator page's cards. Scoped to .shell-creator (set on #app by AppShell for
+   the creator role only). Tokens (--cs-*) live in creator-social.css.
+   ========================================================================== */
+.shell-creator {
+  font-family: var(--font-jakarta, var(--font));
+}
+:root:not([data-theme="light"]) .shell-creator {
+  --color-background: #070709;
+  --color-surface: #131217;
+  --color-surface-alt: #1a191f;
+  --color-border: rgba(233, 196, 120, 0.12);
+  --color-border-strong: rgba(233, 196, 120, 0.26);
+  --sidebar-bg: rgba(10, 10, 12, 0.92);
+  --sidebar-border: rgba(233, 196, 120, 0.12);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.04);
+  --sidebar-active-bg: transparent;
+  background: #070709;
+}
+
+/* Warm ambient glow behind all creator pages */
+:root:not([data-theme="light"]) .shell-creator .content {
+  background-image: radial-gradient(800px 480px at 78% -12%, rgba(224, 179, 92, 0.13), transparent 62%),
+    radial-gradient(620px 420px at 0% 110%, rgba(240, 138, 169, 0.06), transparent 60%);
+}
+
+/* ---- Sidebar ---- */
+.shell-creator .sidebar-brand .mark {
+  border-radius: 12px;
+  background: var(--cs-grad);
+  color: #20160a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 18px -6px rgba(224, 179, 92, 0.6);
+}
+.shell-creator .sidebar-brand .brand-text .name {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.creator-side-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 12px 6px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--cs-card-bg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-3d);
+  color: var(--color-text);
+  transition: border-color 0.15s;
+}
+.creator-side-me:hover {
+  border-color: var(--cs-line-2);
+}
+.creator-side-me .cs-ring.md {
+  width: 46px;
+}
+.creator-side-me-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.creator-side-me-text b {
+  font-size: 13.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.creator-side-me-text span {
+  font-size: 11.5px;
+  color: var(--cs-gold);
+  font-weight: 600;
+}
+.shell-creator .sidebar.collapsed .creator-side-me {
+  justify-content: center;
+  padding: 8px;
+  margin: 12px 8px 6px;
+}
+.shell-creator .sidebar.collapsed .creator-side-me-text {
+  display: none;
+}
+.shell-creator .sidebar-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.shell-creator .nav-item {
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.shell-creator .nav-item.active {
+  color: var(--cs-gold-hi);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 18%, transparent), color-mix(in srgb, var(--cs-gold) 5%, transparent));
+  box-shadow: inset 0 0 0 1px var(--cs-line-2);
+}
+.shell-creator .nav-item.active .nav-ic {
+  color: var(--cs-gold-hi);
+}
+.shell-creator .nav-item .nav-badge {
+  background: var(--cs-grad);
+  color: #20160a;
+}
+
+/* ---- Topbar ---- */
+.shell-creator .topbar {
+  background: color-mix(in srgb, var(--color-background) 78%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+.shell-creator .topbar-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.shell-creator .icon-btn {
+  background: var(--cs-card-bg);
+  border-color: var(--cs-line);
+  box-shadow: var(--cs-3d);
+}
+.shell-creator .icon-btn .dot {
+  background: var(--cs-pink);
+}
+.shell-creator .wallet-chip {
+  border-radius: 999px;
+  border: 1px solid var(--cs-line-2);
+  background: var(--cs-card-bg);
+  box-shadow: var(--cs-3d);
+  color: var(--cs-gold-hi);
+  font-weight: 700;
+}
+.shell-creator .wallet-chip .coin {
+  background: var(--cs-grad);
+  color: #20160a;
+}
+
+/* ---- Every creator page: cards, buttons, tabs pick up the same look ---- */
+.shell-creator .card,
+.shell-creator .metric-card,
+.shell-creator .table-wrap {
+  border-radius: 22px;
+  background: var(--cs-card-bg);
+  border-color: var(--cs-line);
+  box-shadow: var(--cs-3d);
+}
+.shell-creator .card:hover,
+.shell-creator .metric-card:hover {
+  box-shadow: var(--cs-3d), var(--cs-glow);
+}
+.shell-creator .metric-card .m-icon-badge {
+  border-radius: 13px;
+  color: var(--cs-gold-hi);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cs-gold) 22%, transparent), color-mix(in srgb, var(--cs-gold) 5%, transparent));
+  border-color: var(--cs-line-2);
+}
+.shell-creator .metric-card .m-value {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.shell-creator .btn {
+  border-radius: 999px;
+}
+.shell-creator .btn-gold {
+  background: var(--cs-grad);
+  color: #20160a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 4px rgba(0, 0, 0, 0.2), 0 12px 26px -10px rgba(224, 179, 92, 0.6);
+}
+.shell-creator .card-header h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.shell-creator .badge-gold {
+  background: color-mix(in srgb, var(--cs-gold) 14%, transparent);
+  color: var(--cs-gold);
+}
+.shell-creator .tabs .tab-item.active,
+.shell-creator .deliv-filter-tabs .active {
+  color: var(--cs-gold-hi);
+}

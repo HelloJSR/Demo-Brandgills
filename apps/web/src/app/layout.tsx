@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, Dancing_Script, Caveat, Sacramento, Great_Vibes, Alex_Brush, Satisfy } from "next/font/google";
+import { IBM_Plex_Sans, Dancing_Script, Caveat, Sacramento, Great_Vibes, Alex_Brush, Satisfy, Plus_Jakarta_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 import "./admin.css";
 import "./admin-console.css";
 import "./access-matrix.css";
 import "./ai-studio.css";
+import "./creator-social.css";
+import "./creator-shell.css";
 import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
@@ -25,6 +27,9 @@ const sacramento = Sacramento({ subsets: ["latin"], weight: "400", variable: "--
 const greatVibes = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-sig-classic", display: "swap" });
 const alexBrush = Alex_Brush({ subsets: ["latin"], weight: "400", variable: "--font-sig-bold", display: "swap" });
 const satisfy = Satisfy({ subsets: ["latin"], weight: "400", variable: "--font-sig-playful", display: "swap" });
+// Creator portal (social styling): UI font + an editorial italic accent.
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
+const fraunces = Fraunces({ subsets: ["latin"], style: ["italic"], weight: ["500", "600"], variable: "--font-fraunces", display: "swap" });
 
 export const metadata: Metadata = {
   title: "BrandGills — AI Powered Marketing Platform",
@@ -48,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${ibmPlexSans.variable} ${dancingScript.variable} ${caveat.variable} ${sacramento.variable} ${greatVibes.variable} ${alexBrush.variable} ${satisfy.variable}`}
+      className={`h-full antialiased ${ibmPlexSans.variable} ${dancingScript.variable} ${caveat.variable} ${sacramento.variable} ${greatVibes.variable} ${alexBrush.variable} ${satisfy.variable} ${jakarta.variable} ${fraunces.variable}`}
       suppressHydrationWarning
     >
       <head>

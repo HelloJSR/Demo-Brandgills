@@ -213,7 +213,7 @@ function AppShellInner({
   }, [isAdmin]);
 
   return (
-    <div id="app" className={isAdmin ? "shell-admin" : undefined} style={{ display: "flex" }}>
+    <div id="app" className={isAdmin ? "shell-admin" : role === "creator" ? "shell-creator" : undefined} style={{ display: "flex" }}>
       <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
         <div className="sidebar-brand">
           <div className="mark">BG</div>
@@ -236,7 +236,23 @@ function AppShellInner({
             <span className="admin-workspace-live" title="Live" />
           </div>
         ) : (
-          <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
+          role === "creator" ? (
+            <Link href="/creator/profile" className="creator-side-me">
+              <span className="cs-ring md">
+                <span className="cs-ring-in">
+                  <span className="cs-ph" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
+                    {!avatarUrl && initials}
+                  </span>
+                </span>
+              </span>
+              <span className="creator-side-me-text">
+                <b>{name}</b>
+                <span>View profile</span>
+              </span>
+            </Link>
+          ) : (
+            <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
+          )
         )}
         <nav className="sidebar-nav">
           {sections.map((sec) => {

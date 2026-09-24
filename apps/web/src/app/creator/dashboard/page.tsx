@@ -2,8 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorDashboardData } from "./data";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { MetricCard } from "@/components/dashboard/MetricCard";
 import { RingGauge } from "@/components/dashboard/RingGauge";
 import { SocialPerformanceCard } from "@/components/dashboard/SocialPerformanceCard";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -19,316 +17,355 @@ const ACTIVITY_ICON: Record<string, IconName> = {
   message: "chat",
 };
 
+const QUICK: { href: string; label: string; sub: string; icon: IconName }[] = [
+  { href: "/creator/campaigns", label: "Find campaigns", sub: "Brand deals for you", icon: "discovery" },
+  { href: "/creator/ai-studio", label: "AI studio", sub: "Captions & ideas", icon: "ai" },
+  { href: "/creator/media-kit", label: "Media kit", sub: "Share your reach", icon: "mediakit" },
+  { href: "/creator/collaborations", label: "Collaborations", sub: "Invite to payout", icon: "collab" },
+  { href: "/creator/chat", label: "Messages", sub: "Brands & offers", icon: "chat" },
+  { href: "/creator/wallet", label: "Withdraw", sub: "Your earnings", icon: "wallet" },
+];
+
+// Creator home — social-app styling (story rings, 3D phone, glass cards) over
+// the same live data the dashboard always showed.
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
   const [data, snapshots] = await Promise.all([getCreatorDashboardData(profile.id, profile.country), getEngagementSnapshots(profile.id)]);
   const firstName = (profile.full_name || profile.username || "there").split(" ")[0];
   const cp = data.creatorProfile;
   const name = profile.full_name || profile.username || "Creator";
-  const categoryLine = [cp?.categories?.[0], cp?.location].filter(Boolean).join(" Creator · ") || "Creator";
+  const handle = profile.username ? `@${profile.username}` : null;
+  const categoryLine = [cp?.categories?.[0], cp?.location].filter(Boolean).join(" · ") || "Creator";
+  const earnings = fmtCurrencyLocalized(data.earningsThisMonth, profile.country);
+  const completion = Math.round(data.profileCompletionPct);
 
   const earningsTrend =
     data.earningsLastMonth > 0
       ? {
-          label: `${Math.abs(Math.round(((data.earningsThisMonth - data.earningsLastMonth) / data.earningsLastMonth) * 100))}% vs last month`,
+          pct: Math.abs(Math.round(((data.earningsThisMonth - data.earningsLastMonth) / data.earningsLastMonth) * 100)),
           up: data.earningsThisMonth >= data.earningsLastMonth,
         }
-      : undefined;
+      : null;
+
+  // Headline from what's actually happening right now.
+  const headline =
+    data.invitations > 0
+      ? { lead: `${data.invitations} brand${data.invitations === 1 ? " wants" : "s want"} to`, accent: "work with you" }
+      : data.activeCollaborations > 0
+        ? { lead: `${data.activeCollaborations} collab${data.activeCollaborations === 1 ? " is" : "s are"}`, accent: "in motion" }
+        : { lead: "Let's land your", accent: "next brand deal" };
+  const heroSub =
+    data.upcomingDeliverables > 0
+      ? `You have ${data.upcomingDeliverables} deliverable${data.upcomingDeliverables === 1 ? "" : "s"} coming up. Keep the momentum going.`
+      : "Browse fresh campaigns, polish your media kit and let brands find you.";
 
   return (
-    <div className="dashboard-rich dashboard-creator">
-      <PageHeader title={`Good Morning, ${firstName}`} sub="Here's what's happening with your brand deals today." />
+    <div className="cs-dash">
+      <section className="cs-hero">
+        <div className="cs-card cs-hero-card">
+          <div className="cs-hero-copy">
+            <div className="cs-hi">Welcome back, {firstName} ✨</div>
+            <h2>
+              {headline.lead} <span className="cs-serif cs-gold">{headline.accent}</span>
+            </h2>
+            <p>{heroSub}</p>
+            <div className="cs-row">
+              <Link href="/creator/campaigns" className="cs-btn cs-btn-gold">
+                Explore campaigns <Icon name="arrowRight" size={15} />
+              </Link>
+              <Link href="/creator/media-kit" className="cs-btn cs-btn-soft">
+                Share media kit
+              </Link>
+            </div>
+          </div>
 
-      <div className="card dash-profile-card mb-16">
-        <div className="dash-profile-avatar-wrap">
-          <div className="avatar sz-64 dash-profile-avatar" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
-            {!cp?.avatar_url && initialsOf(name)}
+          <div className="cs-stage" aria-hidden="true">
+            <div className="cs-phone">
+              <div className="cs-screen">
+                <div className="cs-screen-who">
+                  <span className="cs-ring sm">
+                    <span className="cs-ring-in">
+                      <span className="cs-ph" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
+                        {!cp?.avatar_url && initialsOf(name)}
+                      </span>
+                    </span>
+                  </span>
+                  {handle ?? firstName}
+                </div>
+                <div className="cs-screen-prop" />
+                <div className="cs-screen-cap">Your next post goes here ✨</div>
+                <div className="cs-screen-rail">
+                  <span>
+                    <i className="heart" />
+                    {data.avgEngagement > 0 ? `${data.avgEngagement.toFixed(1)}%` : "♥"}
+                  </span>
+                  <span>
+                    <i />
+                    {data.totalFollowers > 0 ? fmtNumber(data.totalFollowers) : "—"}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="cs-chip cs-chip-1">
+              <span className="cs-chip-ic pink">
+                <Icon name="users" size={13} />
+              </span>
+              <div>
+                {data.totalFollowers > 0 ? fmtNumber(data.totalFollowers) : "Connect socials"}
+                <small>{data.totalFollowers > 0 ? "followers" : "to show your reach"}</small>
+              </div>
+            </div>
+            <div className="cs-chip cs-chip-2">
+              <span className="cs-chip-ic">
+                <Icon name="mail" size={13} />
+              </span>
+              <div>
+                {data.invitations} invite{data.invitations === 1 ? "" : "s"}
+                <small>waiting for you</small>
+              </div>
+            </div>
+            <div className="cs-chip cs-chip-3">
+              <span className="cs-chip-ic">
+                <Icon name="wallet" size={13} />
+              </span>
+              <div>
+                {earnings}
+                <small>earned this month</small>
+              </div>
+            </div>
           </div>
-          <span className="dash-profile-online-dot" title="Online" />
         </div>
-        <div className="dash-profile-info">
-          <div className="dash-profile-name-row">
-            <span className="dash-profile-name">{name}</span>
-            {cp?.verified && <Icon name="checkCircle" size={15} className="dash-profile-verified" />}
+
+        <div className="cs-card cs-profile">
+          <div className="cs-profile-top">
+            <span className="cs-ring lg">
+              <span className="cs-ring-in">
+                <span className="cs-ph" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
+                  {!cp?.avatar_url && initialsOf(name)}
+                </span>
+              </span>
+              <span className="cs-online" title="Online" />
+            </span>
+            <div className="cs-profile-id">
+              <b>
+                {name}
+                {cp?.verified && <Icon name="checkCircle" size={15} className="cs-verified" />}
+              </b>
+              <span>{handle ? `${handle} · ` : ""}{categoryLine}</span>
+            </div>
           </div>
-          <div className="dash-profile-meta">
-            📍 {categoryLine}
-          </div>
-          <div className="dash-profile-badges">
+
+          <div className="cs-pills">
             {data.totalFollowers > 0 && (
-              <span className="badge badge-neutral">
-                <Icon name="users" size={11} /> {fmtNumber(data.totalFollowers)} Followers
+              <span className="cs-pill gold">
+                <Icon name="users" size={12} /> {fmtNumber(data.totalFollowers)} followers
               </span>
             )}
             {data.avgEngagement > 0 && (
-              <span className="badge badge-neutral">
-                <Icon name="trendUp" size={11} /> {data.avgEngagement.toFixed(1)}% Engagement
+              <span className="cs-pill">
+                <Icon name="trendUp" size={12} /> {data.avgEngagement.toFixed(1)}% engagement
               </span>
             )}
             {data.totalFollowers === 0 && data.avgEngagement === 0 && (
-              <Link href="/creator/social" className="badge badge-gold">
-                Connect your socials
+              <Link href="/creator/social" className="cs-pill gold">
+                <Icon name="social" size={12} /> Connect your socials
               </Link>
             )}
           </div>
-        </div>
-        {cp?.trust_line && <div className="dash-profile-quote">&ldquo;{cp.trust_line}&rdquo;</div>}
-        <div className="dash-profile-completion">
-          <div className="dash-profile-completion-top">
-            <span>Profile Completion</span>
-            <span>{Math.round(data.profileCompletionPct)}%</span>
-          </div>
-          <div className="progress">
-            <div className="progress-bar" style={{ width: `${data.profileCompletionPct}%` }} />
-          </div>
-          {data.profileCompletionPct >= 100 && (
-            <div className="dash-profile-complete-line">
-              <Icon name="checkCircle" size={12} /> Great! Your profile is complete.
+
+          {cp?.trust_line && <p className="cs-quote">&ldquo;{cp.trust_line}&rdquo;</p>}
+
+          <div className="cs-completion">
+            <div className="cs-donut" style={{ ["--p" as string]: `${completion}` }}>
+              <span>{completion}%</span>
             </div>
+            <div>
+              <b>{completion >= 100 ? "Your profile is complete" : "Profile strength"}</b>
+              <span>{completion >= 100 ? "Brands can see everything they need." : "Complete it to rank higher in brand search."}</span>
+              {completion < 100 && (
+                <Link href="/creator/profile/edit" className="cs-link">
+                  Finish profile <Icon name="chevronRight" size={12} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <nav className="cs-quick" aria-label="Quick actions">
+        {QUICK.map((q) => (
+          <Link href={q.href} className="cs-quick-item" key={q.href}>
+            <span className="cs-quick-ic">
+              <Icon name={q.icon} size={18} />
+            </span>
+            <span className="cs-quick-text">
+              <b>{q.label}</b>
+              <span>{q.sub}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="cs-kpis">
+        <div className="cs-card cs-kpi">
+          <span className="cs-kpi-ic">
+            <Icon name="wallet" size={18} />
+          </span>
+          <span className="cs-kpi-label">Earnings this month</span>
+          <b className="cs-gold">{earnings}</b>
+          {earningsTrend ? (
+            <span className={`cs-delta ${earningsTrend.up ? "up" : "down"}`}>
+              {earningsTrend.up ? "▲" : "▼"} {earningsTrend.pct}% vs last month
+            </span>
+          ) : (
+            <span className="cs-kpi-note">This month</span>
           )}
         </div>
-      </div>
-
-      <div className="dash-quick-actions-row">
-        <Link href="/creator/campaigns" className="dash-quick-tile tone-gold">
-          <div className="dash-quick-tile-icon">
-            <Icon name="discovery" size={18} />
-          </div>
-          <div className="dash-quick-tile-text">
-            <div className="dash-quick-tile-label">Find Campaigns</div>
-            <div className="dash-quick-tile-sub">Discover brand deals that match your style</div>
-          </div>
-          <span className="dash-quick-tile-chevron">
-            <Icon name="chevronRight" size={13} />
-          </span>
-        </Link>
-        <Link href="/creator/ai-studio" className="dash-quick-tile tone-purple">
-          <div className="dash-quick-tile-icon">
-            <Icon name="ai" size={18} />
-          </div>
-          <div className="dash-quick-tile-text">
-            <div className="dash-quick-tile-label">AI Content Studio</div>
-            <div className="dash-quick-tile-sub">Generate captions, ideas, scripts &amp; more</div>
-          </div>
-          <span className="dash-quick-tile-chevron">
-            <Icon name="chevronRight" size={13} />
-          </span>
-        </Link>
-        <Link href="/creator/media-kit" className="dash-quick-tile tone-green">
-          <div className="dash-quick-tile-icon">
-            <Icon name="upload" size={18} />
-          </div>
-          <div className="dash-quick-tile-text">
-            <div className="dash-quick-tile-label">Upload Portfolio</div>
-            <div className="dash-quick-tile-sub">Showcase your best work to get noticed</div>
-          </div>
-          <span className="dash-quick-tile-chevron">
-            <Icon name="chevronRight" size={13} />
-          </span>
-        </Link>
-        <Link href="/creator/wallet" className="dash-quick-tile tone-peach">
-          <div className="dash-quick-tile-icon">
-            <Icon name="wallet" size={18} />
-          </div>
-          <div className="dash-quick-tile-text">
-            <div className="dash-quick-tile-label">Withdraw Money</div>
-            <div className="dash-quick-tile-sub">Access your earnings quickly and securely</div>
-          </div>
-          <span className="dash-quick-tile-chevron">
-            <Icon name="chevronRight" size={13} />
-          </span>
-        </Link>
-        <Link href="/creator/collaborations" className="dash-quick-tile tone-blue">
-          <div className="dash-quick-tile-icon">
+        <div className="cs-card cs-kpi">
+          <span className="cs-kpi-ic">
             <Icon name="collab" size={18} />
-          </div>
-          <div className="dash-quick-tile-text">
-            <div className="dash-quick-tile-label">Collaborations</div>
-            <div className="dash-quick-tile-sub">Track deals from invite to completion</div>
-          </div>
-          <span className="dash-quick-tile-chevron">
-            <Icon name="chevronRight" size={13} />
           </span>
-        </Link>
-        <Link href="/creator/chat" className="dash-quick-tile tone-pink">
-          <div className="dash-quick-tile-icon">
-            <Icon name="chat" size={18} />
-          </div>
-          <div className="dash-quick-tile-text">
-            <div className="dash-quick-tile-label">Chat &amp; Negotiation</div>
-            <div className="dash-quick-tile-sub">Reply to brands and manage offers</div>
-          </div>
-          <span className="dash-quick-tile-chevron">
-            <Icon name="chevronRight" size={13} />
-          </span>
-        </Link>
-      </div>
-
-      <div className="dash-locked-banner">
-        <div className="dash-locked-icon">
-          <Icon name="ai" size={20} />
+          <span className="cs-kpi-label">Active campaigns</span>
+          <b>{data.activeCollaborations}</b>
+          <span className="cs-kpi-note">{data.endingSoonCount > 0 ? `${data.endingSoonCount} ending this week` : "In progress now"}</span>
         </div>
-        <div className="dash-locked-body">
-          <div className="dash-locked-title-row">
-            <span className="dash-locked-title">AI Growth Coach — Coming Soon</span>
-            <span className="dash-locked-ai-badge">Powered by AI</span>
+        <div className="cs-card cs-kpi">
+          <span className="cs-kpi-ic">
+            <Icon name="checkCircle" size={18} />
+          </span>
+          <span className="cs-kpi-label">Completed campaigns</span>
+          <b>{data.completedCount}</b>
+          <span className="cs-kpi-note">{data.successRatePct !== null ? `${Math.round(data.successRatePct)}% success rate` : "Your track record"}</span>
+        </div>
+        <div className="cs-card cs-kpi">
+          <span className="cs-kpi-ic">
+            <Icon name="star" size={18} />
+          </span>
+          <span className="cs-kpi-label">Average rating</span>
+          <b>{data.ratingCount > 0 ? `${data.avgRating.toFixed(1)} ★` : "—"}</b>
+          <span className="cs-kpi-note">{data.ratingCount > 0 ? `From ${data.ratingCount} brand review${data.ratingCount === 1 ? "" : "s"}` : "No reviews yet"}</span>
+        </div>
+      </section>
+
+      <section className="cs-grid">
+        <div className="cs-card">
+          <div className="cs-head">
+            <h3>Active campaigns</h3>
+            <Link href="/creator/collaborations" className="cs-link">
+              View all <Icon name="chevronRight" size={12} />
+            </Link>
           </div>
-          <div className="dash-locked-sub">Get audience insights, content ideas, and personalized growth tips for your niche.</div>
-        </div>
-        <div className="dash-locked-checklist">
-          <span className="dash-locked-checklist-item">
-            <Icon name="checkCircle" size={13} /> Audience Analysis
-          </span>
-          <span className="dash-locked-checklist-item">
-            <Icon name="checkCircle" size={13} /> Growth Strategy
-          </span>
-          <span className="dash-locked-checklist-item">
-            <Icon name="checkCircle" size={13} /> Content Suggestions
-          </span>
-          <span className="dash-locked-checklist-item">
-            <Icon name="checkCircle" size={13} /> Personalized Insights
-          </span>
-        </div>
-        <span className="btn btn-secondary btn-sm dash-locked-cta" style={{ pointerEvents: "none" }}>
-          <Icon name="lock" size={13} /> Coming Soon
-        </span>
-      </div>
-
-      <div className="grid grid-4 mb-16">
-        <MetricCard label="Total Earnings" value={fmtCurrencyLocalized(data.earningsThisMonth, profile.country)} icon="wallet" trend={earningsTrend} note={earningsTrend ? undefined : "This month"} />
-        <MetricCard
-          label="Active Campaigns"
-          value={data.activeCollaborations}
-          icon="collab"
-          note={data.endingSoonCount > 0 ? `${data.endingSoonCount} ending this week` : "Live overview"}
-        />
-        <MetricCard
-          label="Completed Campaigns"
-          value={data.completedCount}
-          icon="checkCircle"
-          note={data.successRatePct !== null ? `${Math.round(data.successRatePct)}% success rate` : "Live overview"}
-        />
-        <MetricCard
-          label="Average Rating"
-          value={data.ratingCount > 0 ? data.avgRating.toFixed(1) : "—"}
-          icon="star"
-          note={data.ratingCount > 0 ? `Based on ${data.ratingCount} reviews` : "No reviews yet"}
-        />
-      </div>
-
-      <div className="grid grid-12 gap-16">
-        <div className="col-span-7">
-          <div className="card">
-            <div className="card-header">
-              <h3>Active Campaigns</h3>
-              <Link href="/creator/collaborations" className="card-link">
-                View All <Icon name="chevronRight" size={12} />
-              </Link>
-            </div>
-            {data.activeCampaignCards.length === 0 ? (
-              <EmptyState
-                icon="collab"
-                title="No active campaigns right now"
-                desc="Browse open campaigns to start your next collaboration."
-                action={
-                  <Link href="/creator/campaigns" className="btn btn-gold btn-sm">
-                    Browse Campaigns
-                  </Link>
-                }
-                compact
-              />
-            ) : (
-              data.activeCampaignCards.map((c) => (
-                <div className="dash-campaign-row" key={c.id}>
-                  <div className="dash-campaign-row-main">
-                    <div className="avatar sz-44">
-                      {c.brandAvatarUrl ? <Image src={c.brandAvatarUrl} alt={c.brandName} fill sizes="44px" /> : initialsOf(c.brandName)}
-                    </div>
-                    <div className="dash-campaign-text">
-                      <div className="dash-campaign-title">{c.title}</div>
-                      <div className="dash-campaign-brand">Brand: {c.brandName}</div>
-                      <div className="dash-campaign-meta">
-                        <span className={`badge badge-${c.badgeTone}`}>{c.badgeLabel}</span>
-                        <span className="dash-campaign-sub">{c.subText}</span>
-                      </div>
+          {data.activeCampaignCards.length === 0 ? (
+            <EmptyState
+              icon="collab"
+              title="No active campaigns right now"
+              desc="Browse open campaigns to start your next collaboration."
+              action={
+                <Link href="/creator/campaigns" className="cs-btn cs-btn-gold cs-btn-sm">
+                  Browse campaigns
+                </Link>
+              }
+              compact
+            />
+          ) : (
+            <div className="cs-camps">
+              {data.activeCampaignCards.map((c) => (
+                <div className="cs-camp" key={c.id}>
+                  <span className="cs-ring md">
+                    <span className="cs-ring-in">
+                      <span className="cs-ph">
+                        {c.brandAvatarUrl ? <Image src={c.brandAvatarUrl} alt={c.brandName} fill sizes="44px" /> : initialsOf(c.brandName)}
+                      </span>
+                    </span>
+                  </span>
+                  <div className="cs-camp-text">
+                    <b>{c.title}</b>
+                    <span>{c.brandName}</span>
+                    <div className="cs-camp-meta">
+                      <span className={`badge badge-${c.badgeTone}`}>{c.badgeLabel}</span>
+                      <span>{c.subText}</span>
                     </div>
                   </div>
-                  <Link
-                    href={c.ctaHref}
-                    className={`btn btn-sm dash-campaign-cta ${c.ctaLabel === "Upload Deliverable" ? "btn-gold" : "btn-secondary"}`}
-                  >
+                  <Link href={c.ctaHref} className={`cs-btn cs-btn-sm ${c.ctaLabel === "Upload Deliverable" ? "cs-btn-gold" : "cs-btn-soft"}`}>
                     {c.ctaLabel}
                   </Link>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="col-span-5">
-          <div className="card">
-            <div className="card-header">
-              <h3>Recent Activity</h3>
-              <Link href="/creator/notifications" className="card-link">
-                Mark as Read
+        <div className="cs-col">
+          <div className="cs-card">
+            <div className="cs-head">
+              <h3>Up next</h3>
+              <Link href="/creator/calendar" className="cs-link">
+                Calendar <Icon name="chevronRight" size={12} />
+              </Link>
+            </div>
+            {data.upcomingMeetings.length === 0 ? (
+              <EmptyState icon="calendar" title="Nothing scheduled" desc="Visits, deadlines and posting dates show up here." compact />
+            ) : (
+              <ul className="cs-sched">
+                {data.upcomingMeetings.map((m, i) => {
+                  const [day, mon] = m.date.split(" ");
+                  return (
+                    <li key={i}>
+                      <span className="cs-date">
+                        <b>{day}</b>
+                        <small>{(mon ?? "").toUpperCase()}</small>
+                      </span>
+                      <span className="cs-sched-text">
+                        <b>{m.title}</b>
+                        <span>{m.type}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="cs-card">
+            <div className="cs-head">
+              <h3>Recent activity</h3>
+              <Link href="/creator/notifications" className="cs-link">
+                All <Icon name="chevronRight" size={12} />
               </Link>
             </div>
             {data.recentActivity.length === 0 ? (
               <EmptyState icon="notification" title="No recent activity" desc="Updates from your campaigns will show up here." compact />
             ) : (
-              data.recentActivity.map((a) => (
-                <div className="dash-activity-row" key={a.id}>
-                  <div className="dash-activity-icon">
-                    <Icon name={ACTIVITY_ICON[a.category] ?? "notification"} size={14} />
-                  </div>
-                  <div className="dash-activity-body">
-                    <div className="dash-activity-title">{a.title}</div>
-                    {a.sub && <div className="dash-activity-sub">{a.sub}</div>}
-                    <div className="dash-activity-time">{fmtRelativeTime(a.createdAt).toUpperCase()}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="card mt-16">
-            <div className="card-header">
-              <h3>Upcoming Events</h3>
-              <Link href="/creator/calendar" className="card-link">
-                View Calendar
-              </Link>
-            </div>
-            {data.upcomingMeetings.length === 0 ? (
-              <EmptyState icon="calendar" title="No upcoming events" desc="Meetings and deadlines will show up here." compact />
-            ) : (
-              data.upcomingMeetings.map((m, i) => (
-                <div className="dash-activity-row" key={i}>
-                  <div className="dash-activity-icon">
-                    <Icon name="calendar" size={14} />
-                  </div>
-                  <div className="dash-activity-body">
-                    <div className="dash-activity-title">{m.title}</div>
-                    <div className="dash-activity-sub">{m.type}</div>
-                    <div className="dash-activity-time">{m.date.toUpperCase()}</div>
-                  </div>
-                </div>
-              ))
+              <ul className="cs-activity">
+                {data.recentActivity.map((a) => (
+                  <li key={a.id}>
+                    <span className="cs-act-ic">
+                      <Icon name={ACTIVITY_ICON[a.category] ?? "notification"} size={14} />
+                    </span>
+                    <span className="cs-act-text">
+                      <b>{a.title}</b>
+                      {a.sub && <span>{a.sub}</span>}
+                    </span>
+                    <time>{fmtRelativeTime(a.createdAt)}</time>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>
-      </div>
+      </section>
 
       {data.socialAccounts.length === 0 ? (
-        <div className="card mt-16">
-          <div className="card-header">
-            <h3>Social Performance</h3>
+        <div className="cs-card">
+          <div className="cs-head">
+            <h3>Social performance</h3>
           </div>
           <EmptyState
             icon="social"
             title="No social accounts connected"
             desc="Connect Instagram, YouTube or other platforms so brands can see your reach."
             action={
-              <Link href="/creator/social" className="btn btn-gold btn-sm">
+              <Link href="/creator/social" className="cs-btn cs-btn-gold cs-btn-sm">
                 Connect an account
               </Link>
             }
@@ -336,27 +373,48 @@ export default async function CreatorDashboardPage() {
           />
         </div>
       ) : (
-        <div className="mt-16">
+        <div className="cs-social">
           <SocialPerformanceCard snapshots={snapshots} accounts={data.socialAccounts} />
         </div>
       )}
 
-      <div className="card mt-16">
-        <div className="card-header">
-          <h3>Performance Snapshot</h3>
+      <section className="cs-bottom">
+        <div className="cs-card">
+          <div className="cs-head">
+            <h3>Performance snapshot</h3>
+          </div>
+          <div className="gauge-row" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
+            <RingGauge pct={data.profileCompletionPct} color="var(--color-gold)" label="Profile" sub="complete" />
+            <RingGauge
+              pct={data.ratingCount > 0 ? (data.avgRating / 5) * 100 : 0}
+              color="var(--color-success)"
+              label="Rating"
+              sub={data.ratingCount > 0 ? `${data.ratingCount} reviews` : "No reviews"}
+              displayText={data.ratingCount > 0 ? `${data.avgRating.toFixed(1)}★` : "—"}
+            />
+            <RingGauge pct={data.onTimeDeliveryPct} color="#e89bb4" label="On-time delivery" sub="of deliverables" />
+          </div>
         </div>
-        <div className="gauge-row" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
-          <RingGauge pct={data.profileCompletionPct} color="var(--color-gold)" label="Profile" sub="complete" />
-          <RingGauge
-            pct={data.ratingCount > 0 ? (data.avgRating / 5) * 100 : 0}
-            color="var(--color-success)"
-            label="Rating"
-            sub={data.ratingCount > 0 ? `${data.ratingCount} reviews` : "No reviews"}
-            displayText={data.ratingCount > 0 ? `${data.avgRating.toFixed(1)}★` : "—"}
-          />
-          <RingGauge pct={data.onTimeDeliveryPct} color="#b15fe0" label="On-time Delivery" sub="of deliverables" />
+
+        <div className="cs-card cs-coach">
+          <span className="cs-coach-ic">
+            <Icon name="ai" size={20} />
+          </span>
+          <div>
+            <div className="cs-coach-title">
+              AI Growth Coach <span className="cs-soon">Coming soon</span>
+            </div>
+            <p>Audience analysis, growth strategy and personalised content ideas for your niche.</p>
+            <div className="cs-coach-list">
+              {["Audience analysis", "Growth strategy", "Content suggestions", "Personalised insights"].map((t) => (
+                <span key={t}>
+                  <Icon name="checkCircle" size={12} /> {t}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
