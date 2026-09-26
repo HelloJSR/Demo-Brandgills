@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot } from "@/lib/actions/collaboration";
@@ -70,6 +71,9 @@ function dayLabelFor(iso: string): string {
   const dateStr = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   return d.toDateString() === new Date().toDateString() ? `Today, ${dateStr}` : dateStr;
 }
+
+// After these stages the content deadline no longer matters.
+const DUE_CLOSED_STAGES = new Set(["approval", "payment", "completion", "rating", "declined", "cancelled"]);
 
 export function ChatThreadView({
   thread,
@@ -170,6 +174,14 @@ export function ChatThreadView({
               <span>Deadline</span>
               <b>{thread.deadline ? fmtDate(thread.deadline) : "TBD"}</b>
             </div>
+            {thread.deadline && !DUE_CLOSED_STAGES.has(thread.stage) && (
+              <div className="chat-due">
+                <span>Content due in</span>
+                <b>
+                  <DeadlineCountdown to={thread.deadline} compact label="" endedLabel="Past due" />
+                </b>
+              </div>
+            )}
           </div>
           {campaignHref && (
             <Link href={campaignHref} className="card-link">
