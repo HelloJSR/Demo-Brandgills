@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
 import { RateCardSection } from "@/components/creator/RateCardSection";
@@ -46,6 +47,7 @@ export function MediaKitContent({
   const engagement = weightedEngagement(accounts);
   const { avg: rating, count: ratingCount } = ratingSummary(reviews);
   const categories = creatorProfile?.categories ?? [];
+  const certifications = Array.isArray(creatorProfile?.certifications) ? creatorProfile.certifications : [];
   const niche = categories[0] || "Creator";
   const location = creatorProfile?.location;
 
@@ -183,6 +185,39 @@ export function MediaKitContent({
         </div>
         <AudienceInsights genderFemalePct={creatorProfile?.gender_female_pct ?? null} ageBands={creatorProfile?.age_bands ?? null} />
       </section>
+
+      {certifications.length > 0 && (
+        <section className="mk-section">
+          <div className="mk-section-head">
+            <div>
+              <span>CREDENTIALS</span>
+              <h2>Certifications</h2>
+            </div>
+            <p>Courses and certificates this creator holds.</p>
+          </div>
+          <div className="mk-certs">
+            {certifications.map((c, i) => (
+              <div className="mk-cert" key={i}>
+                <span className="mk-cert-ic">
+                  <Icon name="checkCircle" size={16} />
+                </span>
+                <div>
+                  <b>
+                    {c.url ? (
+                      <a href={c.url} target="_blank" rel="noreferrer noopener">
+                        {c.title}
+                      </a>
+                    ) : (
+                      c.title
+                    )}
+                  </b>
+                  <small>{[c.issuer, c.year].filter(Boolean).join(" · ")}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mk-section">
         <div className="mk-section-head">

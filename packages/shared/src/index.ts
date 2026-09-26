@@ -467,6 +467,13 @@ export interface AgeBand {
   v: number;
 }
 
+export interface CreatorCertification {
+  title: string;
+  issuer: string;
+  year: number | null;
+  url: string | null;
+}
+
 export interface CreatorProfile {
   profile_id: string;
   bio: string | null;
@@ -487,6 +494,8 @@ export interface CreatorProfile {
   license_number: string | null;
   license_document_url: string | null;
   verification_status: "unverified" | "pending" | "verified" | "rejected";
+  /** Creator-added certifications (migration 0042). */
+  certifications?: CreatorCertification[] | null;
   updated_at: string;
 }
 

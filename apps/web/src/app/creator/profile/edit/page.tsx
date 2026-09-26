@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { ProfileForm } from "../ProfileForm";
 import { ChangePasswordCard } from "@/components/account/ChangePasswordCard";
+import { CertificationsEditor } from "@/components/creator/CertificationsEditor";
 import { VerificationSection } from "../VerificationSection";
 import type { CreatorProfile } from "@brandgills/shared";
 
@@ -39,6 +40,7 @@ export default async function EditCreatorProfilePage() {
       <div className="card">
         <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} />
       </div>
+      <CertificationsEditor initial={creatorProfile?.certifications ?? []} />
       <ChangePasswordCard />
       <VerificationSection
         licenseNumber={creatorProfile?.license_number ?? null}
