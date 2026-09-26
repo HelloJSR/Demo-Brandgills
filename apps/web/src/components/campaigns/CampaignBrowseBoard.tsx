@@ -21,7 +21,6 @@ type Tab = "all" | CampaignBoardStatus;
 const TABS: { key: Tab; label: string }[] = [
   { key: "all", label: "All" },
   { key: "open", label: "Open to apply" },
-  { key: "applied", label: "Applied" },
   { key: "active", label: "Active" },
   { key: "completed", label: "Completed" },
 ];
@@ -103,10 +102,7 @@ function Card({ item, country }: { item: CampaignBoardItem; country: string | nu
   return (
     <article className="fx-card">
       <Link href={`/creator/campaigns/${c.id}`} className={`fx-cover${c.cover_url ? "" : " empty"}`} style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
-        <span className="fx-cover-top">
-          {c.category && <span className="fx-chip">{c.category}</span>}
-          <span className={`fx-status ${pill.tone}`}>{pill.label}</span>
-        </span>
+        <span className="fx-cover-top">{c.category && <span className="fx-chip">{c.category}</span>}</span>
         <span className="fx-cover-bottom">
           <span className="fx-brand">
             <span className="fx-brand-av">{item.brandLocked ? <Icon name="lock" size={11} /> : initialsOf(item.brandName)}</span>
@@ -120,6 +116,7 @@ function Card({ item, country }: { item: CampaignBoardItem; country: string | nu
           <Link href={`/creator/campaigns/${c.id}`}>{c.title}</Link>
         </h3>
         <div className="fx-meta">
+          <span className={`fx-status ${pill.tone}`}>{pill.label}</span>
           <span className="fx-type">{typeLabel(c.campaign_type)}</span>
           <span className="fx-plats">
             {c.platforms.slice(0, 4).map((p) => (
@@ -215,8 +212,8 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
     if (q && !`${i.campaign.title} ${i.brandName} ${i.campaign.category ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  const countFor = (t: Tab) => (t === "all" ? base.length : base.filter((i) => i.status === t || (t === "applied" && i.status === "rejected")).length);
-  const filtered = base.filter((i) => tab === "all" || i.status === tab || (tab === "applied" && i.status === "rejected"));
+  const countFor = (t: Tab) => (t === "all" ? base.length : base.filter((i) => i.status === t).length);
+  const filtered = base.filter((i) => tab === "all" || i.status === tab);
 
   const sorted = [...filtered].sort((a, b) => {
     if (sort === "fit") return (b.fitScore ?? -1) - (a.fitScore ?? -1);
@@ -301,6 +298,16 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
               })}
             </div>
           )}
+          {categoryOptions.length > 1 && (
+            <div className="fx-niche">
+              <CustomSelect
+                ariaLabel="Niche"
+                value={category}
+                onChange={setCategory}
+                options={[{ label: "All niches", value: "" }, ...categoryOptions.map((c) => ({ label: c, value: c }))]}
+              />
+            </div>
+          )}
           {typeOptions.length > 1 && (
             <div className="fx-seg" role="group" aria-label="Collaboration type">
               <button type="button" className={type === "" ? "active" : ""} onClick={() => setType("")}>
@@ -315,18 +322,6 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
           )}
         </div>
 
-        {categoryOptions.length > 1 && (
-          <div className="fx-cats" role="group" aria-label="Categories">
-            <button type="button" className={category === "" ? "active" : ""} onClick={() => setCategory("")}>
-              All niches
-            </button>
-            {categoryOptions.map((c) => (
-              <button type="button" key={c} className={category === c ? "active" : ""} onClick={() => setCategory(category === c ? "" : c)}>
-                {c}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="fx-summary">
