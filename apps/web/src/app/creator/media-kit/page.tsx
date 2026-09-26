@@ -10,6 +10,8 @@ import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import Link from "next/link";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { kitSlug } from "@/lib/media-kit-link";
+import { getInfluencerScore } from "@/lib/influencer-score";
+import { InfluencerScoreCard } from "@/components/creator/InfluencerScoreCard";
 
 export default async function CreatorMediaKitPage() {
   const profile = await getCurrentProfile();
@@ -103,6 +105,7 @@ export default async function CreatorMediaKitPage() {
           </Link>
         )}
       </div>
+      <InfluencerScoreCard data={await getInfluencerScore(profile.id)} compact publicView />
       <MediaKitContent
         country={profile.country}
         data={{

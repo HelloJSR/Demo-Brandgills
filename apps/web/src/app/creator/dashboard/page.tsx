@@ -4,6 +4,8 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorDashboardData } from "./data";
 import { RingGauge } from "@/components/dashboard/RingGauge";
 import { SocialPerformanceCard } from "@/components/dashboard/SocialPerformanceCard";
+import { InfluencerScoreCard } from "@/components/creator/InfluencerScoreCard";
+import { getInfluencerScore } from "@/lib/influencer-score";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
@@ -30,7 +32,11 @@ const QUICK: { href: string; label: string; sub: string; icon: IconName }[] = [
 // the same live data the dashboard always showed.
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
-  const [data, snapshots] = await Promise.all([getCreatorDashboardData(profile.id, profile.country), getEngagementSnapshots(profile.id)]);
+  const [data, snapshots, score] = await Promise.all([
+    getCreatorDashboardData(profile.id, profile.country),
+    getEngagementSnapshots(profile.id),
+    getInfluencerScore(profile.id),
+  ]);
   const firstName = (profile.full_name || profile.username || "there").split(" ")[0];
   const cp = data.creatorProfile;
   const name = profile.full_name || profile.username || "Creator";
@@ -246,6 +252,8 @@ export default async function CreatorDashboardPage() {
           <span className="cs-kpi-note">{data.ratingCount > 0 ? `From ${data.ratingCount} brand review${data.ratingCount === 1 ? "" : "s"}` : "No reviews yet"}</span>
         </div>
       </section>
+
+      <InfluencerScoreCard data={score} />
 
       <section className="cs-grid">
         <div className="cs-card">

@@ -7,6 +7,8 @@ import { MediaKitContent } from "@/components/creator/MediaKitContent";
 import { Icon } from "@/components/icons/Icon";
 import { getReviewsWithReviewers, getOnTimePostingRate } from "@/lib/media-kit-data";
 import { kitSlug } from "@/lib/media-kit-link";
+import { getInfluencerScore } from "@/lib/influencer-score";
+import { InfluencerScoreCard } from "@/components/creator/InfluencerScoreCard";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 
 // Public media kit — the link a creator shares with brands outside
@@ -48,7 +50,7 @@ export default async function PublicMediaKitPage({ params }: { params: Promise<{
   const { profile, creatorProfile } = found;
   const admin = createAdminClient();
 
-  const [{ data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate] = await Promise.all([
+  const [{ data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate, score] = await Promise.all([
     admin.from("social_accounts").select("platform, handle, followers, engagement, last_synced_at").eq("creator_id", profile.id),
     admin.from("portfolio_items").select("brand_name, campaign_name, platform, result_text, cover_url").eq("creator_id", profile.id).order("created_at", { ascending: false }),
     admin
@@ -57,6 +59,7 @@ export default async function PublicMediaKitPage({ params }: { params: Promise<{
       .eq("creator_id", profile.id),
     getReviewsWithReviewers(profile.id, true),
     getOnTimePostingRate(profile.id, true),
+    getInfluencerScore(profile.id),
   ]);
 
   const name = profile.full_name || profile.username || "Creator";
@@ -64,6 +67,7 @@ export default async function PublicMediaKitPage({ params }: { params: Promise<{
   return (
     <PublicShell>
       <div className="media-kit-rich public-kit">
+        <InfluencerScoreCard data={score} compact publicView />
         <MediaKitContent
           country={profile.country}
           data={{
