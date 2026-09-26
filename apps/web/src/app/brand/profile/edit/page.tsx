@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { BrandProfileForm } from "../BrandProfileForm";
+import { ChangePasswordCard } from "@/components/account/ChangePasswordCard";
 import type { BrandProfile } from "@brandgills/shared";
 
 export default async function EditBrandProfilePage() {
@@ -33,6 +34,7 @@ export default async function EditBrandProfilePage() {
       <div className="card">
         <BrandProfileForm profile={profile} brandProfile={brandProfile ?? null} />
       </div>
+      <ChangePasswordCard />
     </div>
   );
 }

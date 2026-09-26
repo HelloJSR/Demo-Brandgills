@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { ProfileForm } from "../ProfileForm";
+import { ChangePasswordCard } from "@/components/account/ChangePasswordCard";
 import { VerificationSection } from "../VerificationSection";
 import type { CreatorProfile } from "@brandgills/shared";
 
@@ -38,6 +39,7 @@ export default async function EditCreatorProfilePage() {
       <div className="card">
         <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} />
       </div>
+      <ChangePasswordCard />
       <VerificationSection
         licenseNumber={creatorProfile?.license_number ?? null}
         verificationStatus={creatorProfile?.verification_status ?? "unverified"}

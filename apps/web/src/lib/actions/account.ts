@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { isSupportedCountry } from "@/lib/currency";
@@ -19,4 +20,35 @@ export async function updateCountry(_prev: ActionState, formData: FormData): Pro
   // Every page shows money in this currency — refresh them all.
   revalidatePath("/", "layout");
   return { success: "Regional settings updated." };
+}
+
+export type PasswordState = ActionState;
+
+// Change password from inside the account. The current password is checked
+// with a throwaway client (no cookies), so it never touches the live session.
+export async function changePassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const current = String(formData.get("current_password") ?? "");
+  const next = String(formData.get("new_password") ?? "");
+  const confirm = String(formData.get("confirm_password") ?? "");
+  if (!current || !next) return { error: "Fill in your current and new password." };
+  if (next.length < 8) return { error: "The new password must be at least 8 characters." };
+  if (next !== confirm) return { error: "The two new passwords don't match." };
+  if (next === current) return { error: "Choose a password different from the current one." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { error: "Please sign in again." };
+
+  const checker = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: wrong } = await checker.auth.signInWithPassword({ email: user.email, password: current });
+  if (wrong) return { error: "Your current password is incorrect." };
+  await checker.auth.signOut().catch(() => undefined);
+
+  const { error } = await supabase.auth.updateUser({ password: next });
+  if (error) return { error: error.message };
+  return { success: "Password changed." };
 }
