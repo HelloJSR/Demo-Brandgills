@@ -46,3 +46,85 @@
 .sidebar.collapsed .creator-side-me-text {
   display: none;
 }
+
+/* Media kit banner: ⋮ menu (Copy share link, Export PDF) */
+.media-kit-hero > .mk-hero-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+}
+.mk-menu {
+  position: relative;
+}
+.mk-menu-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(10, 10, 12, 0.45);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.15s, transform 0.15s;
+}
+.mk-menu-btn:hover,
+.mk-menu-btn[aria-expanded="true"] {
+  background: rgba(10, 10, 12, 0.7);
+  transform: scale(1.05);
+}
+.media-kit-hero-fallback .mk-menu-btn {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.mk-menu-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 250px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+}
+.mk-menu-list button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mk-menu-list button > svg {
+  margin-top: 2px;
+  color: var(--color-gold);
+}
+.mk-menu-list button:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+}
+.mk-menu-list button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.mk-menu-list span {
+  display: flex;
+  flex-direction: column;
+}
+.mk-menu-list b {
+  font-size: 13px;
+}
+.mk-menu-list small {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}

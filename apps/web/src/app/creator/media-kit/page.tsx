@@ -46,8 +46,11 @@ export default async function CreatorMediaKitPage() {
       <PageHeader
         title="Media Kit"
         sub="A shareable, presentation-ready summary of your reach and rate card."
-        actions={
+      />
+      <MediaKitContent
+        heroActions={
           <MediaKitActions
+            sharePath={slug && creatorProfile?.is_public !== false ? `/kit/${slug}` : null}
             pdfData={{
               name,
               avatarUrl: creatorProfile?.avatar_url ?? null,
@@ -75,8 +78,6 @@ export default async function CreatorMediaKitPage() {
             }}
           />
         }
-      />
-      <MediaKitContent
         afterHero={
           <>
             <div className="kit-share">

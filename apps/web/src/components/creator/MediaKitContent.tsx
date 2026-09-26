@@ -30,12 +30,15 @@ export function MediaKitContent({
   footerAction,
   country,
   afterHero,
+  heroActions,
 }: {
   data: MediaKitData;
   footerAction: ReactNode;
   country: string | null;
   /** Shown right under the profile banner (share link, influencer score). */
   afterHero?: ReactNode;
+  /** Top-right of the profile banner (the ⋮ menu). */
+  heroActions?: ReactNode;
 }) {
   const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan } = data;
   const accounts = data.socialAccounts;
@@ -57,6 +60,7 @@ export function MediaKitContent({
     <>
       <div className={`media-kit-hero mb-16${hasCoverPhoto ? "" : " media-kit-hero-fallback"}`} style={heroStyle}>
         <div className="mk-eyebrow">OFFICIAL CREATOR MEDIA KIT · {new Date().getFullYear()}</div>
+        {heroActions && <div className="mk-hero-actions">{heroActions}</div>}
         <div className="flex items-center gap-16">
           <div className="creator-photo mk-photo">
             {creatorProfile?.avatar_url ? (
