@@ -1266,3 +1266,71 @@
     padding: 10px 14px 16px;
   }
 }
+
+/* ---- Compact empty state: tools fit one row, nothing hides behind the composer ---- */
+.gx-canvas {
+  padding: 26px 36px 12px;
+}
+.gx-hero {
+  margin: 0 auto;
+  padding-bottom: 8px;
+  gap: 6px;
+}
+.gx-orb {
+  width: 56px;
+  height: 56px;
+  box-shadow: inset 0 0 0 1px rgba(246, 216, 143, 0.35), 0 0 0 6px rgba(224, 179, 92, 0.05), 0 0 34px 2px rgba(224, 179, 92, 0.3);
+}
+.gx-orb::after {
+  inset: -9px;
+}
+.gx-hero h3 {
+  margin-top: 12px;
+  font-size: 24px;
+}
+.gx-hero p {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.gx-group-tabs {
+  margin-bottom: 12px;
+}
+.gx-tool-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.gx-tcard {
+  position: relative;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.gx-tcard .gx-price {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.gx-tcard-text b {
+  font-size: 13.5px;
+}
+.gx-tcard-text small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 11.5px;
+}
+.gx-try {
+  margin: 18px 0 4px;
+}
+.gx-suggest {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+.gx-suggest button {
+  padding: 11px 14px;
+  font-size: 12.5px;
+}
+.gx-composer {
+  padding: 8px 28px 16px;
+}
