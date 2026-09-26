@@ -3,6 +3,7 @@ import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "./StageBadge";
 import { StageTimeline } from "./StageTimeline";
 import { ChatBox } from "./ChatBox";
+import { ActivityTimeline } from "./ActivityTimeline";
 import { EscrowActionButton } from "./EscrowActionButton";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
 import { DeliverableAttachments } from "./DeliverableAttachments";
@@ -192,6 +193,11 @@ export function CollaborationDetail({
 
         <div className="col-span-4">
           <ChatBox collaborationId={collab.id} messages={collab.messages} viewerId={viewerId} otherPartyName={otherParty} />
+          <ActivityTimeline
+            collab={collab}
+            brandName={collab.brand?.business_name || collab.brand?.full_name || "Brand"}
+            creatorName={collab.creator?.full_name || collab.creator?.username || "Creator"}
+          />
           {theirRating && (
             <div className="card mt-16">
               <div className="card-header">
