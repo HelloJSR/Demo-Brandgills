@@ -120,6 +120,18 @@ export async function getAgreements(viewerId: string, viewerRole: "creator" | "b
   });
 }
 
+/** One sent snapshot of the terms (migration 0043). */
+export interface AgreementVersion {
+  version: number;
+  amount: number;
+  scopeOfWork: string | null;
+  deliverablesText: string | null;
+  paymentTerms: string | null;
+  usageRights: string | null;
+  additionalTerms: string | null;
+  createdAt: string;
+}
+
 export interface AgreementDetail {
   id: string;
   contractId: string;
@@ -160,6 +172,7 @@ export interface AgreementDetail {
   /** When the terms were changed via an accepted chat offer, most recent last — kept
       out of the `agreements` row itself since the offer message is already the record. */
   termsUpdatedAt: string[];
+  versions: AgreementVersion[];
 }
 
 export async function getAgreementDetail(agreementId: string, viewerId: string): Promise<AgreementDetail | null> {
@@ -212,6 +225,23 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     termsUpdatedAt = (acceptedOffers ?? []).map((m) => m.created_at);
   }
 
+  // Missing table (migration 0043 not run yet) just means no history.
+  const { data: versionRows } = await supabase
+    .from("agreement_versions")
+    .select("version, amount, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, created_at")
+    .eq("agreement_id", agreement.id)
+    .order("version", { ascending: true });
+  const versions: AgreementVersion[] = (versionRows ?? []).map((v) => ({
+    version: v.version,
+    amount: Number(v.amount),
+    scopeOfWork: v.scope_of_work,
+    deliverablesText: v.deliverables_text,
+    paymentTerms: v.payment_terms,
+    usageRights: v.usage_rights,
+    additionalTerms: v.additional_terms,
+    createdAt: v.created_at,
+  }));
+
   const brandName = brand?.business_name || brand?.full_name || "A brand";
   const creatorName = creator?.full_name || creator?.username || "Creator";
   const fallbackScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaign?.title ? ` for the ${campaign.title} campaign` : ""}${collab.platform ? ` on ${collab.platform}` : ""}.`;
@@ -247,5 +277,6 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     startDate: campaign?.start_date ?? null,
     deadline: collab.deadline,
     termsUpdatedAt,
+    versions,
   };
 }

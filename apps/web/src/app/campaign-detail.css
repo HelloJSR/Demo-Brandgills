@@ -1148,3 +1148,108 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Agreement version history */
+.agv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.agv-item {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--color-surface-alt, transparent);
+}
+.agv-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.agv-head > svg {
+  margin-left: auto;
+  color: var(--color-muted);
+  transition: transform 0.2s;
+}
+.agv-item.open .agv-head > svg {
+  transform: rotate(180deg);
+}
+.agv-no {
+  min-width: 30px;
+  height: 26px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.agv-meta b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.agv-meta em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--color-success);
+  border: 1px solid currentColor;
+}
+.agv-meta small {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.agv-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.agv-changes span {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--color-gold);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+.agv-changes.muted {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.agv-terms {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.agv-terms dt {
+  margin-top: 8px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+.agv-terms dd {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.agv-terms dd.changed {
+  padding-left: 8px;
+  border-left: 2px solid var(--color-gold);
+}
+.agv-terms dd s {
+  margin-left: 8px;
+  color: var(--color-muted);
+}

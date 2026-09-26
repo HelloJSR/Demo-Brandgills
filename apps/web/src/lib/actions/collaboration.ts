@@ -393,6 +393,27 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
   const { error } = await supabase.from("agreements").update(update).eq("id", agreement.id);
   if (error) return { error: error.message };
 
+  // Version history: snapshot the terms exactly as sent (best-effort — a
+  // missing table only means no history is kept).
+  const { data: lastVersion } = await supabase
+    .from("agreement_versions")
+    .select("version")
+    .eq("agreement_id", agreement.id)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  await supabase.from("agreement_versions").insert({
+    agreement_id: agreement.id,
+    version: (lastVersion?.version ?? 0) + 1,
+    amount,
+    scope_of_work: update.scope_of_work,
+    deliverables_text: update.deliverables_text,
+    payment_terms: update.payment_terms,
+    usage_rights: update.usage_rights,
+    additional_terms: update.additional_terms,
+    sent_by: profile.id,
+  });
+
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {
     const { data: created } = await supabase

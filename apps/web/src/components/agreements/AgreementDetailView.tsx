@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { signAgreement, rejectAgreement, removeSignature, type ActionState } from "@/lib/actions/collaboration";
 import { PrintButton } from "@/components/agreements/PrintButton";
+import { AgreementVersions } from "@/components/agreements/AgreementVersions";
 import { SignaturePad } from "@/components/agreements/SignaturePad";
 import { SendAgreementModal } from "@/components/chat/SendAgreementModal";
 import { Icon } from "@/components/icons/Icon";
@@ -123,6 +124,7 @@ export function AgreementDetailView({
   const auditItems = [
     { title: "Agreement generated", time: agr.createdAt },
     ...agr.termsUpdatedAt.map((time) => ({ title: "Terms updated (offer accepted)", time })),
+    ...agr.versions.map((v) => ({ title: v.version === 1 ? "Sent for signature (v1)" : `Revised & resent (v${v.version})`, time: v.createdAt })),
     ...(agr.signedBrandAt ? [{ title: `${agr.brandName} signed`, time: agr.signedBrandAt }] : []),
     ...(agr.signedCreatorAt ? [{ title: `${agr.creatorName} signed`, time: agr.signedCreatorAt }] : []),
   ].sort((a, b) => a.time.localeCompare(b.time));
@@ -403,6 +405,8 @@ export function AgreementDetailView({
               </div>
             ))}
           </div>
+
+          <AgreementVersions versions={agr.versions} country={country} />
 
           <Link href={`${basePath}/collaborations/${agr.collaborationId}`} className="btn btn-secondary btn-block">
             View Linked Collaboration
