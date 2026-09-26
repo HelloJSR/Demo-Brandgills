@@ -159,10 +159,12 @@ export function AiStudio({
   const [filter, setFilter] = useState<HistFilter>("all");
   const [search, setSearch] = useState("");
   const [railOpen, setRailOpen] = useState(false);
+  const [heroGroup, setHeroGroup] = useState<AiToolGroup | null>(null);
   const threadEnd = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const tool = visible.find((t) => t.id === toolId);
+  const shownGroup: AiToolGroup = heroGroup ?? tool?.group ?? "write";
   const freeLeft = allowance.limit === null ? null : Math.max(0, allowance.limit - allowance.used);
   const isFree = !!tool && (freeLeft === null || freeLeft > 0 || tool.credits === 0);
   const short = !!tool && !isFree && credits < tool.credits;
@@ -328,30 +330,46 @@ export function AiStudio({
               </span>
               <h3>What will you create today?</h3>
               <p>Pick a tool, describe your idea — BrandGills AI does the rest.</p>
-              <div className="gx-tool-grid">
-                {GROUPS.flatMap((g) => visible.filter((t) => t.group === g)).map((t) => (
-                  <button
-                    type="button"
-                    key={t.id}
-                    className={`gx-tcard${t.id === toolId ? " active" : ""}${t.available ? "" : " off"}`}
-                    onClick={() => chooseTool(t.id)}
-                  >
-                    <span className={`gx-tool-ic xs kind-${t.kind}`}>
-                      <Icon name={TOOL_ICON[t.id] ?? "ai"} size={11} />
-                    </span>
-                    {t.title}
-                    <small>{t.available ? (t.credits === 0 ? "Free" : `${t.credits} cr`) : "Off"}</small>
+              <div className="gx-group-tabs" role="tablist">
+                {GROUPS.filter((g) => visible.some((t) => t.group === g)).map((g) => (
+                  <button type="button" role="tab" key={g} aria-selected={shownGroup === g} className={shownGroup === g ? "active" : ""} onClick={() => setHeroGroup(g)}>
+                    {GROUP_LABEL[g]}
                   </button>
                 ))}
               </div>
-              {tool?.available && (
-                <div className="gx-suggest">
-                  {(SUGGESTIONS[tool.id] ?? []).map((s) => (
-                    <button key={s} type="button" onClick={() => setPrompt(s)}>
-                      <Icon name="arrowRight" size={12} /> {s}
+              <div className="gx-tool-grid">
+                {visible
+                  .filter((t) => t.group === shownGroup)
+                  .map((t) => (
+                    <button
+                      type="button"
+                      key={t.id}
+                      className={`gx-tcard${t.id === toolId ? " active" : ""}${t.available ? "" : " off"}`}
+                      onClick={() => chooseTool(t.id)}
+                    >
+                      <span className={`gx-tool-ic kind-${t.kind}`}>
+                        <Icon name={TOOL_ICON[t.id] ?? "ai"} size={15} />
+                      </span>
+                      <span className="gx-tcard-text">
+                        <b>{t.title}</b>
+                        <small>{t.description}</small>
+                      </span>
+                      <span className={`gx-price${t.credits === 0 ? " free" : ""}`}>{t.available ? (t.credits === 0 ? "Free" : `${t.credits} cr`) : "Off"}</span>
                     </button>
                   ))}
-                </div>
+              </div>
+              {tool?.available && (SUGGESTIONS[tool.id] ?? []).length > 0 && (
+                <>
+                  <div className="gx-label gx-try">Try an idea</div>
+                  <div className="gx-suggest">
+                    {(SUGGESTIONS[tool.id] ?? []).map((s) => (
+                      <button key={s} type="button" onClick={() => setPrompt(s)}>
+                        <span>{s}</span>
+                        <Icon name="arrowRight" size={13} />
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           ) : (

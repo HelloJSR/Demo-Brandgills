@@ -1066,3 +1066,203 @@
     animation: none;
   }
 }
+
+/* ============================================================================
+   Breathing room — calmer galaxy, roomier panels, grouped tools, idea cards.
+   ========================================================================== */
+.gx-page {
+  --gx-panel: rgba(28, 29, 34, 0.88);
+  --gx-panel-2: rgba(38, 39, 46, 0.9);
+  --gx-line: rgba(255, 255, 255, 0.09);
+  --gx-line-2: rgba(243, 163, 58, 0.4);
+  background: radial-gradient(900px 560px at 85% -10%, rgba(243, 163, 58, 0.12), transparent 60%), #141519;
+}
+.gx-page::before {
+  opacity: 0.28;
+}
+.gx-page::after {
+  opacity: 0.16;
+}
+.gx {
+  gap: 20px;
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+/* History rail */
+.gx-rail {
+  padding: 18px 16px 16px;
+  gap: 14px;
+}
+.gx-hrow {
+  padding: 10px;
+  margin-bottom: 2px;
+}
+.gx-hist-group + .gx-hist-group {
+  margin-top: 6px;
+}
+
+/* Stage */
+.gx-stage-head {
+  padding: 16px 24px;
+}
+.gx-canvas {
+  padding: 40px 44px 16px;
+}
+.gx-hero {
+  max-width: 860px;
+  gap: 10px;
+}
+.gx-orb {
+  width: 84px;
+  height: 84px;
+}
+.gx-hero h3 {
+  margin-top: 18px;
+  font-size: 30px;
+}
+.gx-hero p {
+  margin-bottom: 18px;
+}
+
+/* Tool groups: tabs + a few roomy cards */
+.gx-group-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gx-line);
+  background: rgba(0, 0, 0, 0.25);
+}
+.gx-group-tabs button {
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gx-group-tabs button.active {
+  background: var(--gx-grad);
+  color: #20160a;
+}
+.gx-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+}
+.gx-tcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: auto;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--gx-line);
+  background: var(--gx-panel-2);
+  color: var(--color-text);
+  text-align: left;
+}
+.gx-tcard-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gx-tcard-text b {
+  font-size: 14px;
+}
+.gx-tcard-text small {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.gx-tcard .gx-price {
+  align-self: flex-start;
+}
+.gx-tcard:hover {
+  border-color: var(--gx-line-2);
+  background: rgba(243, 163, 58, 0.06);
+}
+.gx-tcard.active {
+  border-color: var(--gx-line-2);
+  background: rgba(243, 163, 58, 0.1);
+  box-shadow: 0 0 0 1px rgba(243, 163, 58, 0.25), 0 14px 32px -20px rgba(243, 163, 58, 0.6);
+}
+
+/* Ideas as cards */
+.gx-try {
+  align-self: flex-start;
+  margin: 26px 0 6px;
+}
+.gx-suggest {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 0;
+}
+.gx-suggest button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gx-line);
+  background: rgba(0, 0, 0, 0.22);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gx-suggest button > svg {
+  flex-shrink: 0;
+  color: var(--gx-gold);
+  opacity: 0.6;
+}
+.gx-suggest button:hover > svg {
+  opacity: 1;
+}
+
+/* Thread & composer */
+.gx-thread {
+  gap: 22px;
+  max-width: 860px;
+}
+.gx-composer {
+  max-width: 900px;
+  padding: 12px 28px 22px;
+}
+.gx-prompt {
+  gap: 10px;
+  padding: 14px 14px 12px 20px;
+}
+.gx-prompt-bar {
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gx-line);
+}
+.gx-composer-foot {
+  margin-top: 10px;
+  opacity: 0.8;
+}
+
+@media (max-width: 1024px) {
+  .gx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gx-canvas {
+    padding: 24px 18px 12px;
+  }
+  .gx-composer {
+    padding: 10px 14px 16px;
+  }
+}
