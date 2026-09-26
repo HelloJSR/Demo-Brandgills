@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Icon } from "@/components/icons/Icon";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { NewTicketForm, TicketReplyForm, type TicketPreset } from "./SupportForms";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { fmtDateTime, fmtRelativeTime } from "@/lib/format";
@@ -15,7 +14,25 @@ const STATUS_LABEL: Record<string, string> = { open: "Open", in_progress: "In pr
 
 // Help & Support — shared by the Creator and Brand portals.
 /** ?collab=<id>&category=dispute pre-fills the new-ticket form (Report a problem on a collaboration). */
-export async function SupportListPage({ searchParams }: { searchParams?: Promise<{ collab?: string; category?: string; subject?: string }> } = {}) {
+const CATEGORY_ICON: Record<string, IconName> = {
+  account: "users",
+  payment: "wallet",
+  campaign: "campaigns",
+  collaboration: "collab",
+  dispute: "flag",
+  technical: "settings",
+  feedback: "star",
+  other: "info",
+};
+const QUICK_HELP: { label: string; sub: string; icon: IconName; href: string }[] = [
+  { label: "Payments & wallet", sub: "Payouts, escrow, credits", icon: "wallet", href: "?category=payment" },
+  { label: "Report a problem", sub: "A dispute with a brand or creator", icon: "flag", href: "?category=dispute" },
+  { label: "Account & login", sub: "Profile, access, verification", icon: "users", href: "?category=account" },
+  { label: "Read the FAQ", sub: "Quick answers to common questions", icon: "info", href: "/faq" },
+];
+type StatusFilter = "all" | "open" | "resolved";
+
+export async function SupportListPage({ searchParams }: { searchParams?: Promise<{ collab?: string; category?: string; subject?: string; status?: string }> } = {}) {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const sp = (await searchParams) ?? {};
@@ -39,37 +56,85 @@ export async function SupportListPage({ searchParams }: { searchParams?: Promise
   const tickets = (data ?? []) as SupportTicket[];
   const base = `/${profile.account_type}/support`;
 
+  const status: StatusFilter = sp.status === "open" || sp.status === "resolved" ? sp.status : "all";
+  const isOpen = (t: SupportTicket) => t.status === "open" || t.status === "in_progress";
+  const shown = tickets.filter((t) => (status === "all" ? true : status === "open" ? isOpen(t) : !isOpen(t)));
+  const counts = { all: tickets.length, open: tickets.filter(isOpen).length, resolved: tickets.filter((t) => !isOpen(t)).length };
+
   return (
-    <div>
-      <PageHeader title="Help & Support" />
-      <div className="admin-two-col">
-        <div className="card">
-          <div className="card-header">
+    <div className="hs-page">
+      <section className="wl-hero hs-hero">
+        <div className="wl-hero-main">
+          <span className="db-eyebrow">Help & support</span>
+          <h1 className="hs-title">
+            How can we <em>help</em>?
+          </h1>
+          <p>The BrandGills team replies here — usually within a few hours. Disputes and payment issues are handled first.</p>
+        </div>
+        <div className="hs-quick">
+          {QUICK_HELP.map((q) => (
+            <Link href={q.href.startsWith("?") ? `${base}${q.href}` : q.href} className="hs-quick-tile" key={q.label}>
+              <span className="hs-quick-ic">
+                <Icon name={q.icon} size={16} />
+              </span>
+              <span>
+                <b>{q.label}</b>
+                <small>{q.sub}</small>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="hs-layout">
+        <section className="hs-tickets">
+          <div className="hs-tickets-head">
             <h3>Your tickets</h3>
+            <div className="fx-tabs" role="tablist">
+              {(["all", "open", "resolved"] as StatusFilter[]).map((k) => (
+                <Link key={k} href={k === "all" ? base : `${base}?status=${k}`} role="tab" aria-selected={status === k} className={status === k ? "active" : ""}>
+                  {k === "all" ? "All" : k === "open" ? "Open" : "Resolved"} <span>{counts[k]}</span>
+                </Link>
+              ))}
+            </div>
           </div>
-          {tickets.length === 0 ? (
-            <EmptyState icon="chat" title="No tickets yet" desc="Open a ticket and the BrandGills team will reply here." compact />
+          {shown.length === 0 ? (
+            <div className="fx-empty">
+              <span className="fx-empty-ic">
+                <Icon name="chat" size={22} />
+              </span>
+              <b>{tickets.length === 0 ? "No tickets yet" : "Nothing here"}</b>
+              <p>{tickets.length === 0 ? "Open a ticket and the BrandGills team will reply here." : "Try another tab."}</p>
+            </div>
           ) : (
-            tickets.map((t) => (
-              <Link href={`${base}/${t.id}`} className="partner-row admin-link-row" key={t.id}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="pr-name">{t.subject}</div>
-                  <div className="text-xs text-muted">
-                    Updated {fmtRelativeTime(t.updated_at)}
-                    {t.last_reply_by_staff && t.status !== "closed" ? " · New reply from BrandGills" : ""}
-                  </div>
-                </div>
-                <span className={`badge badge-${STATUS_TONE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
-              </Link>
-            ))
+            <div className="hs-list">
+              {shown.map((t) => {
+                const newReply = t.last_reply_by_staff && t.status !== "closed";
+                return (
+                  <Link href={`${base}/${t.id}`} className={`hs-ticket${newReply ? " unread" : ""}`} key={t.id}>
+                    <span className="hs-ticket-ic">
+                      <Icon name={CATEGORY_ICON[t.category] ?? "info"} size={15} />
+                    </span>
+                    <span className="hs-ticket-text">
+                      <b>{t.subject}</b>
+                      <small>
+                        {t.category.replace(/_/g, " ")} · updated {fmtRelativeTime(t.updated_at)}
+                      </small>
+                    </span>
+                    {newReply && <span className="hs-new">New reply</span>}
+                    <span className={`badge badge-${STATUS_TONE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
+                    <Icon name="chevronRight" size={14} />
+                  </Link>
+                );
+              })}
+            </div>
           )}
-        </div>
-        <div className="card">
-          <div className="card-header">
-            <h3>Open a new ticket</h3>
-          </div>
-          <NewTicketForm key={preset?.collaborationId ?? "new"} preset={preset} />
-        </div>
+        </section>
+        <aside className="hs-new-card">
+          <h3>Open a new ticket</h3>
+          <p>Tell us what happened — include links or amounts if it&apos;s about a payment.</p>
+          <NewTicketForm key={preset?.collaborationId ?? preset?.category ?? "new"} preset={preset} />
+        </aside>
       </div>
     </div>
   );
