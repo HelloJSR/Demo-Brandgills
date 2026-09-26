@@ -1,0 +1,48 @@
+/* ============================================================================
+   One look for every portal: the Creator/Brand components that were built
+   on the creator "social" tokens (--cs-*) now read from the console tokens
+   in admin-console.css, so they follow its light and dark modes exactly.
+   Loaded after every other stylesheet.
+   ========================================================================== */
+#app.shell-console,
+#app.shell-console .cs-dash {
+  --cs-gold: var(--color-gold);
+  --cs-gold-hi: var(--color-gold-light, var(--color-gold));
+  --cs-grad: linear-gradient(135deg, #f3d27a 0%, var(--color-gold) 55%, #a57b12 100%);
+  --cs-ring: conic-gradient(from 210deg, #f3d27a, var(--color-gold), #a57b12, #f3d27a);
+  --cs-pink: var(--adm-ai-2, #ec5fa4);
+  --cs-card-bg: var(--color-surface);
+  --cs-line: var(--color-border);
+  --cs-line-2: var(--color-border-strong);
+  --cs-3d: var(--shadow-sm);
+  --cs-glow: var(--shadow);
+}
+
+/* Cards built on the social skin: flat console cards, no glass blur. */
+#app.shell-console :is(.cs-card, .mc-card, .cd-stat, .isc, .nf-item, .nf-prefs-card, .kit-share, .inv-summary > div) {
+  backdrop-filter: none;
+  border-radius: var(--adm-radius, 14px);
+}
+#app.shell-console .cs-card:hover,
+#app.shell-console .mc-card:hover {
+  transform: none;
+  box-shadow: var(--shadow);
+}
+
+/* My Collaborations covers: status and platform chips keep to their half. */
+:is(.mc-status, .mc-platform) {
+  max-width: calc(50% - 18px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Creator's profile card in the sidebar, when the sidebar is collapsed. */
+.sidebar.collapsed .creator-side-me {
+  justify-content: center;
+  padding: 8px;
+  margin: 12px 8px 6px;
+}
+.sidebar.collapsed .creator-side-me-text {
+  display: none;
+}

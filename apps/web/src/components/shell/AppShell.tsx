@@ -229,7 +229,9 @@ function AppShellInner({
   return (
     <div
       id="app"
-      className={[isAdmin ? "shell-admin" : role === "creator" ? "shell-creator" : "", focusMode ? "app-focus" : ""].filter(Boolean).join(" ") || undefined}
+      // Every portal wears the console skin (admin-console.css); shell-admin
+      // keeps admin-only pages (e.g. Access Control) scoped to admins.
+      className={["shell-console", isAdmin ? "shell-admin" : "", role === "creator" ? "portal-creator" : "", focusMode ? "app-focus" : ""].filter(Boolean).join(" ")}
       style={{ display: "flex" }}
     >
       <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>

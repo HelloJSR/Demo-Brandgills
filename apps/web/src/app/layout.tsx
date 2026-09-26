@@ -15,6 +15,7 @@ import "./campaign-detail.css";
 import "./notifications.css";
 import "./invoices.css";
 import "./search-palette.css";
+import "./console-unify.css";
 import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
