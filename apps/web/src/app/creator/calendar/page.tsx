@@ -9,10 +9,7 @@ export default async function CreatorCalendarPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Events & Networking Studio"
-        sub="Connect with leading global brands and top-tier creators. All event dates and registration links are published by BrandGills Admin."
-      />
+      <PageHeader title="Events" sub="Masterclasses, summits and meetups published by BrandGills." />
       <EventsBoard events={events} registeredIds={registeredIds} basePath="/creator/calendar" />
     </div>
   );

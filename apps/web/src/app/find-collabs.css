@@ -827,3 +827,61 @@ a.deliv-calendar-item:hover {
 .ag-sigs i.done {
   background: #22c55e;
 }
+
+/* ---- Events ---- */
+.ev-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 50px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #17161a;
+  line-height: 1;
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
+}
+.ev-date b {
+  font-size: 19px;
+  font-weight: 800;
+}
+.ev-date small {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--color-gold);
+}
+.fx-cover-bottom .fx-chip svg {
+  margin-right: 4px;
+}
+.ev-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.ev-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ev-meta svg {
+  color: var(--color-gold);
+}
+.ev-thumb {
+  flex-direction: column;
+  line-height: 1;
+  color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.ev-thumb b {
+  font-size: 24px;
+  font-weight: 800;
+}
+.ev-thumb small {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+}

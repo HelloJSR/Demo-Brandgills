@@ -5,10 +5,9 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { registerForEvent, unregisterFromEvent } from "@/lib/actions/events";
 import type { PlatformEvent } from "@/lib/events-data";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 
-type ViewMode = "grid" | "list" | "kanban";
-
-const CATEGORIES = ["Networking", "Masterclass", "Summit", "VIP Meetup"];
 
 export function fmtEventDate(startAt: string, endAt: string | null) {
   const start = new Date(startAt);
@@ -45,176 +44,228 @@ export function RegisterButton({ eventId, registered, size = "" }: { eventId: st
   );
 }
 
-function EventListCard({ e, registered, basePath }: { e: PlatformEvent; registered: boolean; basePath: string }) {
+type Tab = "upcoming" | "registered" | "past";
+const SORT_OPTIONS = [
+  { value: "soonest", label: "Soonest first" },
+  { value: "latest", label: "Latest first" },
+];
+
+function dayMonth(iso: string) {
+  const d = new Date(iso);
+  return { day: d.getDate(), mon: d.toLocaleDateString("en-US", { month: "short" }).toUpperCase() };
+}
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const whereOf = (e: PlatformEvent) => (e.is_virtual ? "Virtual" : e.location || "Location TBA");
+
+function EventCard({ e, registered, basePath, past }: { e: PlatformEvent; registered: boolean; basePath: string; past: boolean }) {
+  const dm = dayMonth(e.start_at);
   return (
-    <div className="event-card">
-      <div className="event-card-media" style={e.cover_url ? { backgroundImage: `url('${e.cover_url}')` } : undefined}>
-        <span className="badge badge-gold event-card-tag">{e.category}</span>
-      </div>
-      <div className="event-card-body">
-        <div>
-          <Link href={`${basePath}/${e.id}`} className="event-card-title event-card-title-link">
-            {e.title}
-          </Link>
-          <div className="event-card-meta">
-            <Icon name="calendar" size={13} /> {fmtEventDate(e.start_at, e.end_at)}
-          </div>
-          <div className="event-card-meta">
-            <Icon name="discovery" size={13} /> {e.is_virtual ? "Virtual" : e.location || "Location TBA"}
-          </div>
+    <article className={`fx-card${registered && !past ? " highlight" : ""}`}>
+      <Link href={`${basePath}/${e.id}`} className={`fx-cover${e.cover_url ? "" : " empty"}`} style={e.cover_url ? { backgroundImage: `url('${e.cover_url}')` } : undefined}>
+        <span className="fx-cover-top">
+          <span className="fx-chip">{e.category}</span>
+          <span className="ev-date">
+            <b>{dm.day}</b>
+            <small>{dm.mon}</small>
+          </span>
+        </span>
+        <span className="fx-cover-bottom">
+          <span className="fx-chip">
+            <Icon name={e.is_virtual ? "globe" : "building"} size={11} /> {e.is_virtual ? "Virtual" : "In person"}
+          </span>
+        </span>
+      </Link>
+      <div className="fx-body">
+        <h3 className="fx-title">
+          <Link href={`${basePath}/${e.id}`}>{e.title}</Link>
+        </h3>
+        <div className="ev-meta">
+          <span>
+            <Icon name="clock" size={12} /> {timeOf(e.start_at)}
+            {e.end_at ? ` – ${timeOf(e.end_at)}` : ""}
+          </span>
+          <span>
+            <Icon name="discovery" size={12} /> {whereOf(e)}
+          </span>
           {e.host_name && (
-            <div className="event-card-meta">
-              <Icon name="creators" size={13} /> {e.host_name}
+            <span>
+              <Icon name="creators" size={12} /> {e.host_name}
+            </span>
+          )}
+        </div>
+        {!past && (
+          <div className="fx-money">
+            <div>
+              <small>Starts in</small>
+              <b>
+                <DeadlineCountdown to={e.start_at} compact label="" endedLabel="Live now" />
+              </b>
+            </div>
+            <div>
+              <small>Your spot</small>
+              <b className={registered ? "gold" : ""}>{registered ? "Registered" : "Open"}</b>
+            </div>
+          </div>
+        )}
+        <div className="fx-actions">
+          {!past && <RegisterButton eventId={e.id} registered={registered} size="btn-sm" />}
+          <Link href={`${basePath}/${e.id}`} className="btn btn-secondary btn-sm">
+            Details
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function EventRow({ e, registered, basePath, past }: { e: PlatformEvent; registered: boolean; basePath: string; past: boolean }) {
+  const dm = dayMonth(e.start_at);
+  return (
+    <article className="fx-row">
+      <Link href={`${basePath}/${e.id}`} className="fx-thumb ev-thumb">
+        <b>{dm.day}</b>
+        <small>{dm.mon}</small>
+      </Link>
+      <div className="fx-row-main">
+        <div className="fx-row-top">
+          <span className={`fx-status ${registered ? "done" : past ? "muted" : "open"}`}>{registered ? "Registered" : past ? "Ended" : "Open"}</span>
+          <span className="fx-row-brand">{e.category}</span>
+          <span className="fx-row-cat">{whereOf(e)}</span>
+        </div>
+        <Link href={`${basePath}/${e.id}`} className="fx-row-title">
+          {e.title}
+        </Link>
+        <span className="fx-type">
+          {timeOf(e.start_at)}
+          {e.end_at ? ` – ${timeOf(e.end_at)}` : ""}
+          {e.host_name ? ` · ${e.host_name}` : ""}
+        </span>
+      </div>
+      <div className="fx-row-stat">
+        <small>Starts in</small>
+        <b>{past ? "Ended" : <DeadlineCountdown to={e.start_at} compact label="" endedLabel="Live now" />}</b>
+      </div>
+      <div className="fx-row-stat" />
+      <div className="fx-row-stat" />
+      <div className="fx-actions">
+        {!past && <RegisterButton eventId={e.id} registered={registered} size="btn-sm" />}
+        <Link href={`${basePath}/${e.id}`} className="btn btn-secondary btn-sm">
+          Details
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+export function EventsBoard({ events, registeredIds, basePath }: { events: PlatformEvent[]; registeredIds: Set<string>; basePath: string }) {
+  const [tab, setTab] = useState<Tab>("upcoming");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [mode, setMode] = useState<"" | "virtual" | "inperson">("");
+  const [sort, setSort] = useState("soonest");
+  const [view, setView] = useState<"grid" | "list">("grid");
+  // Captured once so "past vs upcoming" is stable for this render.
+  const [now] = useState(() => Date.now());
+
+  const isPast = (e: PlatformEvent) => new Date(e.end_at ?? e.start_at).getTime() < now;
+  const categories = Array.from(new Set(events.map((e) => e.category))).sort();
+  const query = q.trim().toLowerCase();
+  const base = events.filter((e) => {
+    if (category && e.category !== category) return false;
+    if (mode === "virtual" && !e.is_virtual) return false;
+    if (mode === "inperson" && e.is_virtual) return false;
+    if (query && !`${e.title} ${e.host_name ?? ""} ${e.location ?? ""} ${e.category}`.toLowerCase().includes(query)) return false;
+    return true;
+  });
+  const inTab = (e: PlatformEvent, t: Tab) => (t === "past" ? isPast(e) : t === "registered" ? registeredIds.has(e.id) && !isPast(e) : !isPast(e));
+  const list = base
+    .filter((e) => inTab(e, tab))
+    .sort((a, b) => (sort === "latest" ? (a.start_at < b.start_at ? 1 : -1) : a.start_at < b.start_at ? -1 : 1));
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "upcoming", label: "Upcoming" },
+    { key: "registered", label: "Registered" },
+    { key: "past", label: "Past" },
+  ];
+
+  return (
+    <div className="fx">
+      <div className="fx-bar">
+        <div className="fx-bar-row">
+          <label className="fx-search">
+            <Icon name="search" size={16} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, hosts or cities…" aria-label="Search events" />
+            {q && (
+              <button type="button" onClick={() => setQ("")} aria-label="Clear search">
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </label>
+          <div className="fx-sort">
+            <Icon name="filter" size={13} />
+            <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          </div>
+          <div className="fx-view" role="group" aria-label="View">
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view">
+              <Icon name="grid" size={15} />
+            </button>
+            <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="List view">
+              <Icon name="list" size={15} />
+            </button>
+          </div>
+        </div>
+        <div className="fx-bar-row wrap">
+          <div className="fx-tabs" role="tablist">
+            {tabs.map((t) => (
+              <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+                {t.label} <span>{base.filter((e) => inTab(e, t.key)).length}</span>
+              </button>
+            ))}
+          </div>
+          <div className="fx-seg" role="group" aria-label="Format">
+            {(
+              [
+                ["", "Any format"],
+                ["virtual", "Virtual"],
+                ["inperson", "In person"],
+              ] as const
+            ).map(([k, label]) => (
+              <button type="button" key={k} className={mode === k ? "active" : ""} onClick={() => setMode(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {categories.length > 1 && (
+            <div className="fx-niche">
+              <CustomSelect
+                ariaLabel="Category"
+                value={category}
+                onChange={setCategory}
+                options={[{ label: "All categories", value: "" }, ...categories.map((c) => ({ label: c, value: c }))]}
+              />
             </div>
           )}
         </div>
-        <div className="event-card-actions">
-          <RegisterButton eventId={e.id} registered={registered} />
-          <Link href={`${basePath}/${e.id}`} className="btn btn-secondary">
-            <Icon name="eye" size={14} /> Event Details
-          </Link>
-          {e.info_url && (
-            <a href={e.info_url} target="_blank" rel="noreferrer" className="btn btn-secondary">
-              <Icon name="external" size={14} /> Info Link
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EventGridCard({ e, registered, basePath }: { e: PlatformEvent; registered: boolean; basePath: string }) {
-  return (
-    <div className="event-grid-card">
-      <Link href={`${basePath}/${e.id}`} className="event-grid-media" style={e.cover_url ? { backgroundImage: `url('${e.cover_url}')` } : undefined}>
-        <span className="badge badge-gold event-card-tag">{e.category}</span>
-      </Link>
-      <div className="event-grid-body">
-        <Link href={`${basePath}/${e.id}`} className="event-card-title event-card-title-link">
-          {e.title}
-        </Link>
-        <div className="event-card-meta">
-          <Icon name="calendar" size={12} /> {fmtEventDate(e.start_at, e.end_at)}
-        </div>
-        <div className="event-card-meta">
-          <Icon name="discovery" size={12} /> {e.is_virtual ? "Virtual" : e.location || "Location TBA"}
-        </div>
-        <div className="event-grid-actions">
-          <RegisterButton eventId={e.id} registered={registered} size="btn-sm" />
-          <Link href={`${basePath}/${e.id}`} className="btn btn-secondary btn-sm">
-            <Icon name="eye" size={13} /> Details
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EventKanbanCard({ e, registered, basePath }: { e: PlatformEvent; registered: boolean; basePath: string }) {
-  return (
-    <div className="event-kanban-card">
-      {e.cover_url && <div className="event-kanban-thumb" style={{ backgroundImage: `url('${e.cover_url}')` }} />}
-      <div className="event-kanban-body">
-        <Link href={`${basePath}/${e.id}`} className="event-card-title-link">
-          <b>{e.title}</b>
-        </Link>
-        <div className="event-card-meta">
-          <Icon name="calendar" size={11} /> {fmtEventDate(e.start_at, e.end_at)}
-        </div>
-        <div className="event-card-meta">
-          <Icon name="discovery" size={11} /> {e.is_virtual ? "Virtual" : e.location || "Location TBA"}
-        </div>
-        <div className="event-grid-actions">
-          <RegisterButton eventId={e.id} registered={registered} size="btn-sm" />
-          <Link href={`${basePath}/${e.id}`} className="btn btn-secondary btn-sm">
-            <Icon name="eye" size={13} />
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function EventsBoard({
-  events,
-  registeredIds,
-  basePath,
-}: {
-  events: PlatformEvent[];
-  registeredIds: Set<string>;
-  basePath: string;
-}) {
-  const [category, setCategory] = useState<string>("All");
-  const [view, setView] = useState<ViewMode>("grid");
-
-  const filtered = category === "All" ? events : events.filter((e) => e.category === category);
-
-  return (
-    <div className="events-main">
-      <div className="events-toolbar">
-        <h3>
-          Platform Events <span className="badge badge-gold">{events.length} Available</span>
-        </h3>
-        <div className="view-toggle">
-          <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-            Grid
-          </button>
-          <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")}>
-            List
-          </button>
-          <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
-            Kanban
-          </button>
-        </div>
-      </div>
-      <div className="deliv-filter-tabs mb-16">
-        <button type="button" className={category === "All" ? "active" : ""} onClick={() => setCategory("All")}>
-          All
-        </button>
-        {CATEGORIES.map((c) => (
-          <button type="button" key={c} className={category === c ? "active" : ""} onClick={() => setCategory(c)}>
-            {c}
-          </button>
-        ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="empty-state">
-          <div className="es-icon">
-            <Icon name="calendar" size={26} />
-          </div>
-          <h3>No events in this category</h3>
-          <p>Check back soon, or browse another category.</p>
-        </div>
-      ) : view === "list" ? (
-        <div className="event-card-list">
-          {filtered.map((e) => (
-            <EventListCard e={e} registered={registeredIds.has(e.id)} basePath={basePath} key={e.id} />
-          ))}
+      {list.length === 0 ? (
+        <div className="fx-empty">
+          <span className="fx-empty-ic">
+            <Icon name="calendar" size={24} />
+          </span>
+          <b>{query || category || mode ? "No matches" : tab === "registered" ? "You haven't registered for anything yet" : tab === "past" ? "No past events" : "No upcoming events"}</b>
+          <p>Events, masterclasses and meetups are published by the BrandGills team.</p>
         </div>
       ) : view === "grid" ? (
-        <div className="grid grid-3 gap-16">
-          {filtered.map((e) => (
-            <EventGridCard e={e} registered={registeredIds.has(e.id)} basePath={basePath} key={e.id} />
+        <div className="fx-grid">
+          {list.map((e) => (
+            <EventCard e={e} registered={registeredIds.has(e.id)} basePath={basePath} past={isPast(e)} key={e.id} />
           ))}
         </div>
       ) : (
-        <div className="event-kanban">
-          {CATEGORIES.map((c) => {
-            const items = filtered.filter((e) => e.category === c);
-            return (
-              <div className="deliv-kanban-col" key={c}>
-                <div className="deliv-kanban-col-head">
-                  <span>{c}</span>
-                  <span className="badge badge-neutral">{items.length}</span>
-                </div>
-                {items.map((e) => (
-                  <EventKanbanCard e={e} registered={registeredIds.has(e.id)} basePath={basePath} key={e.id} />
-                ))}
-              </div>
-            );
-          })}
+        <div className="fx-list">
+          {list.map((e) => (
+            <EventRow e={e} registered={registeredIds.has(e.id)} basePath={basePath} past={isPast(e)} key={e.id} />
+          ))}
         </div>
       )}
     </div>
