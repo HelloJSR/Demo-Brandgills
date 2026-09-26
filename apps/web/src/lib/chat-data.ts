@@ -164,23 +164,28 @@ export async function getUnreadChatCount(viewerId: string, viewerRole: "creator"
   const supabase = await createClient();
   const isBrand = viewerRole === "brand";
 
-  const { data: collabs } = await supabase
-    .from("collaborations")
-    .select("id")
-    .eq(isBrand ? "brand_id" : "creator_id", viewerId);
-  const collabIds = (collabs ?? []).map((c) => c.id);
-  if (!collabIds.length) return 0;
-
-  const { data: threads } = await supabase.from("chat_threads").select("id, brand_last_read_at, creator_last_read_at").in("collaboration_id", collabIds);
+  // Runs on every page (sidebar badge), so it's kept to two round-trips:
+  // threads carry brand_id/creator_id themselves, and only messages newer
+  // than the oldest read mark can make a thread unread.
+  const { data: threads } = await supabase
+    .from("chat_threads")
+    .select("id, brand_last_read_at, creator_last_read_at")
+    .eq(isBrand ? "brand_id" : "creator_id", viewerId)
+    .not("collaboration_id", "is", null);
   const threadRows = threads ?? [];
   if (!threadRows.length) return 0;
   const threadIds = threadRows.map((t) => t.id);
+  const readMarks = threadRows.map((t) => (isBrand ? t.brand_last_read_at : t.creator_last_read_at));
+  const oldestRead = readMarks.every(Boolean) ? (readMarks as string[]).sort()[0] : null;
 
-  const { data: lastMessages } = await supabase
+  let msgQuery = supabase
     .from("chat_messages")
     .select("thread_id, sender_id, created_at")
     .in("thread_id", threadIds)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(2000);
+  if (oldestRead) msgQuery = msgQuery.gt("created_at", oldestRead);
+  const { data: lastMessages } = await msgQuery;
 
   const latestByThread = new Map<string, { sender_id: string | null; created_at: string }>();
   for (const m of lastMessages ?? []) {

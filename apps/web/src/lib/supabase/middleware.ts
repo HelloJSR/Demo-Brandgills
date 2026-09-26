@@ -4,7 +4,7 @@ import { dashboardPathFor, type AccountType, type Profile } from "@brandgills/sh
 
 // Header used to hand the profile row middleware already fetched down to the
 // Server Component render, so requireRole()/getCurrentProfile() don't redo
-// the same auth.getUser() + profiles query a second time on every page load.
+// the same auth check + profiles query a second time on every page load.
 // Only ever set here (never left as whatever a client sent) and re-verified
 // on the read side, so it can't be spoofed.
 export const PROFILE_HEADER = "x-bg-profile";
@@ -54,9 +54,14 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() verifies the access token's signature locally (the project
+  // signs with an asymmetric ES256 key; the public keys are cached across
+  // requests) instead of calling the Auth server like getUser() did — that
+  // was a ~200ms round-trip on every single page. It still refreshes an
+  // expiring session, and falls back to a server check for symmetric keys.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+  const user = userId ? { id: userId } : null;
 
   // Not signed in and trying to reach a role-gated route -> bounce to login.
   if (!user && requestedRole) {

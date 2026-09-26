@@ -34,17 +34,12 @@ export interface DeliverableGroup {
 export async function getDeliverablesActionCount(viewerId: string, viewerRole: "creator" | "brand"): Promise<number> {
   const supabase = await createClient();
   const isBrand = viewerRole === "brand";
-  const { data: collabs } = await supabase
-    .from("collaborations")
-    .select("id")
-    .eq(isBrand ? "brand_id" : "creator_id", viewerId);
-  const collabIds = (collabs ?? []).map((c) => c.id);
-  if (!collabIds.length) return 0;
   const statuses = isBrand ? ["submitted", "under_review"] : ["revision_requested"];
+  // One round-trip (sidebar badge on every page): filter through the join.
   const { count } = await supabase
     .from("deliverables")
-    .select("id", { count: "exact", head: true })
-    .in("collaboration_id", collabIds)
+    .select("id, collaborations!inner(brand_id, creator_id)", { count: "exact", head: true })
+    .eq(isBrand ? "collaborations.brand_id" : "collaborations.creator_id", viewerId)
     .in("status", statuses);
   return count ?? 0;
 }

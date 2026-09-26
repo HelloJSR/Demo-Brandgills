@@ -45,16 +45,11 @@ function deriveDisplayStatus(status: string, signedBrandAt: string | null, signe
 export async function getPendingSignatureCount(viewerId: string, viewerRole: "creator" | "brand"): Promise<number> {
   const supabase = await createClient();
   const isBrand = viewerRole === "brand";
-  const { data: collabs } = await supabase
-    .from("collaborations")
-    .select("id")
-    .eq(isBrand ? "brand_id" : "creator_id", viewerId);
-  const collabIds = (collabs ?? []).map((c) => c.id);
-  if (!collabIds.length) return 0;
+  // One round-trip (sidebar badge on every page): filter through the join.
   let query = supabase
     .from("agreements")
-    .select("id, status, sent_at, signed_brand_at, signed_creator_at")
-    .in("collaboration_id", collabIds)
+    .select("id, status, sent_at, signed_brand_at, signed_creator_at, collaborations!inner(brand_id, creator_id)")
+    .eq(isBrand ? "collaborations.brand_id" : "collaborations.creator_id", viewerId)
     .not("status", "in", "(cancelled,expired)");
   if (!isBrand) query = query.not("sent_at", "is", null);
   const { data: agreements } = await query;
