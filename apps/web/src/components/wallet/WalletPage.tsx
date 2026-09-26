@@ -11,6 +11,7 @@ import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { MembershipPlans } from "@/components/wallet/MembershipPlans";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { expireCredits } from "@/lib/credits";
 import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
 
 const WITHDRAWAL_STATUS_TONE: Record<WithdrawalRequest["status"], string> = {
@@ -41,6 +42,9 @@ export async function WalletPage() {
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
   const planAudiences = isCreator ? ["creator", "all"] : ["brand", "all"];
+  // Write off expired credits first so the balance and history below are current.
+  const expiry = await expireCredits(profile.id);
+  const credits = Math.max(0, (profile.credits ?? 0) - expiry.expired);
   const [{ data: transactions }, { data: creditTx }, { data: withdrawals }, settings, packages, { data: plans }] = await Promise.all([
     supabase
       .from("wallet_transactions")
@@ -212,8 +216,8 @@ export async function WalletPage() {
         <div className="wl-hero-tiles">
           <div className="wl-tile">
             <Icon name="ai" size={18} />
-            <b>{profile.credits ?? 0}</b>
-            <span>Credits</span>
+            <b>{credits}</b>
+            <span>{expiry.nextAmount > 0 && expiry.nextExpiresAt ? `${expiry.nextAmount} expire ${fmtDate(expiry.nextExpiresAt)}` : "Credits"}</span>
           </div>
           <div className="wl-tile">
             <Icon name="loyalty" size={18} />

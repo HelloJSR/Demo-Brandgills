@@ -22,6 +22,16 @@ export default async function PayoutRulesPage() {
           </div>
         </FormSection>
       </ActionForm>
+      <div className="mt-16">
+        <ActionForm action={savePlatformSettings.bind(null, "credits")} submitLabel="Save credit validity" redirectTo="/admin/pricing" cancelHref="/admin/pricing">
+          <FormSection title="Credit validity" hint="Purchased and membership credits expire this many days after they're added; unspent ones are written off automatically. 0 = credits never expire. Applies to credits added after saving.">
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label htmlFor="validity_days">Valid for (days)</label>
+              <input id="validity_days" name="validity_days" type="number" min="0" max="3650" step="1" defaultValue={settings.credits.validity_days ?? 0} />
+            </div>
+          </FormSection>
+        </ActionForm>
+      </div>
     </AdminFormPage>
   );
 }

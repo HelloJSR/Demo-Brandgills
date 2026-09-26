@@ -58,6 +58,13 @@ function parseSection(section: Section, fd: FormData): object | string {
       return { min_withdrawal_inr: fromAdmin(min) };
     }
     case "credits": {
+      // Credit validity has its own small form (Admin → Pricing → Payout
+      // rules); the unlock prices moved to Access Control.
+      if (fd.has("validity_days")) {
+        const days = num(fd, "validity_days", { min: 0, max: 3650, int: true });
+        if (typeof days === "string") return days;
+        return { validity_days: days };
+      }
       const unlock = num(fd, "unlock_creator", { min: 0, max: 10000, int: true });
       const paid = num(fd, "reveal_paid_campaign_brand", { min: 0, max: 10000, int: true });
       const barter = num(fd, "reveal_barter_campaign_brand", { min: 0, max: 10000, int: true });
@@ -110,7 +117,8 @@ export async function savePlatformSettings(section: Section, _prev: AdminActionS
   const supabase = await createClient();
   const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
   const current = mergePlatformSettings(row?.settings);
-  const next = { ...current, [section]: parsed };
+  // Credits is saved from more than one form, so keep the fields a form doesn't send.
+  const next = { ...current, [section]: section === "credits" ? { ...current.credits, ...parsed } : parsed };
 
   const { error } = await supabase
     .from("platform_settings")

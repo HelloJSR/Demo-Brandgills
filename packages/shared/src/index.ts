@@ -580,6 +580,8 @@ export interface PlatformSettings {
     unlock_creator: number;
     reveal_paid_campaign_brand: number;
     reveal_barter_campaign_brand: number;
+    /** Purchased / membership credits expire this many days after they're added (0 = never). */
+    validity_days: number;
   };
   ai: {
     provider: string;
@@ -1096,7 +1098,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   },
   commission: { default_pct: PLATFORM_FEE_PCT, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0 },
-  credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0 },
+  credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0, validity_days: 0 },
   ai: {
     provider: "gemini",
     text_model: "gemini-3.6-flash",

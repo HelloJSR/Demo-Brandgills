@@ -34,7 +34,7 @@ const WALLET_TYPES = [
   "admin_credit",
   "admin_debit",
 ];
-const CREDIT_TYPES = ["credit_purchase", "membership_credits", "unlock_creator", "admin_grant", "admin_deduction"];
+const CREDIT_TYPES = ["credit_purchase", "membership_credits", "unlock_creator", "admin_grant", "admin_deduction", "credit_expiry"];
 
 // Financial monitoring (§4.11/§4.18: "Monitor wallet transactions, payments,
 // refunds, commissions, payouts … and overall platform revenue").

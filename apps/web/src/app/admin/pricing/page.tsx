@@ -126,6 +126,10 @@ export default async function AdminPricingPage() {
               <span>Escrow release</span>
               <b>On brand approval</b>
             </div>
+            <div>
+              <span>Credit validity</span>
+              <b>{settings.credits.validity_days > 0 ? `${settings.credits.validity_days} days` : "Never expire"}</b>
+            </div>
           </div>
           <div className="adm-summary-foot">
             <span />
