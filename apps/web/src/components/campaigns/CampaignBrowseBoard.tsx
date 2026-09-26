@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { PlatformBadgesRow } from "@/components/campaigns/PlatformBadgesRow";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
-import { initialsOf, fmtDate } from "@/lib/format";
+import { initialsOf, fmtDate, fmtDateRange } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
@@ -76,8 +76,8 @@ function CampaignCard({ item, country }: { item: CampaignBoardItem; country: str
           </div>
           <div>
             <span>Timeline</span>
-            <b>
-              {c.start_date ? fmtDate(c.start_date) : "TBD"} – {c.application_deadline ? fmtDate(c.application_deadline) : "TBD"}
+            <b title={`${c.start_date ? fmtDate(c.start_date) : "TBD"} – ${c.application_deadline ? fmtDate(c.application_deadline) : "TBD"}`}>
+              {fmtDateRange(c.start_date, c.application_deadline)}
             </b>
           </div>
         </div>

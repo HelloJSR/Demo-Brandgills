@@ -100,3 +100,33 @@ export function fromAdmin(amount: number): number {
 }
 
 export const ADMIN_CURRENCY_CODE = CURRENCIES[ADMIN_COUNTRY].code;
+
+/** Compact date range that never needs truncating: "21–22 Sep",
+ *  "28 Sep – 3 Oct", "21 Sep 2026 – 5 Jan 2027"; the year is left out when
+ *  both dates fall in the current year. A missing end gives "From 21 Sep",
+ *  a missing start "Until 22 Sep", neither "TBD". */
+export function fmtDateRange(from: string | Date | null | undefined, to: string | Date | null | undefined): string {
+  const parse = (d: string | Date | null | undefined) => {
+    if (!d) return null;
+    const dt = typeof d === "string" ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d) : d;
+    return isNaN(dt.getTime()) ? null : dt;
+  };
+  const a = parse(from);
+  const b = parse(to);
+  const thisYear = new Date().getFullYear();
+  const month = (d: Date) => d.toLocaleDateString("en-IN", { month: "short" }).replace(/\.$/, "").slice(0, 3);
+  const one = (d: Date, withYear: boolean) => `${d.getDate()} ${month(d)}${withYear ? ` ${d.getFullYear()}` : ""}`;
+  if (!a && !b) return "TBD";
+  if (a && !b) return `From ${one(a, a.getFullYear() !== thisYear)}`;
+  if (!a && b) return `Until ${one(b, b.getFullYear() !== thisYear)}`;
+  const s = a!;
+  const e = b!;
+  const showYear = s.getFullYear() !== thisYear || e.getFullYear() !== thisYear;
+  if (s.getFullYear() === e.getFullYear()) {
+    if (s.getMonth() === e.getMonth()) {
+      return s.getDate() === e.getDate() ? one(s, showYear) : `${s.getDate()}–${e.getDate()} ${month(s)}${showYear ? ` ${s.getFullYear()}` : ""}`;
+    }
+    return `${one(s, false)} – ${one(e, showYear)}`;
+  }
+  return `${one(s, true)} – ${one(e, true)}`;
+}

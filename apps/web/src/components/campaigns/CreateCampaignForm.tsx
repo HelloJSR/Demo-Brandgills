@@ -10,7 +10,7 @@ import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignBriefCard } from "@/components/campaigns/CampaignBriefCard";
-import { fmtDate, truncateWords, countWords } from "@/lib/format";
+import { fmtDate, truncateWords, countWords, fmtDateRange } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 import {
   CAMPAIGN_TYPE_META,
@@ -883,11 +883,7 @@ export function CreateCampaignForm({
             deliverablesLabel={selectedFormats.length ? selectedFormats.join(", ") : "—"}
             creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
             payoutLabel={perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}
-            timelineLabel={
-              preview.startDate || preview.deadline
-                ? `${preview.startDate ? fmtDate(preview.startDate) : "TBD"} – ${preview.deadline ? fmtDate(preview.deadline) : "TBD"}`
-                : "—"
-            }
+            timelineLabel={preview.startDate || preview.deadline ? fmtDateRange(preview.startDate, preview.deadline) : "—"}
             platforms={selectedPlatforms}
             eligibility={
               hasEligibilityFilters

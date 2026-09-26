@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
 import { CampaignBriefCard, type CampaignBriefCardEligibility } from "@/components/campaigns/CampaignBriefCard";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { truncateWords, fmtDate } from "@/lib/format";
+import { truncateWords, fmtDateRange } from "@/lib/format";
 import { FOLLOWER_TIERS, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
@@ -108,11 +108,7 @@ export default async function BrandCampaignsPage() {
                       : "Any"
                 }
                 payoutLabel={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : "—"}
-                timelineLabel={
-                  c.start_date || c.application_deadline
-                    ? `${c.start_date ? fmtDate(c.start_date) : "TBD"} – ${c.application_deadline ? fmtDate(c.application_deadline) : "TBD"}`
-                    : "—"
-                }
+                timelineLabel={c.start_date || c.application_deadline ? fmtDateRange(c.start_date, c.application_deadline) : "—"}
                 platforms={c.platforms}
                 eligibility={eligibility}
                 slotsLabel={`${c.creator_slots} of ${c.creator_slots} slots remaining`}
