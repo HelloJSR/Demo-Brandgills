@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { parseAttachments, type DeliverableAttachment } from "@/lib/deliverables";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CollabStage } from "@brandgills/shared";
 
@@ -30,11 +31,31 @@ export interface CollabDetail {
     status: string;
     submission_url: string | null;
     feedback: string | null;
+    /** The creator's note to the brand (migration 0039). */
+    creator_notes: string | null;
+    attachments: DeliverableAttachment[];
     created_at: string;
     updated_at: string;
   }[];
   messages: { id: string; sender_id: string; body: string | null; created_at: string }[];
   reviews: { reviewer_id: string; rating: number; comment: string | null }[];
+}
+
+// Deliverables with the creator's notes and files; falls back to the older
+// columns until migration 0039 has run.
+async function getDeliverables(supabase: Awaited<ReturnType<typeof createClient>>, collaborationId: string) {
+  const full = await supabase
+    .from("deliverables")
+    .select("id, type, status, submission_url, feedback, creator_notes, attachments, created_at, updated_at")
+    .eq("collaboration_id", collaborationId)
+    .order("created_at", { ascending: false });
+  if (!full.error) return { data: (full.data ?? []).map((d) => ({ ...d, attachments: parseAttachments(d.attachments) })) };
+  const basic = await supabase
+    .from("deliverables")
+    .select("id, type, status, submission_url, feedback, created_at, updated_at")
+    .eq("collaboration_id", collaborationId)
+    .order("created_at", { ascending: false });
+  return { data: (basic.data ?? []).map((d) => ({ ...d, creator_notes: null, attachments: [] as DeliverableAttachment[] })) };
 }
 
 export async function getCollaborationDetail(id: string, viewerId: string): Promise<CollabDetail | null> {
@@ -57,11 +78,7 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
         .select("id, amount, status, deliverables_text, payment_terms, usage_rights, sent_at, signed_brand_at, signed_creator_at")
         .eq("collaboration_id", id)
         .maybeSingle(),
-      supabase
-        .from("deliverables")
-        .select("id, type, status, submission_url, feedback, created_at, updated_at")
-        .eq("collaboration_id", id)
-        .order("created_at", { ascending: false }),
+      getDeliverables(supabase, id),
       supabase.from("chat_threads").select("id").eq("collaboration_id", id).maybeSingle(),
       supabase.from("reviews").select("reviewer_id, rating, comment").eq("collaboration_id", id),
     ]);

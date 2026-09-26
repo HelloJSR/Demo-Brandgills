@@ -5,12 +5,17 @@ import { StageTimeline } from "./StageTimeline";
 import { ChatBox } from "./ChatBox";
 import { EscrowActionButton } from "./EscrowActionButton";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
+import { DeliverableAttachments } from "./DeliverableAttachments";
+import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { parseDeliverableTypes } from "@/lib/deliverables";
 import type { CollabStage } from "@brandgills/shared";
 import type { CollabDetail } from "@/lib/collaboration-data";
+
+// Stages after which a content deadline no longer matters.
+const CLOSED_STAGES = new Set<CollabStage>(["approval", "payment", "completion", "rating", "declined", "cancelled"]);
 
 export function CollaborationDetail({
   collab,
@@ -66,7 +71,15 @@ export function CollaborationDetail({
               {collab.deadline ? ` · Due ${fmtDate(collab.deadline)}` : ""}
             </div>
           </div>
-          <StageBadge stage={collab.stage} />
+          <div className="collab-head-right">
+            {collab.deadline && !CLOSED_STAGES.has(collab.stage) && (
+              <div className="collab-due">
+                <span>Content due in</span>
+                <DeadlineCountdown to={collab.deadline} endedLabel="Past due" />
+              </div>
+            )}
+            <StageBadge stage={collab.stage} />
+          </div>
         </div>
         <div className="mt-16">
           <StageTimeline stage={collab.stage} />
@@ -147,7 +160,9 @@ export function CollaborationDetail({
                   <div style={{ minWidth: 0 }}>
                     <div className="pr-id">{d.type}</div>
                     <div className="pr-name">{d.submission_url ? <SubmissionLinkButton url={d.submission_url} /> : "—"}</div>
-                    {d.feedback && <div className="text-xs text-muted mt-8">{d.feedback}</div>}
+                    <DeliverableAttachments files={d.attachments} />
+                    {d.creator_notes && <div className="text-xs text-muted mt-8">Note: {d.creator_notes}</div>}
+                    {d.feedback && <div className="text-xs text-muted mt-8">Feedback: {d.feedback}</div>}
                   </div>
                   <span className={`badge badge-${d.status === "approved" ? "success" : d.status === "revision_requested" ? "warning" : "info"}`}>
                     {d.status.replace("_", " ")}

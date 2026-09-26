@@ -9,7 +9,7 @@ import { findCreatorByUsername } from "@/lib/collaboration-data";
 import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
 import { fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { fmtForProfile } from "@/lib/profile-currency";
-import { parseDeliverableTypes } from "@/lib/deliverables";
+import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliverableTypes, type DeliverableAttachment } from "@/lib/deliverables";
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
@@ -470,6 +470,11 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
 // exists (its updated_at trigger stamps the real submission time);
 // otherwise inserts a new row — covers both a first-ever submission and
 // an extra deliverable added beyond what was originally agreed.
+// Before migration 0039 the creator_notes / attachments columns don't exist.
+function deliverableSaveError(message: string): string {
+  return /creator_notes|attachments/.test(message) ? "Deliverable uploads aren't set up yet (run migration 0039)." : message;
+}
+
 export async function submitDeliverable(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -477,8 +482,22 @@ export async function submitDeliverable(_prev: ActionState, formData: FormData):
   const collaborationId = String(formData.get("collaboration_id") ?? "");
   const type = String(formData.get("type") ?? "").trim();
   const submissionUrl = String(formData.get("submission_url") ?? "").trim();
-  const notes = String(formData.get("notes") ?? "").trim();
-  if (!type || !submissionUrl) return { error: "Deliverable type and link are required." };
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 2000);
+  if (!type) return { error: "Choose the deliverable type." };
+  if (submissionUrl && !/^https?:\/\//i.test(submissionUrl)) return { error: "The link must start with http:// or https://." };
+
+  // Files were uploaded from the browser into deliverable-files/<collaboration_id>/…;
+  // only URLs that point there are accepted.
+  let attachments: DeliverableAttachment[] = [];
+  try {
+    attachments = parseAttachments(JSON.parse(String(formData.get("attachments") ?? "[]")));
+  } catch {
+    return { error: "Couldn't read the uploaded files — please try again." };
+  }
+  const filePrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${DELIVERABLE_BUCKET}/${collaborationId}/`;
+  if (attachments.some((a) => !a.url.startsWith(filePrefix))) return { error: "One of the files isn't from this collaboration." };
+  if (attachments.length > MAX_DELIVERABLE_FILES) return { error: `Attach up to ${MAX_DELIVERABLE_FILES} files.` };
+  if (!submissionUrl && attachments.length === 0) return { error: "Add a link to the live post, or upload the content files." };
 
   const { data: collab } = await supabase
     .from("collaborations")
@@ -504,18 +523,19 @@ export async function submitDeliverable(_prev: ActionState, formData: FormData):
   if (existing) {
     const { error } = await supabase
       .from("deliverables")
-      .update({ submission_url: submissionUrl, feedback: notes || null, status: "submitted" })
+      .update({ submission_url: submissionUrl || null, creator_notes: notes || null, attachments, feedback: null, status: "submitted" })
       .eq("id", existing.id);
-    if (error) return { error: error.message };
+    if (error) return { error: deliverableSaveError(error.message) };
   } else {
     const { error } = await supabase.from("deliverables").insert({
       collaboration_id: collaborationId,
       type,
       status: "submitted",
-      submission_url: submissionUrl,
-      feedback: notes || null,
+      submission_url: submissionUrl || null,
+      creator_notes: notes || null,
+      attachments,
     });
-    if (error) return { error: error.message };
+    if (error) return { error: deliverableSaveError(error.message) };
   }
 
   if (collab.stage === "escrow_funded" || collab.stage === "revision") {

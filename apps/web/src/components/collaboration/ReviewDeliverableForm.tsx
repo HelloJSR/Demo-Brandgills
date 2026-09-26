@@ -5,6 +5,8 @@ import { reviewDeliverable } from "@/lib/actions/collaboration";
 import { fmtRelativeTime } from "@/lib/format";
 import { Icon } from "@/components/icons/Icon";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
+import { DeliverableAttachments } from "./DeliverableAttachments";
+import type { DeliverableAttachment } from "@/lib/deliverables";
 
 interface Deliverable {
   id: string;
@@ -12,6 +14,8 @@ interface Deliverable {
   status: string;
   submission_url: string | null;
   feedback: string | null;
+  creator_notes?: string | null;
+  attachments?: DeliverableAttachment[];
   updated_at: string;
 }
 
@@ -51,9 +55,16 @@ export function ReviewDeliverableForm({ deliverable }: { deliverable: Deliverabl
           {deliverable.status === "revision_requested" ? "Sent back" : deliverable.status === "approved" ? "Approved" : "Submitted"}{" "}
           {fmtRelativeTime(deliverable.updated_at)}
         </span>
+        <DeliverableAttachments files={deliverable.attachments ?? []} />
+        {deliverable.creator_notes && (
+          <div className="dl-note">
+            <small>Creator&apos;s note</small>
+            {deliverable.creator_notes}
+          </div>
+        )}
         {deliverable.feedback && (
           <div className="deliverable-box-feedback">
-            <Icon name="chat" size={11} /> {deliverable.feedback}
+            <Icon name="chat" size={11} /> <b>Your feedback:</b> {deliverable.feedback}
           </div>
         )}
       </div>

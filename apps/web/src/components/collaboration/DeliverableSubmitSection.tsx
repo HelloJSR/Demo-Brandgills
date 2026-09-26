@@ -15,7 +15,7 @@ export function DeliverableSubmitSection({
 }: {
   collaborationId: string;
   expectedTypes: string[];
-  existingDeliverables: { type: string; status: string; submission_url: string | null; feedback: string | null; updated_at: string }[];
+  existingDeliverables: (ExistingDeliverable & { type: string })[];
 }) {
   const [extraTypes, setExtraTypes] = useState<string[]>([]);
 
