@@ -1,5 +1,6 @@
 "use server";
 
+import { isMobileTaken } from "@/lib/mobile";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_TYPES, type RegistrableAccountType } from "@brandgills/shared";
@@ -55,6 +56,9 @@ export async function registerAction(
   }
   if (!terms) {
     return { error: "You must accept the Terms of Service and Privacy Policy." };
+  }
+  if (await isMobileTaken(mobile)) {
+    return { error: "An account with this mobile number already exists. Sign in instead, or use a different number." };
   }
 
   const supabase = await createClient();

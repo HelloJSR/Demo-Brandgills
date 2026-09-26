@@ -1,5 +1,6 @@
 "use server";
 
+import { isMobileTaken } from "@/lib/mobile";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
@@ -58,6 +59,9 @@ export async function updateBrandProfile(_prev: ActionState, formData: FormData)
   const brandDos = String(formData.get("brand_dos") ?? "").trim();
   const brandDonts = String(formData.get("brand_donts") ?? "").trim();
   const brandColors = String(formData.get("brand_colors") ?? "").trim();
+  if (mobile && mobile !== (profile.mobile ?? "") && (await isMobileTaken(mobile, profile.id))) {
+    return { error: "Another account already uses this mobile number." };
+  }
 
   const highlights: BrandHighlight[] = [];
   for (let i = 1; i <= HIGHLIGHT_SLOTS; i++) {
