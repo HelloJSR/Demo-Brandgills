@@ -1,16 +1,17 @@
 import Link from "next/link";
-import Image from "next/image";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorDashboardData } from "./data";
-import { RingGauge } from "@/components/dashboard/RingGauge";
-import { SocialPerformanceCard } from "@/components/dashboard/SocialPerformanceCard";
 import { InfluencerScoreCard } from "@/components/creator/InfluencerScoreCard";
+import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { getInfluencerScore } from "@/lib/influencer-score";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { getReviewsWithReviewers } from "@/lib/media-kit-data";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { getEngagementSnapshots } from "@/lib/social-performance-data";
+
+// Creator home — portfolio-style layout: a hero with the creator front and
+// centre, then "sections" (overview, studio, reach, work, reviews, up next),
+// on a charcoal (not black) canvas with soft grey cards. Same live data.
 
 const ACTIVITY_ICON: Record<string, IconName> = {
   payment: "wallet",
@@ -19,41 +20,41 @@ const ACTIVITY_ICON: Record<string, IconName> = {
   message: "chat",
 };
 
-const QUICK: { href: string; label: string; sub: string; icon: IconName }[] = [
-  { href: "/creator/campaigns", label: "Find collaborations", sub: "Brand deals for you", icon: "discovery" },
-  { href: "/creator/ai-studio", label: "AI studio", sub: "Captions & ideas", icon: "ai" },
-  { href: "/creator/media-kit", label: "Media kit", sub: "Share your reach", icon: "mediakit" },
-  { href: "/creator/collaborations", label: "My collaborations", sub: "Invites to payout", icon: "collab" },
-  { href: "/creator/chat", label: "Messages", sub: "Brands & offers", icon: "chat" },
-  { href: "/creator/wallet", label: "Withdraw", sub: "Your earnings", icon: "wallet" },
+const STUDIO: { href: string; title: string; text: string; icon: IconName; cta: string }[] = [
+  { href: "/creator/campaigns", title: "Find collaborations", text: "Open brand briefs that match your niche, reach and platforms.", icon: "discovery", cta: "Browse" },
+  { href: "/creator/ai-studio", title: "AI Content Studio", text: "Captions, hashtags, scripts, images and short videos in seconds.", icon: "ai", cta: "Create" },
+  { href: "/creator/media-kit", title: "Media kit", text: "A public, shareable page with your reach, audience and rate card.", icon: "mediakit", cta: "Share" },
+  { href: "/creator/wallet", title: "Wallet & payouts", text: "Escrow-protected earnings, withdrawals and invoices.", icon: "wallet", cta: "Open" },
 ];
 
-// Creator home — social-app styling (story rings, 3D phone, glass cards) over
-// the same live data the dashboard always showed.
+function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; title: string; accent?: string; action?: React.ReactNode }) {
+  return (
+    <div className="db-head">
+      <div>
+        <span className="db-eyebrow">{eyebrow}</span>
+        <h2>
+          {title} {accent && <em>{accent}</em>}
+        </h2>
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
-  const [data, snapshots, score] = await Promise.all([
-    getCreatorDashboardData(profile.id, profile.country),
-    getEngagementSnapshots(profile.id),
-    getInfluencerScore(profile.id),
-  ]);
-  const firstName = (profile.full_name || profile.username || "there").split(" ")[0];
+  const [data, score, reviews] = await Promise.all([getCreatorDashboardData(profile.id, profile.country), getInfluencerScore(profile.id), getReviewsWithReviewers(profile.id)]);
   const cp = data.creatorProfile;
   const name = profile.full_name || profile.username || "Creator";
-  const handle = profile.username ? `@${profile.username}` : null;
-  const categoryLine = [cp?.categories?.[0], cp?.location].filter(Boolean).join(" · ") || "Creator";
+  const firstName = name.split(" ")[0];
+  const handle = profile.username ? `@${profile.username.replace(/^@/, "")}` : null;
+  const niche = cp?.categories?.[0] ?? "Creator";
   const earnings = fmtCurrencyLocalized(data.earningsThisMonth, profile.country);
   const completion = Math.round(data.profileCompletionPct);
+  const available = (cp?.availability ?? "Available") === "Available";
+  const accounts = [...data.socialAccounts].sort((a, b) => b.followers - a.followers);
+  const maxFollowers = Math.max(1, ...accounts.map((a) => a.followers));
 
-  const earningsTrend =
-    data.earningsLastMonth > 0
-      ? {
-          pct: Math.abs(Math.round(((data.earningsThisMonth - data.earningsLastMonth) / data.earningsLastMonth) * 100)),
-          up: data.earningsThisMonth >= data.earningsLastMonth,
-        }
-      : null;
-
-  // Headline from what's actually happening right now.
   const headline =
     data.invitations > 0
       ? { lead: `${data.invitations} brand${data.invitations === 1 ? " wants" : "s want"} to`, accent: "work with you" }
@@ -61,366 +62,354 @@ export default async function CreatorDashboardPage() {
         ? { lead: `${data.activeCollaborations} collab${data.activeCollaborations === 1 ? " is" : "s are"}`, accent: "in motion" }
         : { lead: "Let's land your", accent: "next brand deal" };
   const heroSub =
-    data.upcomingDeliverables > 0
+    cp?.bio ||
+    (data.upcomingDeliverables > 0
       ? `You have ${data.upcomingDeliverables} deliverable${data.upcomingDeliverables === 1 ? "" : "s"} coming up. Keep the momentum going.`
-      : "Browse fresh collaborations, polish your media kit and let brands find you.";
+      : "Browse fresh collaborations, polish your media kit and let brands find you.");
+
+  const stats = [
+    { value: String(data.activeCollaborations), label: "Active collabs" },
+    { value: String(data.completedCount), label: "Completed" },
+    { value: data.ratingCount > 0 ? `${data.avgRating.toFixed(1)}★` : "—", label: data.ratingCount > 0 ? `${data.ratingCount} reviews` : "Rating" },
+    { value: `${Math.round(data.onTimeDeliveryPct)}%`, label: "On-time delivery" },
+  ];
 
   return (
-    <div className="cs-dash">
-      <section className="cs-hero">
-        <div className="cs-card cs-hero-card">
-          <div className="cs-hero-copy">
-            <div className="cs-hi">Welcome back, {firstName} ✨</div>
-            <h2>
-              {headline.lead} <span className="cs-serif cs-gold">{headline.accent}</span>
-            </h2>
-            <p>{heroSub}</p>
-            <div className="cs-row">
-              <Link href="/creator/campaigns" className="cs-btn cs-btn-gold">
-                Explore collaborations <Icon name="arrowRight" size={15} />
-              </Link>
-              <Link href="/creator/media-kit" className="cs-btn cs-btn-soft">
-                Share media kit
-              </Link>
-            </div>
+    <div className="db">
+      {/* ---------------- Hero ---------------- */}
+      <section className="db-hero">
+        <div className="db-hero-copy">
+          <span className="db-eyebrow">Hello, {firstName}</span>
+          <h1>
+            {headline.lead} <em>{headline.accent}</em>
+          </h1>
+          <p className="db-role">
+            {niche} creator{cp?.location ? ` · ${cp.location}` : ""}
+          </p>
+          <p className="db-lead">{heroSub}</p>
+          <div className="db-cta">
+            <Link href="/creator/campaigns" className="db-btn primary">
+              Explore collaborations <Icon name="arrowRight" size={15} />
+            </Link>
+            <Link href="/creator/media-kit" className="db-btn ghost">
+              View media kit <Icon name="mediakit" size={14} />
+            </Link>
           </div>
-
-          <div className="cs-stage" aria-hidden="true">
-            <div className="cs-phone">
-              <div className="cs-screen">
-                <div className="cs-screen-who">
-                  <span className="cs-ring sm">
-                    <span className="cs-ring-in">
-                      <span className="cs-ph" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
-                        {!cp?.avatar_url && initialsOf(name)}
-                      </span>
-                    </span>
-                  </span>
-                  {handle ?? firstName}
-                </div>
-                <div className="cs-screen-prop" />
-                <div className="cs-screen-cap">Your next post goes here ✨</div>
-                <div className="cs-screen-rail">
-                  <span>
-                    <i className="heart" />
-                    {data.avgEngagement > 0 ? `${data.avgEngagement.toFixed(1)}%` : "♥"}
-                  </span>
-                  <span>
-                    <i />
-                    {data.totalFollowers > 0 ? fmtNumber(data.totalFollowers) : "—"}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="cs-chip cs-chip-1">
-              <span className="cs-chip-ic pink">
-                <Icon name="users" size={13} />
-              </span>
-              <div>
-                {data.totalFollowers > 0 ? fmtNumber(data.totalFollowers) : "Connect socials"}
-                <small>{data.totalFollowers > 0 ? "followers" : "to show your reach"}</small>
-              </div>
-            </div>
-            <div className="cs-chip cs-chip-2">
-              <span className="cs-chip-ic">
-                <Icon name="mail" size={13} />
-              </span>
-              <div>
-                {data.invitations} invite{data.invitations === 1 ? "" : "s"}
-                <small>waiting for you</small>
-              </div>
-            </div>
-            <div className="cs-chip cs-chip-3">
-              <span className="cs-chip-ic">
-                <Icon name="wallet" size={13} />
-              </span>
-              <div>
-                {earnings}
-                <small>earned this month</small>
-              </div>
-            </div>
+          <div className={`db-avail${available ? "" : " off"}`}>
+            <i /> {available ? "Available for collaborations" : (cp?.availability ?? "Busy")}
           </div>
+          {accounts.length > 0 ? (
+            <div className="db-socials">
+              {accounts.map((a) => (
+                <Link href="/creator/social" key={a.platform} className="db-social" title={`${a.platform} · ${fmtNumber(a.followers)}`}>
+                  <PlatformBadge name={a.platform} iconOnly />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <Link href="/creator/social" className="db-link">
+              Connect your socials <Icon name="arrowRight" size={12} />
+            </Link>
+          )}
         </div>
 
-        <div className="cs-card cs-profile">
-          <div className="cs-profile-top">
-            <span className="cs-ring lg">
-              <span className="cs-ring-in">
-                <span className="cs-ph" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
-                  {!cp?.avatar_url && initialsOf(name)}
-                </span>
-              </span>
-              <span className="cs-online" title="Online" />
+        <div className="db-hero-visual" aria-hidden="true">
+          <div className="db-orbit">
+            <span className="db-ring r1" />
+            <span className="db-ring r2" />
+            <span className="db-photo" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
+              {!cp?.avatar_url && initialsOf(name)}
             </span>
-            <div className="cs-profile-id">
-              <b>
-                {name}
-                {cp?.verified && <Icon name="checkCircle" size={15} className="cs-verified" />}
-              </b>
-              <span>{handle ? `${handle} · ` : ""}{categoryLine}</span>
-            </div>
-          </div>
-
-          <div className="cs-pills">
-            {data.totalFollowers > 0 && (
-              <span className="cs-pill gold">
-                <Icon name="users" size={12} /> {fmtNumber(data.totalFollowers)} followers
-              </span>
-            )}
-            {data.avgEngagement > 0 && (
-              <span className="cs-pill">
-                <Icon name="trendUp" size={12} /> {data.avgEngagement.toFixed(1)}% engagement
-              </span>
-            )}
-            {data.totalFollowers === 0 && data.avgEngagement === 0 && (
-              <Link href="/creator/social" className="cs-pill gold">
-                <Icon name="social" size={12} /> Connect your socials
-              </Link>
-            )}
-          </div>
-
-          {cp?.trust_line && <p className="cs-quote">&ldquo;{cp.trust_line}&rdquo;</p>}
-
-          <div className="cs-completion">
-            <div className="cs-donut" style={{ ["--p" as string]: `${completion}` }}>
-              <span>{completion}%</span>
-            </div>
-            <div>
-              <b>{completion >= 100 ? "Your profile is complete" : "Profile strength"}</b>
-              <span>{completion >= 100 ? "Brands can see everything they need." : "Complete it to rank higher in brand search."}</span>
-              {completion < 100 && (
-                <Link href="/creator/profile/edit" className="cs-link">
-                  Finish profile <Icon name="chevronRight" size={12} />
-                </Link>
-              )}
-            </div>
+            <span className="db-float f1">
+              <Icon name="users" size={13} />
+              <b>{data.totalFollowers > 0 ? fmtNumber(data.totalFollowers) : "—"}</b> followers
+            </span>
+            <span className="db-float f2">
+              <Icon name="trendUp" size={13} />
+              <b>{data.avgEngagement > 0 ? `${data.avgEngagement.toFixed(1)}%` : "—"}</b> engagement
+            </span>
+            <span className="db-float f3">
+              <Icon name="mail" size={13} />
+              <b>{data.invitations}</b> invite{data.invitations === 1 ? "" : "s"}
+            </span>
+            <span className="db-float f4">
+              <Icon name="wallet" size={13} />
+              <b>{earnings}</b> this month
+            </span>
           </div>
         </div>
       </section>
 
-      <nav className="cs-quick" aria-label="Quick actions">
-        {QUICK.map((q) => (
-          <Link href={q.href} className="cs-quick-item" key={q.href}>
-            <span className="cs-quick-ic">
-              <Icon name={q.icon} size={18} />
-            </span>
-            <span className="cs-quick-text">
-              <b>{q.label}</b>
-              <span>{q.sub}</span>
-            </span>
+      {/* ---------------- Overview ---------------- */}
+      <section className="db-section db-overview">
+        <div>
+          <SectionHead eyebrow="Overview" title="Your creator business" accent="at a glance" />
+          <p className="db-text">
+            {cp?.trust_line ||
+              "Everything brands look at before they reach out — your track record, reliability and reputation — built from real collaborations on BrandGills."}
+          </p>
+          <div className="db-stats">
+            {stats.map((s) => (
+              <div className="db-stat" key={s.label}>
+                <b>{s.value}</b>
+                <span>{s.label}</span>
+              </div>
+            ))}
+          </div>
+          <Link href="/creator/media-kit" className="db-btn ghost sm">
+            Download media kit <Icon name="download" size={13} />
           </Link>
-        ))}
-      </nav>
+        </div>
+        <div className="db-card db-info">
+          <ul>
+            <li>
+              <Icon name="users" size={15} />
+              <span>Name</span>
+              <b>{name}</b>
+            </li>
+            {handle && (
+              <li>
+                <Icon name="link" size={15} />
+                <span>Handle</span>
+                <b>{handle}</b>
+              </li>
+            )}
+            <li>
+              <Icon name="globe" size={15} />
+              <span>Location</span>
+              <b>{cp?.location || "—"}</b>
+            </li>
+            <li>
+              <Icon name="clock" size={15} />
+              <span>Availability</span>
+              <b>{cp?.availability ?? "Available"}</b>
+            </li>
+            <li>
+              <Icon name="checkCircle" size={15} />
+              <span>Profile</span>
+              <b>{completion}% complete</b>
+            </li>
+          </ul>
+          <div className="db-bar">
+            <i style={{ width: `${completion}%` }} />
+          </div>
+          {completion < 100 && (
+            <Link href="/creator/profile/edit" className="db-link">
+              Finish your profile <Icon name="arrowRight" size={12} />
+            </Link>
+          )}
+          <div className="db-sign">{name}</div>
+        </div>
+      </section>
 
-      <section className="cs-kpis">
-        <div className="cs-card cs-kpi">
-          <span className="cs-kpi-ic">
-            <Icon name="wallet" size={18} />
-          </span>
-          <span className="cs-kpi-label">Earnings this month</span>
-          <b className="cs-gold">{earnings}</b>
-          {earningsTrend ? (
-            <span className={`cs-delta ${earningsTrend.up ? "up" : "down"}`}>
-              {earningsTrend.up ? "▲" : "▼"} {earningsTrend.pct}% vs last month
-            </span>
+      {/* ---------------- Studio ---------------- */}
+      <section className="db-section">
+        <SectionHead eyebrow="What you can do" title="Your" accent="studio" />
+        <div className="db-services">
+          {STUDIO.map((s) => (
+            <Link href={s.href} className="db-card db-service" key={s.href}>
+              <span className="db-service-ic">
+                <Icon name={s.icon} size={24} />
+              </span>
+              <b>{s.title}</b>
+              <p>{s.text}</p>
+              <span className="db-more">
+                {s.cta} <Icon name="arrowRight" size={12} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------------- Reach ---------------- */}
+      <section className="db-section db-reach">
+        <div>
+          <SectionHead eyebrow="Your reach" title="Channels &" accent="performance" />
+          {accounts.length === 0 ? (
+            <div className="db-empty">
+              <Icon name="social" size={20} />
+              <span>Connect Instagram, YouTube or other platforms so brands can see your reach.</span>
+              <Link href="/creator/social" className="db-btn primary sm">
+                Connect an account
+              </Link>
+            </div>
           ) : (
-            <span className="cs-kpi-note">This month</span>
+            <div className="db-bars">
+              {accounts.map((a) => (
+                <div className="db-bar-row" key={a.platform}>
+                  <div className="db-bar-top">
+                    <span>
+                      <PlatformBadge name={a.platform} iconOnly /> {a.platform}
+                    </span>
+                    <b>
+                      {fmtNumber(a.followers)} <small>· {a.engagement}% ER</small>
+                    </b>
+                  </div>
+                  <div className="db-bar">
+                    <i style={{ width: `${Math.max(4, (a.followers / maxFollowers) * 100)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
-        <div className="cs-card cs-kpi">
-          <span className="cs-kpi-ic">
-            <Icon name="collab" size={18} />
-          </span>
-          <span className="cs-kpi-label">Active collaborations</span>
-          <b>{data.activeCollaborations}</b>
-          <span className="cs-kpi-note">{data.endingSoonCount > 0 ? `${data.endingSoonCount} ending this week` : "In progress now"}</span>
-        </div>
-        <div className="cs-card cs-kpi">
-          <span className="cs-kpi-ic">
-            <Icon name="checkCircle" size={18} />
-          </span>
-          <span className="cs-kpi-label">Completed collaborations</span>
-          <b>{data.completedCount}</b>
-          <span className="cs-kpi-note">{data.successRatePct !== null ? `${Math.round(data.successRatePct)}% success rate` : "Your track record"}</span>
-        </div>
-        <div className="cs-card cs-kpi">
-          <span className="cs-kpi-ic">
-            <Icon name="star" size={18} />
-          </span>
-          <span className="cs-kpi-label">Average rating</span>
-          <b>{data.ratingCount > 0 ? `${data.avgRating.toFixed(1)} ★` : "—"}</b>
-          <span className="cs-kpi-note">{data.ratingCount > 0 ? `From ${data.ratingCount} brand review${data.ratingCount === 1 ? "" : "s"}` : "No reviews yet"}</span>
+        <div className="db-tiles">
+          {[
+            { icon: "users" as IconName, value: data.totalFollowers > 0 ? fmtNumber(data.totalFollowers) : "—", label: "Total reach" },
+            { icon: "trendUp" as IconName, value: data.avgEngagement > 0 ? `${data.avgEngagement.toFixed(1)}%` : "—", label: "Avg. engagement" },
+            { icon: "wallet" as IconName, value: earnings, label: "Earned this month" },
+            { icon: "collab" as IconName, value: String(data.activeCollaborations), label: "Live collabs" },
+            { icon: "upload" as IconName, value: String(data.upcomingDeliverables), label: "Deliverables due" },
+            { icon: "mail" as IconName, value: String(data.invitations), label: "Brand invites" },
+          ].map((t) => (
+            <div className="db-card db-tile" key={t.label}>
+              <Icon name={t.icon} size={18} />
+              <b>{t.value}</b>
+              <span>{t.label}</span>
+            </div>
+          ))}
         </div>
       </section>
 
       <InfluencerScoreCard data={score} />
 
-      <section className="cs-grid">
-        <div className="cs-card">
-          <div className="cs-head">
-            <h3>Active collaborations</h3>
-            <Link href="/creator/collaborations" className="cs-link">
-              View all <Icon name="chevronRight" size={12} />
+      {/* ---------------- Work ---------------- */}
+      <section className="db-section">
+        <SectionHead
+          eyebrow="Active work"
+          title="Collaborations"
+          accent="in motion"
+          action={
+            <Link href="/creator/collaborations" className="db-btn ghost sm">
+              View all <Icon name="arrowRight" size={13} />
+            </Link>
+          }
+        />
+        {data.activeCampaignCards.length === 0 ? (
+          <div className="db-empty">
+            <Icon name="collab" size={20} />
+            <span>No active collaborations right now.</span>
+            <Link href="/creator/campaigns" className="db-btn primary sm">
+              Browse collaborations
             </Link>
           </div>
-          {data.activeCampaignCards.length === 0 ? (
-            <EmptyState
-              icon="collab"
-              title="No active collaborations right now"
-              desc="Browse open collaborations to start your next one."
-              action={
-                <Link href="/creator/campaigns" className="cs-btn cs-btn-gold cs-btn-sm">
-                  Browse collaborations
-                </Link>
-              }
-              compact
-            />
-          ) : (
-            <div className="cs-camps">
-              {data.activeCampaignCards.map((c) => (
-                <div className="cs-camp" key={c.id}>
-                  <span className="cs-ring md">
-                    <span className="cs-ring-in">
-                      <span className="cs-ph">
-                        {c.brandAvatarUrl ? <Image src={c.brandAvatarUrl} alt={c.brandName} fill sizes="44px" /> : initialsOf(c.brandName)}
-                      </span>
-                    </span>
+        ) : (
+          <div className="db-projects">
+            {data.activeCampaignCards.slice(0, 6).map((c) => (
+              <div className="db-card db-project" key={c.id}>
+                <div className="db-project-top">
+                  <span className="db-avatar" style={c.brandAvatarUrl ? { backgroundImage: `url('${c.brandAvatarUrl}')` } : undefined}>
+                    {!c.brandAvatarUrl && initialsOf(c.brandName)}
                   </span>
-                  <div className="cs-camp-text">
+                  <div>
                     <b>{c.title}</b>
                     <span>{c.brandName}</span>
-                    <div className="cs-camp-meta">
-                      <span className={`badge badge-${c.badgeTone}`}>{c.badgeLabel}</span>
-                      <span>{c.subText}</span>
-                    </div>
                   </div>
-                  <Link href={c.ctaHref} className={`cs-btn cs-btn-sm ${c.ctaLabel === "Upload Deliverable" ? "cs-btn-gold" : "cs-btn-soft"}`}>
-                    {c.ctaLabel}
+                  <Link href={c.ctaHref} className="db-icon-btn" aria-label={c.ctaLabel} title={c.ctaLabel}>
+                    <Icon name="external" size={14} />
                   </Link>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="cs-col">
-          <div className="cs-card">
-            <div className="cs-head">
-              <h3>Up next</h3>
-              <Link href="/creator/calendar" className="cs-link">
-                Calendar <Icon name="chevronRight" size={12} />
-              </Link>
-            </div>
-            {data.upcomingMeetings.length === 0 ? (
-              <EmptyState icon="calendar" title="Nothing scheduled" desc="Visits, deadlines and posting dates show up here." compact />
-            ) : (
-              <ul className="cs-sched">
-                {data.upcomingMeetings.map((m, i) => {
-                  const [day, mon] = m.date.split(" ");
-                  return (
-                    <li key={i}>
-                      <span className="cs-date">
-                        <b>{day}</b>
-                        <small>{(mon ?? "").toUpperCase()}</small>
-                      </span>
-                      <span className="cs-sched-text">
-                        <b>{m.title}</b>
-                        <span>{m.type}</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                <div className="db-tags">
+                  <span className={`db-tag ${c.badgeTone}`}>{c.badgeLabel}</span>
+                  <span className="db-tag">{c.subText}</span>
+                </div>
+                <Link href={c.ctaHref} className={`db-btn ${c.ctaLabel === "Upload Deliverable" ? "primary" : "ghost"} sm`}>
+                  {c.ctaLabel} <Icon name="arrowRight" size={12} />
+                </Link>
+              </div>
+            ))}
           </div>
-
-          <div className="cs-card">
-            <div className="cs-head">
-              <h3>Recent activity</h3>
-              <Link href="/creator/notifications" className="cs-link">
-                All <Icon name="chevronRight" size={12} />
-              </Link>
-            </div>
-            {data.recentActivity.length === 0 ? (
-              <EmptyState icon="notification" title="No recent activity" desc="Updates from your collaborations will show up here." compact />
-            ) : (
-              <ul className="cs-activity">
-                {data.recentActivity.map((a) => (
-                  <li key={a.id}>
-                    <span className="cs-act-ic">
-                      <Icon name={ACTIVITY_ICON[a.category] ?? "notification"} size={14} />
-                    </span>
-                    <span className="cs-act-text">
-                      <b>{a.title}</b>
-                      {a.sub && <span>{a.sub}</span>}
-                    </span>
-                    <time>{fmtRelativeTime(a.createdAt)}</time>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+        )}
       </section>
 
-      {data.socialAccounts.length === 0 ? (
-        <div className="cs-card">
-          <div className="cs-head">
-            <h3>Social performance</h3>
+      {/* ---------------- Reviews ---------------- */}
+      <section className="db-section">
+        <SectionHead eyebrow="Testimonials" title="What brands" accent="say" />
+        {reviews.length === 0 ? (
+          <div className="db-empty">
+            <Icon name="star" size={20} />
+            <span>Complete a collaboration and your first brand review will appear here.</span>
           </div>
-          <EmptyState
-            icon="social"
-            title="No social accounts connected"
-            desc="Connect Instagram, YouTube or other platforms so brands can see your reach."
-            action={
-              <Link href="/creator/social" className="cs-btn cs-btn-gold cs-btn-sm">
-                Connect an account
-              </Link>
-            }
-            compact
-          />
-        </div>
-      ) : (
-        <div className="cs-social">
-          <SocialPerformanceCard snapshots={snapshots} accounts={data.socialAccounts} />
-        </div>
-      )}
+        ) : (
+          <div className="db-quotes">
+            {reviews.slice(0, 3).map((r, i) => (
+              <figure className="db-card db-quote" key={i}>
+                <blockquote>&ldquo;{r.comment || "Great to work with."}&rdquo;</blockquote>
+                <figcaption>
+                  <span className="db-avatar sm" style={r.reviewerAvatarUrl ? { backgroundImage: `url('${r.reviewerAvatarUrl}')` } : undefined}>
+                    {!r.reviewerAvatarUrl && initialsOf(r.reviewerName)}
+                  </span>
+                  <span>
+                    <b>{r.reviewerName}</b>
+                    <small>{fmtRelativeTime(r.created_at)}</small>
+                  </span>
+                  <span className="db-stars" aria-label={`${r.rating} out of 5`}>
+                    {"★★★★★".slice(0, Math.round(r.rating))}
+                    <i>{"★★★★★".slice(Math.round(r.rating))}</i>
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </section>
 
-      <section className="cs-bottom">
-        <div className="cs-card">
-          <div className="cs-head">
-            <h3>Performance snapshot</h3>
+      {/* ---------------- Up next ---------------- */}
+      <section className="db-section db-two">
+        <div className="db-card db-panel">
+          <div className="db-panel-head">
+            <b>Up next</b>
+            <Link href="/creator/calendar" className="db-link">
+              Calendar <Icon name="arrowRight" size={12} />
+            </Link>
           </div>
-          <div className="gauge-row" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
-            <RingGauge pct={data.profileCompletionPct} color="var(--color-gold)" label="Profile" sub="complete" />
-            <RingGauge
-              pct={data.ratingCount > 0 ? (data.avgRating / 5) * 100 : 0}
-              color="var(--color-success)"
-              label="Rating"
-              sub={data.ratingCount > 0 ? `${data.ratingCount} reviews` : "No reviews"}
-              displayText={data.ratingCount > 0 ? `${data.avgRating.toFixed(1)}★` : "—"}
-            />
-            <RingGauge pct={data.onTimeDeliveryPct} color="#e89bb4" label="On-time delivery" sub="of deliverables" />
-          </div>
+          {data.upcomingMeetings.length === 0 ? (
+            <p className="db-muted">Visits, deadlines and posting dates show up here.</p>
+          ) : (
+            <ul className="db-sched">
+              {data.upcomingMeetings.map((m, i) => {
+                const [day, mon] = m.date.split(" ");
+                return (
+                  <li key={i}>
+                    <span className="db-date">
+                      <b>{day}</b>
+                      <small>{(mon ?? "").toUpperCase()}</small>
+                    </span>
+                    <span>
+                      <b>{m.title}</b>
+                      <small>{m.type}</small>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
-
-        <div className="cs-card cs-coach">
-          <span className="cs-coach-ic">
-            <Icon name="ai" size={20} />
-          </span>
-          <div>
-            <div className="cs-coach-title">
-              AI Growth Coach <span className="cs-soon">Coming soon</span>
-            </div>
-            <p>Audience analysis, growth strategy and personalised content ideas for your niche.</p>
-            <div className="cs-coach-list">
-              {["Audience analysis", "Growth strategy", "Content suggestions", "Personalised insights"].map((t) => (
-                <span key={t}>
-                  <Icon name="checkCircle" size={12} /> {t}
-                </span>
+        <div className="db-card db-panel">
+          <div className="db-panel-head">
+            <b>Recent activity</b>
+            <Link href="/creator/notifications" className="db-link">
+              All <Icon name="arrowRight" size={12} />
+            </Link>
+          </div>
+          {data.recentActivity.length === 0 ? (
+            <p className="db-muted">Updates from your collaborations will show up here.</p>
+          ) : (
+            <ul className="db-activity">
+              {data.recentActivity.map((a) => (
+                <li key={a.id}>
+                  <span className="db-act-ic">
+                    <Icon name={ACTIVITY_ICON[a.category] ?? "notification"} size={14} />
+                  </span>
+                  <span>
+                    <b>{a.title}</b>
+                    {a.sub && <small>{a.sub}</small>}
+                  </span>
+                  <time>{fmtRelativeTime(a.createdAt)}</time>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          )}
         </div>
       </section>
     </div>
