@@ -67,8 +67,8 @@ export default async function PublicMediaKitPage({ params }: { params: Promise<{
   return (
     <PublicShell>
       <div className="media-kit-rich public-kit">
-        <InfluencerScoreCard data={score} compact publicView />
         <MediaKitContent
+          afterHero={<InfluencerScoreCard data={score} compact publicView />}
           country={profile.country}
           data={{
             name,

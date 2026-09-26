@@ -76,37 +76,41 @@ export default async function CreatorMediaKitPage() {
           />
         }
       />
-      <div className="kit-share">
-        <span className="kit-share-ic">
-          <Icon name="link" size={16} />
-        </span>
-        <div className="kit-share-text">
-          <b>Your public media kit</b>
-          {!slug ? (
-            <span>Set a username (letters, numbers, dots) on your profile to get a shareable link.</span>
-          ) : creatorProfile?.is_public === false ? (
-            <span>Your profile is private, so the public link is switched off.</span>
-          ) : (
-            <span>
-              Share it with any brand — no login needed: <code>/kit/{slug}</code>
-            </span>
-          )}
-        </div>
-        {slug && creatorProfile?.is_public !== false ? (
-          <div className="kit-share-actions">
-            <CopyLinkButton path={`/kit/${slug}`} label="Copy link" className="btn btn-gold btn-sm" />
-            <a href={`/kit/${slug}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
-              <Icon name="external" size={13} /> Open
-            </a>
-          </div>
-        ) : (
-          <Link href="/creator/profile/edit" className="btn btn-secondary btn-sm">
-            Edit profile
-          </Link>
-        )}
-      </div>
-      <InfluencerScoreCard data={await getInfluencerScore(profile.id)} compact publicView />
       <MediaKitContent
+        afterHero={
+          <>
+            <div className="kit-share">
+              <span className="kit-share-ic">
+                <Icon name="link" size={16} />
+              </span>
+              <div className="kit-share-text">
+                <b>Your public media kit</b>
+                {!slug ? (
+                  <span>Set a username (letters, numbers, dots) on your profile to get a shareable link.</span>
+                ) : creatorProfile?.is_public === false ? (
+                  <span>Your profile is private, so the public link is switched off.</span>
+                ) : (
+                  <span>
+                    Share it with any brand — no login needed: <code>/kit/{slug}</code>
+                  </span>
+                )}
+              </div>
+              {slug && creatorProfile?.is_public !== false ? (
+                <div className="kit-share-actions">
+                  <CopyLinkButton path={`/kit/${slug}`} label="Copy link" className="btn btn-gold btn-sm" />
+                  <a href={`/kit/${slug}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                    <Icon name="external" size={13} /> Open
+                  </a>
+                </div>
+              ) : (
+                <Link href="/creator/profile/edit" className="btn btn-secondary btn-sm">
+                  Edit profile
+                </Link>
+              )}
+            </div>
+            <InfluencerScoreCard data={await getInfluencerScore(profile.id)} compact publicView />
+          </>
+        }
         country={profile.country}
         data={{
           name,

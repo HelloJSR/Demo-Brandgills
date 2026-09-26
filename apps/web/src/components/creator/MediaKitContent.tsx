@@ -25,7 +25,18 @@ export interface MediaKitData {
 
 /** `country` is the VIEWER's country (the creator on their own kit, the brand
  *  in Discovery) — every price is shown in that currency. */
-export function MediaKitContent({ data, footerAction, country }: { data: MediaKitData; footerAction: ReactNode; country: string | null }) {
+export function MediaKitContent({
+  data,
+  footerAction,
+  country,
+  afterHero,
+}: {
+  data: MediaKitData;
+  footerAction: ReactNode;
+  country: string | null;
+  /** Shown right under the profile banner (share link, influencer score). */
+  afterHero?: ReactNode;
+}) {
   const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan } = data;
   const accounts = data.socialAccounts;
   const followers = totalFollowers(accounts);
@@ -73,6 +84,8 @@ export function MediaKitContent({ data, footerAction, country }: { data: MediaKi
         </div>
         <div className="mk-trust">{creatorProfile?.trust_line || "Available for new collaborations"}</div>
       </div>
+
+      {afterHero}
 
       <div className="mk-proof-strip">
         <div>
