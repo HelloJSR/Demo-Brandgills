@@ -2,18 +2,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCampaignDetailForCreator } from "@/lib/creator-campaigns-data";
+import { getBrandTrust, getCampaignFit, getSimilarCampaigns, type FitState } from "@/lib/campaign-insights";
 import { StatusBadge } from "@/components/campaigns/CampaignBrowseBoard";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
-import { mockMatchScore } from "@/lib/campaign-match";
+import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
+import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
-import { Icon } from "@/components/icons/Icon";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { fmtDate, fmtRelativeTime, initialsOf } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
+const FIT_ICON: Record<FitState, IconName> = { pass: "checkCircle", fail: "close", unknown: "info" };
+const PRETTY_KEY = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 
 export default async function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,11 +26,23 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
   if (!item) notFound();
 
   const c = item.campaign;
+  const [fit, trust, similar] = await Promise.all([getCampaignFit(c, profile.id), getBrandTrust(c, item.brandLocked), getSimilarCampaigns(c, profile.id)]);
   const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
-  const match = mockMatchScore(c.id, Number(c.budget ?? 0));
+  const money = (n: number | null) => fmtCurrencyLocalized(n, profile.country);
+  const isPaid = c.campaign_type === "paid";
+  const onsite = c.execution_mode === "onsite";
+  const typeMeta = CAMPAIGN_TYPE_META[c.campaign_type];
+
+  const steps: { icon: IconName; title: string; sub: string }[] = [
+    { icon: "send", title: "Apply", sub: c.application_deadline ? `By ${fmtDate(c.application_deadline)}` : "Applications are rolling" },
+    { icon: "users", title: "Brand shortlists", sub: `${c.creator_slots} creator${c.creator_slots === 1 ? "" : "s"} will be selected` },
+    { icon: "agreement", title: "Agreement", sub: isPaid ? "Sign digitally — payment is held in escrow" : "Sign digitally with the brand" },
+    { icon: "video", title: "Create content", sub: c.start_date ? `From ${fmtDate(c.start_date)}` : "Dates agreed with the brand" },
+    { icon: "wallet", title: isPaid ? "Get paid" : "Get rewarded", sub: isPaid ? "Released to your wallet after approval" : (typeMeta?.sub ?? "As agreed") },
+  ];
 
   return (
-    <div>
+    <div className="cd">
       <div className="breadcrumb">
         <Link className="bc-link" href="/creator/campaigns">
           Find Collaborations
@@ -35,6 +51,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
         <span>{c.title}</span>
       </div>
 
+      {/* ---- Hero ---- */}
       <div className="camp-detail-hero" style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
         {!c.cover_url && (
           <span className="camp-detail-hero-fallback">
@@ -43,6 +60,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
         )}
         <div className="camp-detail-hero-top">
           {c.category && <span className="camp-media-tag">{c.category}</span>}
+          <span className="camp-media-tag">{typeMeta?.label ?? c.campaign_type}</span>
           <StatusBadge status={item.status} stage={item.collabStage} />
         </div>
         <div className="camp-detail-hero-bottom">
@@ -51,92 +69,216 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
               {item.brandLocked && <Icon name="lock" size={12} />} {item.brandName}
             </div>
             <div className="camp-title">{c.title}</div>
-            {c.platforms.length > 0 && (
-              <div className="camp-platforms" style={{ marginTop: 8 }}>
-                {c.platforms.map((p) => (
-                  <PlatformBadge name={p} key={p} />
-                ))}
-              </div>
-            )}
+            <div className="cd-hero-meta">
+              <span>
+                <Icon name="clock" size={12} /> Posted {fmtRelativeTime(c.created_at)}
+              </span>
+              <span>
+                <Icon name="users" size={12} /> {item.applicantCount} applied
+              </span>
+              {c.location && (
+                <span>
+                  <Icon name="globe" size={12} /> {c.location}
+                </span>
+              )}
+            </div>
           </div>
-          <span className="badge badge-gold-outline camp-match-badge">
-            <Icon name="ai" size={10} /> {match}% match
-          </span>
+          {fit.score !== null && (
+            <span className={`cd-fit-pill${fit.score >= 75 ? " good" : fit.score >= 50 ? " ok" : " low"}`}>
+              <Icon name="ai" size={11} /> {fit.score}% fit
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="camp-detail-statrow">
-        <div>
-          <span>Your Payout</span>
-          <b>{fmtCurrencyLocalized(payoutPerCreator, profile.country)}</b>
+      {/* ---- Key numbers ---- */}
+      <div className="cd-stats">
+        <div className="cd-stat gold">
+          <span>{isPaid ? "Your payout" : "Reward"}</span>
+          <b>{isPaid || payoutPerCreator ? money(payoutPerCreator) : (typeMeta?.sub ?? "—")}</b>
+          <small>per creator</small>
         </div>
-        <div>
-          <span>Applicants</span>
-          <b>{item.applicantCount}</b>
+        <div className="cd-stat">
+          <span>Applications close</span>
+          <b>{c.application_deadline ? <DeadlineCountdown to={c.application_deadline} compact /> : "Rolling"}</b>
+          <small>{c.application_deadline ? fmtDate(c.application_deadline) : "No fixed deadline"}</small>
         </div>
-        <div>
-          <span>Application Deadline</span>
-          <b>{c.application_deadline ? fmtDate(c.application_deadline) : "Rolling"}</b>
+        <div className="cd-stat">
+          <span>Starts</span>
+          <b>{c.start_date ? fmtDate(c.start_date) : "TBD"}</b>
+          <small>{onsite ? "On-site visit" : "Remote / shipped"}</small>
         </div>
-        <div>
-          <span>Collaboration Window</span>
-          <b>
-            {c.start_date ? fmtDate(c.start_date) : "TBD"}
-            {c.application_deadline ? ` – ${fmtDate(c.application_deadline)}` : ""}
-          </b>
+        <div className="cd-stat">
+          <span>Creator slots</span>
+          <b>{c.creator_slots}</b>
+          <small>{item.applicantCount} applicant{item.applicantCount === 1 ? "" : "s"} so far</small>
         </div>
       </div>
 
       <div className="camp-detail-layout">
         <div className="camp-detail-main">
-          <div className="card">
-            <div className="camp-section-eyebrow">01 · Collaboration Brief</div>
+          {/* Brief */}
+          <section className="card cd-section">
+            <div className="camp-section-eyebrow">01 · Collaboration brief</div>
             <div className="camp-section-title">What the brand is looking for</div>
-            <p className="camp-desc">{c.description || "No additional brief was provided for this collaboration."}</p>
-          </div>
+            <p className="camp-desc cd-pre">{c.description || "No additional brief was provided for this collaboration."}</p>
+          </section>
 
-          <div className="card">
-            <div className="camp-section-eyebrow">02 · Scope of Work</div>
-            <div className="camp-section-title">Deliverables & content requirements</div>
+          {/* Scope */}
+          <section className="card cd-section">
+            <div className="camp-section-eyebrow">02 · Scope of work</div>
+            <div className="camp-section-title">Deliverables &amp; content requirements</div>
+            {c.platforms.length > 0 && (
+              <div className="camp-platforms cd-gap">
+                {c.platforms.map((p) => (
+                  <PlatformBadge name={p} key={p} />
+                ))}
+              </div>
+            )}
             {c.content_requirements.length > 0 ? (
-              c.content_requirements.map((req, i) => {
-                const details = Object.entries(req)
-                  .filter(([k]) => k !== "format")
-                  .map(([, v]) => v)
-                  .join(" · ");
-                return (
-                  <div className="camp-req-chip" key={i}>
-                    <b>{req.format}</b>
-                    {details && <span>{details}</span>}
+              <div className="cd-deliv-grid">
+                {c.content_requirements.map((req, i) => (
+                  <div className="cd-deliv" key={i}>
+                    <div className="cd-deliv-head">
+                      <span className="cd-deliv-ic">
+                        <Icon name="video" size={14} />
+                      </span>
+                      <b>{req.format}</b>
+                    </div>
+                    <dl>
+                      {Object.entries(req)
+                        .filter(([k, v]) => k !== "format" && v)
+                        .map(([k, v]) => (
+                          <div key={k}>
+                            <dt>{PRETTY_KEY(k.replace(new RegExp(`^${req.format.split(" ")[0].toLowerCase()}_`), ""))}</dt>
+                            <dd>{v}</dd>
+                          </div>
+                        ))}
+                    </dl>
                   </div>
-                );
-              })
+                ))}
+              </div>
             ) : (
               <p className="camp-desc">{c.deliverables.join(", ") || "Not specified yet."}</p>
             )}
-          </div>
+          </section>
+
+          {/* Eligibility + fit */}
+          <section className="card cd-section">
+            <div className="camp-section-eyebrow">03 · Who can apply</div>
+            <div className="cd-fit-head">
+              <div className="camp-section-title">Requirements &amp; your fit</div>
+              {fit.checks.length > 0 && (
+                <span className="cd-fit-summary">
+                  You meet <b>{fit.passCount}</b> of {fit.checks.length}
+                </span>
+              )}
+            </div>
+            {fit.checks.length === 0 ? (
+              <p className="camp-desc">The brand is open to all creators — no specific requirements.</p>
+            ) : (
+              <div className="cd-fit-list">
+                {fit.checks.map((chk) => (
+                  <div className={`cd-fit-row ${chk.state}`} key={chk.key}>
+                    <span className="cd-fit-ic">
+                      <Icon name={FIT_ICON[chk.state]} size={14} />
+                    </span>
+                    <div className="cd-fit-label">
+                      <b>{chk.label}</b>
+                      <span>Needs: {chk.required}</span>
+                    </div>
+                    <div className="cd-fit-yours">
+                      <small>You</small>
+                      <b>{chk.yours}</b>
+                    </div>
+                    {chk.fixHref && chk.state !== "pass" && (
+                      <Link href={chk.fixHref} className="cd-fit-fix">
+                        {chk.state === "unknown" ? "Add" : "Update"} <Icon name="chevronRight" size={11} />
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {fit.failCount > 0 && (
+              <p className="cd-note">
+                <Icon name="info" size={13} /> You can still apply — brands sometimes pick creators outside their exact requirements, but a strong pitch helps.
+              </p>
+            )}
+          </section>
+
+          {/* Execution */}
+          <section className="card cd-section">
+            <div className="camp-section-eyebrow">04 · Execution</div>
+            <div className="camp-section-title">{onsite ? "On-site visit" : c.execution_mode ? (EXECUTION_LABEL[c.execution_mode] ?? c.execution_mode) : "How the content gets made"}</div>
+            {onsite ? (
+              <div className="cd-visit">
+                <div>
+                  <Icon name="building" size={15} />
+                  <span>Venue</span>
+                  <b>{item.brandLocked ? "Shown after you unlock the brand" : c.visit_location || c.location || "Shared by the brand"}</b>
+                </div>
+                <div>
+                  <Icon name="calendar" size={15} />
+                  <span>Date</span>
+                  <b>{c.visit_date ? fmtDate(c.visit_date) : "To be scheduled"}</b>
+                </div>
+                <div>
+                  <Icon name="clock" size={15} />
+                  <span>Time</span>
+                  <b>{c.visit_time || "To be scheduled"}</b>
+                </div>
+              </div>
+            ) : (
+              <p className="camp-desc">Create from anywhere — the brand ships any product you need, or shares assets online. Addresses and timelines are confirmed in the agreement.</p>
+            )}
+          </section>
+
+          {/* How it works */}
+          <section className="card cd-section">
+            <div className="camp-section-eyebrow">05 · How it works</div>
+            <div className="camp-section-title">From application to payout</div>
+            <ol className="cd-steps">
+              {steps.map((s, i) => (
+                <li key={s.title}>
+                  <span className="cd-step-dot">
+                    <Icon name={s.icon} size={14} />
+                  </span>
+                  <div>
+                    <b>
+                      {i + 1}. {s.title}
+                    </b>
+                    <span>{s.sub}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
 
+        {/* ---- Sidebar ---- */}
         <div className="camp-detail-sidebar">
-          <div className="card">
-            <div className="camp-opportunity-payout">{fmtCurrencyLocalized(payoutPerCreator, profile.country)}</div>
-            <div className="camp-opportunity-sub">Estimated payout per creator</div>
+          <div className="card cd-cta-card">
+            <div className="camp-opportunity-payout">{isPaid || payoutPerCreator ? money(payoutPerCreator) : (typeMeta?.label ?? "Collaboration")}</div>
+            <div className="camp-opportunity-sub">{isPaid ? "Estimated payout per creator" : (typeMeta?.sub ?? "")}</div>
+            {c.application_deadline && item.status === "open" && (
+              <div className="cd-countdown">
+                <span>Applications close in</span>
+                <DeadlineCountdown to={c.application_deadline} />
+              </div>
+            )}
             <div className="camp-detail-grid">
               <div>
-                <span>Collaboration Type</span>
-                <b>{CAMPAIGN_TYPE_META[c.campaign_type]?.label ?? c.campaign_type}</b>
+                <span>Type</span>
+                <b>{typeMeta?.label ?? c.campaign_type}</b>
               </div>
               <div>
-                <span>Follower Tier</span>
+                <span>Follower tier</span>
                 <b>{c.follower_tier ? FOLLOWER_LABEL[c.follower_tier] : "Any"}</b>
               </div>
               <div>
                 <span>Execution</span>
                 <b>{c.execution_mode ? (EXECUTION_LABEL[c.execution_mode] ?? c.execution_mode) : "—"}</b>
-              </div>
-              <div>
-                <span>Slots</span>
-                <b>{c.creator_slots}</b>
               </div>
               <div>
                 <span>Location</span>
@@ -158,29 +300,112 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                 </div>
               ) : (
                 <Link href={`/creator/campaigns/${c.id}/apply`} className="btn btn-gold camp-sidebar-cta">
-                  <Icon name="send" size={15} /> Apply to This Collaboration
+                  <Icon name="send" size={15} /> Apply to this collaboration
                 </Link>
               ))}
             {(item.status === "active" || item.status === "completed") && item.collaborationId && (
               <Link href={`/creator/collaborations/${item.collaborationId}`} className="btn btn-secondary camp-sidebar-cta">
-                View Collaboration
+                View collaboration
               </Link>
             )}
-            {item.status === "applied" && <div className="badge badge-info camp-sidebar-status">Application Submitted</div>}
-            {item.status === "rejected" && <div className="badge badge-neutral camp-sidebar-status">Not Selected</div>}
+            {item.status === "applied" && <div className="badge badge-info camp-sidebar-status">Application submitted</div>}
+            {item.status === "rejected" && <div className="badge badge-neutral camp-sidebar-status">Not selected</div>}
+            <div className="cd-share">
+              <CopyLinkButton path={`/creator/campaigns/${c.id}`} label="Copy link" />
+            </div>
           </div>
 
-          <div className="card">
-            <div className="camp-section-eyebrow">About the Brand</div>
-            <div className="camp-brand-about-name">
-              {item.brandLocked && <Icon name="lock" size={13} />} {item.brandName}
+          {/* Brand */}
+          <div className="card cd-brand">
+            <div className="camp-section-eyebrow">About the brand</div>
+            <div className="cd-brand-head">
+              <span className="cd-brand-logo">
+                {trust.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={trust.logoUrl} alt="" />
+                ) : item.brandLocked ? (
+                  <Icon name="lock" size={16} />
+                ) : (
+                  initialsOf(item.brandName)
+                )}
+              </span>
+              <div>
+                <b>{item.brandName}</b>
+                <span>{trust.tagline || item.brandCategory || (item.brandLocked ? "Identity hidden until unlocked" : "Brand on BrandGills")}</span>
+              </div>
             </div>
-            {item.brandCategory && <p className="camp-desc" style={{ margin: "0 0 10px" }}>{item.brandCategory}</p>}
-            {item.brandLocked && <p className="text-xs text-muted">The brand&apos;s name is revealed once you unlock this collaboration.</p>}
-            <span className="text-muted text-xs">
-              {item.brandCampaignCount} campaign{item.brandCampaignCount === 1 ? "" : "s"} run on BrandGills
-            </span>
+            {trust.escrowFunded && (
+              <div className="cd-escrow">
+                <Icon name="shield" size={14} /> Budget secured in escrow
+              </div>
+            )}
+            <div className="cd-brand-stats">
+              <div>
+                <b>{trust.rating.count ? `★ ${trust.rating.avg}` : "New"}</b>
+                <span>{trust.rating.count ? `${trust.rating.count} review${trust.rating.count === 1 ? "" : "s"}` : "No reviews yet"}</span>
+              </div>
+              <div>
+                <b>{trust.completedCollabs}</b>
+                <span>Completed collabs</span>
+              </div>
+              <div>
+                <b>{trust.creatorsWorkedWith}</b>
+                <span>Creators paid</span>
+              </div>
+              <div>
+                <b>{item.brandCampaignCount}</b>
+                <span>Campaigns posted</span>
+              </div>
+            </div>
+            {trust.description && <p className="camp-desc cd-clamp">{trust.description}</p>}
+            {(trust.website || trust.socialLinks.length > 0) && (
+              <div className="cd-brand-links">
+                {trust.website && (
+                  <a href={trust.website} target="_blank" rel="noreferrer noopener">
+                    <Icon name="globe" size={12} /> Website
+                  </a>
+                )}
+                {trust.socialLinks.map((l) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noreferrer noopener">
+                    <Icon name="external" size={12} /> {l.label}
+                  </a>
+                ))}
+              </div>
+            )}
+            <div className="cd-brand-foot">
+              {trust.memberSince && <span>On BrandGills since {new Date(trust.memberSince).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>}
+              {trust.activeCollabs > 0 && <span>{trust.activeCollabs} collaboration{trust.activeCollabs === 1 ? "" : "s"} in progress</span>}
+            </div>
+            {item.brandLocked && <p className="text-xs text-muted">Logo, website and name are revealed once you unlock this collaboration.</p>}
           </div>
+
+          {/* Similar */}
+          {similar.length > 0 && (
+            <div className="card cd-similar">
+              <div className="camp-section-eyebrow">Similar collaborations</div>
+              {similar.map((s) => (
+                <Link href={`/creator/campaigns/${s.id}`} key={s.id} className="cd-similar-row">
+                  <span className="cd-similar-cover" style={s.coverUrl ? { backgroundImage: `url('${s.coverUrl}')` } : undefined}>
+                    {!s.coverUrl && (s.brandLocked ? <Icon name="lock" size={13} /> : initialsOf(s.brandName))}
+                  </span>
+                  <span className="cd-similar-text">
+                    <b>{s.title}</b>
+                    <small>
+                      {s.brandName} · {s.payoutPerCreator ? money(s.payoutPerCreator) : (CAMPAIGN_TYPE_META[s.campaignType as keyof typeof CAMPAIGN_TYPE_META]?.label ?? s.campaignType)}
+                    </small>
+                  </span>
+                  {s.deadline && (
+                    <span className="cd-similar-due">
+                      <DeadlineCountdown to={s.deadline} compact label="" />
+                    </span>
+                  )}
+                </Link>
+              ))}
+              <Link href="/creator/campaigns" className="cd-similar-all">
+                Browse all collaborations <Icon name="arrowRight" size={12} />
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </div>

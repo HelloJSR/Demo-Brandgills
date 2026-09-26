@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
-import type { CampaignBrief } from "@/lib/campaign-data";
+import { CAMPAIGN_COLUMNS as FULL_CAMPAIGN_COLUMNS, type CampaignBrief } from "@/lib/campaign-data";
 import { accessCost, type CollabStage } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { brandIdentityRuleFor, getUnlockedTargets, maskName } from "@/lib/access";
@@ -46,7 +46,7 @@ const CAMPAIGN_COLUMNS =
  * this campaign type is open, the creator unlocked this campaign, or they're
  * already involved with it (applied / collaborating — they know the brand).
  */
-async function brandLockState(creatorId: string, campaigns: CampaignBrief[], involved: Set<string>) {
+export async function brandLockState(creatorId: string, campaigns: CampaignBrief[], involved: Set<string>) {
   const settings = await getPlatformSettings();
   const unlocked = await getUnlockedTargets(creatorId, "brand_identity_paid", campaigns.map((c) => c.id));
   const unlockedBarter = await getUnlockedTargets(creatorId, "brand_identity_barter", campaigns.map((c) => c.id));
@@ -176,7 +176,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
 export async function getCampaignDetailForCreator(campaignId: string, creatorId: string): Promise<CampaignDetail | null> {
   const supabase = await createClient();
 
-  const { data: campaign } = await supabase.from("campaigns").select(CAMPAIGN_COLUMNS).eq("id", campaignId).maybeSingle();
+  const { data: campaign } = await supabase.from("campaigns").select(FULL_CAMPAIGN_COLUMNS).eq("id", campaignId).maybeSingle();
   if (!campaign) return null;
   const c = campaign as CampaignBrief;
 
