@@ -17,6 +17,7 @@ import "./search-palette.css";
 import "./find-collabs.css";
 import "./creator-dashboard.css";
 import "./console-unify.css";
+import "./creator-theme.css";
 import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
