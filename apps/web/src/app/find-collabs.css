@@ -885,3 +885,109 @@ a.deliv-calendar-item:hover {
   font-size: 11px;
   font-weight: 800;
 }
+
+/* ---- Wallet: balance hero + tabs ---- */
+.wl {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.wl-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 28px 32px;
+  border-radius: 20px;
+  border: 1px solid var(--color-border);
+  background: radial-gradient(420px 240px at 90% 20%, var(--color-gold-soft), transparent 70%), var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.wl-hero .db-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+.wl-balance {
+  margin: 10px 0 6px;
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+.wl-hero-main p {
+  margin: 0 0 14px;
+  max-width: 480px;
+  font-size: 13.5px;
+  color: var(--color-text-secondary);
+}
+.wl-hero .db-btn.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.wl-hero .db-btn.ghost:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.wl-hero-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wl-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  text-align: center;
+}
+.wl-tile svg {
+  color: var(--color-gold);
+}
+.wl-tile b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 800;
+}
+.wl-tile span {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.wl-tabbar {
+  position: static;
+  padding: 10px;
+}
+.wl-panel > * + * {
+  margin-top: 16px;
+}
+.wl-history {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .wl-hero {
+    grid-template-columns: 1fr;
+    padding: 22px;
+  }
+}

@@ -2,12 +2,11 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { BuyCreditsForm } from "@/components/wallet/BuyCreditsForm";
 import { FundEscrowForm } from "@/components/wallet/FundEscrowForm";
 import { WithdrawSection } from "@/components/wallet/WithdrawSection";
+import { WalletTabs, type WalletTab } from "@/components/wallet/WalletTabs";
 import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { MembershipPlans } from "@/components/wallet/MembershipPlans";
@@ -86,124 +85,149 @@ export async function WalletPage() {
   const creditRows = (creditTx ?? []) as CreditTxRow[];
   const withdrawalRows = (withdrawals ?? []) as WithdrawalRequest[];
 
-  return (
-    <div>
-      <PageHeader
-        title="Wallet, Credits & Membership"
-        sub="Your balance, credits and transaction history."
-        actions={
-          isCreator ? (
-            <Link href="/creator/wallet/invoices" className="btn btn-secondary btn-sm">
-              <Icon name="list" size={13} /> Invoices
-            </Link>
-          ) : undefined
-        }
-      />
-
-      <div className="grid grid-3 mb-16">
-        <MetricCard label="Wallet Balance" value={fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} icon="wallet" />
-        <MetricCard label="Available Credits" value={profile.credits ?? 0} icon="ai" />
-        <MetricCard
-          label="Membership"
-          value={membershipActive ? profile.membership_plan || "None" : "None"}
-          icon="loyalty"
-          note={membershipActive ? `Valid until ${fmtDate(profile.membership_expires_at!)}` : profile.membership_plan ? "Expired" : undefined}
-        />
-      </div>
-
-      {!isCreator && (
-        <div className="mb-16">
-          <FundEscrowForm country={profile.country} />
-        </div>
-      )}
-
-      <div className="mb-16">
-        <BuyCreditsForm country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} />
-      </div>
-
-      <div className="mb-16">
+  const balance = fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country);
+  const tabs: WalletTab[] = [
+    ...(isCreator
+      ? [
+          {
+            key: "withdraw",
+            label: "Withdraw",
+            icon: "wallet" as const,
+            count: withdrawalRows.filter((r) => r.status === "pending").length,
+            content: (
+              <>
+                <WithdrawSection profile={profile} />
+                {withdrawalRows.length > 0 && (
+                  <div className="card mb-16">
+                    <div className="card-header">
+                      <h3>Withdrawal Requests</h3>
+                    </div>
+                    <DataTable
+                      columns={[
+                        { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
+                        { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
+                        { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
+                        {
+                          label: "Status",
+                          render: (r) => <span className={`badge badge-${WITHDRAWAL_STATUS_TONE[r.status]}`}>{r.status}</span>,
+                        },
+                      ]}
+                      rows={withdrawalRows}
+                    />
+                  </div>
+                )}
+              </>
+            ),
+          },
+        ]
+      : [{ key: "escrow", label: "Top up & escrow", icon: "wallet" as const, content: <FundEscrowForm country={profile.country} /> }]),
+    { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
+    {
+      key: "membership",
+      label: "Membership",
+      icon: "loyalty",
+      content: (
         <MembershipPlans
           plans={(plans ?? []) as MembershipPlan[]}
           country={profile.country}
           currentPlan={membershipActive ? profile.membership_plan : null}
           daysLeft={membershipDaysLeft}
         />
-      </div>
-
-      {isCreator && (
-        <>
-          <WithdrawSection profile={profile} />
-          {withdrawalRows.length > 0 && (
-            <div className="card mb-16">
-              <div className="card-header">
-                <h3>Withdrawal Requests</h3>
-              </div>
-              <DataTable
-                columns={[
-                  { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
-                  { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
-                  { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
-                  {
-                    label: "Status",
-                    render: (r) => <span className={`badge badge-${WITHDRAWAL_STATUS_TONE[r.status]}`}>{r.status}</span>,
-                  },
-                ]}
-                rows={withdrawalRows}
-              />
+      ),
+    },
+    {
+      key: "history",
+      label: "History",
+      icon: "list",
+      content: (
+        <div className="wl-history">
+          <div className="card">
+            <div className="card-header">
+              <h3>Wallet Transactions</h3>
             </div>
-          )}
-        </>
-      )}
-
-      <div className="card mb-16">
-        <div className="card-header">
-          <h3>Wallet Transactions</h3>
+            <DataTable
+              columns={[
+                { label: "Date", render: (r: WalletTxRow) => fmtDate(r.created_at) },
+                { label: "Type", render: (r) => r.type },
+                { label: "Description", render: (r) => r.description },
+                {
+                  label: "Amount",
+                  render: (r) => (
+                    <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
+                      {r.direction === "credit" ? "+" : "-"}
+                      {fmtCurrencyLocalized(r.amount, profile.country)}
+                    </span>
+                  ),
+                },
+              ]}
+              rows={rows}
+              emptyTitle="No transactions yet"
+              emptyDesc="Wallet top-ups, escrow holds and collaboration payouts will show up here."
+            />
+          </div>
+          <div className="card">
+            <div className="card-header">
+              <h3>Credit History</h3>
+            </div>
+            <DataTable
+              columns={[
+                { label: "Date", render: (r: CreditTxRow) => fmtDate(r.created_at) },
+                { label: "Type", render: (r) => r.type.replace(/_/g, " ") },
+                { label: "Description", render: (r) => r.description },
+                {
+                  label: "Credits",
+                  render: (r) => (
+                    <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
+                      {r.direction === "credit" ? "+" : "-"}
+                      {r.amount}
+                    </span>
+                  ),
+                },
+              ]}
+              rows={creditRows}
+              emptyTitle="No credit activity yet"
+              emptyDesc="Credit purchases and usage will show up here."
+            />
+          </div>
         </div>
-        <DataTable
-          columns={[
-            { label: "Date", render: (r: WalletTxRow) => fmtDate(r.created_at) },
-            { label: "Type", render: (r) => r.type },
-            { label: "Description", render: (r) => r.description },
-            {
-              label: "Amount",
-              render: (r) => (
-                <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
-                  {r.direction === "credit" ? "+" : "-"}
-                  {fmtCurrencyLocalized(r.amount, profile.country)}
-                </span>
-              ),
-            },
-          ]}
-          rows={rows}
-          emptyTitle="No transactions yet"
-          emptyDesc="Wallet top-ups, escrow holds and collaboration payouts will show up here."
-        />
-      </div>
+      ),
+    },
+  ];
 
-      <div className="card">
-        <div className="card-header">
-          <h3>Credit History</h3>
+  return (
+    <div className="wl">
+      <section className="wl-hero">
+        <div className="wl-hero-main">
+          <span className="db-eyebrow">Wallet</span>
+          <div className="wl-balance">{balance}</div>
+          <p>{isCreator ? "Available to withdraw — payouts land here when a brand approves your content." : "Available to fund escrow for your collaborations."}</p>
+          <div className="wl-hero-actions">
+            {isCreator && (
+              <Link href="/creator/wallet/invoices" className="db-btn ghost sm">
+                <Icon name="list" size={13} /> Invoices
+              </Link>
+            )}
+          </div>
         </div>
-        <DataTable
-          columns={[
-            { label: "Date", render: (r: CreditTxRow) => fmtDate(r.created_at) },
-            { label: "Type", render: (r) => r.type.replace(/_/g, " ") },
-            { label: "Description", render: (r) => r.description },
-            {
-              label: "Credits",
-              render: (r) => (
-                <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
-                  {r.direction === "credit" ? "+" : "-"}
-                  {r.amount}
-                </span>
-              ),
-            },
-          ]}
-          rows={creditRows}
-          emptyTitle="No credit activity yet"
-          emptyDesc="Credit purchases and usage will show up here."
-        />
-      </div>
+        <div className="wl-hero-tiles">
+          <div className="wl-tile">
+            <Icon name="ai" size={18} />
+            <b>{profile.credits ?? 0}</b>
+            <span>Credits</span>
+          </div>
+          <div className="wl-tile">
+            <Icon name="loyalty" size={18} />
+            <b>{membershipActive ? profile.membership_plan || "Member" : "None"}</b>
+            <span>{membershipActive ? `Until ${fmtDate(profile.membership_expires_at!)}` : profile.membership_plan ? "Expired" : "Membership"}</span>
+          </div>
+          <div className="wl-tile">
+            <Icon name="trendUp" size={18} />
+            <b>{rows.filter((r) => r.direction === "credit").length}</b>
+            <span>Money in</span>
+          </div>
+        </div>
+      </section>
+      <WalletTabs tabs={tabs} />
     </div>
   );
 }
