@@ -26,6 +26,8 @@ export interface CampaignBrief {
   start_date: string | null;
   application_deadline: string | null;
   created_at: string;
+  /** Set when the brand archived it (migration 0046). */
+  archived_at?: string | null;
 }
 
 export const CAMPAIGN_COLUMNS =
@@ -33,12 +35,12 @@ export const CAMPAIGN_COLUMNS =
 
 export async function getBrandCampaigns(brandId: string): Promise<CampaignBrief[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("campaigns")
-    .select(CAMPAIGN_COLUMNS)
-    .eq("brand_id", brandId)
-    .order("created_at", { ascending: false });
-  return (data as CampaignBrief[] | null) ?? [];
+  const query = (cols: string) => supabase.from("campaigns").select(cols).eq("brand_id", brandId).order("created_at", { ascending: false });
+  // Before migration 0046 there's no archived_at column — fall back to the base columns.
+  const first = await query(`${CAMPAIGN_COLUMNS}, archived_at`);
+  let data = first.data;
+  if (first.error) data = (await query(CAMPAIGN_COLUMNS)).data;
+  return (data as unknown as CampaignBrief[] | null) ?? [];
 }
 
 /** A single campaign, scoped to its owning brand — returns null both when
@@ -46,8 +48,11 @@ export async function getBrandCampaigns(brandId: string): Promise<CampaignBrief[
     the caller can't tell those two cases apart from the outside. */
 export async function getBrandCampaignById(brandId: string, campaignId: string): Promise<CampaignBrief | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("campaigns").select(CAMPAIGN_COLUMNS).eq("id", campaignId).eq("brand_id", brandId).maybeSingle();
-  return (data as CampaignBrief | null) ?? null;
+  const query = (cols: string) => supabase.from("campaigns").select(cols).eq("id", campaignId).eq("brand_id", brandId).maybeSingle();
+  const first = await query(`${CAMPAIGN_COLUMNS}, archived_at`);
+  let data = first.data;
+  if (first.error) data = (await query(CAMPAIGN_COLUMNS)).data;
+  return (data as unknown as CampaignBrief | null) ?? null;
 }
 
 export interface CampaignMetrics {

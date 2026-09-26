@@ -131,6 +131,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     }
     const { data: publicUrlData } = supabase.storage.from("campaign-media").getPublicUrl(path);
     coverUrl = publicUrlData.publicUrl;
+  } else if (formData.get("remove_cover") !== "on") {
+    // Duplicated campaign: reuse the original cover (only this brand's own uploads).
+    const existing = String(formData.get("existing_cover_url") ?? "");
+    if (existing.includes(`/campaign-media/${profile.id}/`)) coverUrl = existing;
   }
 
   const contentRequirements: CampaignContentRequirement[] = deliverables.map((format) => {
@@ -289,4 +293,30 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
 
   revalidateCampaigns();
   redirect("/brand/campaigns");
+}
+
+// -----------------------------------------------------------------------
+// Brand: archive / restore a campaign. Archiving only hides it from the
+// main list (migration 0046) — status and collaborations stay as they are.
+// Only finished (or never-published) campaigns can be archived, so nothing
+// live disappears from view.
+// -----------------------------------------------------------------------
+const ARCHIVABLE = new Set(["draft", "completed", "cancelled"]);
+
+export async function setCampaignArchived(campaignId: string, archive: boolean): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("campaigns").select("id, status").eq("id", campaignId).eq("brand_id", profile.id).maybeSingle();
+  if (!c) return { error: "Campaign not found." };
+  if (archive && !ARCHIVABLE.has(c.status)) return { error: "Only draft, completed or cancelled campaigns can be archived." };
+
+  const { error } = await supabase
+    .from("campaigns")
+    .update({ archived_at: archive ? new Date().toISOString() : null })
+    .eq("id", campaignId)
+    .eq("brand_id", profile.id);
+  if (error) return { error: /archived_at/.test(error.message) ? "Archiving isn't set up yet (run migration 0046)." : error.message };
+  revalidatePath("/brand/campaigns");
+  revalidatePath(`/brand/campaigns/${campaignId}`);
+  return { success: archive ? "Campaign archived." : "Campaign restored." };
 }

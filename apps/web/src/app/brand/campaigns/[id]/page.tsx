@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { Icon } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
+import { CampaignManageActions } from "@/components/campaigns/CampaignManageActions";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
@@ -69,6 +70,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
           </>
         }
       />
+      <CampaignManageActions campaignId={c.id} archived={!!c.archived_at} canArchive={["draft", "completed", "cancelled"].includes(c.status)} />
 
       <div
         className={`campaign-detail-cover mb-16${c.cover_url ? "" : " cbc-cover-empty"}`}
@@ -80,6 +82,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
           <PlatformBadge name={p} key={p} />
         ))}
         <span className={`badge badge-${STATUS_TONE[c.status] ?? "neutral"}`}>{c.status.replace(/_/g, " ")}</span>
+        {c.archived_at && <span className="badge badge-neutral">Archived {fmtDate(c.archived_at)}</span>}
         {c.visibility !== "public" && <span className="badge badge-neutral">{CAMPAIGN_VISIBILITY_META[c.visibility].label}</span>}
         {c.category && <span className="badge badge-neutral">{c.category}</span>}
         {c.location && (

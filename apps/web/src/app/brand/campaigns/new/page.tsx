@@ -3,21 +3,50 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
-import { CreateCampaignForm } from "@/components/campaigns/CreateCampaignForm";
+import { CreateCampaignForm, type CampaignPrefill } from "@/components/campaigns/CreateCampaignForm";
+import { getBrandCampaignById } from "@/lib/campaign-data";
+import { inrToLocal } from "@/lib/currency";
 import { currencyForCountry } from "@/lib/currency";
 import { getDiscoverableCreators } from "@/lib/discovery-data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessCost } from "@brandgills/shared";
 
-export default async function NewCampaignPage() {
+export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const { from } = await searchParams;
   const profile = await getCurrentProfile();
   const currency = currencyForCountry(profile.country);
   const supabase = await createClient();
-  const [creators, { data: brandProfile }, settings] = await Promise.all([
+  const [creators, { data: brandProfile }, settings, source] = await Promise.all([
     getDiscoverableCreators(profile.id),
     supabase.from("brand_profiles").select("website, logo_url").eq("profile_id", profile.id).maybeSingle(),
     getPlatformSettings(),
+    from ? getBrandCampaignById(profile.id, from) : Promise.resolve(null),
   ]);
+  // "Duplicate": start from an existing campaign's brief (new dates, budget re-locked on publish).
+  const prefill: CampaignPrefill | null = source
+    ? {
+        title: `${source.title} (copy)`,
+        description: source.description ?? "",
+        category: source.category ?? "",
+        location: source.location ?? "",
+        followerTier: source.follower_tier ?? "",
+        campaignType: source.campaign_type,
+        visibility: source.visibility,
+        budget: source.budget ? String(Math.round(inrToLocal(Number(source.budget), profile.country))) : "",
+        slots: String(source.creator_slots ?? 1),
+        platforms: source.platforms ?? [],
+        formats: source.deliverables ?? [],
+        executionMode: source.execution_mode ?? "",
+        coverUrl: source.cover_url,
+        languages: source.eligibility.languages ?? [],
+        minEngagement: source.eligibility.min_engagement != null ? String(source.eligibility.min_engagement) : "",
+        minFollowers: source.eligibility.min_followers != null ? String(source.eligibility.min_followers) : "",
+        maxFollowers: source.eligibility.max_followers != null ? String(source.eligibility.max_followers) : "",
+        audienceMinFemale: source.eligibility.audience_min_female_pct != null ? String(source.eligibility.audience_min_female_pct) : "",
+        audienceAgeBands: source.eligibility.audience_age_bands ?? [],
+        audienceLocations: source.eligibility.audience_locations ?? [],
+      }
+    : null;
 
   return (
     <div>
@@ -38,6 +67,7 @@ export default async function NewCampaignPage() {
         }
       />
       <CreateCampaignForm
+        prefill={prefill}
         currencySymbol={currency.symbol}
         creators={creators}
         availableCredits={profile.credits ?? 0}

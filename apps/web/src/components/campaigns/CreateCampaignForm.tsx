@@ -86,7 +86,32 @@ const EMPTY_PREVIEW: PreviewFields = {
   audienceLocations: "",
 };
 
+/** Values copied from an existing campaign ("Duplicate") — dates are left for the brand to pick. */
+export interface CampaignPrefill {
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  followerTier: string;
+  campaignType: CampaignBriefType;
+  visibility: CampaignVisibility;
+  budget: string;
+  slots: string;
+  platforms: string[];
+  formats: string[];
+  executionMode: string;
+  coverUrl: string | null;
+  languages: string[];
+  minEngagement: string;
+  minFollowers: string;
+  maxFollowers: string;
+  audienceMinFemale: string;
+  audienceAgeBands: string[];
+  audienceLocations: string[];
+}
+
 export function CreateCampaignForm({
+  prefill,
   currencySymbol,
   creators,
   availableCredits,
@@ -95,6 +120,7 @@ export function CreateCampaignForm({
   brandWebsite,
   brandLogoUrl,
 }: {
+  prefill?: CampaignPrefill | null;
   currencySymbol: string;
   creators: DiscoveryCreator[];
   availableCredits: number;
@@ -107,19 +133,36 @@ export function CreateCampaignForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
 
-  const [campaignType, setCampaignType] = useState<CampaignBriefType>("paid");
-  const [visibility, setVisibility] = useState<CampaignVisibility>("public");
-  const [budget, setBudget] = useState("");
-  const [slots, setSlots] = useState("1");
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-  const [selectedFormats, setSelectedFormats] = useState<string[]>([]);
-  const [executionMode, setExecutionMode] = useState("");
-  const [audienceAgeBands, setAudienceAgeBands] = useState<string[]>([]);
-  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
-  const [selectedAudienceLocations, setSelectedAudienceLocations] = useState<string[]>([]);
+  const [campaignType, setCampaignType] = useState<CampaignBriefType>(prefill?.campaignType ?? "paid");
+  const [visibility, setVisibility] = useState<CampaignVisibility>(prefill?.visibility ?? "public");
+  const [budget, setBudget] = useState(prefill?.budget ?? "");
+  const [slots, setSlots] = useState(prefill?.slots ?? "1");
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(prefill?.platforms ?? []);
+  const [selectedFormats, setSelectedFormats] = useState<string[]>(prefill?.formats ?? []);
+  const [executionMode, setExecutionMode] = useState(prefill?.executionMode ?? "");
+  const [audienceAgeBands, setAudienceAgeBands] = useState<string[]>(prefill?.audienceAgeBands ?? []);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>(prefill?.languages ?? []);
+  const [selectedAudienceLocations, setSelectedAudienceLocations] = useState<string[]>(prefill?.audienceLocations ?? []);
   const [selectedCreatorIds, setSelectedCreatorIds] = useState<string[]>([]);
-  const [preview, setPreview] = useState<PreviewFields>(EMPTY_PREVIEW);
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewFields>(() =>
+    prefill
+      ? {
+          ...EMPTY_PREVIEW,
+          title: prefill.title,
+          category: prefill.category,
+          location: prefill.location,
+          followerTier: prefill.followerTier,
+          description: prefill.description,
+          languages: prefill.languages.join(", "),
+          minEngagement: prefill.minEngagement,
+          minFollowers: prefill.minFollowers,
+          maxFollowers: prefill.maxFollowers,
+          audienceMinFemale: prefill.audienceMinFemale,
+          audienceLocations: prefill.audienceLocations.join(", "),
+        }
+      : EMPTY_PREVIEW,
+  );
+  const [coverUrl, setCoverUrl] = useState<string | null>(prefill?.coverUrl ?? null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   function updatePreview<K extends keyof PreviewFields>(key: K) {
@@ -284,16 +327,19 @@ export function CreateCampaignForm({
               label="Campaign Cover / Product Photo"
               hint="Shown on the brief card creators see — product shot or campaign banner, up to 5MB."
               name="cover_photo"
+              currentUrl={prefill?.coverUrl ?? null}
+              removeName={prefill?.coverUrl ? "remove_cover" : undefined}
               previewClassName="cover-preview"
               onPreviewChange={setCoverUrl}
             />
+            {prefill?.coverUrl && <input type="hidden" name="existing_cover_url" value={prefill.coverUrl} />}
           </div>
           <div className="input-row">
             <div className="field">
               <label htmlFor="title">
                 Campaign Title <span className="req">*</span>
               </label>
-              <input id="title" name="title" type="text" placeholder="e.g. Autumn Staycation &amp; Culinary Showcase" onChange={updatePreview("title")} required />
+              <input id="title" name="title" type="text" placeholder="e.g. Autumn Staycation &amp; Culinary Showcase" defaultValue={prefill?.title} onChange={updatePreview("title")} required />
             </div>
             <div className="field">
               <label htmlFor="description">
@@ -305,6 +351,7 @@ export function CreateCampaignForm({
                 placeholder={`What are you looking for from creators? (${CAMPAIGN_DESCRIPTION_MIN_WORDS}-${CAMPAIGN_DESCRIPTION_MAX_WORDS} words)`}
                 rows={3}
                 required
+                defaultValue={prefill?.description}
                 onChange={updatePreview("description")}
               />
               <div
@@ -325,7 +372,7 @@ export function CreateCampaignForm({
               <label htmlFor="category">
                 Category / Niche <span className="req">*</span>
               </label>
-              <select id="category" name="category" defaultValue="" onChange={updatePreview("category")} required>
+              <select id="category" name="category" defaultValue={prefill?.category ?? ""} onChange={updatePreview("category")} required>
                 <option value="" disabled>
                   Select a category
                 </option>
@@ -400,7 +447,7 @@ export function CreateCampaignForm({
               <label htmlFor="follower_tier">
                 Follower Requirement <span className="req">*</span>
               </label>
-              <select id="follower_tier" name="follower_tier" defaultValue="" onChange={updatePreview("followerTier")} required>
+              <select id="follower_tier" name="follower_tier" defaultValue={prefill?.followerTier ?? ""} onChange={updatePreview("followerTier")} required>
                 <option value="" disabled>
                   Select a tier
                 </option>
@@ -576,18 +623,18 @@ export function CreateCampaignForm({
           </div>
           <div className="field">
             <label htmlFor="min_engagement">Minimum Engagement Rate (%)</label>
-            <input id="min_engagement" name="min_engagement" type="number" min="0" max="100" step="0.1" placeholder="3" onChange={updatePreview("minEngagement")} />
+            <input id="min_engagement" name="min_engagement" type="number" min="0" max="100" step="0.1" placeholder="3" defaultValue={prefill?.minEngagement} onChange={updatePreview("minEngagement")} />
           </div>
         </div>
         <div className="input-row">
           <div className="field">
             <label htmlFor="min_followers">Follower Range — Min</label>
-            <input id="min_followers" name="min_followers" type="number" min="0" placeholder="10000" onChange={updatePreview("minFollowers")} />
+            <input id="min_followers" name="min_followers" type="number" min="0" placeholder="10000" defaultValue={prefill?.minFollowers} onChange={updatePreview("minFollowers")} />
             <div className="hint">Overrides the tier above with an exact number, if set.</div>
           </div>
           <div className="field">
             <label htmlFor="max_followers">Follower Range — Max</label>
-            <input id="max_followers" name="max_followers" type="number" min="0" placeholder="250000" onChange={updatePreview("maxFollowers")} />
+            <input id="max_followers" name="max_followers" type="number" min="0" placeholder="250000" defaultValue={prefill?.maxFollowers} onChange={updatePreview("maxFollowers")} />
           </div>
         </div>
         <div className="input-row">
@@ -600,6 +647,7 @@ export function CreateCampaignForm({
               min="0"
               max="100"
               placeholder="60"
+              defaultValue={prefill?.audienceMinFemale}
               onChange={updatePreview("audienceMinFemale")}
             />
           </div>

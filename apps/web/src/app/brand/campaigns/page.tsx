@@ -28,14 +28,18 @@ const STATUS_TONE: Record<string, "muted" | "success" | "warning" | "gold" | "da
   archived: "neutral",
 };
 
-export default async function BrandCampaignsPage() {
+export default async function BrandCampaignsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { view } = await searchParams;
+  const showArchived = view === "archived";
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const [campaigns, { data: brandProfile }] = await Promise.all([
+  const [allCampaigns, { data: brandProfile }] = await Promise.all([
     getBrandCampaigns(profile.id),
     supabase.from("brand_profiles").select("website, logo_url").eq("profile_id", profile.id).maybeSingle(),
   ]);
-  const metrics = summarizeCampaigns(campaigns);
+  const archivedCount = allCampaigns.filter((c) => c.archived_at).length;
+  const campaigns = allCampaigns.filter((c) => (showArchived ? !!c.archived_at : !c.archived_at));
+  const metrics = summarizeCampaigns(allCampaigns.filter((c) => !c.archived_at));
   const brandName = profile.business_name || profile.full_name || "Your Brand";
   const brandWebsite = brandProfile?.website ?? null;
   const brandLogoUrl = brandProfile?.logo_url ?? null;
@@ -58,7 +62,20 @@ export default async function BrandCampaignsPage() {
         <MetricCard label="Creator Slots Allocated" value={`${metrics.slotsTotal} Total Slots`} icon="users" />
       </div>
 
-      {campaigns.length === 0 ? (
+      {(archivedCount > 0 || showArchived) && (
+        <div className="fx-tabs mb-16" role="tablist">
+          <Link href="/brand/campaigns" role="tab" aria-selected={!showArchived} className={showArchived ? "" : "active"}>
+            Campaigns <span>{allCampaigns.length - archivedCount}</span>
+          </Link>
+          <Link href="/brand/campaigns?view=archived" role="tab" aria-selected={showArchived} className={showArchived ? "active" : ""}>
+            <Icon name="archive" size={13} /> Archived <span>{archivedCount}</span>
+          </Link>
+        </div>
+      )}
+
+      {showArchived && campaigns.length === 0 ? (
+        <EmptyState icon="campaigns" title="Nothing archived" desc="Archive finished campaigns from their page to keep this list tidy." />
+      ) : campaigns.length === 0 ? (
         <EmptyState
           icon="campaigns"
           title="No campaign briefs yet"
