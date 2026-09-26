@@ -732,3 +732,98 @@ b.gold {
 a.deliv-calendar-item:hover {
   text-decoration: underline;
 }
+
+/* ---- Agreements ---- */
+.ag-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ag-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ag-party {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ag-party > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ag-party b {
+  font-size: 13.5px;
+}
+.ag-party small {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.ag-av {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1b1206;
+  background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold)) center / cover;
+}
+.ag-av[style] {
+  color: transparent;
+  background-size: cover;
+  background-position: center;
+}
+.ag-av.lg {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+.ag-deliv {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+.ag-sigs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.ag-sigs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+}
+.ag-sigs span.signed {
+  color: #22c55e;
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+}
+.ag-sigs i {
+  flex: 1;
+  max-width: 40px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}
+.ag-sigs i.done {
+  background: #22c55e;
+}

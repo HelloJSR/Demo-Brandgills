@@ -1,207 +1,229 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { DatePicker } from "@/components/ui/DatePicker";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate, initialsOf, truncateWords } from "@/lib/format";
 import type { AgreementRow, AgreementDisplayStatus } from "@/lib/agreement-data";
 
+// Agreements (Creator + Brand): the shared discover bar, contract cards with
+// signature progress, grid or list.
+
 const STATUS_LABEL: Record<AgreementDisplayStatus, string> = {
   draft: "Draft",
-  awaiting_signature: "Awaiting Signature",
+  awaiting_signature: "Awaiting signature",
   active: "Active",
   completed: "Completed",
   rejected: "Rejected",
   cancelled: "Cancelled",
 };
-
-const STATUS_TONE: Record<AgreementDisplayStatus, "neutral" | "warning" | "success" | "gold" | "danger"> = {
-  draft: "neutral",
-  awaiting_signature: "warning",
-  active: "success",
-  completed: "gold",
-  rejected: "danger",
-  cancelled: "danger",
+const STATUS_TONE: Record<AgreementDisplayStatus, string> = {
+  draft: "muted",
+  awaiting_signature: "active",
+  active: "info",
+  completed: "done",
+  rejected: "muted",
+  cancelled: "muted",
 };
 
-const TABS: { key: "all" | AgreementDisplayStatus; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "draft", label: "Draft" },
-  { key: "awaiting_signature", label: "Awaiting Signature" },
-  { key: "active", label: "Active" },
-  { key: "completed", label: "Completed" },
-  { key: "rejected", label: "Rejected" },
-  { key: "cancelled", label: "Cancelled" },
+type Tab = "all" | "mine" | AgreementDisplayStatus;
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "amount_high", label: "Highest amount" },
+  { value: "deadline", label: "Deadline soonest" },
 ];
 
-type SortBy = "newest" | "oldest" | "amount_high" | "amount_low";
-const SORT_OPTIONS: { value: SortBy; label: string }[] = [
-  { value: "newest", label: "Newest First" },
-  { value: "oldest", label: "Oldest First" },
-  { value: "amount_high", label: "Amount: High to Low" },
-  { value: "amount_low", label: "Amount: Low to High" },
-];
+export function AgreementsBoard({ agreements, country, basePath, partyLabel }: { agreements: AgreementRow[]; country: string | null; basePath: string; partyLabel: string }) {
+  const viewerIsCreator = partyLabel === "Brand";
+  const [tab, setTab] = useState<Tab>("all");
+  const [sort, setSort] = useState("newest");
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<"grid" | "list">("grid");
 
-export function AgreementsBoard({
-  agreements,
-  country,
-  basePath,
-  partyLabel,
-}: {
-  agreements: AgreementRow[];
-  country: string | null;
-  basePath: string;
-  partyLabel: string;
-}) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
-  const [sort, setSort] = useState<SortBy>("newest");
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-
-  const hasActiveFilters = !!(search.trim() || dateFrom || dateTo);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    let rows = tab === "all" ? agreements : agreements.filter((a) => a.displayStatus === tab);
-    if (q) {
-      rows = rows.filter((a) => `${a.otherPartyName} ${a.campaignTitle ?? ""}`.toLowerCase().includes(q));
-    }
-    if (dateFrom) rows = rows.filter((a) => a.createdAt.slice(0, 10) >= dateFrom);
-    if (dateTo) rows = rows.filter((a) => a.createdAt.slice(0, 10) <= dateTo);
-    return [...rows].sort((a, b) => {
+  const mySignaturePending = (a: AgreementRow) => a.displayStatus === "awaiting_signature" && !(viewerIsCreator ? a.signedCreatorAt : a.signedBrandAt);
+  const query = q.trim().toLowerCase();
+  const searched = agreements.filter((a) => !query || `${a.otherPartyName} ${a.campaignTitle ?? ""} ${a.contractId}`.toLowerCase().includes(query));
+  const matches = (a: AgreementRow, t: Tab) => (t === "all" ? true : t === "mine" ? mySignaturePending(a) : a.displayStatus === t);
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "mine", label: "Needs your signature" },
+    { key: "active", label: "Active" },
+    { key: "awaiting_signature", label: "Awaiting signature" },
+    { key: "completed", label: "Completed" },
+    { key: "draft", label: "Draft" },
+    { key: "cancelled", label: "Cancelled" },
+    { key: "rejected", label: "Rejected" },
+  ];
+  const list = searched
+    .filter((a) => matches(a, tab))
+    .sort((a, b) => {
       if (sort === "amount_high") return Number(b.amount ?? 0) - Number(a.amount ?? 0);
-      if (sort === "amount_low") return Number(a.amount ?? 0) - Number(b.amount ?? 0);
-      if (sort === "oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === "deadline") return (a.deadline ? new Date(a.deadline).getTime() : Infinity) - (b.deadline ? new Date(b.deadline).getTime() : Infinity);
+      if (sort === "oldest") return a.createdAt < b.createdAt ? -1 : 1;
+      return a.createdAt < b.createdAt ? 1 : -1;
     });
-  }, [agreements, tab, search, dateFrom, dateTo, sort]);
 
-  function clearFilters() {
-    setSearch("");
-    setDateFrom("");
-    setDateTo("");
-  }
+  const Signatures = ({ a }: { a: AgreementRow }) => (
+    <div className="ag-sigs">
+      <span className={a.signedBrandAt ? "signed" : ""}>
+        <Icon name={a.signedBrandAt ? "checkCircle" : "clock"} size={12} /> Brand
+      </span>
+      <i className={a.signedBrandAt && a.signedCreatorAt ? "done" : ""} />
+      <span className={a.signedCreatorAt ? "signed" : ""}>
+        <Icon name={a.signedCreatorAt ? "checkCircle" : "clock"} size={12} /> Creator
+      </span>
+    </div>
+  );
+  const Action = ({ a }: { a: AgreementRow }) =>
+    mySignaturePending(a) ? (
+      <Link href={`${basePath}/${a.id}`} className="btn btn-gold btn-sm">
+        <Icon name="pen" size={13} /> Sign now
+      </Link>
+    ) : (
+      <Link href={`${basePath}/${a.id}`} className="btn btn-secondary btn-sm">
+        View contract
+      </Link>
+    );
+  const Due = ({ a }: { a: AgreementRow }) =>
+    !a.deadline ? (
+      <b>TBD</b>
+    ) : a.displayStatus === "active" || a.displayStatus === "awaiting_signature" ? (
+      <b title={fmtDate(a.deadline)}>
+        <DeadlineCountdown to={a.deadline} compact label="left" endedLabel="Past due" />
+      </b>
+    ) : (
+      <b>{fmtDate(a.deadline)}</b>
+    );
 
   return (
-    <div>
-      <div className="deliv-toolbar mb-16">
-        <div className="deliv-filter-tabs">
-          {TABS.map((t) => (
-            <button type="button" key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-              {t.label} ({t.key === "all" ? agreements.length : agreements.filter((a) => a.displayStatus === t.key).length})
+    <div className="fx">
+      <div className="fx-bar">
+        <div className="fx-bar-row">
+          <label className="fx-search">
+            <Icon name="search" size={16} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search by ${partyLabel.toLowerCase()}, collaboration or contract no…`} aria-label="Search agreements" />
+            {q && (
+              <button type="button" onClick={() => setQ("")} aria-label="Clear search">
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </label>
+          <div className="fx-sort">
+            <Icon name="filter" size={13} />
+            <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          </div>
+          <div className="fx-view" role="group" aria-label="View">
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view">
+              <Icon name="grid" size={15} />
             </button>
-          ))}
+            <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="List view">
+              <Icon name="list" size={15} />
+            </button>
+          </div>
+        </div>
+        <div className="fx-bar-row wrap">
+          <div className="fx-tabs" role="tablist">
+            {tabs.map((t) => {
+              const n = searched.filter((a) => matches(a, t.key)).length;
+              if (t.key !== "all" && n === 0 && tab !== t.key) return null;
+              return (
+                <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+                  {t.label} <span className={t.key === "mine" && n > 0 && tab !== t.key ? "hot" : ""}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="card app-filter-bar mb-16">
-        <div className="app-filter-search">
-          <Icon name="search" size={14} />
-          <input type="text" placeholder={`Search by ${partyLabel.toLowerCase()} or campaign…`} value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <div className="app-filter-dates">
-          <span className="app-filter-dates-label">
-            <Icon name="calendar" size={13} /> Created
+      {list.length === 0 ? (
+        <div className="fx-empty">
+          <span className="fx-empty-ic">
+            <Icon name="agreement" size={24} />
           </span>
-          <DatePicker name="created_from" placeholder="From" defaultValue={dateFrom} onChange={setDateFrom} />
-          <span className="app-filter-dates-sep">–</span>
-          <DatePicker name="created_to" placeholder="To" defaultValue={dateTo} onChange={setDateTo} />
+          <b>{query ? "No matches" : "No agreements here"}</b>
+          <p>{query ? "Try another search." : "Agreements appear here once a negotiation is accepted."}</p>
         </div>
-        <select className="app-filter-sort" value={sort} onChange={(e) => setSort(e.target.value as SortBy)}>
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
+      ) : view === "grid" ? (
+        <div className="fx-grid">
+          {list.map((a) => (
+            <article className={`fx-card ag-card${mySignaturePending(a) ? " highlight" : ""}`} key={a.id}>
+              <div className="fx-body">
+                <div className="ag-top">
+                  <span className="ag-no">
+                    <Icon name="agreement" size={12} /> {a.contractId}
+                  </span>
+                  <span className={`fx-status ${STATUS_TONE[a.displayStatus]}`}>{STATUS_LABEL[a.displayStatus]}</span>
+                </div>
+                <div className="ag-party">
+                  <span className="ag-av" style={a.otherPartyAvatarUrl ? { backgroundImage: `url('${a.otherPartyAvatarUrl}')` } : undefined}>
+                    {!a.otherPartyAvatarUrl && initialsOf(a.otherPartyName)}
+                  </span>
+                  <span>
+                    <b>{a.otherPartyName}</b>
+                    <small>{a.otherPartyCategory || partyLabel}</small>
+                  </span>
+                </div>
+                <h3 className="fx-title">
+                  <Link href={`${basePath}/${a.id}`}>{a.campaignTitle || "Direct collaboration"}</Link>
+                </h3>
+                <p className="ag-deliv">{a.deliverablesText ? truncateWords(a.deliverablesText.split("\n\n")[0], 18) : "Deliverables not finalised yet"}</p>
+                <div className="fx-money">
+                  <div>
+                    <small>Amount</small>
+                    <b className="gold">{fmtCurrencyLocalized(a.amount, country)}</b>
+                  </div>
+                  <div>
+                    <small>Deadline</small>
+                    <Due a={a} />
+                  </div>
+                </div>
+                <Signatures a={a} />
+                <div className="fx-actions">
+                  <Action a={a} />
+                </div>
+              </div>
+            </article>
           ))}
-        </select>
-        {hasActiveFilters && (
-          <button type="button" className="app-filter-clear" onClick={clearFilters}>
-            <Icon name="close" size={12} /> Clear
-          </button>
-        )}
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="card">
-          <EmptyState
-            icon="agreement"
-            title="No agreements here"
-            desc={hasActiveFilters ? "Try a different search term or widen the date range." : "Try a different tab, or check back once a negotiation is accepted."}
-            compact
-          />
         </div>
       ) : (
-        <div className="agreement-list">
-          {filtered.map((a) => (
-            <div className="agreement-card" key={a.id}>
-              <div className="agreement-card-number">{a.contractId}</div>
-
-              <div className="agreement-card-identity">
-                <div className="avatar sz-40">
-                  {a.otherPartyAvatarUrl ? <Image src={a.otherPartyAvatarUrl} alt={a.otherPartyName} fill sizes="40px" /> : initialsOf(a.otherPartyName)}
+        <div className="fx-list">
+          {list.map((a) => (
+            <article className="fx-row ag-row" key={a.id}>
+              <span className="fx-thumb ag-av lg" style={a.otherPartyAvatarUrl ? { backgroundImage: `url('${a.otherPartyAvatarUrl}')` } : undefined}>
+                {!a.otherPartyAvatarUrl && initialsOf(a.otherPartyName)}
+              </span>
+              <div className="fx-row-main">
+                <div className="fx-row-top">
+                  <span className={`fx-status ${STATUS_TONE[a.displayStatus]}`}>{STATUS_LABEL[a.displayStatus]}</span>
+                  <span className="fx-row-brand">{a.otherPartyName}</span>
+                  <span className="fx-row-cat">{a.contractId}</span>
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <div className="fw-600">{a.otherPartyName}</div>
-                  {a.otherPartyCategory && <div className="text-xs text-muted">{a.otherPartyCategory}</div>}
-                </div>
-              </div>
-
-              <div className="agreement-card-body">
-                <div className="agreement-card-campaign">
-                  <Icon name="campaigns" size={12} />
-                  <span>{a.campaignTitle || "Direct invite"}</span>
-                  {a.platform && <span className="badge-platform">{a.platform}</span>}
-                </div>
-                <div className="agreement-card-deliverables">
-                  {a.deliverablesText ? truncateWords(a.deliverablesText, 16) : <em>Deliverables not finalized yet</em>}
-                </div>
-              </div>
-
-              <div className="agreement-card-stat">
-                <span>Deadline</span>
-                <b>{a.deadline ? fmtDate(a.deadline) : "TBD"}</b>
-              </div>
-
-              <div className="agreement-card-stat align-right">
-                <span>Amount</span>
-                <b>{fmtCurrencyLocalized(a.amount, country)}</b>
-              </div>
-
-              <div className="agreement-card-actions">
-                <span className={`badge badge-${STATUS_TONE[a.displayStatus]}`}>{STATUS_LABEL[a.displayStatus]}</span>
-                <Link href={`${basePath}/${a.id}`} className="btn btn-secondary btn-sm">
-                  View
+                <Link href={`${basePath}/${a.id}`} className="fx-row-title">
+                  {a.campaignTitle || "Direct collaboration"}
                 </Link>
+                <Signatures a={a} />
               </div>
-
-              <div className="agreement-card-meta">
-                <div>
-                  <span>Payment Terms</span>
-                  <b>{a.paymentTerms || "Not set"}</b>
-                </div>
-                <div>
-                  <span>Usage Rights</span>
-                  <b>{a.usageRights || "Not set"}</b>
-                </div>
-                <div>
-                  <span>Created</span>
-                  <b>{fmtDate(a.createdAt)}</b>
-                </div>
-                <div className="agreement-card-sig-status">
-                  <span className={`agreement-sig-pill${a.signedBrandAt ? " signed" : ""}`}>
-                    <Icon name={a.signedBrandAt ? "checkCircle" : "clock"} size={11} /> Brand {a.signedBrandAt ? "Signed" : "Pending"}
-                  </span>
-                  <span className={`agreement-sig-pill${a.signedCreatorAt ? " signed" : ""}`}>
-                    <Icon name={a.signedCreatorAt ? "checkCircle" : "clock"} size={11} /> Creator {a.signedCreatorAt ? "Signed" : "Pending"}
-                  </span>
-                </div>
+              <div className="fx-row-stat">
+                <small>Amount</small>
+                <b className="gold">{fmtCurrencyLocalized(a.amount, country)}</b>
               </div>
-            </div>
+              <div className="fx-row-stat">
+                <small>Deadline</small>
+                <Due a={a} />
+              </div>
+              <div className="fx-row-stat">
+                <small>Created</small>
+                <b>{fmtDate(a.createdAt)}</b>
+              </div>
+              <div className="fx-actions">
+                <Action a={a} />
+              </div>
+            </article>
           ))}
         </div>
       )}
