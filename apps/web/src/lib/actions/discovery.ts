@@ -50,3 +50,18 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
   revalidatePath("/brand/discovery");
   return { success: "Profile unlocked." };
 }
+
+// -----------------------------------------------------------------------
+// Brand: add / remove a creator on the shortlist (saved per account,
+// migration 0047). The grid updates optimistically; this persists it.
+// -----------------------------------------------------------------------
+export async function setShortlisted(creatorId: string, on: boolean): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brands have a shortlist." };
+  const supabase = await createClient();
+  const { error } = on
+    ? await supabase.from("brand_creator_lists").upsert({ brand_id: profile.id, creator_id: creatorId, list: "shortlist", updated_at: new Date().toISOString() }, { onConflict: "brand_id,list,creator_id" })
+    : await supabase.from("brand_creator_lists").delete().eq("brand_id", profile.id).eq("creator_id", creatorId).eq("list", "shortlist");
+  if (error) return { error: /brand_creator_lists/.test(error.message) ? "Saving the shortlist needs migration 0047." : error.message };
+  return { success: on ? "Shortlisted." : "Removed from shortlist." };
+}

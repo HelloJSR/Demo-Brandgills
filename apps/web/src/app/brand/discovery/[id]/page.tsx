@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getUnlockedCreatorMediaKit } from "@/lib/discovery-data";
+import { recordCreatorView } from "@/lib/brand-lists";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { MediaKitContent } from "@/components/creator/MediaKitContent";
@@ -11,6 +12,7 @@ export default async function BrandCreatorProfilePage({ params }: { params: Prom
   const profile = await getCurrentProfile();
   const result = await getUnlockedCreatorMediaKit(profile.id, id);
   if (!result) notFound();
+  await recordCreatorView(profile.id, id);
 
   return (
     <div className="media-kit-rich">

@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
-import { unlockCreator } from "@/lib/actions/discovery";
+import { unlockCreator, setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
+import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/CompareCreators";
 import { initialsOf, fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getMockRecommendations, MATCH_TIER_LABEL, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
 import { DiscoveryFilterBar, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
 
 type ViewMode = "grid" | "list" | "compact";
-type DiscoveryTab = "all" | "recommended" | "saved" | "recent";
+type DiscoveryTab = "all" | "recommended" | "trending" | "saved" | "recent";
 
 const AVAILABILITY_TONE: Record<string, string> = {
   Available: "success",
@@ -21,12 +22,24 @@ const AVAILABILITY_TONE: Record<string, string> = {
   "Not Available": "neutral",
 };
 
-// Session-only "recently viewed" tracking — recorded client-side into
-// localStorage when a brand opens a creator's full profile. Purely a
-// per-browser convenience (matches this project's other localStorage uses),
-// never read back by the server.
-const RECENTLY_VIEWED_KEY = "bg_discovery_recently_viewed";
+// Shortlist + recently viewed are saved per brand account (migration 0047);
+// the profile page records a view server-side, this list just mirrors it.
 const RECENTLY_VIEWED_LIMIT = 20;
+
+function CompareToggle({ active, disabled, onToggle }: { active: boolean; disabled: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`cdc-compare-btn${active ? " active" : ""}`}
+      aria-pressed={active}
+      disabled={disabled && !active}
+      title={disabled && !active ? `Compare up to ${MAX_COMPARE}` : active ? "Remove from compare" : "Add to compare"}
+      onClick={onToggle}
+    >
+      <Icon name={active ? "check" : "plus"} size={11} /> Compare
+    </button>
+  );
+}
 
 function StartingRate({ price, country }: { price: number | null; country: string | null }) {
   if (!price) return <span>—</span>;
@@ -143,48 +156,53 @@ function RecommendedCard({
   );
 }
 
-export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creators: DiscoveryCreator[]; country: string | null; unlockCost: number }) {
+export function CreatorDiscoveryGrid({
+  creators,
+  country,
+  unlockCost,
+  initialShortlist = [],
+  initialRecent = [],
+  trending = {},
+}: {
+  creators: DiscoveryCreator[];
+  country: string | null;
+  unlockCost: number;
+  initialShortlist?: string[];
+  initialRecent?: string[];
+  trending?: Record<string, number>;
+}) {
   const [tab, setTab] = useState<DiscoveryTab>("all");
   const [view, setView] = useState<ViewMode>("grid");
   const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [draftFilters, setDraftFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
   const [refreshSeed, setRefreshSeed] = useState(0);
-  const [shortlisted, setShortlisted] = useState<Set<string>>(new Set());
-  const [recentIds, setRecentIds] = useState<string[]>([]);
-
-  useEffect(() => {
-    // Reading localStorage — a browser-only external system unavailable
-    // during SSR — has to happen post-mount; there's no render-time
-    // alternative that stays SSR-safe.
-    try {
-      const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setRecentIds(JSON.parse(raw));
-    } catch {
-      // Private window / blocked storage — recently-viewed just stays empty.
-    }
-  }, []);
+  const [shortlisted, setShortlisted] = useState<Set<string>>(() => new Set(initialShortlist));
+  const [recentIds, setRecentIds] = useState<string[]>(initialRecent);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   function recordView(creatorId: string) {
-    setRecentIds((prev) => {
-      const next = [creatorId, ...prev.filter((id) => id !== creatorId)].slice(0, RECENTLY_VIEWED_LIMIT);
-      try {
-        localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore — this is a convenience feature, not critical state.
-      }
-      return next;
-    });
+    setRecentIds((prev) => [creatorId, ...prev.filter((id) => id !== creatorId)].slice(0, RECENTLY_VIEWED_LIMIT));
   }
 
   function toggleShortlist(creatorId: string) {
-    setShortlisted((prev) => {
-      const next = new Set(prev);
-      if (next.has(creatorId)) next.delete(creatorId);
-      else next.add(creatorId);
-      return next;
+    const on = !shortlisted.has(creatorId);
+    const apply = (add: boolean) =>
+      setShortlisted((prev) => {
+        const next = new Set(prev);
+        if (add) next.add(creatorId);
+        else next.delete(creatorId);
+        return next;
+      });
+    apply(on);
+    saveShortlisted(creatorId, on).then((r) => {
+      if (r?.error) apply(!on);
     });
+  }
+
+  function toggleCompare(creatorId: string) {
+    setCompareIds((prev) => (prev.includes(creatorId) ? prev.filter((id) => id !== creatorId) : prev.length >= MAX_COMPARE ? prev : [...prev, creatorId]));
   }
 
   function applyFilters() {
@@ -213,6 +231,18 @@ export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creato
   const recommended = useMemo(() => getMockRecommendations(creators, 4, refreshSeed), [creators, refreshSeed]);
 
   const savedCreators = useMemo(() => creators.filter((c) => shortlisted.has(c.id)), [creators, shortlisted]);
+  const compareCreators = useMemo(() => compareIds.map((id) => creators.find((c) => c.id === id)).filter((c): c is DiscoveryCreator => !!c), [creators, compareIds]);
+  // Trending: creators many brands opened recently or that were just hired.
+  // Before any activity exists, fall back to the strongest engagement reach.
+  const trendingCreators = useMemo(() => {
+    const scored = creators.filter((c) => (trending[c.id] ?? 0) > 0).sort((a, b) => (trending[b.id] ?? 0) - (trending[a.id] ?? 0));
+    if (scored.length >= 4) return scored.slice(0, 12);
+    const rest = creators
+      .filter((c) => !scored.includes(c))
+      .sort((a, b) => b.followers * b.engagement - a.followers * a.engagement)
+      .slice(0, 12 - scored.length);
+    return [...scored, ...rest];
+  }, [creators, trending]);
   const recentCreators = useMemo(
     () => recentIds.map((id) => creators.find((c) => c.id === id)).filter((c): c is DiscoveryCreator => !!c),
     [creators, recentIds],
@@ -271,6 +301,7 @@ export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creato
           {list.map((c) => (
             <div className="creator-disco-card" key={c.id}>
               <ShortlistIconButton active={shortlisted.has(c.id)} onToggle={() => toggleShortlist(c.id)} />
+              <CompareToggle active={compareIds.includes(c.id)} disabled={compareIds.length >= MAX_COMPARE} onToggle={() => toggleCompare(c.id)} />
               <div className="cdc-head">
                 <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
                   {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
@@ -288,6 +319,11 @@ export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creato
                 </div>
               </div>
               <div className="cdc-tags">
+                {(trending[c.id] ?? 0) > 0 && (
+                  <span className="cdc-trend">
+                    <Icon name="trendUp" size={11} /> Trending
+                  </span>
+                )}
                 {c.categories[0] && <span className="badge badge-neutral">{c.categories[0]}</span>}
                 <span className={`badge badge-${AVAILABILITY_TONE[c.availability] ?? "neutral"}`}>{c.availability}</span>
               </div>
@@ -373,6 +409,7 @@ export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creato
                   </td>
                   <td>
                     <div className="cdc-actions">
+                      <CompareToggle active={compareIds.includes(c.id)} disabled={compareIds.length >= MAX_COMPARE} onToggle={() => toggleCompare(c.id)} />
                       {c.unlocked ? (
                         <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm" onClick={() => recordView(c.id)}>
                           View Full Profile
@@ -433,6 +470,9 @@ export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creato
           </button>
           <button type="button" className={`disco-tab${tab === "recommended" ? " active" : ""}`} onClick={() => setTab("recommended")}>
             AI Recommended
+          </button>
+          <button type="button" className={`disco-tab${tab === "trending" ? " active" : ""}`} onClick={() => setTab("trending")}>
+            <Icon name="trendUp" size={13} /> Trending
           </button>
           <button type="button" className={`disco-tab${tab === "saved" ? " active" : ""}`} onClick={() => setTab("saved")}>
             Saved Creators{savedCreators.length > 0 ? ` (${savedCreators.length})` : ""}
@@ -534,12 +574,27 @@ export function CreatorDiscoveryGrid({ creators, country, unlockCost }: { creato
           </div>
         )}
 
+        {tab === "trending" && (
+          <>
+            <p className="disco-section-sub mb-16">Creators brands are viewing and hiring the most in the last 14 days.</p>
+            {renderCreatorList(trendingCreators, "Nothing trending yet", "As brands view and hire creators, the most in-demand ones show up here.")}
+          </>
+        )}
+
         {tab === "saved" &&
           renderCreatorList(savedCreators, "No saved creators yet", "Tap the star on any creator card to save them here for later.")}
 
         {tab === "recent" &&
           renderCreatorList(recentCreators, "No profiles viewed yet", "Creators you open a full profile for will show up here.")}
       </div>
+
+      <CompareTray
+        creators={compareCreators}
+        onRemove={toggleCompare}
+        onClear={() => setCompareIds([])}
+        onOpen={() => setCompareOpen(true)}
+      />
+      {compareOpen && compareCreators.length > 1 && <CompareModal creators={compareCreators} country={country} onClose={() => setCompareOpen(false)} />}
     </div>
   );
 }
