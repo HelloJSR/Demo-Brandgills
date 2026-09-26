@@ -1,10 +1,10 @@
 /* ============================================================================
-   Creator portal theme — the dashboard's look on every creator page:
+   Portal theme (Creator + Brand) — the dashboard look on every page:
    charcoal canvas (never pure black), grey cards that clearly stand off the
-   background, amber-gold accent. Overrides the console tokens only for
-   #app.portal-creator, so Admin and Brand keep theirs. Loaded last.
+   background, amber-gold accent. Admin keeps its own console tokens.
+   Loaded last.
    ========================================================================== */
-:root:not([data-theme="light"]) #app.portal-creator {
+:root:not([data-theme="light"]) #app:is(.portal-creator, .portal-brand) {
   --color-background: #141519;
   --color-surface: #202127;
   --color-surface-alt: #282930;
@@ -27,7 +27,7 @@
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 40px -20px rgba(0, 0, 0, 0.85);
   background: var(--color-background);
 }
-:root[data-theme="light"] #app.portal-creator {
+:root[data-theme="light"] #app:is(.portal-creator, .portal-brand) {
   --color-background: #efeee9;
   --color-surface: #ffffff;
   --color-surface-alt: #f6f5f1;
@@ -51,45 +51,45 @@
 }
 
 /* Flat charcoal canvas — no tinted glows behind the cards. */
-#app.portal-creator .content,
-#app.portal-creator .content:has(.db) {
+#app:is(.portal-creator, .portal-brand) .content,
+#app:is(.portal-creator, .portal-brand) .content:has(.db) {
   background: var(--color-background);
   background-image: none;
 }
-#app.portal-creator .topbar {
+#app:is(.portal-creator, .portal-brand) .topbar {
   background: color-mix(in srgb, var(--color-background) 88%, transparent);
   border-bottom: 1px solid var(--color-border);
 }
 
 /* Every card-like box gets a visible edge and lift so it never melts into
    the background. */
-#app.portal-creator :is(.card, .metric-card, .table-wrap, .fx-card, .fx-row, .fx-bar, .isc, .nf-item, .nf-prefs-card, .kit-share, .cd-stat, .inv-summary > div, .deliverable-box, .deliv-kanban-col, .deliv-calendar, .agreement-card, .event-card, .event-grid-card, .rate-card, .social-account-card, .credit-pkg-card, .partner-row) {
+#app:is(.portal-creator, .portal-brand) :is(.card, .metric-card, .table-wrap, .fx-card, .fx-row, .fx-bar, .isc, .nf-item, .nf-prefs-card, .kit-share, .cd-stat, .inv-summary > div, .deliverable-box, .deliv-kanban-col, .deliv-calendar, .agreement-card, .event-card, .event-grid-card, .rate-card, .social-account-card, .credit-pkg-card, .partner-row) {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
 }
-#app.portal-creator .fx-bar {
+#app:is(.portal-creator, .portal-brand) .fx-bar {
   background: color-mix(in srgb, var(--color-surface) 94%, transparent);
 }
-#app.portal-creator :is(.fx-search, .fx-view, .fx-seg, .fx-tabs, .fx-money, .db-bar, .dv-bar) {
+#app:is(.portal-creator, .portal-brand) :is(.fx-search, .fx-view, .fx-seg, .fx-tabs, .fx-money, .db-bar, .dv-bar) {
   background: var(--color-surface-alt);
 }
-#app.portal-creator .fx-card:hover,
-#app.portal-creator .card:hover {
+#app:is(.portal-creator, .portal-brand) .fx-card:hover,
+#app:is(.portal-creator, .portal-brand) .card:hover {
   border-color: var(--color-border-strong);
 }
-#app.portal-creator :is(.btn-gold, .cs-btn-gold) {
+#app:is(.portal-creator, .portal-brand) :is(.btn-gold, .cs-btn-gold) {
   color: #1b1206;
   background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
   border-color: transparent;
 }
-#app.portal-creator .badge-gold {
+#app:is(.portal-creator, .portal-brand) .badge-gold {
   color: var(--color-gold);
   background: var(--color-gold-soft);
 }
 
 /* Dashboard cards follow the same contrast. */
-#app.portal-creator .db {
+#app:is(.portal-creator, .portal-brand) .db {
   --db-bg: var(--color-background);
   --db-card: var(--color-surface);
   --db-card-2: var(--color-surface-alt);
@@ -102,110 +102,110 @@
   --db-accent-2: var(--color-gold-light);
   --db-accent-soft: var(--color-gold-soft);
 }
-#app.portal-creator .db-card,
-#app.portal-creator .db-stat,
-#app.portal-creator .db-hero {
+#app:is(.portal-creator, .portal-brand) .db-card,
+#app:is(.portal-creator, .portal-brand) .db-stat,
+#app:is(.portal-creator, .portal-brand) .db-hero {
   box-shadow: var(--shadow-sm);
 }
 
 /* ============================================================================
    Chat — three floating panels (conversations · thread · details)
    ========================================================================== */
-#app.portal-creator .chat-shell {
+#app:is(.portal-creator, .portal-brand) .chat-shell {
   gap: 16px;
   border: 0;
   background: transparent;
   box-shadow: none;
   overflow: visible;
 }
-#app.portal-creator :is(.chat-sidebar, .chat-thread, .chat-context-panel, .chat-empty, .chat-context-collapsed) {
+#app:is(.portal-creator, .portal-brand) :is(.chat-sidebar, .chat-thread, .chat-context-panel, .chat-empty, .chat-context-collapsed) {
   border: 1px solid var(--color-border);
   border-radius: 18px;
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
-#app.portal-creator .chat-main {
+#app:is(.portal-creator, .portal-brand) .chat-main {
   gap: 16px;
 }
-#app.portal-creator .chat-sidebar {
+#app:is(.portal-creator, .portal-brand) .chat-sidebar {
   width: clamp(290px, 27%, 340px);
 }
-#app.portal-creator .chat-context-panel {
+#app:is(.portal-creator, .portal-brand) .chat-context-panel {
   width: 290px;
   overflow-y: auto;
 }
-#app.portal-creator .chat-context-collapsed {
+#app:is(.portal-creator, .portal-brand) .chat-context-collapsed {
   width: 44px;
 }
 @media (max-width: 1320px) {
-  #app.portal-creator .chat-context-panel,
-  #app.portal-creator .chat-context-collapsed {
+  #app:is(.portal-creator, .portal-brand) .chat-context-panel,
+  #app:is(.portal-creator, .portal-brand) .chat-context-collapsed {
     display: none;
   }
 }
 
 /* Conversation list */
-#app.portal-creator .chat-sidebar-top {
+#app:is(.portal-creator, .portal-brand) .chat-sidebar-top {
   padding: 16px 16px 4px;
 }
-#app.portal-creator .chat-stats-strip {
+#app:is(.portal-creator, .portal-brand) .chat-stats-strip {
   margin: 10px 14px;
   padding: 12px 8px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: var(--color-surface-alt);
 }
-#app.portal-creator .chat-stat b {
+#app:is(.portal-creator, .portal-brand) .chat-stat b {
   color: var(--color-gold);
 }
-#app.portal-creator .chat-conv-list {
+#app:is(.portal-creator, .portal-brand) .chat-conv-list {
   padding: 4px 10px 12px;
 }
-#app.portal-creator .chat-conv-row {
+#app:is(.portal-creator, .portal-brand) .chat-conv-row {
   gap: 12px;
   margin-bottom: 4px;
   padding: 11px 12px;
   border: 1px solid transparent;
   border-radius: 14px;
 }
-#app.portal-creator .chat-conv-row:hover {
+#app:is(.portal-creator, .portal-brand) .chat-conv-row:hover {
   background: var(--color-surface-alt);
 }
-#app.portal-creator .chat-conv-row.active {
+#app:is(.portal-creator, .portal-brand) .chat-conv-row.active {
   border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
   background: var(--color-gold-soft);
 }
-#app.portal-creator .chat-conv-unread-dot {
+#app:is(.portal-creator, .portal-brand) .chat-conv-unread-dot {
   background: var(--color-gold);
   box-shadow: 0 0 8px var(--color-gold);
 }
 
 /* Thread */
-#app.portal-creator .chat-thread-header {
+#app:is(.portal-creator, .portal-brand) .chat-thread-header {
   padding: 14px 20px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-#app.portal-creator .chat-context-strip {
+#app:is(.portal-creator, .portal-brand) .chat-context-strip {
   margin: 12px 16px 0;
   padding: 12px 16px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: var(--color-surface-alt);
 }
-#app.portal-creator .chat-log {
+#app:is(.portal-creator, .portal-brand) .chat-log {
   padding: 22px 26px;
   background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-text) 5%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
     var(--color-background);
 }
-#app.portal-creator .chat-bubble-row {
+#app:is(.portal-creator, .portal-brand) .chat-bubble-row {
   margin-top: 12px;
 }
-#app.portal-creator .chat-bubble-row.grouped {
+#app:is(.portal-creator, .portal-brand) .chat-bubble-row.grouped {
   margin-top: 3px;
 }
-#app.portal-creator .chat-bubble {
+#app:is(.portal-creator, .portal-brand) .chat-bubble {
   max-width: 480px;
   padding: 10px 14px;
   border: 1px solid var(--color-border);
@@ -215,66 +215,66 @@
   font-size: 13.5px;
   box-shadow: var(--shadow-sm);
 }
-#app.portal-creator .chat-bubble-row.mine .chat-bubble {
+#app:is(.portal-creator, .portal-brand) .chat-bubble-row.mine .chat-bubble {
   border-color: transparent;
   border-radius: 16px 16px 5px 16px;
   background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
   color: #1b1206;
 }
-#app.portal-creator .chat-bubble-row.mine .chat-bubble :is(.chat-bubble-time, .chat-bubble-time-inline, .chat-read-receipt) {
+#app:is(.portal-creator, .portal-brand) .chat-bubble-row.mine .chat-bubble :is(.chat-bubble-time, .chat-bubble-time-inline, .chat-read-receipt) {
   color: rgba(27, 18, 6, 0.65);
 }
-#app.portal-creator .chat-date-divider {
+#app:is(.portal-creator, .portal-brand) .chat-date-divider {
   border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-muted);
 }
-#app.portal-creator .chat-system-note {
+#app:is(.portal-creator, .portal-brand) .chat-system-note {
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
 }
-#app.portal-creator :is(.chat-offer-card, .chat-agreement-card, .chat-file-message) {
+#app:is(.portal-creator, .portal-brand) :is(.chat-offer-card, .chat-agreement-card, .chat-file-message) {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-#app.portal-creator .chat-quick-actions-row {
+#app:is(.portal-creator, .portal-brand) .chat-quick-actions-row {
   padding: 8px 18px 0;
   background: var(--color-surface);
 }
-#app.portal-creator .chat-composer {
+#app:is(.portal-creator, .portal-brand) .chat-composer {
   gap: 10px;
   margin: 0;
   padding: 12px 16px 14px;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-#app.portal-creator .chat-composer input[type="text"] {
+#app:is(.portal-creator, .portal-brand) .chat-composer input[type="text"] {
   height: 44px;
   padding: 0 16px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface-alt);
 }
-#app.portal-creator .chat-composer input[type="text"]:focus {
+#app:is(.portal-creator, .portal-brand) .chat-composer input[type="text"]:focus {
   border-color: var(--color-gold);
   box-shadow: 0 0 0 3px var(--color-gold-soft);
 }
 
 /* Details panel */
-#app.portal-creator .chat-context-banner {
+#app:is(.portal-creator, .portal-brand) .chat-context-banner {
   height: 96px;
 }
-#app.portal-creator .chat-context-body {
+#app:is(.portal-creator, .portal-brand) .chat-context-body {
   padding: 18px;
 }
 
 /* Full-screen chat bar */
-#app.portal-creator .chat-focus-bar {
+#app:is(.portal-creator, .portal-brand) .chat-focus-bar {
   border-color: var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
-#app.portal-creator .chat-focus-mark {
+#app:is(.portal-creator, .portal-brand) .chat-focus-mark {
   background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
   color: #1b1206;
 }
@@ -282,34 +282,34 @@
 /* ============================================================================
    Sidebar menu: gold on hover, solid gold pill for the current page
    ========================================================================== */
-#app.portal-creator .sidebar .nav-item {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item {
   transition: background 0.18s, color 0.18s, box-shadow 0.18s, transform 0.18s;
 }
-#app.portal-creator .sidebar .nav-item:hover {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item:hover {
   background: var(--color-gold-soft);
   color: var(--color-gold);
 }
-#app.portal-creator .sidebar .nav-item:hover .nav-ic-tile {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item:hover .nav-ic-tile {
   background: color-mix(in srgb, var(--color-gold) 22%, transparent);
   color: var(--color-gold);
 }
-#app.portal-creator .sidebar .nav-item:active {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item:active {
   transform: scale(0.98);
 }
-#app.portal-creator .sidebar .nav-item.active {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active {
   background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold));
   color: #1b1206;
   box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--color-gold) 90%, transparent);
 }
-#app.portal-creator .sidebar .nav-item.active .nav-ic-tile {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active .nav-ic-tile {
   background: rgba(27, 18, 6, 0.14);
   color: #1b1206;
   box-shadow: none;
 }
-#app.portal-creator .sidebar .nav-item.active .nav-ic-tile .nav-ic {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active .nav-ic-tile .nav-ic {
   color: #1b1206;
 }
-#app.portal-creator .sidebar .nav-item.active .nav-badge {
+#app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active .nav-badge {
   background: #17161a;
   color: var(--color-gold-light);
 }

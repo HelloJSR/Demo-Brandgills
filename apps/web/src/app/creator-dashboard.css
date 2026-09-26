@@ -881,3 +881,6 @@
     animation: none;
   }
 }
+a.db-project {
+  color: var(--db-text);
+}

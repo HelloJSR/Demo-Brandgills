@@ -1,33 +1,15 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getDeliverableGroups } from "@/lib/deliverables-data";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DeliverablesBoard } from "@/components/deliverables/DeliverablesBoard";
-
-const COMPLETED_STAGES = new Set(["completion", "rating"]);
 
 export default async function BrandDeliverablesPage() {
   const profile = await getCurrentProfile();
   const groups = await getDeliverableGroups(profile.id, "brand");
 
-  const creatorCount = new Set(groups.map((g) => g.otherPartyId)).size;
-  const pendingCount = groups.filter((g) => !COMPLETED_STAGES.has(g.stage)).length;
-  const completedCount = groups.filter((g) => COMPLETED_STAGES.has(g.stage)).length;
-
   return (
     <div>
-      <PageHeader
-        title="Deliverables Management"
-        sub="Overview of all completed and pending deliverables across active creator collaborations."
-        actions={<span className="badge badge-success">Escrow Vault Active</span>}
-      />
-
-      <div className="grid grid-3 gap-16 mb-16">
-        <MetricCard label="Total Creators" value={`${creatorCount} Creators`} icon="checkCircle" />
-        <MetricCard label="Pending Campaigns" value={`${pendingCount} Pending`} icon="clock" />
-        <MetricCard label="Completed Campaigns" value={`${completedCount} Completed`} icon="checkCircle" />
-      </div>
-
+      <PageHeader title="Deliverables" sub="Review creator submissions and track every collaboration's progress." />
       <DeliverablesBoard groups={groups} country={profile.country} basePath="/brand/collaborations" partyLabel="Creator" viewerRole="brand" />
     </div>
   );
