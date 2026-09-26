@@ -1334,3 +1334,26 @@
 .gx-composer {
   padding: 8px 28px 16px;
 }
+
+/* Tools stay on one row however many a portal has (Brand has 7 writing
+   tools) — the row scrolls sideways instead of wrapping under the composer. */
+.gx-tool-grid {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(90deg, #000 92%, transparent);
+}
+.gx-tool-grid:not(:has(> :nth-child(5))) {
+  mask-image: none;
+}
+.gx-tcard {
+  flex: 1 0 190px;
+  max-width: 260px;
+  scroll-snap-align: start;
+}
+.gx-hero {
+  width: 100%;
+}
