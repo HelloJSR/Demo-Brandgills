@@ -1,4 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+// `publicRead`: the public media kit (/kit/<username>) is viewed signed-out,
+// so it reads with the service role — callers only pass it for a creator
+// whose profile is public.
+const clientFor = async (publicRead: boolean) => (publicRead ? createAdminClient() : await createClient());
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 
 export interface ReviewWithReviewer {
@@ -9,8 +15,8 @@ export interface ReviewWithReviewer {
   reviewerAvatarUrl: string | null;
 }
 
-export async function getReviewsWithReviewers(creatorId: string): Promise<ReviewWithReviewer[]> {
-  const supabase = await createClient();
+export async function getReviewsWithReviewers(creatorId: string, publicRead = false): Promise<ReviewWithReviewer[]> {
+  const supabase = await clientFor(publicRead);
   const { data: reviews } = await supabase
     .from("reviews")
     .select("rating, comment, created_at, reviewer_id")
@@ -38,8 +44,8 @@ export async function getReviewsWithReviewers(creatorId: string): Promise<Review
     `updated_at` on approved deliverables as a best-effort completion time —
     only deliverables that have reached a final "approved" state and have a
     due date are counted, so the rate never rests on an in-flight guess. */
-export async function getOnTimePostingRate(creatorId: string): Promise<{ pct: number | null; total: number }> {
-  const supabase = await createClient();
+export async function getOnTimePostingRate(creatorId: string, publicRead = false): Promise<{ pct: number | null; total: number }> {
+  const supabase = await clientFor(publicRead);
   const { data: collabs } = await supabase.from("collaborations").select("id").eq("creator_id", creatorId);
   const collabIds = (collabs ?? []).map((c) => c.id);
   if (collabIds.length === 0) return { pct: null, total: 0 };

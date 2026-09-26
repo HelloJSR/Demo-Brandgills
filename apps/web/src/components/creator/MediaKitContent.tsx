@@ -19,7 +19,8 @@ export interface MediaKitData {
   services: CreatorService[];
   reviews: ReviewWithReviewer[];
   onTimeRate: { pct: number | null; total: number };
-  membershipPlan: string | null;
+  /** Omitted on the public media kit. */
+  membershipPlan?: string | null;
 }
 
 /** `country` is the VIEWER's country (the creator on their own kit, the brand
@@ -222,7 +223,7 @@ export function MediaKitContent({ data, footerAction, country }: { data: MediaKi
           <div>
             <span>Active packages</span>
             <b>{services.length}</b>
-            <small>Membership: {membershipPlan || "None"}</small>
+            {membershipPlan !== undefined && <small>Membership: {membershipPlan || "None"}</small>}
           </div>
           <div>
             <span>Active social channels</span>

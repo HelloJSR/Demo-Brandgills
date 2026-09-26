@@ -8,6 +8,8 @@ import { getReviewsWithReviewers, getOnTimePostingRate } from "@/lib/media-kit-d
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import Link from "next/link";
+import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
+import { kitSlug } from "@/lib/media-kit-link";
 
 export default async function CreatorMediaKitPage() {
   const profile = await getCurrentProfile();
@@ -32,6 +34,7 @@ export default async function CreatorMediaKitPage() {
     ]);
 
   const name = profile.full_name || profile.username || "Creator";
+  const slug = kitSlug(profile.username);
   const accounts = socialAccounts ?? [];
   const services_ = (services ?? []) as CreatorService[];
   const { avg: avgRating, count: ratingCount } = ratingSummary(reviews);
@@ -71,6 +74,35 @@ export default async function CreatorMediaKitPage() {
           />
         }
       />
+      <div className="kit-share">
+        <span className="kit-share-ic">
+          <Icon name="link" size={16} />
+        </span>
+        <div className="kit-share-text">
+          <b>Your public media kit</b>
+          {!slug ? (
+            <span>Set a username (letters, numbers, dots) on your profile to get a shareable link.</span>
+          ) : creatorProfile?.is_public === false ? (
+            <span>Your profile is private, so the public link is switched off.</span>
+          ) : (
+            <span>
+              Share it with any brand — no login needed: <code>/kit/{slug}</code>
+            </span>
+          )}
+        </div>
+        {slug && creatorProfile?.is_public !== false ? (
+          <div className="kit-share-actions">
+            <CopyLinkButton path={`/kit/${slug}`} label="Copy link" className="btn btn-gold btn-sm" />
+            <a href={`/kit/${slug}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+              <Icon name="external" size={13} /> Open
+            </a>
+          </div>
+        ) : (
+          <Link href="/creator/profile/edit" className="btn btn-secondary btn-sm">
+            Edit profile
+          </Link>
+        )}
+      </div>
       <MediaKitContent
         country={profile.country}
         data={{
