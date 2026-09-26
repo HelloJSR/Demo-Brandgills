@@ -1,5 +1,6 @@
 "use server";
 
+import { isValidIban, isValidSwift, normalizeIban } from "@/lib/iban";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -81,13 +82,25 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
   const supabase = await createClient();
 
   const method = String(formData.get("payout_method") ?? "");
-  if (method !== "upi" && method !== "bank") return { error: "Choose a payout method." };
+  if (method !== "upi" && method !== "bank" && method !== "iban") return { error: "Choose a payout method." };
 
   const update: Record<string, string | null> = { payout_method: method };
   if (method === "upi") {
     const upiId = String(formData.get("payout_upi_id") ?? "").trim();
     if (!upiId) return { error: "Enter your UPI ID." };
     update.payout_upi_id = upiId;
+  } else if (method === "iban") {
+    const holder = String(formData.get("payout_bank_holder_name") ?? "").trim();
+    const iban = normalizeIban(String(formData.get("payout_iban") ?? ""));
+    const swift = String(formData.get("payout_swift") ?? "").replace(/\s+/g, "").toUpperCase();
+    const bankName = String(formData.get("payout_bank_name") ?? "").trim();
+    if (!holder || !iban || !swift || !bankName) return { error: "Fill in account holder name, IBAN, SWIFT/BIC and bank name." };
+    if (!isValidIban(iban)) return { error: "That IBAN doesn't look right — check it against your bank statement." };
+    if (!isValidSwift(swift)) return { error: "SWIFT/BIC should be 8 or 11 letters/numbers (e.g. NBADAEAA)." };
+    update.payout_bank_holder_name = holder;
+    update.payout_iban = iban;
+    update.payout_swift = swift;
+    update.payout_bank_name = bankName;
   } else {
     const holder = String(formData.get("payout_bank_holder_name") ?? "").trim();
     const account = String(formData.get("payout_bank_account") ?? "").trim();
@@ -99,7 +112,7 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
   }
 
   const { error } = await supabase.from("profiles").update(update).eq("id", profile.id);
-  if (error) return { error: error.message };
+  if (error) return { error: /payout_iban|payout_swift|payout_bank_name|payout_method_check/.test(error.message) ? "International payouts aren't set up yet (run migration 0041)." : error.message };
 
   revalidatePath("/creator/wallet");
   return { success: "Payout details saved." };
@@ -134,7 +147,14 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   const payoutDetails =
     profile.payout_method === "upi"
       ? { upi_id: profile.payout_upi_id ?? "" }
-      : {
+      : profile.payout_method === "iban"
+        ? {
+            holder_name: profile.payout_bank_holder_name ?? "",
+            iban: profile.payout_iban ?? "",
+            swift: profile.payout_swift ?? "",
+            bank_name: profile.payout_bank_name ?? "",
+          }
+        : {
           holder_name: profile.payout_bank_holder_name ?? "",
           account: profile.payout_bank_account ?? "",
           ifsc: profile.payout_bank_ifsc ?? "",

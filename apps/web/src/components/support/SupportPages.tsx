@@ -5,17 +5,36 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
-import { NewTicketForm, TicketReplyForm } from "./SupportForms";
+import { NewTicketForm, TicketReplyForm, type TicketPreset } from "./SupportForms";
+import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { fmtDateTime, fmtRelativeTime } from "@/lib/format";
-import type { SupportMessage, SupportTicket } from "@brandgills/shared";
+import { SUPPORT_CATEGORIES, type SupportCategory, type SupportMessage, type SupportTicket } from "@brandgills/shared";
 
 const STATUS_TONE: Record<string, string> = { open: "warning", in_progress: "info", resolved: "success", closed: "neutral" };
 const STATUS_LABEL: Record<string, string> = { open: "Open", in_progress: "In progress", resolved: "Resolved", closed: "Closed" };
 
 // Help & Support — shared by the Creator and Brand portals.
-export async function SupportListPage() {
+/** ?collab=<id>&category=dispute pre-fills the new-ticket form (Report a problem on a collaboration). */
+export async function SupportListPage({ searchParams }: { searchParams?: Promise<{ collab?: string; category?: string; subject?: string }> } = {}) {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
+  const sp = (await searchParams) ?? {};
+  let preset: TicketPreset | undefined;
+  if (sp.collab || sp.category) {
+    preset = {
+      category: SUPPORT_CATEGORIES.includes(sp.category as SupportCategory) ? (sp.category as SupportCategory) : undefined,
+      subject: sp.subject?.slice(0, 150),
+    };
+    if (sp.collab) {
+      const { data: collab } = await supabase.from("collaborations").select("id, brand_id, creator_id").eq("id", sp.collab).maybeSingle();
+      if (collab && (collab.brand_id === profile.id || collab.creator_id === profile.id)) {
+        const otherId = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
+        const other = (await getPublicProfilesByIds([otherId])).get(otherId);
+        preset.collaborationId = collab.id;
+        preset.collaborationLabel = `Collaboration with ${other?.business_name || other?.full_name || "your partner"}`;
+      }
+    }
+  }
   const { data } = await supabase.from("support_tickets").select("*").eq("profile_id", profile.id).order("updated_at", { ascending: false });
   const tickets = (data ?? []) as SupportTicket[];
   const base = `/${profile.account_type}/support`;
@@ -49,7 +68,7 @@ export async function SupportListPage() {
           <div className="card-header">
             <h3>Open a new ticket</h3>
           </div>
-          <NewTicketForm />
+          <NewTicketForm key={preset?.collaborationId ?? "new"} preset={preset} />
         </div>
       </div>
     </div>

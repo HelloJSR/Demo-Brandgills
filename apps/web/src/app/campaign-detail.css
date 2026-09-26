@@ -824,3 +824,16 @@
   font-size: 12px;
   color: var(--color-muted);
 }
+
+/* Support: ticket linked to a collaboration */
+.ticket-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  border: 1px solid var(--cs-line-2, var(--color-border-strong));
+  background: color-mix(in srgb, var(--cs-gold, var(--color-gold)) 8%, transparent);
+}

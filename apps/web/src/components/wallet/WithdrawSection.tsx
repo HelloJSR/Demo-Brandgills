@@ -4,11 +4,16 @@ import { useActionState, useState } from "react";
 import { savePayoutDetails, requestWithdrawal, type ActionState } from "@/lib/actions/wallet";
 import type { Profile } from "@brandgills/shared";
 import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
+import { formatIban, maskIban } from "@/lib/iban";
+
+type Method = "upi" | "bank" | "iban";
 
 export function WithdrawSection({ profile }: { profile: Profile }) {
   const [payoutState, payoutAction, payoutPending] = useActionState<ActionState, FormData>(savePayoutDetails, undefined);
   const [withdrawState, withdrawAction, withdrawPending] = useActionState<ActionState, FormData>(requestWithdrawal, undefined);
-  const [method, setMethod] = useState<"upi" | "bank">(profile.payout_method ?? "upi");
+  // UPI and Indian bank transfers only exist for India; everyone else is paid to an IBAN.
+  const inIndia = (profile.country ?? "IN") === "IN";
+  const [method, setMethod] = useState<Method>(profile.payout_method ?? (inIndia ? "upi" : "iban"));
   const [editingPayout, setEditingPayout] = useState(!profile.payout_method);
 
   const balance = profile.wallet_balance ?? 0;
@@ -27,9 +32,10 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
           {payoutState?.error && <div className="auth-error">{payoutState.error}</div>}
           <div className="field">
             <label htmlFor="payout_method">Payout Method</label>
-            <select id="payout_method" name="payout_method" value={method} onChange={(e) => setMethod(e.target.value as "upi" | "bank")}>
-              <option value="upi">UPI</option>
-              <option value="bank">Bank Account</option>
+            <select id="payout_method" name="payout_method" value={method} onChange={(e) => setMethod(e.target.value as Method)}>
+              {(inIndia || method === "upi") && <option value="upi">UPI</option>}
+              {(inIndia || method === "bank") && <option value="bank">Bank account (India · IFSC)</option>}
+              <option value="iban">International bank (IBAN / SWIFT)</option>
             </select>
           </div>
           {method === "upi" ? (
@@ -44,6 +50,38 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
                 required
               />
             </div>
+          ) : method === "iban" ? (
+            <>
+              <div className="field">
+                <label htmlFor="payout_bank_holder_name">Account holder name</label>
+                <input id="payout_bank_holder_name" name="payout_bank_holder_name" type="text" defaultValue={profile.payout_bank_holder_name ?? ""} placeholder="As shown on your bank account" required />
+              </div>
+              <div className="field">
+                <label htmlFor="payout_iban">IBAN</label>
+                <input
+                  id="payout_iban"
+                  name="payout_iban"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="AE07 0331 2345 6789 0123 456"
+                  defaultValue={formatIban(profile.payout_iban)}
+                  required
+                />
+              </div>
+              <div className="input-row">
+                <div className="field">
+                  <label htmlFor="payout_swift">SWIFT / BIC</label>
+                  <input id="payout_swift" name="payout_swift" type="text" autoComplete="off" spellCheck={false} placeholder="NBADAEAA" defaultValue={profile.payout_swift ?? ""} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="payout_bank_name">Bank name</label>
+                  <input id="payout_bank_name" name="payout_bank_name" type="text" placeholder="e.g. Emirates NBD" defaultValue={profile.payout_bank_name ?? ""} required />
+                </div>
+              </div>
+              <div className="hint mb-16">International transfers can take 2–5 working days. Your bank may charge a receiving fee.</div>
+            </>
           ) : (
             <>
               <div className="field">
@@ -87,7 +125,9 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
               <b style={{ color: "var(--color-text)" }}>
                 {profile.payout_method === "upi"
                   ? profile.payout_upi_id
-                  : `${profile.payout_bank_holder_name} · ••••${(profile.payout_bank_account ?? "").slice(-4)}`}
+                  : profile.payout_method === "iban"
+                    ? `${profile.payout_bank_holder_name} · ${maskIban(profile.payout_iban)} · ${profile.payout_bank_name ?? ""}`
+                    : `${profile.payout_bank_holder_name} · ••••${(profile.payout_bank_account ?? "").slice(-4)}`}
               </b>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingPayout(true)}>

@@ -20,9 +20,20 @@ export async function openSupportTicket(_prev: ActionState, formData: FormData):
   if (!SUPPORT_CATEGORIES.includes(category)) return { error: "Choose a category." };
 
   const supabase = await createClient();
+  const collaborationId = String(formData.get("collaboration_id") ?? "").trim() || null;
+  if (collaborationId) {
+    const { data: collab } = await supabase.from("collaborations").select("brand_id, creator_id").eq("id", collaborationId).maybeSingle();
+    if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "That collaboration isn't yours." };
+  }
   const { data: ticket, error } = await supabase
     .from("support_tickets")
-    .insert({ profile_id: profile.id, subject, category, priority: category === "dispute" || category === "payment" ? "high" : "normal" })
+    .insert({
+      profile_id: profile.id,
+      subject,
+      category,
+      collaboration_id: collaborationId,
+      priority: category === "dispute" || category === "payment" ? "high" : "normal",
+    })
     .select("id")
     .single();
   if (error) return { error: error.message };

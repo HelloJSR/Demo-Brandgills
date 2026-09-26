@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon } from "@/components/icons/Icon";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -86,7 +88,17 @@ export async function WalletPage() {
 
   return (
     <div>
-      <PageHeader title="Wallet, Credits & Membership" sub="Your balance, credits and transaction history." />
+      <PageHeader
+        title="Wallet, Credits & Membership"
+        sub="Your balance, credits and transaction history."
+        actions={
+          isCreator ? (
+            <Link href="/creator/wallet/invoices" className="btn btn-secondary btn-sm">
+              <Icon name="list" size={13} /> Invoices
+            </Link>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-3 mb-16">
         <MetricCard label="Wallet Balance" value={fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} icon="wallet" />
@@ -129,7 +141,7 @@ export async function WalletPage() {
               <DataTable
                 columns={[
                   { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
-                  { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : "Bank Account") },
+                  { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
                   { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
                   {
                     label: "Status",

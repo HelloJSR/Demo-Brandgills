@@ -79,6 +79,12 @@ export function CollaborationDetail({
               </div>
             )}
             <StageBadge stage={collab.stage} />
+            <Link
+              href={`/${viewerRole}/support?collab=${collab.id}&category=dispute&subject=${encodeURIComponent(isBrand ? `Refund / dispute: ${otherParty}` : `Problem with ${otherParty}`)}`}
+              className="btn btn-secondary btn-sm collab-report"
+            >
+              <Icon name="flag" size={13} /> {isBrand ? "Refund or dispute" : "Report a problem"}
+            </Link>
           </div>
         </div>
         <div className="mt-16">

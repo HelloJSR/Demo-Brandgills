@@ -90,11 +90,15 @@ export interface Profile {
   referral_code: string | null;
   referred_by: string | null;
   sales_commission_pct: number | null;
-  payout_method: "upi" | "bank" | null;
+  payout_method: "upi" | "bank" | "iban" | null;
   payout_upi_id: string | null;
   payout_bank_account: string | null;
   payout_bank_ifsc: string | null;
   payout_bank_holder_name: string | null;
+  /** International payouts (migration 0041). */
+  payout_iban?: string | null;
+  payout_swift?: string | null;
+  payout_bank_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -103,7 +107,7 @@ export interface WithdrawalRequest {
   id: string;
   creator_id: string;
   amount: number;
-  payout_method: "upi" | "bank";
+  payout_method: "upi" | "bank" | "iban";
   payout_details: Record<string, string>;
   status: "pending" | "paid" | "rejected";
   admin_note: string | null;

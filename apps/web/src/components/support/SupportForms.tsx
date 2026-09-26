@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { openSupportTicket, replyToSupportTicket, type ActionState } from "@/lib/actions/support";
-import { SUPPORT_CATEGORIES } from "@brandgills/shared";
+import { Icon } from "@/components/icons/Icon";
+import { SUPPORT_CATEGORIES, type SupportCategory } from "@brandgills/shared";
 
 const CATEGORY_LABEL: Record<string, string> = {
   account: "Account & login",
@@ -15,13 +16,29 @@ const CATEGORY_LABEL: Record<string, string> = {
   other: "Something else",
 };
 
-export function NewTicketForm() {
+export interface TicketPreset {
+  category?: SupportCategory;
+  subject?: string;
+  collaborationId?: string;
+  /** Shown as context, e.g. "Collaboration with Luxeva Cosmetics". */
+  collaborationLabel?: string;
+}
+
+export function NewTicketForm({ preset }: { preset?: TicketPreset }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(openSupportTicket, undefined);
   return (
     <form action={formAction}>
+      {preset?.collaborationId && (
+        <>
+          <input type="hidden" name="collaboration_id" value={preset.collaborationId} />
+          <div className="ticket-context">
+            <Icon name="collab" size={14} /> Linked to: <b>{preset.collaborationLabel ?? "your collaboration"}</b>
+          </div>
+        </>
+      )}
       <div className="field">
         <label>Category</label>
-        <select name="category" defaultValue="other">
+        <select name="category" defaultValue={preset?.category ?? "other"}>
           {SUPPORT_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {CATEGORY_LABEL[c]}
@@ -31,11 +48,16 @@ export function NewTicketForm() {
       </div>
       <div className="field">
         <label>Subject</label>
-        <input name="subject" maxLength={150} required />
+        <input name="subject" maxLength={150} required defaultValue={preset?.subject} />
       </div>
       <div className="field">
         <label>Describe the issue</label>
-        <textarea name="body" rows={5} required />
+        <textarea
+          name="body"
+          rows={5}
+          required
+          placeholder={preset?.category === "dispute" ? "What went wrong, what you expected, and what you'd like BrandGills to do (e.g. release payment, refund, extend deadline)." : undefined}
+        />
       </div>
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
       <button type="submit" className="btn btn-gold" disabled={pending}>

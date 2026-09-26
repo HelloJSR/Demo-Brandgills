@@ -65,6 +65,10 @@ export default async function AdminWithdrawalsPage() {
                   <div className="text-xs mt-8">
                     {r.payout_method === "upi" ? (
                       <>UPI: <b>{r.payout_details.upi_id}</b></>
+                    ) : r.payout_method === "iban" ? (
+                      <>
+                        IBAN: <b>{r.payout_details.holder_name}</b> · {r.payout_details.iban} · SWIFT {r.payout_details.swift} · {r.payout_details.bank_name}
+                      </>
                     ) : (
                       <>
                         Bank: <b>{r.payout_details.holder_name}</b> · {r.payout_details.account} · IFSC {r.payout_details.ifsc}

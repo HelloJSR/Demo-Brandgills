@@ -1,0 +1,228 @@
+/* ============================================================================
+   Creator invoices: summary, list, printable invoice document.
+   ========================================================================== */
+.inv-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.inv-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.inv-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1px solid var(--cs-line, var(--color-border));
+  background: var(--cs-card-bg, var(--color-surface));
+}
+.inv-summary span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.inv-summary b {
+  font-size: 20px;
+  font-weight: 800;
+}
+.inv-summary .gold b {
+  color: var(--cs-gold, var(--color-gold));
+}
+.inv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--color-muted);
+}
+.inv-empty b {
+  color: var(--color-text);
+}
+.inv-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* The document itself is always light — it's a printable page. */
+.inv-doc {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 48px 52px;
+  border-radius: 18px;
+  background: #fff;
+  color: #1c1812;
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+}
+.inv-doc-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 28px;
+  border-bottom: 2px solid #e8dcc0;
+}
+.inv-logo {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.inv-logo span {
+  color: #c9973f;
+}
+.inv-doc-head small {
+  color: #7a6f5c;
+}
+.inv-doc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+}
+.inv-doc-meta h1 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b3822f;
+}
+.inv-doc-meta div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 13px;
+}
+.inv-doc-meta span {
+  color: #7a6f5c;
+}
+.inv-paid {
+  color: #1f9d63;
+}
+.inv-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 28px 0;
+}
+.inv-parties div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.inv-parties span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a6f5c;
+}
+.inv-parties b {
+  font-size: 16px;
+}
+.inv-parties small {
+  color: #7a6f5c;
+}
+.inv-lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+.inv-lines th {
+  padding: 10px 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: #7a6f5c;
+  background: #faf5ea;
+}
+.inv-lines th:last-child,
+.inv-lines td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.inv-lines td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #eee4cf;
+  vertical-align: top;
+}
+.inv-lines td b {
+  display: block;
+}
+.inv-lines td small {
+  display: block;
+  margin-top: 4px;
+  color: #7a6f5c;
+  white-space: pre-wrap;
+}
+.inv-lines tr.muted td {
+  color: #7a6f5c;
+}
+.inv-lines tfoot td {
+  padding: 18px 12px;
+  font-size: 18px;
+  font-weight: 800;
+  border-bottom: 0;
+  border-top: 2px solid #1c1812;
+}
+.inv-foot {
+  margin-top: 32px;
+  font-size: 12px;
+  color: #7a6f5c;
+}
+.inv-foot p {
+  margin: 0 0 6px;
+}
+
+@media (max-width: 800px) {
+  .inv-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inv-doc {
+    padding: 28px 20px;
+  }
+  .inv-doc-head,
+  .inv-parties {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+  .inv-doc-meta,
+  .inv-doc-meta div {
+    text-align: left;
+    justify-content: flex-start;
+  }
+}
+
+/* Printing an invoice: only the document, no app chrome. */
+@media print {
+  body:has(.inv-doc) .sidebar,
+  body:has(.inv-doc) .topbar,
+  body:has(.inv-doc) .breadcrumb,
+  body:has(.inv-doc) .no-print,
+  body:has(.inv-doc) .announcement-bar {
+    display: none !important;
+  }
+  body:has(.inv-doc),
+  body:has(.inv-doc) #app,
+  body:has(.inv-doc) .content {
+    background: #fff !important;
+    overflow: visible !important;
+  }
+  body:has(.inv-doc) .content > * {
+    padding: 0 !important;
+  }
+  .inv-doc {
+    max-width: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+  }
+}
