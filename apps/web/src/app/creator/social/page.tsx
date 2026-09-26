@@ -7,6 +7,8 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { SocialForm } from "./SocialForm";
 import { removeSocialAccount, refreshYoutubeChannel, refreshMetaAccount } from "./actions";
 import { fmtDate, fmtNumber } from "@/lib/format";
+import { findStaleAccounts } from "@/lib/social-health";
+import { ReconnectBanner } from "@/components/creator/ReconnectBanner";
 
 const AUTO_SYNCED = new Set(["YouTube", "Instagram", "Facebook"]);
 
@@ -34,6 +36,7 @@ export default async function CreatorSocialPage({
         </div>
       )}
       {meta_error && <div className="auth-error">{meta_error}</div>}
+      <ReconnectBanner accounts={findStaleAccounts(accounts ?? [], new Date().getTime())} showLink={false} />
 
       {(accounts ?? []).length === 0 ? (
         <div className="card mb-16">

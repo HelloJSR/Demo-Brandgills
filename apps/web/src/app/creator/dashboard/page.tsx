@@ -8,6 +8,9 @@ import { getReviewsWithReviewers } from "@/lib/media-kit-data";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { createClient } from "@/lib/supabase/server";
+import { findStaleAccounts } from "@/lib/social-health";
+import { ReconnectBanner } from "@/components/creator/ReconnectBanner";
 
 // Creator home — portfolio-style layout: a hero with the creator front and
 // centre, then "sections" (overview, studio, reach, work, reviews, up next),
@@ -43,7 +46,14 @@ function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; titl
 
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
-  const [data, score, reviews] = await Promise.all([getCreatorDashboardData(profile.id, profile.country), getInfluencerScore(profile.id), getReviewsWithReviewers(profile.id)]);
+  const supabase = await createClient();
+  const [data, score, reviews, { data: syncRows }] = await Promise.all([
+    getCreatorDashboardData(profile.id, profile.country),
+    getInfluencerScore(profile.id),
+    getReviewsWithReviewers(profile.id),
+    supabase.from("social_accounts").select("platform, last_synced_at").eq("creator_id", profile.id),
+  ]);
+  const staleAccounts = findStaleAccounts(syncRows ?? [], new Date().getTime());
   const cp = data.creatorProfile;
   const name = profile.full_name || profile.username || "Creator";
   const firstName = name.split(" ")[0];
@@ -76,6 +86,7 @@ export default async function CreatorDashboardPage() {
 
   return (
     <div className="db">
+      <ReconnectBanner accounts={staleAccounts} />
       {/* ---------------- Hero ---------------- */}
       <section className="db-hero">
         <div className="db-hero-copy">
