@@ -2,13 +2,14 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getDiscoverableCreators } from "@/lib/discovery-data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getBrandLists } from "@/lib/brand-lists";
+import { getBrandPrefs } from "@/lib/discovery-data";
 import { accessCost } from "@brandgills/shared";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CreatorDiscoveryGrid } from "@/components/discovery/CreatorDiscoveryGrid";
 
 export default async function BrandDiscoveryPage() {
   const profile = await getCurrentProfile();
-  const [creators, settings, lists] = await Promise.all([getDiscoverableCreators(profile.id), getPlatformSettings(), getBrandLists(profile.id)]);
+  const [creators, settings, lists, prefs] = await Promise.all([getDiscoverableCreators(profile.id), getPlatformSettings(), getBrandLists(profile.id), getBrandPrefs(profile.id)]);
 
   return (
     <div>
@@ -17,6 +18,7 @@ export default async function BrandDiscoveryPage() {
         initialShortlist={lists.shortlist}
         initialRecent={lists.recent}
         trending={lists.trending}
+        prefs={prefs}
       />
     </div>
   );

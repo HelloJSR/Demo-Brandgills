@@ -4,7 +4,7 @@ import { totalFollowers, weightedEngagement, ratingSummary, type SocialAccountSt
 import { getReviewsWithReviewers, getOnTimePostingRate } from "@/lib/media-kit-data";
 import type { MediaKitData } from "@/components/creator/MediaKitContent";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
-import type { DiscoveryCreator } from "@/lib/discovery-types";
+import type { BrandPrefs, DiscoveryCreator } from "@/lib/discovery-types";
 
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { maskName } from "@/lib/access";
@@ -134,5 +134,32 @@ export async function getUnlockedCreatorMediaKit(
       onTimeRate,
       membershipPlan: base.membership_plan,
     },
+  };
+}
+
+/** What this brand usually looks for, from its campaign briefs — feeds recommendations. */
+export async function getBrandPrefs(brandId: string): Promise<BrandPrefs> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("campaigns")
+    .select("category, platforms, location, eligibility, budget, creator_slots")
+    .eq("brand_id", brandId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  const rows = data ?? [];
+  const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => !!x && !!x.trim()))];
+  const payouts = rows.filter((r) => r.budget && r.creator_slots).map((r) => Number(r.budget) / Math.max(1, Number(r.creator_slots)));
+  const elig = rows.map((r) => (r.eligibility ?? {}) as { languages?: string[]; min_followers?: number; max_followers?: number; audience_locations?: string[] });
+  const mins = elig.map((e) => e.min_followers).filter((n): n is number => typeof n === "number");
+  const maxs = elig.map((e) => e.max_followers).filter((n): n is number => typeof n === "number");
+  return {
+    campaignCount: rows.length,
+    categories: uniq(rows.map((r) => r.category)),
+    platforms: uniq(rows.flatMap((r) => (r.platforms as string[] | null) ?? [])),
+    locations: uniq([...rows.map((r) => r.location), ...elig.flatMap((e) => e.audience_locations ?? [])]),
+    languages: uniq(elig.flatMap((e) => e.languages ?? [])),
+    payoutPerCreator: payouts.length ? payouts.reduce((a, b) => a + b, 0) / payouts.length : null,
+    minFollowers: mins.length ? Math.min(...mins) : null,
+    maxFollowers: maxs.length ? Math.max(...maxs) : null,
   };
 }

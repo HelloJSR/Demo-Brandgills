@@ -10,7 +10,7 @@ import { unlockCreator, setShortlisted as saveShortlisted } from "@/lib/actions/
 import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/CompareCreators";
 import { initialsOf, fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { getMockRecommendations, MATCH_TIER_LABEL, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
+import { getRecommendations, MATCH_TIER_LABEL, type BrandPrefs, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
 import { DiscoveryFilterBar, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
 
 type ViewMode = "grid" | "list" | "compact";
@@ -124,7 +124,7 @@ function RecommendedCard({
       </div>
       <div className="match-badge">
         <Icon name="ai" size={12} />
-        {c.matchScore}% Match — strong audience &amp; budget fit
+        {c.matchScore}% Match — {c.reason}
       </div>
       <div className="cdc-stats">
         <div>
@@ -163,6 +163,7 @@ export function CreatorDiscoveryGrid({
   initialShortlist = [],
   initialRecent = [],
   trending = {},
+  prefs = null,
 }: {
   creators: DiscoveryCreator[];
   country: string | null;
@@ -170,6 +171,7 @@ export function CreatorDiscoveryGrid({
   initialShortlist?: string[];
   initialRecent?: string[];
   trending?: Record<string, number>;
+  prefs?: BrandPrefs | null;
 }) {
   const [tab, setTab] = useState<DiscoveryTab>("all");
   const [view, setView] = useState<ViewMode>("grid");
@@ -228,7 +230,7 @@ export function CreatorDiscoveryGrid({
 
   // Recommendations are a separate curated rail — not affected by the
   // manual filters/search below, same as most discovery products.
-  const recommended = useMemo(() => getMockRecommendations(creators, 4, refreshSeed), [creators, refreshSeed]);
+  const recommended = useMemo(() => getRecommendations(creators, prefs, 4, refreshSeed), [creators, prefs, refreshSeed]);
 
   const savedCreators = useMemo(() => creators.filter((c) => shortlisted.has(c.id)), [creators, shortlisted]);
   const compareCreators = useMemo(() => compareIds.map((id) => creators.find((c) => c.id === id)).filter((c): c is DiscoveryCreator => !!c), [creators, compareIds]);
@@ -542,7 +544,7 @@ export function CreatorDiscoveryGrid({
                 <h3>
                   <Icon name="ai" size={16} /> AI Recommended for You
                 </h3>
-                <p className="disco-section-sub">Based on your brand preferences, past campaigns and performance insights.</p>
+                <p className="disco-section-sub">{prefs?.campaignCount ? `Scored against your ${prefs.campaignCount} campaign${prefs.campaignCount === 1 ? "" : "s"} — niche, platforms, location and budget.` : "Post a campaign to personalise these — until then they're ranked on engagement, rating and verification."}</p>
               </div>
               <button type="button" className="ai-refresh-btn" onClick={() => setRefreshSeed((s) => s + 1)}>
                 <Icon name="refresh" size={13} /> Refresh
