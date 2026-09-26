@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
+import { invalidatePlatformSettings } from "@/lib/platform-settings";
 import { CAMPAIGN_TYPES, MAX_OVERRIDE_LEVELS, mergePlatformSettings, type PlatformSettings } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
@@ -115,6 +116,7 @@ export async function savePlatformSettings(section: Section, _prev: AdminActionS
     .from("platform_settings")
     .upsert({ id: true, settings: next, updated_at: new Date().toISOString(), updated_by: admin.id });
   if (error) return { error: error.message };
+  invalidatePlatformSettings();
 
   await logAdminAction(admin.id, `settings.${section}`, { entityType: "platform_settings", entityId: section, metadata: { before: current[section], after: parsed } });
 

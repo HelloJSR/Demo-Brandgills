@@ -7,9 +7,33 @@ import { mergePlatformSettings, type CampaignBriefType, type CreditPackage, type
 // any server context (brand/creator actions, cron, public pages), and
 // cached per request so the several actions/components that need it in one
 // render share a single query.
+//
+// On top of that, the row is kept in this server process for a short time:
+// it only changes when an admin saves settings (which calls
+// invalidatePlatformSettings()), and every page reads it — so most page
+// loads skip the database round-trip entirely. Another server instance sees
+// an admin change within SETTINGS_TTL_MS at most.
+const SETTINGS_TTL_MS = 30_000;
+let memo: { at: number; value: Promise<PlatformSettings> } | null = null;
+
+export function invalidatePlatformSettings() {
+  memo = null;
+}
+
 export const getPlatformSettings = cache(async (): Promise<PlatformSettings> => {
-  const { data } = await createAdminClient().from("platform_settings").select("settings").eq("id", true).maybeSingle();
-  return mergePlatformSettings(data?.settings);
+  const now = Date.now();
+  if (memo && now - memo.at < SETTINGS_TTL_MS) return memo.value;
+  const value = (async () => {
+    const { data, error } = await createAdminClient().from("platform_settings").select("settings").eq("id", true).maybeSingle();
+    if (error) throw error;
+    return mergePlatformSettings(data?.settings);
+  })();
+  memo = { at: now, value };
+  // A failed read isn't cached — the next request tries again.
+  value.catch(() => {
+    if (memo?.value === value) memo = null;
+  });
+  return value.catch(() => mergePlatformSettings(null));
 });
 
 /** Commission % for a collaboration, honouring per-campaign-type overrides. */

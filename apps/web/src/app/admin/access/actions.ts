@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePlatformSettings } from "@/lib/platform-settings";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
@@ -47,6 +48,7 @@ export async function saveAccessRule(key: AccessRuleKey, _prev: AdminActionState
     .from("platform_settings")
     .upsert({ id: true, settings: { ...stored, access }, updated_at: new Date().toISOString(), updated_by: admin.id });
   if (error) return { error: error.message };
+  invalidatePlatformSettings();
 
   await logAdminAction(admin.id, "settings.access", { entityType: "access_rule", entityId: key, metadata: { before, after: next } });
   revalidatePath("/admin/access");
@@ -94,6 +96,7 @@ export async function saveFeatureMatrix(portal: FeaturePortal, _prev: AdminActio
     .from("platform_settings")
     .upsert({ id: true, settings: { ...stored, features, access }, updated_at: new Date().toISOString(), updated_by: admin.id });
   if (error) return { error: error.message };
+  invalidatePlatformSettings();
 
   await logAdminAction(admin.id, "settings.feature_access", { entityType: "feature_matrix", entityId: portal, metadata: { features, access } });
   revalidatePath("/admin/access");
