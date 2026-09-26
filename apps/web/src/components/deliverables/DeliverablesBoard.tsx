@@ -5,101 +5,162 @@ import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "@/components/collaboration/StageBadge";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { initialsOf, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { COLLAB_STAGE_LABEL } from "@brandgills/shared";
 import type { DeliverableGroup } from "@/lib/deliverables-data";
 
+// Deliverables (Creator + Brand): the same discover bar and cards as
+// Find / My Collaborations, plus Table, Kanban and Calendar views.
+
 type ViewMode = "grid" | "table" | "kanban" | "calendar";
-type FilterMode = "all" | "pending" | "completed";
+type FilterMode = "all" | "action" | "pending" | "completed";
 
 const COMPLETED_STAGES = new Set(["completion", "rating"]);
 const KANBAN_TO_START = new Set(["invitation", "agreement", "declined", "cancelled"]);
 const KANBAN_IN_PROGRESS = new Set(["scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision"]);
+const CREATOR_CAN_SUBMIT = new Set(["escrow_funded", "content_creation", "content_submission", "revision"]);
+const CLOSED = new Set(["approval", "payment", "completion", "rating", "declined", "cancelled"]);
 
-function ProgressCell({ done, total }: { done: number; total: number }) {
+const SORT_OPTIONS = [
+  { label: "Due soonest", value: "due" },
+  { label: "Needs action first", value: "action" },
+  { label: "Highest payout", value: "payout" },
+  { label: "Least progress", value: "progress" },
+];
+const VIEWS: { key: ViewMode; icon: "grid" | "list" | "dashboard" | "calendar"; label: string }[] = [
+  { key: "grid", icon: "grid", label: "Grid" },
+  { key: "table", icon: "list", label: "Table" },
+  { key: "kanban", icon: "dashboard", label: "Kanban" },
+  { key: "calendar", icon: "calendar", label: "Calendar" },
+];
+
+function stageTone(stage: string): string {
+  if (COMPLETED_STAGES.has(stage) || stage === "payment") return "done";
+  if (stage === "declined" || stage === "cancelled") return "muted";
+  if (stage === "revision") return "active";
+  if (stage === "review" || stage === "content_submission") return "info";
+  return "open";
+}
+
+function Due({ g }: { g: DeliverableGroup }) {
+  if (!g.deadline) return <b>No deadline</b>;
+  if (CLOSED.has(g.stage)) return <b>{fmtDate(g.deadline)}</b>;
+  return (
+    <b title={fmtDate(g.deadline)}>
+      <DeadlineCountdown to={g.deadline} compact label="left" endedLabel="Past due" />
+    </b>
+  );
+}
+
+function Progress({ done, total }: { done: number; total: number }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
-    <div>
-      <div className="deliv-progress-row">
+    <div className="dv-progress">
+      <div className="dv-progress-top">
         <span>
-          Deliverables Done: {done} of {total}
+          <b>{done}</b> of {total} delivered
         </span>
         <span>{pct}%</span>
       </div>
-      <div className="progress">
-        <div className="progress-bar" style={{ width: `${pct}%` }} />
+      <div className="dv-bar">
+        <i style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
 }
 
-function DeliverableCard({
+function PrimaryAction({ g, basePath, viewerRole, needsAction }: { g: DeliverableGroup; basePath: string; viewerRole: "creator" | "brand"; needsAction: number }) {
+  if (viewerRole === "creator" && CREATOR_CAN_SUBMIT.has(g.stage)) {
+    return (
+      <Link href={`${basePath}/${g.collaborationId}/submit`} className="btn btn-gold btn-sm">
+        <Icon name="upload" size={13} /> {needsAction > 0 ? "Revise" : "Submit"}
+      </Link>
+    );
+  }
+  if (viewerRole === "brand" && needsAction > 0) {
+    return (
+      <Link href={`${basePath}/${g.collaborationId}/review`} className="btn btn-gold btn-sm">
+        <Icon name="eye" size={13} /> Review
+      </Link>
+    );
+  }
+  return null;
+}
+
+function Card({
   g,
   country,
   basePath,
-  needsActionCount,
+  viewerRole,
+  needsAction,
   actionLabel,
 }: {
   g: DeliverableGroup;
   country: string | null;
   basePath: string;
-  needsActionCount: number;
+  viewerRole: "creator" | "brand";
+  needsAction: number;
   actionLabel: string;
 }) {
-  const completed = COMPLETED_STAGES.has(g.stage);
   return (
-    <div className={`deliv-card${needsActionCount > 0 ? " deliv-card-needs-action" : ""}`}>
-      {needsActionCount > 0 && (
-        <span className="deliv-card-action-badge" title={`${needsActionCount} ${actionLabel}`}>
-          {needsActionCount}
+    <article className={`fx-card${needsAction > 0 ? " highlight" : ""}`}>
+      <Link href={`${basePath}/${g.collaborationId}`} className={`fx-cover dv-cover${g.coverUrl ? "" : " empty"}`} style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
+        <span className="fx-cover-top">
+          {g.otherPartyCategory && <span className="fx-chip">{g.otherPartyCategory}</span>}
+          {needsAction > 0 && (
+            <span className="dv-alert">
+              <Icon name="warning" size={11} /> {needsAction} {actionLabel}
+            </span>
+          )}
         </span>
-      )}
-      <div className="deliv-card-top">
-        <div className="deliv-brand">
-          <div className="avatar sz-44 disco-avatar">
-            {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt={g.otherPartyName} fill sizes="44px" /> : initialsOf(g.otherPartyName)}
-          </div>
-          <div className="deliv-brand-meta">
-            <span>{g.otherPartyCategory || "—"}</span>
-            <b>{g.otherPartyName}</b>
-          </div>
+        <span className="fx-cover-bottom">
+          <span className="fx-brand">
+            <span className="fx-brand-av dv-av">
+              {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt="" fill sizes="28px" /> : initialsOf(g.otherPartyName)}
+            </span>
+            <span>{g.otherPartyName}</span>
+          </span>
+        </span>
+      </Link>
+      <div className="fx-body">
+        <h3 className="fx-title">
+          <Link href={`${basePath}/${g.collaborationId}`}>{g.campaignTitle}</Link>
+        </h3>
+        <div className="fx-meta">
+          <span className={`fx-status ${stageTone(g.stage)}`}>{COLLAB_STAGE_LABEL[g.stage] ?? g.stage}</span>
+          <span className="dv-contract">{g.contractId}</span>
         </div>
-        <span className={`badge ${completed ? "badge-success" : "badge-warning"}`}>{completed ? "Completed" : "Pending"}</span>
-      </div>
-      {needsActionCount > 0 && (
-        <div className="deliv-card-action-line">
-          <Icon name="warning" size={12} /> {needsActionCount} {actionLabel}
-        </div>
-      )}
-      <div>
-        <div className="deliv-campaign">{g.campaignTitle}</div>
-        <div className="deliv-contract">Contract: {g.contractId}</div>
-      </div>
-      <ProgressCell done={g.totalDone} total={g.totalRequired} />
-      {g.requiredServices.length > 0 && (
-        <div>
-          <div className="deliv-services-label">Required Services</div>
-          <div className="chip-select">
+        <Progress done={g.totalDone} total={g.totalRequired} />
+        {g.requiredServices.length > 0 && (
+          <div className="dv-services">
             {g.requiredServices.map((s, i) => (
-              <span className={`deliv-service-pill${i < g.totalDone ? " done" : ""}`} key={s + i}>
-                <i /> {s}
+              <span className={i < g.totalDone ? "done" : ""} key={s + i}>
+                <Icon name={i < g.totalDone ? "check" : "clock"} size={10} /> {s}
               </span>
             ))}
           </div>
+        )}
+        <div className="fx-money">
+          <div>
+            <small>Payout</small>
+            <b className="gold">{fmtCurrencyLocalized(g.payout, country)}</b>
+          </div>
+          <div>
+            <small>Due</small>
+            <Due g={g} />
+          </div>
         </div>
-      )}
-      <div className="deliv-footer">
-        <div>
-          <span>Payout &amp; Deadline</span>
-          <b>
-            {fmtCurrencyLocalized(g.payout, country)} · {g.deadline ? fmtDate(g.deadline) : "No deadline"}
-          </b>
+        <div className="fx-actions">
+          <PrimaryAction g={g} basePath={basePath} viewerRole={viewerRole} needsAction={needsAction} />
+          <Link href={`${basePath}/${g.collaborationId}`} className="btn btn-secondary btn-sm">
+            Details
+          </Link>
         </div>
-        <Link href={`${basePath}/${g.collaborationId}`} className="card-link">
-          View Details <Icon name="chevronRight" size={12} />
-        </Link>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -118,22 +179,37 @@ export function DeliverablesBoard({
 }) {
   const [view, setView] = useState<ViewMode>("grid");
   const [filter, setFilter] = useState<FilterMode>("all");
-  // Same statuses the sidebar's "Deliverables" nav badge counts — so a
-  // card's own number always adds up to that total, telling you exactly
-  // which card the badge is about instead of just a bare unscoped count.
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("due");
+  const [monthOffset, setMonthOffset] = useState(0);
+  // Same statuses the sidebar's "Deliverables" nav badge counts, so the
+  // numbers on cards add up to that badge.
   const actionStatuses = viewerRole === "brand" ? new Set(["submitted", "under_review"]) : new Set(["revision_requested"]);
   const actionLabel = viewerRole === "brand" ? "to review" : "to revise";
-  const needsActionCountByGroup = new Map(groups.map((g) => [g.collaborationId, g.deliverables.filter((d) => actionStatuses.has(d.status)).length]));
-  const [monthOffset, setMonthOffset] = useState(0);
+  const needsActionById = new Map(groups.map((g) => [g.collaborationId, g.deliverables.filter((d) => actionStatuses.has(d.status)).length]));
+  const needs = (g: DeliverableGroup) => needsActionById.get(g.collaborationId) ?? 0;
 
-  const filtered = groups.filter((g) => {
-    if (filter === "pending") return !COMPLETED_STAGES.has(g.stage);
-    if (filter === "completed") return COMPLETED_STAGES.has(g.stage);
-    return true;
-  });
-
-  const pendingCount = groups.filter((g) => !COMPLETED_STAGES.has(g.stage)).length;
-  const completedCount = groups.filter((g) => COMPLETED_STAGES.has(g.stage)).length;
+  const query = q.trim().toLowerCase();
+  const searched = groups.filter((g) => !query || `${g.otherPartyName} ${g.campaignTitle} ${g.contractId} ${g.otherPartyCategory ?? ""}`.toLowerCase().includes(query));
+  const counts = {
+    all: searched.length,
+    action: searched.filter((g) => needs(g) > 0).length,
+    pending: searched.filter((g) => !COMPLETED_STAGES.has(g.stage)).length,
+    completed: searched.filter((g) => COMPLETED_STAGES.has(g.stage)).length,
+  };
+  const filtered = searched
+    .filter((g) => {
+      if (filter === "action") return needs(g) > 0;
+      if (filter === "pending") return !COMPLETED_STAGES.has(g.stage);
+      if (filter === "completed") return COMPLETED_STAGES.has(g.stage);
+      return true;
+    })
+    .sort((a, b) => {
+      if (sort === "action") return needs(b) - needs(a);
+      if (sort === "payout") return b.payout - a.payout;
+      if (sort === "progress") return a.totalDone / Math.max(1, a.totalRequired) - b.totalDone / Math.max(1, b.totalRequired);
+      return (a.deadline ? new Date(a.deadline).getTime() : Infinity) - (b.deadline ? new Date(b.deadline).getTime() : Infinity);
+    });
 
   const calendar = useMemo(() => {
     const today = new Date();
@@ -166,55 +242,69 @@ export function DeliverablesBoard({
     };
   }, [groups, monthOffset]);
 
+  const tabs: { key: FilterMode; label: string }[] = [
+    { key: "all", label: `All ${partyLabel.toLowerCase()}s` },
+    { key: "action", label: viewerRole === "brand" ? "To review" : "To revise" },
+    { key: "pending", label: "In progress" },
+    { key: "completed", label: "Completed" },
+  ];
+
   return (
-    <div>
-      <div className="deliv-toolbar">
-        <div className="deliv-filter-tabs">
-          <button type="button" className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>
-            All {partyLabel}s ({groups.length})
-          </button>
-          <button type="button" className={filter === "pending" ? "active" : ""} onClick={() => setFilter("pending")}>
-            Pending / In Progress ({pendingCount})
-          </button>
-          <button type="button" className={filter === "completed" ? "active" : ""} onClick={() => setFilter("completed")}>
-            Completed ({completedCount})
-          </button>
+    <div className="fx">
+      <div className="fx-bar">
+        <div className="fx-bar-row">
+          <label className="fx-search">
+            <Icon name="search" size={16} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${partyLabel.toLowerCase()}s, collaborations or contract no…`} aria-label="Search deliverables" />
+            {q && (
+              <button type="button" onClick={() => setQ("")} aria-label="Clear search">
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </label>
+          {view !== "calendar" && (
+            <div className="fx-sort">
+              <Icon name="filter" size={13} />
+              <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+            </div>
+          )}
+          <div className="fx-view" role="group" aria-label="View">
+            {VIEWS.map((v) => (
+              <button type="button" key={v.key} className={view === v.key ? "active" : ""} onClick={() => setView(v.key)} aria-label={`${v.label} view`} title={v.label}>
+                <Icon name={v.icon} size={15} />
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="view-toggle">
-          <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-            Grid
-          </button>
-          <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
-            Table
-          </button>
-          <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
-            Kanban
-          </button>
-          <button type="button" className={view === "calendar" ? "active" : ""} onClick={() => setView("calendar")}>
-            Calendar
-          </button>
+        <div className="fx-bar-row wrap">
+          <div className="fx-tabs" role="tablist">
+            {tabs.map((t) => (
+              <button type="button" role="tab" aria-selected={filter === t.key} key={t.key} className={filter === t.key ? "active" : ""} onClick={() => setFilter(t.key)}>
+                {t.label} <span className={t.key === "action" && counts.action > 0 && filter !== "action" ? "hot" : ""}>{counts[t.key]}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="empty-state">
-          <div className="es-icon">
-            <Icon name="upload" size={26} />
-          </div>
-          <h3>No deliverables here yet</h3>
-          <p>Once a {partyLabel.toLowerCase()} starts a collaboration with you, its deliverables will show up here.</p>
+      {filtered.length === 0 && view !== "calendar" ? (
+        <div className="fx-empty">
+          <span className="fx-empty-ic">
+            <Icon name="upload" size={24} />
+          </span>
+          <b>{query ? "No matches" : filter === "action" ? "Nothing waiting on you" : "No deliverables here yet"}</b>
+          <p>
+            {query
+              ? "Try another search."
+              : filter === "action"
+                ? "You're all caught up."
+                : `Once a ${partyLabel.toLowerCase()} starts a collaboration with you, its deliverables will show up here.`}
+          </p>
         </div>
       ) : view === "grid" ? (
-        <div className="grid grid-3 gap-16">
+        <div className="fx-grid">
           {filtered.map((g) => (
-            <DeliverableCard
-              g={g}
-              country={country}
-              basePath={basePath}
-              needsActionCount={needsActionCountByGroup.get(g.collaborationId) ?? 0}
-              actionLabel={actionLabel}
-              key={g.collaborationId}
-            />
+            <Card g={g} country={country} basePath={basePath} viewerRole={viewerRole} needsAction={needs(g)} actionLabel={actionLabel} key={g.collaborationId} />
           ))}
         </div>
       ) : view === "table" ? (
@@ -223,12 +313,12 @@ export function DeliverablesBoard({
             <thead>
               <tr>
                 <th>{partyLabel}</th>
-                <th>Campaign</th>
+                <th>Collaboration</th>
                 <th>Progress</th>
                 <th>Payout</th>
-                <th>Deadline</th>
+                <th>Due</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -243,25 +333,30 @@ export function DeliverablesBoard({
                     </div>
                   </td>
                   <td>{g.campaignTitle}</td>
-                  <td>
-                    {g.totalDone} of {g.totalRequired}
+                  <td style={{ minWidth: 150 }}>
+                    <Progress done={g.totalDone} total={g.totalRequired} />
                   </td>
-                  <td>{fmtCurrencyLocalized(g.payout, country)}</td>
-                  <td>{g.deadline ? fmtDate(g.deadline) : "—"}</td>
+                  <td className="cell-primary">{fmtCurrencyLocalized(g.payout, country)}</td>
                   <td>
-                    <div className="flex items-center gap-6">
+                    <Due g={g} />
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-6" style={{ flexWrap: "wrap" }}>
                       <StageBadge stage={g.stage} />
-                      {(needsActionCountByGroup.get(g.collaborationId) ?? 0) > 0 && (
+                      {needs(g) > 0 && (
                         <span className="badge badge-gold">
-                          {needsActionCountByGroup.get(g.collaborationId)} {actionLabel}
+                          {needs(g)} {actionLabel}
                         </span>
                       )}
                     </div>
                   </td>
                   <td>
-                    <Link href={`${basePath}/${g.collaborationId}`} className="card-link">
-                      View
-                    </Link>
+                    <div className="flex gap-6">
+                      <PrimaryAction g={g} basePath={basePath} viewerRole={viewerRole} needsAction={needs(g)} />
+                      <Link href={`${basePath}/${g.collaborationId}`} className="btn btn-secondary btn-sm">
+                        View
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -272,8 +367,8 @@ export function DeliverablesBoard({
         <div className="deliv-kanban">
           {(
             [
-              ["To Start", "tone-info", (g: DeliverableGroup) => KANBAN_TO_START.has(g.stage)],
-              ["In Progress", "tone-warning", (g: DeliverableGroup) => KANBAN_IN_PROGRESS.has(g.stage)],
+              ["To start", "tone-info", (g: DeliverableGroup) => KANBAN_TO_START.has(g.stage)],
+              ["In progress", "tone-warning", (g: DeliverableGroup) => KANBAN_IN_PROGRESS.has(g.stage)],
               ["Completed", "tone-success", (g: DeliverableGroup) => COMPLETED_STAGES.has(g.stage)],
             ] as const
           ).map(([label, tone, match]) => {
@@ -291,15 +386,16 @@ export function DeliverablesBoard({
                   <Link href={`${basePath}/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
                     <div className="deliv-kanban-card-media" style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
                       {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.otherPartyName)}</span>}
-                      {(needsActionCountByGroup.get(g.collaborationId) ?? 0) > 0 && (
+                      {needs(g) > 0 && (
                         <span className="deliv-card-action-badge" style={{ top: 6, right: 6 }}>
-                          {needsActionCountByGroup.get(g.collaborationId)}
+                          {needs(g)}
                         </span>
                       )}
                     </div>
                     <div className="deliv-kanban-card-body">
                       <b>{g.otherPartyName}</b>
                       <span className="deliv-campaign">{g.campaignTitle}</span>
+                      <Progress done={g.totalDone} total={g.totalRequired} />
                       <div className="deliv-kanban-card-meta-row">
                         <Icon name="wallet" size={11} />
                         <span>{fmtCurrencyLocalized(g.payout, country)}</span>
@@ -308,9 +404,6 @@ export function DeliverablesBoard({
                         <Icon name="calendar" size={11} />
                         <span>{g.deadline ? fmtDate(g.deadline) : "No deadline"}</span>
                       </div>
-                      <span className="btn btn-secondary btn-sm deliv-kanban-card-btn">
-                        View Details <Icon name="chevronRight" size={12} />
-                      </span>
                     </div>
                   </Link>
                 ))}
@@ -325,6 +418,9 @@ export function DeliverablesBoard({
             <div className="deliv-calendar-nav">
               <button type="button" onClick={() => setMonthOffset((m) => m - 1)} aria-label="Previous month">
                 <Icon name="chevronLeft" size={14} />
+              </button>
+              <button type="button" onClick={() => setMonthOffset(0)} className="deliv-calendar-today">
+                Today
               </button>
               <button type="button" onClick={() => setMonthOffset((m) => m + 1)} aria-label="Next month">
                 <Icon name="chevronRight" size={14} />
@@ -341,9 +437,9 @@ export function DeliverablesBoard({
               <div key={i} className={`deliv-calendar-cell${cell.day ? "" : " muted"}${cell.day === calendar.todayDate ? " today" : ""}`}>
                 {cell.day && <div className="deliv-calendar-daynum">{cell.day}</div>}
                 {cell.items.map((item) => (
-                  <div className="deliv-calendar-item" key={item.id}>
+                  <Link href={`${basePath}/${item.id}`} className="deliv-calendar-item" key={item.id}>
                     {item.label}
-                  </div>
+                  </Link>
                 ))}
               </div>
             ))}
