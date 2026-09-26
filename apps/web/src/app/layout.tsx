@@ -8,7 +8,6 @@ import "./ai-studio.css";
 import "./creator-social.css";
 import "./creator-shell.css";
 import "./creator-pages.css";
-import "./my-collaborations.css";
 import "./creator-refine.css";
 import "./chat-focus.css";
 import "./campaign-detail.css";

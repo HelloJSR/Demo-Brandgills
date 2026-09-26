@@ -19,6 +19,8 @@ export interface MyCollabItem {
   brandAvatarUrl: string | null;
   coverUrl: string | null;
   platform: string | null;
+  /** The brief's niche, when it came from a campaign. */
+  category: string | null;
   /** Stored INR. */
   amount: number | null;
   amountLabel: string;
@@ -64,8 +66,8 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
   const [brandById, { data: campaignRows }] = await Promise.all([
     getPublicProfilesByIds(Array.from(new Set(rows.map((r) => r.brand_id)))),
     campaignIds.length
-      ? supabase.from("campaigns").select("id, title, cover_url").in("id", campaignIds)
-      : Promise.resolve({ data: [] as { id: string; title: string; cover_url: string | null }[] }),
+      ? supabase.from("campaigns").select("id, title, cover_url, category").in("id", campaignIds)
+      : Promise.resolve({ data: [] as { id: string; title: string; cover_url: string | null; category: string | null }[] }),
   ]);
   const campaignById = new Map((campaignRows ?? []).map((c) => [c.id, c]));
 
@@ -81,6 +83,7 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
       brandAvatarUrl: brand?.avatarUrl ?? null,
       coverUrl: campaign?.cover_url ?? null,
       platform: c.platform,
+      category: campaign?.category ?? null,
       amount: c.amount,
       amountLabel: group === "invites" ? "Offer" : "Deal value",
       statusLabel: group === "invites" ? "New invite" : (COLLAB_STAGE_LABEL[c.stage as CollabStage] ?? c.stage),
@@ -104,6 +107,7 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
       brandAvatarUrl: a.brandLogoUrl,
       coverUrl: a.campaign.cover_url,
       platform: a.campaign.platforms?.[0] ?? null,
+      category: a.campaign.category ?? null,
       amount: a.quote ?? perCreator,
       amountLabel: a.quote ? "Your quote" : "Payout",
       statusLabel: group === "declined" ? "Not selected" : a.status === "under_review" ? "Under review" : "Applied",

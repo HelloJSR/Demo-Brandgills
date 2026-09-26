@@ -628,3 +628,23 @@ b.gold {
 .fx-niche {
   min-width: 180px;
 }
+
+/* My Collaborations: invites stand out, hot invite count, platform chip on covers. */
+.fx-card.highlight {
+  border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold) 25%, transparent), var(--shadow-sm);
+}
+.fx-tabs button span.hot {
+  background: #e5484d;
+  color: #fff;
+}
+.fx-cover-bottom .fx-chip .platform-icon {
+  width: 16px;
+  height: 16px;
+}
+.fx-cover-bottom .fx-chip {
+  padding: 0 6px;
+}
+.fx-brand-av[style] {
+  color: transparent;
+}

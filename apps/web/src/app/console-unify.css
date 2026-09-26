@@ -19,23 +19,15 @@
 }
 
 /* Cards built on the social skin: flat console cards, no glass blur. */
-#app.shell-console :is(.cs-card, .mc-card, .cd-stat, .isc, .nf-item, .nf-prefs-card, .kit-share, .inv-summary > div) {
+#app.shell-console :is(.cs-card, .cd-stat, .isc, .nf-item, .nf-prefs-card, .kit-share, .inv-summary > div) {
   backdrop-filter: none;
   border-radius: var(--adm-radius, 14px);
 }
-#app.shell-console .cs-card:hover,
-#app.shell-console .mc-card:hover {
+#app.shell-console .cs-card:hover {
   transform: none;
   box-shadow: var(--shadow);
 }
 
-/* My Collaborations covers: status and platform chips keep to their half. */
-:is(.mc-status, .mc-platform) {
-  max-width: calc(50% - 18px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* Creator's profile card in the sidebar, when the sidebar is collapsed. */
 .sidebar.collapsed .creator-side-me {
