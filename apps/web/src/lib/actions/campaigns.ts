@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { countWords } from "@/lib/format";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
@@ -236,7 +237,6 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   // instead of a custom amount/deadline per creator.
   if (visibility === "invite_only" && invitedCreatorIds.length > 0) {
     const payoutPerCreator = Math.round(budget / creatorSlots);
-    const admin = createAdminClient();
     for (const creatorId of invitedCreatorIds) {
       if (!alreadyUnlockedIds.has(creatorId)) {
         if (unlockCost > 0) {
@@ -278,13 +278,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
         brand_id: profile.id,
         creator_id: creatorId,
       });
-      await admin.from("notifications").insert({
-        profile_id: creatorId,
+      await notifyProfile(creatorId, {
         category: "collaboration",
         title: "New campaign invitation",
         sub: `${profile.business_name || profile.full_name || "A brand"} invited you to "${title}".`,
-        link_route: "/creator/collaborations",
-        unread: true,
+        link: "/creator/collaborations?tab=invites",
       });
     }
   }

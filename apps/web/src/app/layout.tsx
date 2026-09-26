@@ -12,6 +12,7 @@ import "./my-collaborations.css";
 import "./creator-refine.css";
 import "./chat-focus.css";
 import "./campaign-detail.css";
+import "./notifications.css";
 import "./auth-light.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css

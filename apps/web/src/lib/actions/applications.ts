@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { localToInr } from "@/lib/currency";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -46,7 +46,7 @@ function revalidateApplications(campaignId?: string) {
 // application, not the caller), so it has to go through the service-role
 // client rather than the caller's own session.
 async function notify(profileId: string, category: string, title: string, sub: string, linkRoute: string) {
-  await createAdminClient().from("notifications").insert({ profile_id: profileId, category, title, sub, link_route: linkRoute, unread: true });
+  await notifyProfile(profileId, { category, title, sub, link: linkRoute });
 }
 
 // -----------------------------------------------------------------------
