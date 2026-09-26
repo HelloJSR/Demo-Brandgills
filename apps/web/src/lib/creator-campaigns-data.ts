@@ -4,6 +4,7 @@ import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import { CAMPAIGN_COLUMNS as FULL_CAMPAIGN_COLUMNS, type CampaignBrief } from "@/lib/campaign-data";
 import { accessCost, type CollabStage } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { computeFit, loadFitProfile } from "@/lib/campaign-insights";
 import { brandIdentityRuleFor, getUnlockedTargets, maskName } from "@/lib/access";
 
 export type CampaignBoardStatus = "open" | "applied" | "active" | "completed" | "rejected";
@@ -21,6 +22,8 @@ export interface CampaignBoardItem {
   collaborationId: string | null;
   collabStage: CollabStage | null;
   applicantCount: number;
+  /** 0-100 from the creator's real stats vs the brief (null = nothing to judge). */
+  fitScore: number | null;
 }
 
 export interface CampaignDetail extends CampaignBoardItem {
@@ -65,7 +68,7 @@ const TERMINAL_STAGES = new Set(["declined", "cancelled"]);
 export async function getCreatorCampaignBoard(creatorId: string): Promise<{ items: CampaignBoardItem[]; stats: CampaignBoardStats }> {
   const supabase = await createClient();
 
-  const [{ data: openCampaigns }, { data: applications }, { data: collabs }, { data: socialAccounts }] = await Promise.all([
+  const [{ data: openCampaigns }, { data: applications }, { data: collabs }, { data: socialAccounts }, fitProfile] = await Promise.all([
     supabase
       .from("campaigns")
       .select(CAMPAIGN_COLUMNS)
@@ -75,6 +78,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
     supabase.from("campaign_applications").select("id, campaign_id, status").eq("creator_id", creatorId),
     supabase.from("collaborations").select("id, campaign_id, brand_id, stage, amount, deadline").eq("creator_id", creatorId).not("campaign_id", "is", null),
     supabase.from("social_accounts").select("followers").eq("creator_id", creatorId),
+    loadFitProfile(creatorId),
   ]);
   const creatorFollowers = (socialAccounts ?? []).reduce((s, a) => s + (a.followers ?? 0), 0);
 
@@ -146,6 +150,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
       collaborationId: collab?.id ?? null,
       collabStage: (collab?.stage as CollabStage) ?? null,
       applicantCount: applicantCountByCampaign.get(c.id) ?? 0,
+      fitScore: computeFit(c, fitProfile).score,
     };
   });
 
@@ -211,5 +216,7 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
     collabStage: (collab?.stage as CollabStage) ?? null,
     applicantCount: (allApps ?? []).length,
     brandCampaignCount: brandCampaignCount ?? 0,
+    // The detail page computes the full fit checklist itself.
+    fitScore: null,
   };
 }

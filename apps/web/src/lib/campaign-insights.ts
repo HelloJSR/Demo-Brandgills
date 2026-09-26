@@ -66,13 +66,39 @@ const OPEN_STATUSES = ["applications_open", "published"];
 const COMPLETED = ["payment", "completion", "rating"];
 const ACTIVE = ["negotiation", "agreement", "scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision", "approval"];
 
-export async function getCampaignFit(c: CampaignBrief, creatorId: string): Promise<CampaignFit> {
+/** The creator data a fit check needs — load once, reuse for many campaigns. */
+export interface FitProfile {
+  accounts: { platform: string; handle: string | null; followers: number; engagement: number }[];
+  profile: {
+    categories: string[] | null;
+    languages: string[] | null;
+    location: string | null;
+    gender_female_pct: number | null;
+    age_bands: unknown;
+    top_cities: string[] | null;
+  } | null;
+}
+
+export async function loadFitProfile(creatorId: string): Promise<FitProfile> {
   const admin = createAdminClient();
   const [{ data: accounts }, { data: cp }] = await Promise.all([
     admin.from("social_accounts").select("platform, handle, followers, engagement").eq("creator_id", creatorId),
     admin.from("creator_profiles").select("categories, languages, location, gender_female_pct, age_bands, top_cities").eq("profile_id", creatorId).maybeSingle(),
   ]);
-  const acc = (accounts ?? []).map((a) => ({ ...a, followers: Number(a.followers) || 0, engagement: Number(a.engagement) || 0 }));
+  return {
+    accounts: (accounts ?? []).map((a) => ({ ...a, followers: Number(a.followers) || 0, engagement: Number(a.engagement) || 0 })),
+    profile: cp ?? null,
+  };
+}
+
+export async function getCampaignFit(c: CampaignBrief, creatorId: string): Promise<CampaignFit> {
+  return computeFit(c, await loadFitProfile(creatorId));
+}
+
+/** Pure: how a creator (FitProfile) measures up to one brief. */
+export function computeFit(c: CampaignBrief, fp: FitProfile): CampaignFit {
+  const acc = fp.accounts;
+  const cp = fp.profile;
   const followers = totalFollowers(acc);
   const engagement = weightedEngagement(acc);
   const e = c.eligibility ?? {};

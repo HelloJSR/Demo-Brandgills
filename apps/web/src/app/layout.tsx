@@ -15,6 +15,7 @@ import "./campaign-detail.css";
 import "./notifications.css";
 import "./invoices.css";
 import "./search-palette.css";
+import "./find-collabs.css";
 import "./console-unify.css";
 import "./auth-light.css";
 
