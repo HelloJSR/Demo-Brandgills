@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
+import { SearchPalette } from "./SearchPalette";
 import { AnnouncementBar, type ShellBanner } from "./AnnouncementBar";
 import { IdleLogout } from "./IdleLogout";
 import { LAST_PORTAL_PATH_KEY } from "@/components/chat/ChatFocusBar";
@@ -398,6 +399,7 @@ function AppShellInner({
             <h1 className="topbar-title">{pageTitle}</h1>
           )}
           <div className="topbar-actions">
+            {(role === "creator" || role === "brand") && <SearchPalette />}
             {isAdmin && systemStatus && (
               <Link
                 href="/admin/settings#integrations"
