@@ -4,14 +4,13 @@ import { getSalesContext } from "@/lib/sales-portal";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
-import { Icon } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 
 const STEPS = [
-  { icon: "send", title: "Share", text: "Send your link or QR to creators and brands." },
-  { icon: "users", title: "They sign up", text: "Accounts made through it are tied to you automatically." },
-  { icon: "loyalty", title: "They buy", text: "Memberships they buy become your sales — on-site services you report." },
-  { icon: "checkCircle", title: "Admin approves", text: "Your commission is verified, approved and paid out." },
+  { title: "Share", text: "Send your link or QR to creators and brands." },
+  { title: "They sign up", text: "Accounts made through it are tied to you automatically." },
+  { title: "They buy", text: "Memberships they buy become your sales — on-site services you report." },
+  { title: "Admin approves", text: "Your commission is verified, approved and paid out." },
 ] as const;
 
 export default async function SalesReferralPage() {
@@ -36,9 +35,10 @@ export default async function SalesReferralPage() {
         {STEPS.map((s, i) => (
           <div className="sp-step" key={s.title}>
             <span className="sp-step-no">{i + 1}</span>
-            <Icon name={s.icon} size={18} />
-            <b>{s.title}</b>
-            <p>{s.text}</p>
+            <div>
+              <b>{s.title}</b>
+              <p>{s.text}</p>
+            </div>
           </div>
         ))}
       </div>
@@ -100,7 +100,7 @@ export default async function SalesReferralPage() {
             ))}
           </ul>
           <p className="text-xs text-muted mt-12">
-            Level 1 = sales by people you recruited, level 2 = their recruits, and so on. Commissions start as pending and are paid after admin approval.
+            Level 1 = sales by members the admin placed directly under you, level 2 = the members under them, and so on. Commissions start as pending and are paid after admin approval.
           </p>
         </div>
       </div>

@@ -272,7 +272,7 @@ function AppShellInner({
             <div className="tag">{isAdmin ? "Admin Console" : branding?.tagline || "AI Marketing Platform"}</div>
           </div>
         </div>
-        {consoleChrome ? (
+        {role === "sales" ? (
           <div className="admin-workspace">
             <span className="admin-workspace-icon">
               <Icon name={isAdmin ? "admin" : "sales"} size={14} />
@@ -299,7 +299,7 @@ function AppShellInner({
               </span>
             </Link>
           ) : (
-            <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
+            !isAdmin && <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
           )
         )}
         <nav className="sidebar-nav">

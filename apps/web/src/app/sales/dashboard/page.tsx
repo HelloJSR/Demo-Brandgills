@@ -3,10 +3,12 @@ import { requireRole } from "@/lib/auth/require-role";
 import { getSalesContext, isLive, monthlySeries, salesSummary } from "@/lib/sales-portal";
 import { AreaChart, Donut } from "@/components/admin/AdminCharts";
 import { StatusBadge } from "@/components/admin/AdminUi";
+import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
-import { fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtDate, fmtRelativeTime, initialsOf } from "@/lib/format";
 
 const STATUS_TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
 
@@ -139,8 +141,7 @@ export default async function SalesDashboardPage() {
         </div>
       </div>
 
-      <div className="adm-grid adm-grid-2-1">
-        <div className="adm-panel">
+      <div className="adm-panel mb-16">
           <div className="adm-panel-head">
             <div>
               <h3>Your referral link</h3>
@@ -148,33 +149,53 @@ export default async function SalesDashboardPage() {
             </div>
           </div>
           <ReferralLinkCard code={ctx.code} link={ctx.link} compact />
-        </div>
-        <div className="adm-panel">
+      </div>
+
+      <div className="adm-panel mb-16">
           <div className="adm-panel-head">
             <div>
-              <h3>Top of your team</h3>
-              <p>{ctx.team.length ? `${ctx.team.length} member${ctx.team.length === 1 ? "" : "s"} in your tree` : "Grow your team to earn overrides"}</p>
+              <h3>Your direct team</h3>
+              <p>{ctx.team.length ? `${ctx.team.length} member${ctx.team.length === 1 ? "" : "s"} in your tree` : "Team members are added by the admin"}</p>
             </div>
             <Link href="/sales/team" className="adm-link">
               Team <Icon name="chevronRight" size={12} />
             </Link>
           </div>
-          {teamTop.length === 0 ? (
-            <div className="adm-empty">No direct recruits yet — request a new member from My Team.</div>
-          ) : (
-            <div className="adm-people">
-              {teamTop.map((m) => (
-                <div className="adm-person" key={m.id}>
-                  <span className="adm-avatar role-sales">{initialsOf(m.name)}</span>
-                  <span className="adm-person-main">
-                    <b>{m.name}</b>
-                    <span>{money(m.revenue)} sold</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          <DataTable
+            rows={teamTop}
+            emptyTitle="No direct team members yet"
+            emptyDesc="The admin places new sales members under you."
+            columns={[
+              {
+                label: "Member",
+                render: (m) => (
+                  <div className="sm-member">
+                    <span className="sm-av">{initialsOf(m.name)}</span>
+                    <b className="sm-name">{m.name}</b>
+                  </div>
+                ),
+              },
+              { label: "Status", render: (m) => <StatusBadge tone={m.status === "active" ? "success" : "neutral"}>{m.status === "active" ? "Active" : "Inactive"}</StatusBadge> },
+              { label: "Sold (all time)", render: (m) => money(m.revenue) },
+              { label: "Joined", render: (m) => fmtDate(m.joinedAt) },
+            ]}
+            drawer={(m) => ({
+              title: m.name,
+              sub: <span>Direct recruit · {m.referralCode ?? "no code"}</span>,
+              body: (
+                <DetailSection title="Member">
+                  <DetailList
+                    items={[
+                      { label: "Status", value: m.status === "active" ? "Active" : "Inactive" },
+                      { label: "Referral code", value: m.referralCode ?? "—" },
+                      { label: "Sold (all time)", value: money(m.revenue) },
+                      { label: "Joined", value: fmtDate(m.joinedAt) },
+                    ]}
+                  />
+                </DetailSection>
+              ),
+            })}
+          />
       </div>
 
       <div className="adm-panel">
@@ -187,26 +208,38 @@ export default async function SalesDashboardPage() {
             All <Icon name="chevronRight" size={12} />
           </Link>
         </div>
-        {recent.length === 0 ? (
-          <div className="adm-empty">No sales yet. Share your referral link — memberships bought through it are added automatically.</div>
-        ) : (
-          <div className="adm-people">
-            {recent.map((r) => (
-              <div className="adm-person" key={r.id}>
-                <span className={`adm-avatar ${r.level > 0 ? "role-sales" : "role-brand"}`}>
-                  <Icon name={r.level > 0 ? "sales" : "dirham"} size={14} />
-                </span>
-                <span className="adm-person-main">
-                  <b>{r.item_label}</b>
-                  <span>
-                    {r.level > 0 ? `Team L${r.level}` : "Direct"} · {money(Number(r.commission_amount))} commission · {fmtRelativeTime(r.created_at)}
-                  </span>
-                </span>
-                <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</StatusBadge>
-              </div>
-            ))}
-          </div>
-        )}
+        <DataTable
+          rows={recent}
+          emptyTitle="No sales yet"
+          emptyDesc="Share your referral link — memberships bought through it are added automatically."
+          columns={[
+            { label: "Item", render: (r) => <b>{r.item_label}</b> },
+            { label: "Type", render: (r) => (r.level > 0 ? <StatusBadge tone="gold">Team L{r.level}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>) },
+            { label: "Sale", render: (r) => money(Number(r.sale_amount)) },
+            { label: "Commission", render: (r) => money(Number(r.commission_amount)) },
+            { label: "When", render: (r) => fmtRelativeTime(r.created_at) },
+            { label: "Status", render: (r) => <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</StatusBadge> },
+          ]}
+          drawer={(r) => ({
+            title: r.item_label,
+            sub: <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</StatusBadge>,
+            body: (
+              <DetailSection title="Sale">
+                <DetailList
+                  items={[
+                    { label: "Type", value: r.level > 0 ? `Team override · level ${r.level}` : "Your own sale" },
+                    { label: "Customer", value: r.customer_name || "—" },
+                    { label: "Website", value: r.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
+                    { label: "Sale amount", value: money(Number(r.sale_amount)) },
+                    { label: "Commission", value: `${money(Number(r.commission_amount))} (${r.commission_pct}%)` },
+                    { label: "Recorded", value: fmtDate(r.created_at) },
+                    { label: "Paid on", value: r.paid_at ? fmtDate(r.paid_at) : null },
+                  ]}
+                />
+              </DetailSection>
+            ),
+          })}
+        />
       </div>
     </div>
   );

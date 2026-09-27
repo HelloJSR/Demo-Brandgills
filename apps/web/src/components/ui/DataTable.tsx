@@ -1,14 +1,30 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "./EmptyState";
+import { DrawerRow } from "./DrawerRow";
 
 export interface Column<T> {
   label: string;
   render: (row: T) => ReactNode;
 }
 
-export function DataTable<T>({ columns, rows, emptyTitle, emptyDesc }: { columns: Column<T>[]; rows: T[]; emptyTitle?: string; emptyDesc?: string }) {
+/** Optional: clicking a row opens its full details in the left side panel. */
+export type RowDrawer<T> = (row: T) => { title: ReactNode; sub?: ReactNode; body: ReactNode };
+
+export function DataTable<T>({
+  columns,
+  rows,
+  emptyTitle,
+  emptyDesc,
+  drawer,
+}: {
+  columns: Column<T>[];
+  rows: T[];
+  emptyTitle?: string;
+  emptyDesc?: string;
+  drawer?: RowDrawer<T>;
+}) {
   return (
-    <table className="dtable">
+    <table className={`dtable${drawer ? " dtable-drawer" : ""}`}>
       <thead>
         <tr>
           {columns.map((c) => (
@@ -24,13 +40,16 @@ export function DataTable<T>({ columns, rows, emptyTitle, emptyDesc }: { columns
             </td>
           </tr>
         ) : (
-          rows.map((row, i) => (
-            <tr key={i}>
-              {columns.map((c) => (
-                <td key={c.label}>{c.render(row)}</td>
-              ))}
-            </tr>
-          ))
+          rows.map((row, i) => {
+            const cells = columns.map((c) => <td key={c.label}>{c.render(row)}</td>);
+            if (!drawer) return <tr key={i}>{cells}</tr>;
+            const d = drawer(row);
+            return (
+              <DrawerRow key={i} title={d.title} sub={d.sub} details={d.body}>
+                {cells}
+              </DrawerRow>
+            );
+          })
         )}
       </tbody>
     </table>

@@ -300,62 +300,6 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
 }
 
 // -----------------------------------------------------------------------
-// Team requests from the Sales portal ("add someone to my team"). Approving
-// invites the person exactly like "Add team member", with the requester as
-// their sponsor; rejecting just closes the request. Either way the
-// requester is notified.
-// -----------------------------------------------------------------------
-export async function handleMemberRequest(requestId: string, approve: boolean, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
-  const admin = await requireRole("admin");
-  const service = createAdminClient();
-  const { data: req } = await service.from("sales_member_requests").select("id, sponsor_id, full_name, email, mobile, status").eq("id", requestId).maybeSingle();
-  if (!req) return { error: "Request not found." };
-  if (req.status !== "pending") return { error: "This request was already handled." };
-
-  let newMemberId: string | null = null;
-  if (approve) {
-    const { data: invited, error: inviteError } = await service.auth.admin.inviteUserByEmail(req.email, {
-      data: { full_name: req.full_name, mobile: req.mobile ?? "" },
-      redirectTo: `${await appOrigin()}/accept-invite`,
-    });
-    if (inviteError || !invited.user) {
-      const msg = inviteError?.message ?? "Invite failed.";
-      return { error: /already been registered|already exists/i.test(msg) ? "An account with this e-mail already exists." : msg };
-    }
-    newMemberId = invited.user.id;
-    let setupError: string | null = null;
-    for (let i = 0; i < 5; i++) {
-      const { error } = await service
-        .from("profiles")
-        .update({ account_type: "sales", status: "active", full_name: req.full_name, mobile: req.mobile || null, referral_code: newCode(), referred_by: req.sponsor_id })
-        .eq("id", newMemberId);
-      setupError = error ? error.message : null;
-      if (!error || error.code !== "23505") break;
-    }
-    if (setupError) return { error: `Invite sent, but setting up the account failed: ${setupError}` };
-  }
-
-  await service
-    .from("sales_member_requests")
-    .update({ status: approve ? "approved" : "rejected", handled_at: new Date().toISOString(), handled_by: admin.id, new_member_id: newMemberId })
-    .eq("id", requestId);
-  await notifyUser(req.sponsor_id, {
-    category: "account",
-    title: approve ? "Team member approved" : "Team request not approved",
-    sub: approve ? `${req.full_name} has been invited and joins your team.` : `Your request to add ${req.full_name} wasn't approved.`,
-    link: "/sales/team",
-  });
-  await logAdminAction(admin.id, approve ? "sales.request_approve" : "sales.request_reject", {
-    targetUserId: newMemberId ?? req.sponsor_id,
-    entityType: "sales_member_request",
-    entityId: requestId,
-    notes: req.email,
-  });
-  revalidatePath("/admin/sales");
-  return { success: approve ? `Invite sent to ${req.email}.` : "Request rejected." };
-}
-
-// -----------------------------------------------------------------------
 // Active / inactive switch on the Team Members table. Inactive members
 // can't sign in and don't earn team overrides (their level still counts,
 // so everyone above keeps their normal depth — see sales-commission.ts).

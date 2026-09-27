@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { getSalesContext, salesSummary } from "@/lib/sales-portal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
@@ -111,6 +112,57 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               ),
             },
           ]}
+          drawer={(r) => {
+            const source = r.source_sale_id ? ctx.sales.find((x) => x.id === r.source_sale_id) : null;
+            const soldBy = r.earned_from_id ? ctx.team.find((t) => t.id === r.earned_from_id)?.name ?? "A team member" : null;
+            return {
+              title: r.item_label,
+              sub: (
+                <>
+                  <StatusBadge tone={TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge>
+                  {r.level ? <StatusBadge tone="gold">Team L{r.level}</StatusBadge> : <StatusBadge tone="info">Direct sale</StatusBadge>}
+                </>
+              ),
+              body: (
+                <>
+                  <DetailSection title="Sale">
+                    <DetailList
+                      items={[
+                        { label: "Sale amount", value: money(Number(r.sale_amount)) },
+                        { label: "Customer", value: r.customer_name || "—" },
+                        { label: "Website", value: r.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
+                        { label: "Product type", value: humanize(r.item_type) },
+                        { label: "Sold by", value: soldBy ?? "You" },
+                        { label: "Recorded", value: fmtDate(r.created_at) },
+                        { label: "Note", value: r.note || null },
+                      ]}
+                    />
+                  </DetailSection>
+                  <DetailSection title="Your commission">
+                    <DetailList
+                      items={[
+                        { label: "Rate", value: `${r.commission_pct}%` },
+                        { label: "Amount", value: money(Number(r.commission_amount)) },
+                        { label: "Status", value: humanize(r.status) },
+                        { label: "Approved on", value: r.approved_at ? fmtDate(r.approved_at) : null },
+                        { label: "Paid on", value: r.paid_at ? fmtDate(r.paid_at) : null },
+                        { label: "From sale", value: source ? source.item_label : null },
+                      ]}
+                    />
+                  </DetailSection>
+                  <DetailSection title="Progress">
+                    <ol className="drw-steps">
+                      <li className="done">Recorded · {fmtDate(r.created_at)}</li>
+                      <li className={r.approved_at || r.status === "paid" ? "done" : r.status === "rejected" || r.status === "cancelled" ? "bad" : ""}>
+                        {r.status === "rejected" ? "Rejected by admin" : r.status === "cancelled" ? "Cancelled" : r.approved_at ? `Approved · ${fmtDate(r.approved_at)}` : "Waiting for admin approval"}
+                      </li>
+                      <li className={r.status === "paid" ? "done" : ""}>{r.paid_at ? `Paid · ${fmtDate(r.paid_at)}` : "Payout"}</li>
+                    </ol>
+                  </DetailSection>
+                </>
+              ),
+            };
+          }}
         />
         <Pagination basePath="/sales/commissions" values={params} page={page} pageSize={PAGE_SIZE} total={list.length} />
       </div>

@@ -4,6 +4,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { fmtDate } from "@/lib/format";
+import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 
 // §4.22 "Set individual or team-based sales targets and monitor achievements".
 export default async function SalesTargetsPage() {
@@ -16,6 +19,9 @@ export default async function SalesTargetsPage() {
   const achieved = (period: string) =>
     ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.created_at.slice(0, 7) === period.slice(0, 7)).reduce((a, b) => a + Number(b.sale_amount), 0);
   const rows = ctx.targets.map((t) => ({ ...t, achieved: achieved(t.period) }));
+  const pctOf = (r: { amount: number; achieved: number }) => (r.amount ? Math.round((r.achieved / r.amount) * 100) : 0);
+  const isCurrent = (period: string) => period.slice(0, 7) === new Date().toISOString().slice(0, 7);
+  const monthLabel = (period: string) => new Date(period).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const hit = rows.filter((r) => r.amount > 0 && r.achieved >= r.amount).length;
   const now = new Date();
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
@@ -49,50 +55,80 @@ export default async function SalesTargetsPage() {
       ) : null}
 
       <SectionCard title="Target history" flush>
-        <table className="dtable">
-          <thead>
-            <tr>
-              <th>Month</th>
-              <th>Target</th>
-              <th>Achieved</th>
-              <th>Progress</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="text-sm text-muted">
-                  No targets set yet — the admin sets them from the Sales Team page.
-                </td>
-              </tr>
-            ) : (
-              rows.map((r) => {
-                const pct = r.amount ? Math.round((r.achieved / r.amount) * 100) : 0;
-                const current = r.period.slice(0, 7) === new Date().toISOString().slice(0, 7);
-                return (
-                  <tr key={r.period}>
-                    <td>{new Date(r.period).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</td>
-                    <td>{money(r.amount)}</td>
-                    <td>{money(r.achieved)}</td>
-                    <td>
-                      <div className="sp-mini-target">
-                        <span>
-                          <i style={{ width: `${Math.min(100, pct)}%` }} />
-                        </span>
-                        {pct}%
-                      </div>
-                    </td>
-                    <td>
-                      {pct >= 100 ? <StatusBadge tone="success">Achieved</StatusBadge> : current ? <StatusBadge tone="info">In progress</StatusBadge> : <StatusBadge tone="neutral">Missed</StatusBadge>}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          rows={rows}
+          emptyTitle="No targets set yet"
+          emptyDesc="The admin sets monthly targets from the Sales Team page."
+          columns={[
+            { label: "Month", render: (r) => monthLabel(r.period) },
+            { label: "Target", render: (r) => money(r.amount) },
+            { label: "Achieved", render: (r) => money(r.achieved) },
+            {
+              label: "Progress",
+              render: (r) => (
+                <div className="sp-mini-target">
+                  <span>
+                    <i style={{ width: `${Math.min(100, pctOf(r))}%` }} />
+                  </span>
+                  {pctOf(r)}%
+                </div>
+              ),
+            },
+            { label: "Result", render: (r) => <ResultBadge pct={pctOf(r)} current={isCurrent(r.period)} /> },
+          ]}
+          drawer={(r) => {
+            const monthSales = ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.created_at.slice(0, 7) === r.period.slice(0, 7));
+            return {
+              title: monthLabel(r.period),
+              sub: <ResultBadge pct={pctOf(r)} current={isCurrent(r.period)} />,
+              body: (
+                <>
+                  <DetailSection title="Target">
+                    <DetailList
+                      items={[
+                        { label: "Target", value: money(r.amount) },
+                        { label: "Achieved", value: money(r.achieved) },
+                        { label: "Progress", value: `${pctOf(r)}%` },
+                        { label: r.achieved >= r.amount ? "Over target by" : "Short by", value: money(Math.abs(r.amount - r.achieved)) },
+                        { label: "Sales that month", value: String(monthSales.length) },
+                      ]}
+                    />
+                  </DetailSection>
+                  <DetailSection title="Sales that counted">
+                    {monthSales.length === 0 ? (
+                      <p className="text-sm text-muted">No confirmed sales that month.</p>
+                    ) : (
+                      <table className="dtable">
+                        <thead>
+                          <tr>
+                            <th>Item</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {monthSales.map((x) => (
+                            <tr key={x.id}>
+                              <td>{x.item_label}</td>
+                              <td>{fmtDate(x.created_at)}</td>
+                              <td>{money(Number(x.sale_amount))}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </DetailSection>
+                </>
+              ),
+            };
+          }}
+        />
       </SectionCard>
     </div>
   );
+}
+
+function ResultBadge({ pct, current }: { pct: number; current: boolean }) {
+  if (pct >= 100) return <StatusBadge tone="success">Achieved</StatusBadge>;
+  return current ? <StatusBadge tone="info">In progress</StatusBadge> : <StatusBadge tone="neutral">Missed</StatusBadge>;
 }

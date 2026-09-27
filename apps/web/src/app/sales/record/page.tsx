@@ -59,18 +59,26 @@ export default async function SalesRecordPage() {
 
       {reported.length > 0 && (
         <FormSection title="Recently reported">
-          <ul className="sp-rules">
-            {reported.map((r) => (
-              <li key={r.id}>
-                <span>
-                  {r.item_label} · {fmtDate(r.created_at)}
-                </span>
-                <b>
-                  {fmtCurrencyLocalized(Number(r.sale_amount), me.country)} · {r.status}
-                </b>
-              </li>
-            ))}
-          </ul>
+          <table className="dtable">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Reported</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reported.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.item_label}</td>
+                  <td>{fmtDate(r.created_at)}</td>
+                  <td>{fmtCurrencyLocalized(Number(r.sale_amount), me.country)}</td>
+                  <td style={{ textTransform: "capitalize" }}>{r.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </FormSection>
       )}
     </AdminFormPage>

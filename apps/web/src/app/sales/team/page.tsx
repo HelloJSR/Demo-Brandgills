@@ -1,30 +1,25 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { createClient } from "@/lib/supabase/server";
 import { getSalesContext, isLive, monthStartIso, salesSummary, type SalesMemberNode } from "@/lib/sales-portal";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
+import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
-import { ActionForm } from "@/components/admin/ActionForm";
-import { requestTeamMember } from "@/lib/actions/sales";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate, initialsOf } from "@/lib/format";
 
-type MemberStats = { revenue: number; sales: number; month: number; target: number | null };
+type MemberStats = { revenue: number; sales: number; month: number; target: number | null; lastSale: string | null };
 
 // §4.22 "Sales Team Leaders — monitor team sales, targets, performance".
-// Same sponsor tree as Admin → Sales → Team Tree, rooted at the viewer.
+// The team itself is managed by the admin; members only view it here.
 export default async function SalesTeamPage() {
   const me = await requireRole("sales");
-  const supabase = await createClient();
-  const [ctx, settings, { data: requests }] = await Promise.all([
-    getSalesContext(me),
-    getPlatformSettings(),
-    supabase.from("sales_member_requests").select("id, full_name, email, status, created_at").eq("sponsor_id", me.id).order("created_at", { ascending: false }).limit(20),
-  ]);
+  const [ctx, settings] = await Promise.all([getSalesContext(me), getPlatformSettings()]);
   const s = salesSummary(ctx);
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
   const monthStart = monthStartIso();
+  const levels = settings.sales.override_pcts.length;
 
   const statsOf = (id: string): MemberStats => {
     const mine = ctx.teamSales.filter((x) => x.sales_id === id && isLive(x));
@@ -33,23 +28,107 @@ export default async function SalesTeamPage() {
       sales: mine.length,
       month: mine.filter((x) => x.created_at >= monthStart).reduce((a, b) => a + Number(b.sale_amount), 0),
       target: ctx.teamTargets.get(id) ?? null,
+      lastSale: mine.map((x) => x.created_at).sort().at(-1) ?? null,
     };
   };
   const kids = (id: string) => ctx.team.filter((m) => m.sponsorId === id);
-  const levels = settings.sales.override_pcts.length;
+  const nameOf = (id: string | null) => (id === me.id ? `${me.full_name || "You"} (you)` : ctx.team.find((t) => t.id === id)?.name ?? "—");
   const teamRevenue = ctx.team.reduce((a, m) => a + statsOf(m.id).revenue, 0);
   const teamMonth = ctx.team.reduce((a, m) => a + statsOf(m.id).month, 0);
+  const pctOf = (st: MemberStats) => (st.target ? Math.round((st.month / st.target) * 100) : null);
 
   return (
     <div>
-      <PageHeader title="My Team" sub="Everyone who joined under your referral code, and theirs. You earn a team override on their sales for the first levels below you." />
+      <PageHeader title="My Team" sub="Everyone placed under you by the admin, and their teams. You earn a team override on their sales for the first levels below you." />
 
       <div className="grid grid-4 mb-16">
-        <MetricCard label="Team members" value={ctx.team.length} icon="sales" note={`${ctx.team.filter((m) => m.depth === 1).length} direct recruits`} />
+        <MetricCard label="Team members" value={ctx.team.length} icon="sales" note={`${kids(me.id).length} direct`} />
         <MetricCard label="Team sales (all time)" value={money(teamRevenue)} icon="trendUp" />
         <MetricCard label="Team sales this month" value={money(teamMonth)} icon="calendar" />
-        <MetricCard label="Your team overrides" value={money(s.teamEarned)} icon="dirham" note={levels ? `Paid on ${levels} level${levels === 1 ? "" : "s"}` : "No override levels set"} />
+        <MetricCard label="Your team overrides" value={money(s.teamEarned)} icon="dirham" note={levels ? `Earned on ${levels} level${levels === 1 ? "" : "s"}` : "No override levels set"} />
       </div>
+
+      <SectionCard title="Team members" flush>
+        <DataTable<SalesMemberNode>
+          rows={ctx.team}
+          emptyTitle="No team members yet"
+          emptyDesc="Team members are added by the BrandGills admin. Once someone is placed under you, they show up here."
+          columns={[
+            {
+              label: "Member",
+              render: (m) => (
+                <div className="sm-member">
+                  <span className="sm-av">{initialsOf(m.name)}</span>
+                  <div className="sm-id">
+                    <b className="sm-name">{m.name}</b>
+                    <small>Joined {fmtDate(m.joinedAt)}</small>
+                  </div>
+                </div>
+              ),
+            },
+            { label: "Level", render: (m) => (m.depth <= levels ? <StatusBadge tone="gold">L{m.depth} · earns you</StatusBadge> : <StatusBadge tone="neutral">L{m.depth}</StatusBadge>) },
+            { label: "Sponsor", render: (m) => nameOf(m.sponsorId) },
+            { label: "Status", render: (m) => <StatusBadge tone={m.status === "active" ? "success" : "neutral"}>{m.status === "active" ? "Active" : "Inactive"}</StatusBadge> },
+            { label: "This month", render: (m) => money(statsOf(m.id).month) },
+            {
+              label: "Target",
+              render: (m) => {
+                const st = statsOf(m.id);
+                const p = pctOf(st);
+                return st.target ? (
+                  <div className="sp-mini-target">
+                    <span>
+                      <i style={{ width: `${Math.min(100, p ?? 0)}%` }} />
+                    </span>
+                    {p}%
+                  </div>
+                ) : (
+                  "—"
+                );
+              },
+            },
+            { label: "All-time sales", render: (m) => `${money(statsOf(m.id).revenue)} · ${statsOf(m.id).sales}` },
+          ]}
+          drawer={(m) => {
+            const st = statsOf(m.id);
+            const p = pctOf(st);
+            return {
+              title: m.name,
+              sub: (
+                <>
+                  <StatusBadge tone={m.status === "active" ? "success" : "neutral"}>{m.status === "active" ? "Active" : "Inactive"}</StatusBadge>
+                  <span>Level {m.depth} under you</span>
+                </>
+              ),
+              body: (
+                <>
+                  <DetailSection title="Member">
+                    <DetailList
+                      items={[
+                        { label: "Referral code", value: m.referralCode ?? "—" },
+                        { label: "Sponsor", value: nameOf(m.sponsorId) },
+                        { label: "Their direct recruits", value: String(kids(m.id).length) },
+                        { label: "Joined", value: fmtDate(m.joinedAt) },
+                        { label: "Earns you an override", value: m.depth <= levels ? `Yes — ${settings.sales.override_pcts[m.depth - 1]}% of each sale` : "No (below your override levels)" },
+                      ]}
+                    />
+                  </DetailSection>
+                  <DetailSection title="Performance">
+                    <DetailList
+                      items={[
+                        { label: "Sales this month", value: money(st.month) },
+                        { label: "Monthly target", value: st.target ? `${money(st.target)} (${p}% reached)` : "Not set" },
+                        { label: "All-time sales", value: `${money(st.revenue)} · ${st.sales} sale${st.sales === 1 ? "" : "s"}` },
+                        { label: "Last sale", value: st.lastSale ? fmtDate(st.lastSale) : "No sales yet" },
+                      ]}
+                    />
+                  </DetailSection>
+                </>
+              ),
+            };
+          }}
+        />
+      </SectionCard>
 
       <SectionCard title="Team tree">
         <div className="team-tree-node sp-tree-me">
@@ -60,100 +139,11 @@ export default async function SalesTeamPage() {
           </div>
         </div>
         {ctx.team.length === 0 ? (
-          <div className="text-sm text-muted mt-12">No one in your team yet. Request a new member below — once an admin approves it they join under you.</div>
+          <div className="text-sm text-muted mt-12">No one in your team yet — the admin places new members under you.</div>
         ) : (
           <Tree nodes={kids(me.id)} kids={kids} statsOf={statsOf} money={money} levels={levels} />
         )}
       </SectionCard>
-
-      <div className="adm-grid adm-grid-2-1 mt-16">
-        <SectionCard title="Performance this month" flush>
-          <table className="dtable">
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Level</th>
-                <th>This month</th>
-                <th>Target</th>
-                <th>All time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ctx.team.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-sm text-muted">
-                    No team members yet.
-                  </td>
-                </tr>
-              ) : (
-                ctx.team.map((m) => {
-                  const st = statsOf(m.id);
-                  const pct = st.target ? Math.round((st.month / st.target) * 100) : null;
-                  return (
-                    <tr key={m.id}>
-                      <td>
-                        <b>{m.name}</b>
-                        <div className="text-xs text-muted">Joined {fmtDate(m.joinedAt)}</div>
-                      </td>
-                      <td>L{m.depth}</td>
-                      <td>{money(st.month)}</td>
-                      <td>
-                        {st.target ? (
-                          <div className="sp-mini-target">
-                            <span>
-                              <i style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
-                            </span>
-                            {pct}%
-                          </div>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>
-                        {money(st.revenue)} · {st.sales} sale{st.sales === 1 ? "" : "s"}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </SectionCard>
-
-        <SectionCard title="Add someone to your team">
-          <p className="text-xs text-muted mb-12">Sales accounts are created by the BrandGills admin. Send their details — once approved they get an invite and join under you.</p>
-          <ActionForm action={requestTeamMember} submitLabel="Send request">
-            <div className="field">
-              <label htmlFor="full_name">Full name</label>
-              <input id="full_name" name="full_name" required />
-            </div>
-            <div className="field">
-              <label htmlFor="email">E-mail</label>
-              <input id="email" name="email" type="email" required />
-            </div>
-            <div className="field">
-              <label htmlFor="mobile">Mobile (optional)</label>
-              <input id="mobile" name="mobile" />
-            </div>
-            <div className="field">
-              <label htmlFor="note">Note for the admin (optional)</label>
-              <textarea id="note" name="note" rows={2} />
-            </div>
-          </ActionForm>
-          {(requests ?? []).length > 0 && (
-            <ul className="sp-rules mt-12">
-              {(requests ?? []).map((r) => (
-                <li key={r.id}>
-                  <span>
-                    {r.full_name} · {fmtDate(r.created_at)}
-                  </span>
-                  <StatusBadge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status}</StatusBadge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
-      </div>
     </div>
   );
 }
@@ -188,7 +178,7 @@ function Tree({
                 <span className="text-xs text-muted">
                   {m.referralCode ?? "no code"} · {st.sales} sales · {money(st.revenue)}
                   {children.length ? ` · ${children.length} direct` : ""}
-                  {m.status !== "active" ? ` · ${m.status}` : ""}
+                  {m.status !== "active" ? " · inactive" : ""}
                 </span>
               </div>
             </div>

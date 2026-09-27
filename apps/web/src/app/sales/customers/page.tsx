@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { getSalesContext, type ReferredCustomer } from "@/lib/sales-portal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
@@ -92,6 +93,60 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
             { label: "Revenue", render: (c) => (c.revenue ? money(c.revenue) : "—") },
             { label: "Account", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
           ]}
+          drawer={(c) => {
+            const purchases = ctx.sales.filter((s) => s.level === 0 && s.customer_id === c.id);
+            return {
+              title: c.name,
+              sub: (
+                <>
+                  {c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>}
+                  <span style={{ textTransform: "capitalize" }}>{c.accountType}</span>
+                </>
+              ),
+              body: (
+                <>
+                  <DetailSection title="Customer">
+                    <DetailList
+                      items={[
+                        { label: "Account type", value: <span style={{ textTransform: "capitalize" }}>{c.accountType}</span> },
+                        { label: "Signed up", value: fmtDate(c.joinedAt) },
+                        { label: "Account status", value: c.status.replace(/_/g, " ") },
+                        { label: "Current membership", value: c.membershipPlan || "None" },
+                        { label: "Purchases through you", value: String(c.purchases) },
+                        { label: "Revenue", value: c.revenue ? money(c.revenue) : "—" },
+                      ]}
+                    />
+                  </DetailSection>
+                  <DetailSection title="Purchase history">
+                    {purchases.length === 0 ? (
+                      <p className="text-sm text-muted">No purchases yet — this is still a lead.</p>
+                    ) : (
+                      <table className="dtable">
+                        <thead>
+                          <tr>
+                            <th>Item</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {purchases.map((p) => (
+                            <tr key={p.id}>
+                              <td>{p.item_label}</td>
+                              <td>{fmtDate(p.created_at)}</td>
+                              <td>{money(Number(p.sale_amount))}</td>
+                              <td>{p.status}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </DetailSection>
+                </>
+              ),
+            };
+          }}
         />
         <Pagination basePath="/sales/customers" values={params} page={page} pageSize={PAGE_SIZE} total={list.length} />
       </div>

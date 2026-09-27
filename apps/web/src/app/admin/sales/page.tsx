@@ -9,10 +9,11 @@ import { PAGE_SIZE, displayName, getAuthInfoMap, getProfilesMap, humanize, pageF
 import { Icon } from "@/components/icons/Icon";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { SalesStatusToggle } from "@/components/admin/SalesStatusToggle";
+import { DrawerRow, DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDate, fmtAdmin, initialsOf, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
-import { handleMemberRequest, resendSalesInvite, setReferralStatus } from "./actions";
+import { resendSalesInvite, setReferralStatus } from "./actions";
 
 type Search = { tab?: string; status?: string; sales?: string; page?: string; add?: string; added?: string };
 
@@ -23,7 +24,6 @@ const SALES_TABS = [
   { id: "team", label: "Team Members" },
   { id: "tree", label: "Team Tree" },
   { id: "sales", label: "Referral Sales" },
-  { id: "requests", label: "Team Requests" },
 ] as const;
 type SalesTab = (typeof SALES_TABS)[number]["id"];
 
@@ -39,6 +39,16 @@ interface MemberRow {
   sales_commission_pct: number | null;
   /** Sponsor (upline) for a sales member. */
   referred_by: string | null;
+  mobile: string | null;
+  created_at: string;
+  payout_method: string | null;
+  payout_upi_id: string | null;
+  payout_bank_account: string | null;
+  payout_bank_ifsc: string | null;
+  payout_bank_holder_name: string | null;
+  payout_iban?: string | null;
+  payout_swift?: string | null;
+  payout_bank_name?: string | null;
 }
 
 export default async function AdminSalesPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -58,17 +68,13 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
 
   const [settings, { data: members }, { data: allSales }, { data: referred }, { data: targets }, { data: sales, count }] = await Promise.all([
     getPlatformSettings(),
-    supabase.from("profiles").select("id, full_name, business_name, username, status, referral_code, sales_commission_pct, referred_by").eq("account_type", "sales").order("created_at"),
+    supabase.from("profiles").select("*").eq("account_type", "sales").order("created_at"),
     supabase.from("referral_sales").select("sales_id, status, sale_amount, commission_amount, level, created_at").limit(10000),
     // Customers (creators/brands) who signed up through a member's link.
     supabase.from("profiles").select("referred_by").not("referred_by", "is", null).neq("account_type", "sales").limit(10000),
     supabase.from("sales_targets").select("sales_id, target_amount").eq("period_start", monthStart),
     salesQuery,
   ]);
-  // Sales-portal "add to my team" requests (migration 0049; empty without it).
-  const { data: requestRows } = await supabase.from("sales_member_requests").select("id, sponsor_id, full_name, email, mobile, note, status, created_at").order("created_at", { ascending: false }).limit(200);
-  const requests = (requestRows ?? []) as { id: string; sponsor_id: string; full_name: string; email: string; mobile: string | null; note: string | null; status: string; created_at: string }[];
-  const pendingRequests = requests.filter((r) => r.status === "pending").length;
 
   const memberRows = (members ?? []) as MemberRow[];
   const authInfo = await getAuthInfoMap(memberRows.map((m) => m.id));
@@ -171,7 +177,6 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
           <Link key={t.id} href={t.id === "team" ? "/admin/sales" : `/admin/sales?tab=${t.id}`} className={`tab-item${tab === t.id ? " active" : ""}`}>
             {t.label}
             {t.id === "sales" && pendingCount > 0 && <span className="nav-badge admin-tab-badge">{pendingCount}</span>}
-            {t.id === "requests" && pendingRequests > 0 && <span className="nav-badge admin-tab-badge">{pendingRequests}</span>}
           </Link>
         ))}
       </div>
@@ -216,7 +221,98 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                   const sponsor = m.referred_by ? memberById.get(m.referred_by) : undefined;
                   const pctOfTarget = target ? Math.round((st.monthRevenue / target) * 100) : null;
                   return (
-                    <tr key={m.id} className={m.status === "active" ? undefined : "sm-row-off"}>
+                    <DrawerRow
+                      key={m.id}
+                      className={m.status === "active" ? undefined : "sm-row-off"}
+                      title={displayName(m)}
+                      sub={
+                        <>
+                          <StatusBadge tone={m.status === "active" ? "success" : "neutral"}>{m.status === "active" ? "Active" : "Inactive"}</StatusBadge>
+                          {invitePending && <StatusBadge tone="warning">Invite pending</StatusBadge>}
+                          <span>{auth?.email ?? ""}</span>
+                        </>
+                      }
+                      details={
+                        <>
+                          <DetailSection title="Profile">
+                            <DetailList
+                              items={[
+                                { label: "E-mail", value: auth?.email ?? "—" },
+                                { label: "Mobile", value: m.mobile || "—" },
+                                { label: "Member since", value: fmtDate(m.created_at) },
+                                { label: "Sign-in", value: invitePending ? "Invite not accepted yet" : "Can sign in" },
+                              ]}
+                            />
+                          </DetailSection>
+                          <DetailSection title="Referral">
+                            <DetailList
+                              items={[
+                                { label: "Code", value: m.referral_code ?? "Not generated" },
+                                { label: "Link", value: m.referral_code ? <span className="admin-code">{`/register?ref=${m.referral_code}`}</span> : null },
+                                { label: "Customer sign-ups", value: String(referredCount[m.id] ?? 0) },
+                                { label: "Commission rate", value: m.sales_commission_pct != null ? `${m.sales_commission_pct}%` : `${settings.sales.default_commission_pct}% (default)` },
+                              ]}
+                            />
+                          </DetailSection>
+                          <DetailSection title="Team">
+                            <DetailList
+                              items={[
+                                { label: "Sponsor", value: sponsor ? displayName(sponsor) : "Top of the tree" },
+                                { label: "Direct members", value: (childrenOf.get(m.id) ?? []).map((k) => displayName(k)).join(", ") || "None" },
+                                { label: "Total team", value: String(teamSize(m.id)) },
+                              ]}
+                            />
+                          </DetailSection>
+                          <DetailSection title="Performance">
+                            <DetailList
+                              items={[
+                                { label: "Own sales", value: String(st.sales) },
+                                { label: "Earned from team", value: fmtAdmin(st.teamEarned) },
+                                { label: "Commission due", value: fmtAdmin(st.pending) },
+                                { label: "Commission paid", value: fmtAdmin(st.paid) },
+                                { label: "This month", value: fmtAdmin(st.monthRevenue) },
+                                { label: "Monthly target", value: target ? `${fmtAdmin(target)} (${pctOfTarget}% reached)` : "Not set" },
+                              ]}
+                            />
+                          </DetailSection>
+                          <DetailSection title="Payout details">
+                            <DetailList
+                              items={[
+                                {
+                                  label: "Method",
+                                  value:
+                                    m.payout_method === "upi"
+                                      ? "UPI"
+                                      : m.payout_method === "bank"
+                                        ? "Bank (India)"
+                                        : m.payout_method === "iban"
+                                          ? "International (IBAN)"
+                                          : "Not added yet",
+                                },
+                                { label: "UPI ID", value: m.payout_method === "upi" ? m.payout_upi_id : null },
+                                { label: "Account holder", value: m.payout_method === "bank" || m.payout_method === "iban" ? m.payout_bank_holder_name : null },
+                                { label: "Account no.", value: m.payout_method === "bank" ? m.payout_bank_account : null },
+                                { label: "IFSC", value: m.payout_method === "bank" ? m.payout_bank_ifsc : null },
+                                { label: "Bank", value: m.payout_method === "iban" ? m.payout_bank_name : null },
+                                { label: "IBAN", value: m.payout_method === "iban" ? m.payout_iban : null },
+                                { label: "SWIFT", value: m.payout_method === "iban" ? m.payout_swift : null },
+                              ]}
+                            />
+                          </DetailSection>
+                          <div className="drw-actions">
+                            <Link href={`/admin/sales/members/${m.id}`} className="btn btn-gold btn-sm">
+                              <Icon name="edit" size={13} /> Edit member
+                            </Link>
+                            <Link href={`/admin/sales?tab=sales&sales=${m.id}`} className="btn btn-secondary btn-sm">
+                              View their sales
+                            </Link>
+                            <Link href={`/admin/users/${m.id}`} className="btn btn-secondary btn-sm">
+                              Full account
+                            </Link>
+                          </div>
+                        </>
+                      }
+                    >
                       <td>
                         <div className="sm-member">
                           <span className="sm-av">{initialsOf(displayName(m))}</span>
@@ -284,7 +380,7 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                           </Link>
                         </div>
                       </td>
-                    </tr>
+                    </DrawerRow>
                   );
                 })}
               </tbody>
@@ -386,41 +482,60 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                 ),
               },
             ]}
+            drawer={(s) => ({
+              title: s.item_label,
+              sub: (
+                <>
+                  <StatusBadge tone={REFERRAL_TONE[s.status]}>{humanize(s.status)}</StatusBadge>
+                  {s.level > 0 ? <StatusBadge tone="gold">Team L{s.level}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>}
+                </>
+              ),
+              body: (
+                <>
+                  <DetailSection title="Sale">
+                    <DetailList
+                      items={[
+                        { label: "Sales member", value: displayName(people.get(s.sales_id)) },
+                        { label: "Sold by (for overrides)", value: s.earned_from_id ? displayName(people.get(s.earned_from_id)) : null },
+                        { label: "Customer", value: s.customer_id ? displayName(people.get(s.customer_id)) : s.customer_name || "—" },
+                        { label: "Website", value: s.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
+                        { label: "Product type", value: humanize(s.item_type) },
+                        { label: "Sale amount", value: fmtAdmin(Number(s.sale_amount)) },
+                        { label: "Recorded", value: fmtDate(s.created_at) },
+                        { label: "Note", value: s.note || null },
+                      ]}
+                    />
+                  </DetailSection>
+                  <DetailSection title="Commission">
+                    <DetailList
+                      items={[
+                        { label: "Rate", value: `${s.commission_pct}%` },
+                        { label: "Amount", value: fmtAdmin(Number(s.commission_amount)) },
+                        { label: "Status", value: humanize(s.status) },
+                        { label: "Approved", value: s.approved_at ? fmtDate(s.approved_at) : null },
+                        { label: "Paid", value: s.paid_at ? fmtDate(s.paid_at) : null },
+                      ]}
+                    />
+                  </DetailSection>
+                  <div className="drw-actions">
+                    {s.status === "pending" && <ActionForm action={setReferralStatus.bind(null, s.id, "approved")} submitLabel="Approve" inline />}
+                    {s.status === "approved" && (
+                      <ActionForm action={setReferralStatus.bind(null, s.id, "paid")} submitLabel="Mark paid" inline confirmMessage="Mark this commission as paid?">
+                        <input name="note" placeholder="Payment ref" className="admin-input-sm" />
+                      </ActionForm>
+                    )}
+                    {(s.status === "pending" || s.status === "approved") && (
+                      <ActionForm action={setReferralStatus.bind(null, s.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline confirmMessage="Reject this commission?" />
+                    )}
+                  </div>
+                </>
+              ),
+            })}
           />
           <Pagination basePath="/admin/sales" values={params} page={page} pageSize={PAGE_SIZE} total={count ?? 0} />
         </div>
       )}
 
-      {tab === "requests" && (
-        <SectionCard title="Team Requests" flush>
-          {requests.length === 0 ? (
-            <div className="text-sm text-muted admin-pad">No requests yet. Members ask to add people to their team from the Sales portal (My Team).</div>
-          ) : (
-            requests.map((r) => (
-              <div className="admin-sales-member" key={r.id}>
-                <div className="admin-sales-info">
-                  <div className="admin-sales-name-row">
-                    <span className="pr-name">{r.full_name}</span>
-                    <StatusBadge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{humanize(r.status)}</StatusBadge>
-                    <span className="text-xs text-muted">{r.email}</span>
-                  </div>
-                  <div className="text-xs text-muted">
-                    Requested by <b>{displayName(memberById.get(r.sponsor_id))}</b> on {fmtDate(r.created_at)}
-                    {r.mobile ? ` · ${r.mobile}` : ""}
-                  </div>
-                  {r.note && <div className="text-xs text-muted">“{r.note}”</div>}
-                </div>
-                {r.status === "pending" && (
-                  <div className="admin-inline-actions">
-                    <ActionForm action={handleMemberRequest.bind(null, r.id, true)} submitLabel="Approve & invite" inline confirmMessage={`Invite ${r.email} as a sales member under this sponsor?`} />
-                    <ActionForm action={handleMemberRequest.bind(null, r.id, false)} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline confirmMessage="Reject this request?" />
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </SectionCard>
-      )}
     </div>
   );
 }

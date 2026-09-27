@@ -43,30 +43,6 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
 }
 
 // -----------------------------------------------------------------------
-// Ask the admin to add someone to your team. Sales accounts are only ever
-// created by an admin (§4.22); approving this invites them with you as
-// their sponsor, so their sales earn you team overrides.
-// -----------------------------------------------------------------------
-export async function requestTeamMember(_prev: SalesActionState, formData: FormData): Promise<SalesActionState> {
-  const me = await requireRole("sales");
-  const fullName = String(formData.get("full_name") ?? "").trim().slice(0, 120);
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const mobile = String(formData.get("mobile") ?? "").trim().slice(0, 30);
-  const note = String(formData.get("note") ?? "").trim().slice(0, 500);
-  if (!fullName) return { error: "Enter their full name." };
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Enter a valid e-mail address." };
-
-  const supabase = await createClient();
-  const { data: existing } = await supabase.from("sales_member_requests").select("id").eq("sponsor_id", me.id).eq("email", email).eq("status", "pending").maybeSingle();
-  if (existing) return { error: "You've already requested this person — the admin will review it." };
-  const { error } = await supabase.from("sales_member_requests").insert({ sponsor_id: me.id, full_name: fullName, email, mobile: mobile || null, note: note || null });
-  if (error) return { error: /sales_member_requests/.test(error.message) ? "Team requests need migration 0049." : error.message };
-  revalidatePath("/sales/team");
-  revalidatePath("/admin/sales");
-  return { success: `Request sent. Once an admin approves it, ${fullName} gets an invite and joins your team.` };
-}
-
-// -----------------------------------------------------------------------
 // Where approved commissions are paid (the admin records each payout).
 // -----------------------------------------------------------------------
 export async function saveSalesPayout(_prev: SalesActionState, formData: FormData): Promise<SalesActionState> {
