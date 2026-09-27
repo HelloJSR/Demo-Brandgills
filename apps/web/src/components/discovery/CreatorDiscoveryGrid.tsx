@@ -11,7 +11,7 @@ import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/C
 import { initialsOf, fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getRecommendations, MATCH_TIER_LABEL, type BrandPrefs, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
-import { DiscoveryFilterBar, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
+import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
 
 type ViewMode = "grid" | "list" | "compact";
 type DiscoveryTab = "all" | "recommended" | "trending" | "saved" | "recent";
@@ -26,17 +26,22 @@ const AVAILABILITY_TONE: Record<string, string> = {
 // the profile page records a view server-side, this list just mirrors it.
 const RECENTLY_VIEWED_LIMIT = 20;
 
-function CompareToggle({ active, disabled, onToggle }: { active: boolean; disabled: boolean; onToggle: () => void }) {
+const handle = (u: string | null) => `@${(u ?? "").replace(/^@+/, "")}`;
+const subLine = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+
+function CompareToggle({ active, disabled, onToggle, iconOnly = false }: { active: boolean; disabled: boolean; onToggle: () => void; iconOnly?: boolean }) {
   return (
     <button
       type="button"
-      className={`cdc-compare-btn${active ? " active" : ""}`}
+      aria-label={active ? "Remove from compare" : "Add to compare"}
+      className={`cdc-compare-btn${iconOnly ? " icon" : ""}${active ? " active" : ""}`}
       aria-pressed={active}
       disabled={disabled && !active}
       title={disabled && !active ? `Compare up to ${MAX_COMPARE}` : active ? "Remove from compare" : "Add to compare"}
       onClick={onToggle}
     >
-      <Icon name={active ? "check" : "plus"} size={11} /> Compare
+      <Icon name={active ? "check" : "copy"} size={iconOnly ? 13 : 11} />
+      {!iconOnly && " Compare"}
     </button>
   );
 }
@@ -120,7 +125,7 @@ function RecommendedCard({
         {c.verified && <Icon name="checkCircle" size={14} />}
       </div>
       <div className="cdc-sub">
-        {c.categories[0] || c.primaryPlatform || "—"} · {c.location || "—"}
+        {subLine(c.categories[0] || c.primaryPlatform, c.location) || "—"}
       </div>
       <div className="match-badge">
         <Icon name="ai" size={12} />
@@ -183,6 +188,7 @@ export function CreatorDiscoveryGrid({
   const [recentIds, setRecentIds] = useState<string[]>(initialRecent);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   function recordView(creatorId: string) {
     setRecentIds((prev) => [creatorId, ...prev.filter((id) => id !== creatorId)].slice(0, RECENTLY_VIEWED_LIMIT));
@@ -233,6 +239,7 @@ export function CreatorDiscoveryGrid({
   const recommended = useMemo(() => getRecommendations(creators, prefs, 4, refreshSeed), [creators, prefs, refreshSeed]);
 
   const savedCreators = useMemo(() => creators.filter((c) => shortlisted.has(c.id)), [creators, shortlisted]);
+  const activeFilterCount = countActiveFilters(appliedFilters);
   const compareCreators = useMemo(() => compareIds.map((id) => creators.find((c) => c.id === id)).filter((c): c is DiscoveryCreator => !!c), [creators, compareIds]);
   // Trending: creators many brands opened recently or that were just hired.
   // Before any activity exists, fall back to the strongest engagement reach.
@@ -303,7 +310,7 @@ export function CreatorDiscoveryGrid({
           {list.map((c) => (
             <div className="creator-disco-card" key={c.id}>
               <ShortlistIconButton active={shortlisted.has(c.id)} onToggle={() => toggleShortlist(c.id)} />
-              <CompareToggle active={compareIds.includes(c.id)} disabled={compareIds.length >= MAX_COMPARE} onToggle={() => toggleCompare(c.id)} />
+              <CompareToggle iconOnly active={compareIds.includes(c.id)} disabled={compareIds.length >= MAX_COMPARE} onToggle={() => toggleCompare(c.id)} />
               <div className="cdc-head">
                 <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
                   {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
@@ -314,9 +321,9 @@ export function CreatorDiscoveryGrid({
                     {c.full_name || "Creator"}
                     {c.verified && <Icon name="checkCircle" size={14} />}
                   </div>
-                  <div className="cdc-handle">{c.unlocked ? `@${c.username}` : "•••••••• (Unlock Handle)"}</div>
+                  <div className="cdc-handle">{c.unlocked ? handle(c.username) : "•••••••• (Unlock Handle)"}</div>
                   <div className="cdc-sub">
-                    {c.primaryPlatform || "—"} · {c.location || "—"}
+                    {subLine(c.primaryPlatform, c.location) || "—"}
                   </div>
                 </div>
               </div>
@@ -398,7 +405,7 @@ export function CreatorDiscoveryGrid({
                           {c.full_name || "Creator"}
                           {c.verified && <Icon name="checkCircle" size={12} />}
                         </div>
-                        <div className="cdc-handle sm">{c.unlocked ? `@${c.username}` : "(Locked)"}</div>
+                        <div className="cdc-handle sm">{c.unlocked ? handle(c.username) : "(Locked)"}</div>
                       </div>
                     </div>
                   </td>
@@ -445,7 +452,7 @@ export function CreatorDiscoveryGrid({
               {c.verified && <Icon name="checkCircle" size={12} />}
             </div>
             <div className="cdc-sub">
-              {c.primaryPlatform || "—"} · {c.location || "—"}
+              {subLine(c.primaryPlatform, c.location) || "—"}
             </div>
             <div className="cdc-rate">
               <StartingRate price={c.price_from} country={country} />
@@ -486,6 +493,12 @@ export function CreatorDiscoveryGrid({
                 options={SORT_PRESETS.map((o) => ({ label: o.label, value: o.value }))}
               />
             </div>
+          )}
+          {tab === "all" && (
+            <button type="button" className={`fx-filter-btn${filtersOpen ? " open" : ""}`} onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen}>
+              <Icon name="filter" size={13} /> Filters
+              {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+            </button>
           )}
           {tab !== "recommended" && (
             <div className="fx-view" role="group" aria-label="View">
@@ -528,6 +541,8 @@ export function CreatorDiscoveryGrid({
 
       {tab === "all" && (
         <DiscoveryFilterBar
+          expanded={filtersOpen}
+          onApplied={() => setFiltersOpen(false)}
           draft={draftFilters}
           applied={appliedFilters}
           onDraftChange={setDraftFilters}

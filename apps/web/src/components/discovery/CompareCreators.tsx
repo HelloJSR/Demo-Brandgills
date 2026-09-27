@@ -99,7 +99,7 @@ export function CompareModal({ creators, country, onClose }: { creators: Discove
                       {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="48px" /> : initialsOf(c.full_name || "Creator")}
                     </span>
                     <b>{c.full_name || "Creator"}</b>
-                    <small>{c.unlocked && c.username ? `@${c.username}` : "Locked"}</small>
+                    <small>{c.unlocked && c.username ? `@${c.username.replace(/^@+/, "")}` : "Locked"}</small>
                   </th>
                 ))}
               </tr>

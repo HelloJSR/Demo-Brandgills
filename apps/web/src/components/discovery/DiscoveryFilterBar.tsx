@@ -83,7 +83,7 @@ const FOLLOWER_TIERS = [
   { label: "Macro (1M+)", min: 1000000, max: Infinity },
 ];
 
-function countActiveFilters(filters: DiscoveryFilters): number {
+export function countActiveFilters(filters: DiscoveryFilters): number {
   let n = 0;
   if (filters.category) n++;
   if (filters.platform) n++;
@@ -108,6 +108,8 @@ function FilterField({ label, children }: { label: string; children: ReactNode }
 }
 
 export function DiscoveryFilterBar({
+  expanded,
+  onApplied,
   draft,
   applied,
   onDraftChange,
@@ -122,6 +124,9 @@ export function DiscoveryFilterBar({
 }: {
   draft: DiscoveryFilters;
   applied: DiscoveryFilters;
+  /** The full filter grid shows only when the "Filters" button is open. */
+  expanded: boolean;
+  onApplied: () => void;
   onDraftChange: (filters: DiscoveryFilters) => void;
   onApply: () => void;
   onClear: () => void;
@@ -142,7 +147,8 @@ export function DiscoveryFilterBar({
   const activeTier = FOLLOWER_TIERS.find((t) => t.min === applied.minFollowers && t.max === applied.maxFollowers);
 
   return (
-    <div className="discovery-filter-bar">
+    <div className={`discovery-filter-bar${expanded ? " expanded" : " collapsed"}`}>
+      {expanded && (
       <div className="filter-bar-row">
 
         <FilterField label="Category">
@@ -221,9 +227,9 @@ export function DiscoveryFilterBar({
           />
         </FilterField>
       </div>
+      )}
 
       <div className="filter-bar-quick">
-        <span className="filter-bar-quick-label">Quick Filters:</span>
         <button
           type="button"
           className={`filter-chip filter-chip-verified${applied.verifiedOnly ? " active" : ""}`}
@@ -266,9 +272,18 @@ export function DiscoveryFilterBar({
               <Icon name="close" size={11} /> Clear All
             </button>
           )}
-          <button type="button" className="btn btn-gold btn-sm" onClick={onApply}>
-            <Icon name="filter" size={13} /> Apply Filters
-          </button>
+          {expanded && (
+            <button
+              type="button"
+              className="btn btn-gold btn-sm"
+              onClick={() => {
+                onApply();
+                onApplied();
+              }}
+            >
+              <Icon name="filter" size={13} /> Apply Filters
+            </button>
+          )}
         </div>
       </div>
     </div>

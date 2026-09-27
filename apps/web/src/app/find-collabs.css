@@ -1474,3 +1474,69 @@ a.deliv-calendar-item:hover {
     flex-basis: 100%;
   }
 }
+
+/* Discovery declutter: filters behind a button, slim quick-chip row, cleaner cards */
+.fx-filter-btn {
+  order: 2;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fx-filter-btn:hover,
+.fx-filter-btn.open {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.fx-filter-btn span {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--color-gold);
+  color: #fff;
+}
+#app .discovery-filter-bar.collapsed {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  margin-bottom: 16px;
+}
+#app .discovery-filter-bar.collapsed .filter-bar-quick {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.cdc-compare-btn.icon {
+  position: absolute;
+  top: 14px;
+  right: 50px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.creator-disco-card .cdc-head {
+  padding-right: 64px;
+}
+.creator-disco-card .cdc-name,
+.creator-disco-card .cdc-handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
