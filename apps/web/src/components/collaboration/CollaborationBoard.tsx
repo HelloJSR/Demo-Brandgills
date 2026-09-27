@@ -105,47 +105,49 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
 
   return (
     <div>
-      <div className="deliv-toolbar">
-        <div className="deliv-filter-tabs">
-          {TABS.map((t) => (
-            <button type="button" key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-              {t.label} ({t.key === "all" ? rows.length : rows.filter((r) => STAGE_GROUP[r.stage] === t.key).length})
-            </button>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <div className="discovery-search-box">
-            <Icon name="search" size={13} />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search collaborations…"
-              aria-label="Search collaborations"
-            />
+      <div className="fx-bar mb-16">
+        <div className="fx-bar-row">
+          <label className="fx-search">
+            <Icon name="search" size={16} />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by creator, brand or collaboration…" aria-label="Search collaborations" />
             {search && (
-              <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => setSearch("")}>
-                <Icon name="close" size={10} />
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
+                <Icon name="close" size={12} />
               </button>
             )}
+          </label>
+          <div className="fx-sort">
+            <Icon name="social" size={13} />
+            <CustomSelect
+              ariaLabel="Platform"
+              value={platform}
+              onChange={setPlatform}
+              options={[{ label: "All Platforms", value: "" }, ...platformOptions.map((p) => ({ label: p, value: p }))]}
+            />
           </div>
-          <CustomSelect
-            ariaLabel="Platform"
-            value={platform}
-            onChange={setPlatform}
-            options={[{ label: "All Platforms", value: "" }, ...platformOptions.map((p) => ({ label: p, value: p }))]}
-          />
-          <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
-          <div className="view-toggle">
-            <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
-              Table
+          <div className="fx-sort">
+            <Icon name="filter" size={13} />
+            <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          </div>
+          <div className="fx-view" role="group" aria-label="View">
+            <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")} aria-label="Table view" title="Table">
+              <Icon name="list" size={15} />
             </button>
-            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-              Grid
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view" title="Grid">
+              <Icon name="grid" size={15} />
             </button>
-            <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")}>
-              Kanban
+            <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")} aria-label="Kanban view" title="Kanban">
+              <Icon name="dashboard" size={15} />
             </button>
+          </div>
+        </div>
+        <div className="fx-bar-row wrap">
+          <div className="fx-tabs" role="tablist">
+            {TABS.map((t) => (
+              <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+                {t.label} <span>{t.key === "all" ? rows.length : rows.filter((r) => STAGE_GROUP[r.stage] === t.key).length}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>

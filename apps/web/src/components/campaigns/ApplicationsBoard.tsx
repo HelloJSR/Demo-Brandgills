@@ -86,16 +86,16 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
 
   return (
     <>
-      <div className="card app-filter-bar mb-16">
-        <div className="app-filter-search">
-          <Icon name="search" size={14} />
-          <input
-            type="text"
-            placeholder="Search by creator name or message…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <div className="fx-bar app-fx-bar mb-16">
+        <label className="fx-search">
+          <Icon name="search" size={16} />
+          <input placeholder="Search by creator name or message…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search applications" />
+          {search && (
+            <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </label>
         <div className="app-filter-dates">
           <span className="app-filter-dates-label">
             <Icon name="calendar" size={13} /> Applied

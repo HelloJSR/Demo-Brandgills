@@ -118,8 +118,6 @@ export function DiscoveryFilterBar({
   platformOptions,
   locationOptions,
   languageOptions,
-  search,
-  onSearchChange,
   country,
 }: {
   draft: DiscoveryFilters;
@@ -132,8 +130,6 @@ export function DiscoveryFilterBar({
   platformOptions: string[];
   locationOptions: string[];
   languageOptions: string[];
-  search: string;
-  onSearchChange: (value: string) => void;
   /** Brand's country — budget labels are shown in its currency. */
   country: string | null;
 }) {
@@ -148,21 +144,6 @@ export function DiscoveryFilterBar({
   return (
     <div className="discovery-filter-bar">
       <div className="filter-bar-row">
-        <div className="discovery-search-box">
-          <Icon name="search" size={13} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search creators by name, niche, or keywords…"
-            aria-label="Search creators"
-          />
-          {search && (
-            <button type="button" className="discovery-search-clear" aria-label="Clear search" onClick={() => onSearchChange("")}>
-              <Icon name="close" size={12} />
-            </button>
-          )}
-        </div>
 
         <FilterField label="Category">
           <CustomSelect

@@ -465,6 +465,17 @@ export function CreatorDiscoveryGrid({
 
   return (
     <div>
+      <div className="fx-bar mb-16">
+        <label className="fx-search">
+          <Icon name="search" size={16} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search creators by name, niche, location or keywords…" aria-label="Search creators" />
+          {search && (
+            <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </label>
+      </div>
       <div className="disco-tabs-row">
         <div className="disco-tabs">
           <button type="button" className={`disco-tab${tab === "all" ? " active" : ""}`} onClick={() => setTab("all")}>
@@ -527,9 +538,7 @@ export function CreatorDiscoveryGrid({
           platformOptions={platformOptions}
           locationOptions={locationOptions}
           languageOptions={languageOptions}
-          search={search}
           country={country}
-          onSearchChange={setSearch}
         />
       )}
 
