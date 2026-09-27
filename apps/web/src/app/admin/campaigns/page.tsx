@@ -10,7 +10,7 @@ import { CAMPAIGN_STATUSES, CAMPAIGN_STATUS_TONE } from "@/lib/admin/status";
 import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { CAMPAIGN_TYPES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
-type Search = { q?: string; status?: string; type?: string; visibility?: string; from?: string; to?: string; page?: string };
+type Search = { archived?: string; q?: string; status?: string; type?: string; visibility?: string; from?: string; to?: string; page?: string };
 
 interface CampaignRow {
   id: string;
@@ -41,6 +41,8 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
   if (params.type && (CAMPAIGN_TYPES as readonly string[]).includes(params.type)) query = query.eq("campaign_type", params.type);
   if (params.visibility && ["public", "invite_only", "private"].includes(params.visibility)) query = query.eq("visibility", params.visibility);
   if (q) query = query.ilike("title", `%${q}%`);
+  // Archived by the brand (migration 0046).
+  if (params.archived === "yes") query = query.not("archived_at", "is", null);
   if (fromIso) query = query.gte("created_at", fromIso);
   if (toIso) query = query.lte("created_at", toIso);
 
@@ -53,6 +55,8 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
 
   const all = (budgets ?? []) as { status: string; budget: number | null }[];
   const live = all.filter((c) => !["draft", "completed", "cancelled", "archived"].includes(c.status));
+  const { data: archivedRows } = rows.length ? await supabase.from("campaigns").select("id").in("id", rows.map((r) => r.id)).not("archived_at", "is", null) : { data: [] };
+  const archivedIds = new Set(((archivedRows ?? []) as { id: string }[]).map((r) => r.id));
   const [{ count: appCount }] = await Promise.all([supabase.from("campaign_applications").select("id", { count: "exact", head: true })]);
 
   return (
@@ -74,6 +78,7 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
           selects={[
             { name: "status", label: "Status", options: CAMPAIGN_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
             { name: "type", label: "Type", options: CAMPAIGN_TYPES.map((t) => ({ value: t, label: CAMPAIGN_TYPE_META[t].label })) },
+            { name: "archived", label: "Archive", options: [{ value: "yes", label: "Archived by brand" }] },
             {
               name: "visibility",
               label: "Visibility",
@@ -116,7 +121,20 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
             },
             { label: "Type", render: (r) => CAMPAIGN_TYPE_META[r.campaign_type as keyof typeof CAMPAIGN_TYPE_META]?.label ?? humanize(r.campaign_type) },
             { label: "Visibility", render: (r) => humanize(r.visibility) },
-            { label: "Status", render: (r) => <StatusBadge tone={CAMPAIGN_STATUS_TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge> },
+            {
+              label: "Status",
+              render: (r) => (
+                <>
+                  <StatusBadge tone={CAMPAIGN_STATUS_TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge>
+                  {archivedIds.has(r.id) && (
+                    <>
+                      {" "}
+                      <StatusBadge tone="neutral">Archived</StatusBadge>
+                    </>
+                  )}
+                </>
+              ),
+            },
             { label: "Budget", render: (r) => fmtAdmin(Number(r.budget ?? 0)) },
             { label: "Deadline", render: (r) => (r.application_deadline ? fmtDate(r.application_deadline) : "—") },
             { label: "Created", render: (r) => fmtDate(r.created_at) },

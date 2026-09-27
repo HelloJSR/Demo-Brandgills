@@ -214,6 +214,12 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   { label: "Verification", value: humanize(creatorProfile.verification_status) },
                   { label: "License #", value: creatorProfile.license_number },
                   {
+                    label: "Certifications",
+                    value: creatorProfile.certifications?.length
+                      ? creatorProfile.certifications.map((c) => [c.title, c.issuer, c.year].filter(Boolean).join(" · ")).join("; ")
+                      : null,
+                  },
+                  {
                     label: "License document",
                     value: licenseUrl ? (
                       <a className="link" href={licenseUrl} target="_blank" rel="noreferrer">

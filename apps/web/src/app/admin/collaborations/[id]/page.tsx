@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AgreementVersions } from "@/components/agreements/AgreementVersions";
+import type { AgreementVersion } from "@/lib/agreement-data";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -58,6 +60,24 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
     supabase.from("chat_threads").select("id, locked").eq("collaboration_id", id).maybeSingle(),
     getPlatformSettings(),
   ]);
+  // Version history (migration 0043) — empty if the table isn't there yet.
+  type VersionRow = { version: number; amount: number; scope_of_work: string | null; deliverables_text: string | null; payment_terms: string | null; usage_rights: string | null; additional_terms: string | null; created_at: string };
+  const latestAgreementId = (agreements ?? [])[0]?.id as string | undefined;
+  const { data: versionRows } = latestAgreementId
+    ? await supabase.from("agreement_versions").select("version, amount, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, created_at").eq("agreement_id", latestAgreementId)
+    : { data: null };
+  const versions: AgreementVersion[] = ((versionRows ?? []) as VersionRow[])
+    .map((v) => ({
+      version: v.version,
+      amount: Number(v.amount),
+      scopeOfWork: v.scope_of_work,
+      deliverablesText: v.deliverables_text,
+      paymentTerms: v.payment_terms,
+      usageRights: v.usage_rights,
+      additionalTerms: v.additional_terms,
+      createdAt: v.created_at,
+    }))
+    .sort((a, b) => a.version - b.version);
 
   const { data: messages } = thread
     ? await supabase
@@ -142,6 +162,8 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
               ]}
             />
           </SectionCard>
+
+          {versions.length > 0 && <AgreementVersions versions={versions} country="AE" />}
 
           <SectionCard title="Deliverables" flush>
             <DataTable
