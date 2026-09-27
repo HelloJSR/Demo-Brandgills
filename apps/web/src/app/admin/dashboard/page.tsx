@@ -23,7 +23,8 @@ function pctChange(now: number, before: number): { label: string; up: boolean } 
   return { label: `${pct > 0 ? "+" : ""}${pct}%`, up: pct >= 0 };
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const { denied } = await searchParams;
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const [data, pending, { data: auditRows }] = await Promise.all([
@@ -102,6 +103,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="adm-dash">
+      {denied && <div className="auth-error adm-denied">That section isn&apos;t part of your admin role. Ask a super admin if you need access.</div>}
       <section className="adm-hero">
         <div className="adm-hero-main">
           <div className="adm-hero-eyebrow">

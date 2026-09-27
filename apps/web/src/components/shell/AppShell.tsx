@@ -15,7 +15,7 @@ import type { NavSection } from "@/lib/nav-config";
 import { fmtNumber, initialsOf } from "@/lib/format";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { logoutAction } from "@/app/(auth)/actions";
-import type { AccountType } from "@brandgills/shared";
+import { adminCanAccess, ADMIN_ROLE_META, type AccountType, type AdminRole } from "@brandgills/shared";
 
 // The current tab's own name, shown where a generic global search box used
 // to sit — most pages had nothing wired to actually search, and the ones
@@ -114,6 +114,8 @@ export interface ShellBranding {
 }
 
 export function AppShell(props: {
+  /** Admin team role (null = super admin). */
+  adminRole?: AdminRole | null;
   /** Admin → Settings → Branding (sidebar logo, name, tagline). */
   branding?: ShellBranding;
   role: AccountType;
@@ -146,6 +148,7 @@ export function AppShell(props: {
 }
 
 function AppShellInner({
+  adminRole,
   branding,
   role,
   name,
@@ -161,6 +164,7 @@ function AppShellInner({
   systemStatus,
   children,
 }: {
+  adminRole?: AdminRole | null;
   branding?: ShellBranding;
   role: AccountType;
   name: string;
@@ -184,7 +188,10 @@ function AppShellInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
   const [notifFilter, setNotifFilter] = useState<string>("all");
-  const sections = NAV_CONFIG[role];
+  // Admin team roles: only the sections this admin can open.
+  const sections = role === "admin"
+    ? NAV_CONFIG[role].map((s) => ({ ...s, items: s.items.filter((i) => adminCanAccess(adminRole, i.href)) })).filter((s) => s.items.length > 0)
+    : NAV_CONFIG[role];
   const pageTitle = getPageTitle(sections, pathname);
   const initials = initialsOf(name);
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -266,7 +273,7 @@ function AppShellInner({
             </span>
             <div className="admin-workspace-text">
               <b>Platform HQ</b>
-              <span>Full admin access</span>
+              <span>{adminRole && adminRole !== "super" ? `${ADMIN_ROLE_META[adminRole].label} access` : "Full admin access"}</span>
             </div>
             <span className="admin-workspace-live" title="Live" />
           </div>

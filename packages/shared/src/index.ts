@@ -71,6 +71,32 @@ export function dashboardPathFor(accountType: AccountType): string {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Admin team roles — which Admin Console sections each role can open.
+// null / "super" = everything. Enforced on routes (proxy) and in AppShell.
+// ---------------------------------------------------------------------------
+export const ADMIN_ROLES = ["super", "operations", "finance", "support", "content"] as const;
+export type AdminRole = (typeof ADMIN_ROLES)[number];
+export const ADMIN_ROLE_META: Record<AdminRole, { label: string; desc: string }> = {
+  super: { label: "Super admin", desc: "Everything, including settings, access control, audit log and the admin team." },
+  operations: { label: "Operations", desc: "Users, approvals, verifications, campaigns, collaborations, social and Google reviews." },
+  finance: { label: "Finance", desc: "Transactions, payouts, invoices, memberships, pricing, sales and reports." },
+  support: { label: "Support", desc: "Support desk, users, campaigns, collaborations, agreements and deliverables." },
+  content: { label: "Content", desc: "Announcements, website content and the support desk." },
+};
+const ADMIN_ALWAYS = ["/admin/dashboard", "/admin/notifications"];
+const ADMIN_ROLE_PATHS: Record<Exclude<AdminRole, "super">, string[]> = {
+  operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements"],
+  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/invoices", "/admin/memberships", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/collaborations"],
+  support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/agreements", "/admin/deliverables", "/admin/campaigns"],
+  content: ["/admin/announcements", "/admin/content", "/admin/support"],
+};
+export function adminCanAccess(role: AdminRole | null | undefined, pathname: string): boolean {
+  if (!role || role === "super") return true;
+  const allowed = [...ADMIN_ALWAYS, ...(ADMIN_ROLE_PATHS[role] ?? [])];
+  return pathname === "/admin" || allowed.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export interface Profile {
   id: string;
   account_type: AccountType;
@@ -90,6 +116,8 @@ export interface Profile {
   referral_code: string | null;
   referred_by: string | null;
   sales_commission_pct: number | null;
+  /** Admin team role (migration 0048); null = super admin. */
+  admin_role?: AdminRole | null;
   payout_method: "upi" | "bank" | "iban" | null;
   payout_upi_id: string | null;
   payout_bank_account: string | null;

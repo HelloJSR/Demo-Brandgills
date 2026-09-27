@@ -1,0 +1,108 @@
+import { redirect } from "next/navigation";
+import { requireRole } from "@/lib/auth/require-role";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { StatusBadge } from "@/components/admin/AdminUi";
+import { fmtDate, initialsOf } from "@/lib/format";
+import { ADMIN_ROLES, ADMIN_ROLE_META, type AdminRole } from "@brandgills/shared";
+import { inviteAdmin, setAdminRole } from "./actions";
+
+interface AdminRow {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  status: string;
+  admin_role?: AdminRole | null;
+  created_at: string;
+}
+
+// Who can run the Admin Console, and which sections each person opens.
+export default async function AdminTeamPage() {
+  const me = await requireRole("admin");
+  if (me.admin_role && me.admin_role !== "super") redirect("/admin/dashboard?denied=1");
+  // select("*") so the page works before migration 0048 adds admin_role.
+  const { data } = await createAdminClient().from("profiles").select("*").eq("account_type", "admin").order("created_at");
+  const admins = (data ?? []) as AdminRow[];
+  const roleOptions = ADMIN_ROLES.map((r) => (
+    <option key={r} value={r}>
+      {ADMIN_ROLE_META[r].label}
+    </option>
+  ));
+
+  return (
+    <div>
+      <PageHeader title="Admin Team" sub="Invite admins and choose what each one can open. Super admins see everything; other roles only see their own sections." />
+
+      <div className="adm-summary-grid mb-16">
+        {ADMIN_ROLES.map((r) => (
+          <div className="adm-summary" key={r}>
+            <div className="adm-summary-title">
+              <h4>
+                {ADMIN_ROLE_META[r].label} <small className="text-muted">({admins.filter((a) => (a.admin_role ?? "super") === r).length})</small>
+              </h4>
+              <p>{ADMIN_ROLE_META[r].desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card mb-16">
+        <div className="card-header">
+          <h3>Admins</h3>
+        </div>
+        <div className="adm-team-list">
+          {admins.map((a) => {
+            const role = a.admin_role ?? "super";
+            return (
+              <div className="adm-team-row" key={a.id}>
+                <span className="avatar sz-36">{initialsOf(a.full_name || a.username || "A")}</span>
+                <div className="adm-team-meta">
+                  <b>
+                    {a.full_name || a.username || "Admin"} {a.id === me.id && <small className="text-muted">(you)</small>}
+                  </b>
+                  <small>Since {fmtDate(a.created_at)}</small>
+                </div>
+                <StatusBadge tone={a.status === "active" ? "success" : "neutral"}>{a.status}</StatusBadge>
+                {a.id === me.id ? (
+                  <StatusBadge tone="gold">{ADMIN_ROLE_META[role].label}</StatusBadge>
+                ) : (
+                  <ActionForm action={setAdminRole.bind(null, a.id)} submitLabel="Save" submitClassName="btn btn-secondary btn-sm" inline>
+                    <select name="admin_role" defaultValue={role} aria-label="Role">
+                      {roleOptions}
+                    </select>
+                  </ActionForm>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <h3>Invite an admin</h3>
+        </div>
+        <p className="text-sm text-muted mb-16">They get an e-mail to set their own password, then sign in to the Admin Console with the role you choose.</p>
+        <ActionForm action={inviteAdmin} submitLabel="Send invite">
+          <div className="input-row">
+            <div className="field">
+              <label htmlFor="full_name">Full name</label>
+              <input id="full_name" name="full_name" required />
+            </div>
+            <div className="field">
+              <label htmlFor="email">E-mail</label>
+              <input id="email" name="email" type="email" required />
+            </div>
+            <div className="field">
+              <label htmlFor="admin_role">Role</label>
+              <select id="admin_role" name="admin_role" defaultValue="operations">
+                {roleOptions}
+              </select>
+            </div>
+          </div>
+        </ActionForm>
+      </div>
+    </div>
+  );
+}

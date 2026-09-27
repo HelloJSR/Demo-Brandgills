@@ -40,6 +40,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       navBadges={navBadges}
       idleTimeoutMinutes={settings.general.session_timeout_minutes}
       branding={brandingOf(settings)}
+      adminRole={profile.admin_role ?? null}
       systemStatus={integrationSummary()}
     >
       {children}

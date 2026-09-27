@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { dashboardPathFor, type AccountType, type Profile } from "@brandgills/shared";
+import { adminCanAccess, dashboardPathFor, type AccountType, type Profile } from "@brandgills/shared";
 
 // Header used to hand the profile row middleware already fetched down to the
 // Server Component render, so requireRole()/getCurrentProfile() don't redo
@@ -101,6 +101,14 @@ export async function updateSession(request: NextRequest) {
       if (requestedRole && requestedRole !== profile.account_type) {
         const url = request.nextUrl.clone();
         url.pathname = dashboardPathFor(profile.account_type);
+        return NextResponse.redirect(url);
+      }
+
+      // Admin team roles (migration 0048): a limited admin only opens their own sections.
+      if (requestedRole === "admin" && profile.account_type === "admin" && !adminCanAccess(profile.admin_role, pathname)) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/admin/dashboard";
+        url.search = "?denied=1";
         return NextResponse.redirect(url);
       }
 
