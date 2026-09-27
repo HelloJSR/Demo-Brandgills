@@ -58,6 +58,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       navLocks={navLocks}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
+      branding={extras.branding}
     >
       {children}
     </AppShell>

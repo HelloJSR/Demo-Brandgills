@@ -73,6 +73,76 @@ export default async function AdminSettingsPage() {
         <div className="adm-summary">
           <div className="adm-summary-top">
             <span className="adm-summary-icon">
+              <Icon name="image" size={16} />
+            </span>
+            <div className="adm-summary-title">
+              <h4>Branding</h4>
+              <p>Logo, tab icon, tagline, accent colour</p>
+            </div>
+          </div>
+          <div className="adm-summary-rows">
+            <div>
+              <span>Logo</span>
+              <b>{settings.branding.logo_url ? "Uploaded" : "Default mark"}</b>
+            </div>
+            <div>
+              <span>Tab icon</span>
+              <b>{settings.branding.favicon_url ? "Uploaded" : "Default"}</b>
+            </div>
+            <div>
+              <span>Tagline</span>
+              <b>{settings.branding.tagline || "AI Marketing Platform"}</b>
+            </div>
+            <div>
+              <span>Accent</span>
+              <b style={settings.branding.accent_color ? { color: settings.branding.accent_color } : undefined}>{settings.branding.accent_color || "Default gold"}</b>
+            </div>
+          </div>
+          <div className="adm-summary-foot">
+            <span />
+            <Link href="/admin/settings/branding" className="btn btn-secondary btn-sm">
+              <Icon name="edit" size={13} /> Edit
+            </Link>
+          </div>
+        </div>
+
+        <div className="adm-summary">
+          <div className="adm-summary-top">
+            <span className="adm-summary-icon">
+              <Icon name="list" size={16} />
+            </span>
+            <div className="adm-summary-title">
+              <h4>Billing & invoices</h4>
+              <p>Seller details and tax on invoices</p>
+            </div>
+          </div>
+          <div className="adm-summary-rows">
+            <div>
+              <span>Company</span>
+              <b>{settings.billing.company_name || "—"}</b>
+            </div>
+            <div>
+              <span>Tax no.</span>
+              <b>{settings.billing.tax_id || "—"}</b>
+            </div>
+            <div>
+              <span>VAT / GST</span>
+              <b>{settings.billing.tax_pct}%</b>
+            </div>
+          </div>
+          <div className="adm-summary-foot">
+            <Link href="/admin/invoices" className="btn btn-ghost btn-sm">
+              View invoices
+            </Link>
+            <Link href="/admin/settings/billing" className="btn btn-secondary btn-sm">
+              <Icon name="edit" size={13} /> Edit
+            </Link>
+          </div>
+        </div>
+
+        <div className="adm-summary">
+          <div className="adm-summary-top">
+            <span className="adm-summary-icon">
               <Icon name="bell" size={16} />
             </span>
             <div className="adm-summary-title">

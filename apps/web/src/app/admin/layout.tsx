@@ -4,6 +4,7 @@ import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
 import { getAdminPendingCounts } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { integrationSummary } from "@/lib/admin/integrations";
+import { brandingOf } from "@/lib/shell-extras";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("admin");
@@ -38,6 +39,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       notifications={notifications}
       navBadges={navBadges}
       idleTimeoutMinutes={settings.general.session_timeout_minutes}
+      branding={brandingOf(settings)}
       systemStatus={integrationSummary()}
     >
       {children}

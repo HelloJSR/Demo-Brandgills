@@ -107,7 +107,15 @@ export interface ShellNotification {
   time: string;
 }
 
+export interface ShellBranding {
+  name: string;
+  logoUrl: string | null;
+  tagline: string | null;
+}
+
 export function AppShell(props: {
+  /** Admin → Settings → Branding (sidebar logo, name, tagline). */
+  branding?: ShellBranding;
   role: AccountType;
   name: string;
   avatarUrl?: string | null;
@@ -138,6 +146,7 @@ export function AppShell(props: {
 }
 
 function AppShellInner({
+  branding,
   role,
   name,
   avatarUrl,
@@ -152,6 +161,7 @@ function AppShellInner({
   systemStatus,
   children,
 }: {
+  branding?: ShellBranding;
   role: AccountType;
   name: string;
   avatarUrl?: string | null;
@@ -236,12 +246,17 @@ function AppShellInner({
     >
       <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
         <div className="sidebar-brand">
-          <div className="mark">BG</div>
+          {branding?.logoUrl ? (
+            <div className="mark has-logo" style={{ backgroundImage: `url('${branding.logoUrl}')` }} aria-hidden />
+          ) : (
+            <div className="mark">{!branding?.name || branding.name === "BrandGills" ? "BG" : initialsOf(branding.name)}</div>
+          )}
           <div className="brand-text">
             <div className="name">
-              BrandGills<span style={{ color: "var(--color-gold)" }}>.</span>
+              {branding?.name || "BrandGills"}
+              <span style={{ color: "var(--color-gold)" }}>.</span>
             </div>
-            <div className="tag">{isAdmin ? "Admin Console" : "AI Marketing Platform"}</div>
+            <div className="tag">{isAdmin ? "Admin Console" : branding?.tagline || "AI Marketing Platform"}</div>
           </div>
         </div>
         {isAdmin ? (

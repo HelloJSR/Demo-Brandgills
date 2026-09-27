@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { invalidatePlatformSettings } from "@/lib/platform-settings";
@@ -87,6 +88,14 @@ function parseSection(section: Section, fd: FormData): object | string {
     case "access":
       // Saved from Admin → Access Control (saveFeatureMatrix / saveAccessRule).
       return "Access rules are managed on the Access Control page.";
+    case "branding":
+      // Has file uploads — saved by saveBranding below.
+      return "Branding is saved from the Branding page.";
+    case "billing": {
+      const tax = num(fd, "tax_pct", { min: 0, max: 50 });
+      if (typeof tax === "string") return tax;
+      return { company_name: text(fd, "company_name"), address: text(fd, "address"), tax_id: text(fd, "tax_id"), tax_pct: tax };
+    }
     case "notifications":
       return { email: bool(fd, "email"), whatsapp: bool(fd, "whatsapp"), sms: bool(fd, "sms"), push: bool(fd, "push") };
     case "sales": {
@@ -132,4 +141,52 @@ export async function savePlatformSettings(section: Section, _prev: AdminActionS
   revalidatePath("/brand", "layout");
   revalidatePath("/creator", "layout");
   return { success: "Saved." };
+}
+
+// -----------------------------------------------------------------------
+// Branding: logo + browser-tab icon uploads, tagline and accent colour.
+// Files go to the public campaign-media bucket under platform/.
+// -----------------------------------------------------------------------
+const MAX_BRAND_FILE = 2 * 1024 * 1024;
+
+async function uploadBrandFile(file: FormDataEntryValue | null, kind: "logo" | "favicon"): Promise<string | null | { error: string }> {
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (!file.type.startsWith("image/")) return { error: `The ${kind} must be an image.` };
+  if (file.size > MAX_BRAND_FILE) return { error: `The ${kind} must be under 2MB.` };
+  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `platform/${kind}-${Date.now()}.${ext}`;
+  const storage = createAdminClient().storage.from("campaign-media");
+  const { error } = await storage.upload(path, file, { contentType: file.type, upsert: true });
+  if (error) return { error: `Couldn't upload the ${kind}: ${error.message}` };
+  return storage.getPublicUrl(path).data.publicUrl;
+}
+
+export async function saveBranding(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
+  const current = mergePlatformSettings(row?.settings);
+
+  const accent = text(formData, "accent_color");
+  if (accent && !/^#[0-9a-f]{6}$/i.test(accent)) return { error: "Accent colour must be a hex value like #f3a33a." };
+
+  const logo = await uploadBrandFile(formData.get("logo"), "logo");
+  if (logo && typeof logo === "object") return logo;
+  const favicon = await uploadBrandFile(formData.get("favicon"), "favicon");
+  if (favicon && typeof favicon === "object") return favicon;
+
+  const branding = {
+    logo_url: formData.get("remove_logo") === "on" ? "" : (logo ?? current.branding.logo_url),
+    favicon_url: formData.get("remove_favicon") === "on" ? "" : (favicon ?? current.branding.favicon_url),
+    tagline: text(formData, "tagline").slice(0, 60),
+    accent_color: bool(formData, "reset_accent") ? "" : accent,
+  };
+  const { error } = await supabase
+    .from("platform_settings")
+    .upsert({ id: true, settings: { ...current, branding }, updated_at: new Date().toISOString(), updated_by: admin.id });
+  if (error) return { error: error.message };
+  invalidatePlatformSettings();
+  await logAdminAction(admin.id, "settings.branding", { entityType: "platform_settings", entityId: "branding", metadata: { before: current.branding, after: branding } });
+  revalidatePath("/", "layout");
+  return { success: "Branding saved." };
 }

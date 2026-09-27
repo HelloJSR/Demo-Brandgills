@@ -58,6 +58,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       navLocks={navLocks}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
+      branding={extras.branding}
       roleLabel={BUSINESS_TYPE_LABEL[businessTypeOf(profile.metadata)]}
     >
       {children}

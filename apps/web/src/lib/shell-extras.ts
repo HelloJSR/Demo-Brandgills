@@ -1,11 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import type { ShellBanner } from "@/components/shell/AnnouncementBar";
+import type { ShellBranding } from "@/components/shell/AppShell";
 
 // Admin-controlled chrome for the Creator/Brand portal shells: live
 // announcements targeted at this role (RLS already filters by audience and
 // schedule), the maintenance-mode notice, and the idle sign-out period.
-export async function getShellExtras(): Promise<{ banners: ShellBanner[]; idleTimeoutMinutes: number }> {
+/** Sidebar identity from Admin → Settings → Branding. */
+export function brandingOf(settings: Awaited<ReturnType<typeof getPlatformSettings>>): ShellBranding {
+  return { name: settings.general.platform_name || "BrandGills", logoUrl: settings.branding.logo_url || null, tagline: settings.branding.tagline || null };
+}
+
+export async function getShellExtras(): Promise<{ banners: ShellBanner[]; idleTimeoutMinutes: number; branding: ShellBranding }> {
   const supabase = await createClient();
   const [settings, { data }] = await Promise.all([
     getPlatformSettings(),
@@ -38,5 +44,5 @@ export async function getShellExtras(): Promise<{ banners: ShellBanner[]; idleTi
       online_code: null,
     });
   }
-  return { banners, idleTimeoutMinutes: settings.general.session_timeout_minutes };
+  return { banners, idleTimeoutMinutes: settings.general.session_timeout_minutes, branding: brandingOf(settings) };
 }

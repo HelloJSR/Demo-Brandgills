@@ -567,6 +567,22 @@ export interface PlatformSettings {
     maintenance_mode: boolean;
     session_timeout_minutes: number;
   };
+  /** Look of the platform: sidebar logo, browser tab icon, accent colour. */
+  branding: {
+    logo_url: string;
+    favicon_url: string;
+    tagline: string;
+    /** Hex like "#f3a33a"; empty = the built-in gold. */
+    accent_color: string;
+  };
+  /** Seller details printed on platform invoices. */
+  billing: {
+    company_name: string;
+    address: string;
+    tax_id: string;
+    /** VAT / GST %, included in the invoiced price. */
+    tax_pct: number;
+  };
   commission: {
     /** Default % held back from a creator's payout. */
     default_pct: number;
@@ -1096,6 +1112,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     maintenance_mode: false,
     session_timeout_minutes: 60,
   },
+  branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
+  billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
   commission: { default_pct: PLATFORM_FEE_PCT, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0 },
   credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0, validity_days: 0 },
