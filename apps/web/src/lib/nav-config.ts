@@ -132,6 +132,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "",
       items: [
+        { id: "team", label: "Team", icon: "users", href: "/brand/team" },
+        { id: "clients", label: "Client Brands", icon: "building", href: "/brand/clients" },
         { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
         { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
       ],

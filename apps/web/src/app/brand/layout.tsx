@@ -8,10 +8,14 @@ import { getPendingSignatureCount } from "@/lib/agreement-data";
 import { getDeliverablesActionCount } from "@/lib/deliverables-data";
 import { getShellExtras } from "@/lib/shell-extras";
 import { navFeatureLocks } from "@/lib/features";
-import { BUSINESS_TYPE_LABEL, businessTypeOf } from "@brandgills/shared";
+import { BUSINESS_TYPE_LABEL, businessTypeOf, WORKSPACE_ROLE_META, workspaceRoleAtLeast } from "@brandgills/shared";
+import { canManageClients, getActor, listWorkspaces } from "@/lib/workspace";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
+  // Team members / agencies work in this workspace as someone else (migration 0051).
+  const actor = await getActor();
+  const role = actor?.role ?? "owner";
   const supabase = await createClient();
 
   const [{ data: notifRows }, chatUnread, pendingApplications, pendingSignatures, deliverablesNeedingReview, extras, navLocks] = await Promise.all([
@@ -28,6 +32,16 @@ export default async function BrandLayout({ children }: { children: ReactNode })
     getShellExtras(),
     navFeatureLocks(profile.id, "brand"),
   ]);
+  const workspaces = await listWorkspaces(actor?.id ?? profile.id).catch(() => []);
+  const locks = { ...navLocks };
+  if (!workspaceRoleAtLeast(role, "admin")) {
+    locks["/brand/team"] = "off";
+    locks["/brand/wallet"] = "off";
+    locks["/brand/payments"] = "off";
+  }
+  // Client brands are run from the agency's own workspace.
+  const agencyHome = !actor && canManageClients(profile);
+  if (!agencyHome) locks["/brand/clients"] = "off";
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
     id: n.id,
@@ -50,16 +64,17 @@ export default async function BrandLayout({ children }: { children: ReactNode })
   return (
     <AppShell
       role="brand"
-      name={name}
+      name={actor ? actor.name : name}
       walletBalance={profile.wallet_balance ?? 0}
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}
-      navLocks={navLocks}
+      navLocks={locks}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}
-      roleLabel={BUSINESS_TYPE_LABEL[businessTypeOf(profile.metadata)]}
+      roleLabel={actor ? `${WORKSPACE_ROLE_META[role].label} · ${name}` : BUSINESS_TYPE_LABEL[businessTypeOf(profile.metadata)]}
+      workspace={{ currentId: profile.id, options: workspaces, canAddClient: agencyHome }}
     >
       {children}
     </AppShell>

@@ -97,6 +97,22 @@ export function adminCanAccess(role: AdminRole | null | undefined, pathname: str
   return pathname === "/admin" || allowed.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+// ---------------------------------------------------------------------------
+// Brand workspaces (migration 0051): team members and agency client brands.
+// ---------------------------------------------------------------------------
+export const WORKSPACE_ROLES = ["owner", "admin", "editor", "viewer"] as const;
+export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+export const WORKSPACE_ROLE_META: Record<WorkspaceRole, { label: string; desc: string }> = {
+  owner: { label: "Owner", desc: "Full control, including the team." },
+  admin: { label: "Admin", desc: "Everything — campaigns, money, brand profile and the team." },
+  editor: { label: "Editor", desc: "Runs campaigns, discovery, chats, agreements and deliverables. No wallet, billing, team or brand profile." },
+  viewer: { label: "Viewer", desc: "Can see everything, change nothing." },
+};
+const WS_RANK: Record<WorkspaceRole, number> = { viewer: 1, editor: 2, admin: 3, owner: 4 };
+export function workspaceRoleAtLeast(role: WorkspaceRole, min: WorkspaceRole): boolean {
+  return (WS_RANK[role] ?? 0) >= WS_RANK[min];
+}
+
 export interface Profile {
   id: string;
   account_type: AccountType;
@@ -118,6 +134,8 @@ export interface Profile {
   sales_commission_pct: number | null;
   /** Admin team role (migration 0048); null = super admin. */
   admin_role?: AdminRole | null;
+  /** Agency that created this client brand (migration 0051). */
+  managed_by?: string | null;
   payout_method: "upi" | "bank" | "iban" | null;
   payout_upi_id: string | null;
   payout_bank_account: string | null;

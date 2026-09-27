@@ -33,7 +33,9 @@ export async function notifyProfile(
     if (!pref.email || !isEmailProviderConnected()) return;
     const settings = await getPlatformSettings();
     if (!settings.notifications.email) return;
-    const { data } = await admin.auth.admin.getUserById(profileId);
+    // Agency client brands have no inbox of their own — mail the agency that manages them.
+    const { data: managed } = await admin.from("profiles").select("managed_by").eq("id", profileId).maybeSingle();
+    const { data } = await admin.auth.admin.getUserById(managed?.managed_by ?? profileId);
     const email = data.user?.email;
     if (!email) return;
     const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");

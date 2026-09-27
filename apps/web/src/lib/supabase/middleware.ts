@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { adminCanAccess, dashboardPathFor, type AccountType, type Profile } from "@brandgills/shared";
+import { adminCanAccess, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
 
 // Header used to hand the profile row middleware already fetched down to the
 // Server Component render, so requireRole()/getCurrentProfile() don't redo
@@ -8,6 +8,37 @@ import { adminCanAccess, dashboardPathFor, type AccountType, type Profile } from
 // Only ever set here (never left as whatever a client sent) and re-verified
 // on the read side, so it can't be spoofed.
 export const PROFILE_HEADER = "x-bg-profile";
+
+// Brand workspaces (migration 0051). When a team member / agency works in
+// another brand's workspace, PROFILE_HEADER carries that workspace's profile
+// (so every page and action works on the brand's data, with RLS allowing it
+// through workspace_members) and ACTOR_HEADER carries the real person and
+// their role. The chosen workspace lives in this cookie.
+export const ACTOR_HEADER = "x-bg-actor";
+export const WORKSPACE_COOKIE = "bg_ws";
+
+export interface WorkspaceActor {
+  id: string;
+  name: string;
+  role: WorkspaceRole;
+}
+
+// Pages a member needs at least this role for (the workspace owner always passes).
+const MEMBER_PATH_MIN: [string, WorkspaceRole][] = [
+  ["/brand/team", "admin"],
+  ["/brand/wallet", "admin"],
+  ["/brand/payments", "admin"],
+  ["/brand/profile/edit", "admin"],
+  ["/brand/clients", "owner"],
+];
+
+/** Request headers to forward, minus anything a client might have forged. */
+function forwardHeaders(request: NextRequest): Headers {
+  const h = new Headers(request.headers);
+  h.delete(PROFILE_HEADER);
+  h.delete(ACTOR_HEADER);
+  return h;
+}
 
 const ROLE_PREFIXES: Record<string, AccountType> = {
   creator: "creator",
@@ -23,7 +54,7 @@ function roleForPath(pathname: string): AccountType | null {
 }
 
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
+  let supabaseResponse = NextResponse.next({ request: { headers: forwardHeaders(request) } });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -35,7 +66,7 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          supabaseResponse = NextResponse.next({ request });
+          supabaseResponse = NextResponse.next({ request: { headers: forwardHeaders(request) } });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),
           );
@@ -71,6 +102,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   let profile: Profile | null = null;
+  let actor: WorkspaceActor | null = null;
 
   if (user && (requestedRole || pathname === "/")) {
     // Full row (not just account_type/status) so the fast-path below can
@@ -112,6 +144,39 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(url);
       }
 
+      // Brand workspaces: switch to the chosen workspace when this person is
+      // an active member of it (team-only accounts always work in one).
+      if (requestedRole === "brand" && profile.account_type === "brand" && profile.status === "active") {
+        const wanted = request.cookies.get(WORKSPACE_COOKIE)?.value;
+        const teamOnly = (profile.metadata as Record<string, unknown> | null)?.team_member_only === true;
+        if ((wanted && wanted !== profile.id) || teamOnly) {
+          const { data: rows } = await supabase.from("workspace_members").select("workspace_id, role").eq("member_id", profile.id).eq("status", "active");
+          const memberships = (rows ?? []) as { workspace_id: string; role: WorkspaceRole }[];
+          const chosen = memberships.find((m) => m.workspace_id === wanted) ?? (teamOnly ? memberships[0] : undefined);
+          if (chosen) {
+            const { data: ws } = await supabase.from("profiles").select("*").eq("id", chosen.workspace_id).maybeSingle<Profile>();
+            if (ws && ws.account_type === "brand" && ws.status === "active") {
+              actor = { id: profile.id, name: profile.full_name || profile.business_name || profile.username || "Team member", role: chosen.role };
+              profile = ws;
+            }
+          }
+        }
+
+        if (actor) {
+          // Viewers are read-only: no server actions at all (RLS also blocks their writes).
+          if (actor.role === "viewer" && request.method === "POST" && request.headers.has("next-action")) {
+            return new NextResponse("Your role in this workspace is view-only.", { status: 403 });
+          }
+          const rule = MEMBER_PATH_MIN.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
+          if (rule && !workspaceRoleAtLeast(actor.role, rule[1])) {
+            const url = request.nextUrl.clone();
+            url.pathname = "/brand/dashboard";
+            url.search = "?denied=1";
+            return NextResponse.redirect(url);
+          }
+        }
+      }
+
       if (pathname === "/" && profile.status === "active") {
         const url = request.nextUrl.clone();
         url.pathname = dashboardPathFor(profile.account_type);
@@ -125,8 +190,9 @@ export async function updateSession(request: NextRequest) {
   // Re-verified again on the read side (requireRole/getCurrentProfile), so
   // this is a performance fast-path, not a trust boundary by itself.
   if (profile && profile.status === "active") {
-    const headers = new Headers(request.headers);
+    const headers = forwardHeaders(request);
     headers.set(PROFILE_HEADER, JSON.stringify(profile));
+    if (actor) headers.set(ACTOR_HEADER, encodeURIComponent(JSON.stringify(actor)));
     const augmented = NextResponse.next({ request: { headers } });
     supabaseResponse.cookies.getAll().forEach((cookie) => augmented.cookies.set(cookie));
     supabaseResponse = augmented;

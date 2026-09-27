@@ -7,9 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { CountrySettingCard } from "@/components/account/CountrySettingCard";
 import { GalleryPanel } from "@/components/brand-profile/GalleryPanel";
 import { DocumentsPanel } from "@/components/brand-profile/DocumentsPanel";
-import { TeamPanel } from "@/components/brand-profile/TeamPanel";
 import { ProfileTabs } from "@/components/brand-profile/ProfileTabs";
-import type { BrandProfile, BrandDocument, BrandTeamInvite } from "@brandgills/shared";
+import type { BrandProfile, BrandDocument } from "@brandgills/shared";
 import { initialsOf, fmtDate } from "@/lib/format";
 import { getBrandCampaigns, summarizeCampaigns } from "@/lib/campaign-data";
 
@@ -426,7 +425,19 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                   </div>
                 </div>
               ),
-              team: <TeamPanel invites={(teamInvites ?? []) as BrandTeamInvite[]} />,
+              team: (
+                <div className="card">
+                  <div className="card-header">
+                    <h3>Team</h3>
+                  </div>
+                  <p className="text-sm text-muted mb-16">
+                    Teammates now get their own login for this brand — Admin, Editor or Viewer. {teamInvites?.length ? `(${teamInvites.length} older invite${teamInvites.length === 1 ? "" : "s"} from before are listed there too.)` : ""}
+                  </p>
+                  <Link href="/brand/team" className="btn btn-gold btn-sm">
+                    Manage team
+                  </Link>
+                </div>
+              ),
               preferences: <CountrySettingCard country={profile.country} />,
             }}
           />

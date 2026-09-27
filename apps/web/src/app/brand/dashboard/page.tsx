@@ -37,7 +37,8 @@ function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; titl
   );
 }
 
-export default async function BrandDashboardPage() {
+export default async function BrandDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const { denied } = await searchParams;
   const profile = await getCurrentProfile();
   const data = await getBrandDashboardData(profile.id);
   const money = (n: number | null) => fmtCurrencyLocalized(n, profile.country);
@@ -66,6 +67,7 @@ export default async function BrandDashboardPage() {
 
   return (
     <div className="db">
+      {denied && <div className="auth-error">That page needs a higher role in this workspace — ask the brand owner or an admin.</div>}
       {/* ---------------- Hero ---------------- */}
       <section className="db-hero">
         <div className="db-hero-copy">

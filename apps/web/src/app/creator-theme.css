@@ -456,3 +456,125 @@
 :root[data-theme="light"] #app:is(.portal-creator, .portal-brand) .content {
   background: var(--color-background);
 }
+
+/* Brand workspace switcher (team workspaces + agency client brands) */
+.ws-switch {
+  position: relative;
+  margin: 4px 12px 10px;
+}
+.ws-current {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.ws-current:hover,
+.ws-switch.open .ws-current {
+  border-color: var(--color-gold);
+}
+.ws-current > svg {
+  margin-left: auto;
+  color: var(--color-muted);
+}
+.ws-logo {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--color-gold-light, #ffbe5c), var(--color-gold));
+  background-size: cover;
+  background-position: center;
+}
+.ws-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ws-text b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-text small {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.ws-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+}
+.ws-menu-label {
+  padding: 6px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.ws-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.ws-item:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+}
+.ws-item.active {
+  background: color-mix(in srgb, var(--color-gold) 10%, transparent);
+}
+.ws-item > svg {
+  margin-left: auto;
+  color: var(--color-gold);
+}
+.ws-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 9px 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.sidebar.collapsed .ws-switch {
+  margin: 4px 8px 10px;
+}
+.sidebar.collapsed .ws-current {
+  justify-content: center;
+  padding: 6px;
+}
+a.ws-item {
+  text-decoration: none;
+}
+a.ws-item[aria-current="true"] {
+  cursor: default;
+}

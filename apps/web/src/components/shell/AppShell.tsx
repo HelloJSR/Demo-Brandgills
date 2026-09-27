@@ -16,6 +16,7 @@ import { fmtNumber, initialsOf } from "@/lib/format";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { logoutAction } from "@/app/(auth)/actions";
 import { adminCanAccess, ADMIN_ROLE_META, type AccountType, type AdminRole } from "@brandgills/shared";
+import { WorkspaceSwitcher, type SwitcherOption } from "@/components/shell/WorkspaceSwitcher";
 
 // The current tab's own name, shown where a generic global search box used
 // to sit — most pages had nothing wired to actually search, and the ones
@@ -114,6 +115,8 @@ export interface ShellBranding {
 }
 
 export function AppShell(props: {
+  /** Brand portal: workspace switcher (own brand, team workspaces, agency client brands). */
+  workspace?: { currentId: string; options: SwitcherOption[]; canAddClient: boolean };
   /** Console-style portals (Sales): the line under the workspace name. */
   workspaceSub?: string;
   /** Admin team role (null = super admin). */
@@ -150,6 +153,7 @@ export function AppShell(props: {
 }
 
 function AppShellInner({
+  workspace,
   workspaceSub,
   adminRole,
   branding,
@@ -167,6 +171,7 @@ function AppShellInner({
   systemStatus,
   children,
 }: {
+  workspace?: { currentId: string; options: SwitcherOption[]; canAddClient: boolean };
   workspaceSub?: string;
   adminRole?: AdminRole | null;
   branding?: ShellBranding;
@@ -299,7 +304,12 @@ function AppShellInner({
               </span>
             </Link>
           ) : (
-            !isAdmin && <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
+            !isAdmin &&
+            (workspace && workspace.options.length > 0 ? (
+              <WorkspaceSwitcher currentId={workspace.currentId} options={workspace.options} canAddClient={workspace.canAddClient} collapsed={collapsed} />
+            ) : (
+              <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
+            ))
           )
         )}
         <nav className="sidebar-nav">
