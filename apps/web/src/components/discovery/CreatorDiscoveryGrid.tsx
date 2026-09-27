@@ -465,39 +465,20 @@ export function CreatorDiscoveryGrid({
 
   return (
     <div>
-      <div className="fx-bar mb-16">
-        <label className="fx-search">
-          <Icon name="search" size={16} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search creators by name, niche, location or keywords…" aria-label="Search creators" />
-          {search && (
-            <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
-              <Icon name="close" size={12} />
-            </button>
-          )}
-        </label>
-      </div>
-      <div className="disco-tabs-row">
-        <div className="disco-tabs">
-          <button type="button" className={`disco-tab${tab === "all" ? " active" : ""}`} onClick={() => setTab("all")}>
-            All Creators
-          </button>
-          <button type="button" className={`disco-tab${tab === "recommended" ? " active" : ""}`} onClick={() => setTab("recommended")}>
-            AI Recommended
-          </button>
-          <button type="button" className={`disco-tab${tab === "trending" ? " active" : ""}`} onClick={() => setTab("trending")}>
-            <Icon name="trendUp" size={13} /> Trending
-          </button>
-          <button type="button" className={`disco-tab${tab === "saved" ? " active" : ""}`} onClick={() => setTab("saved")}>
-            Saved Creators{savedCreators.length > 0 ? ` (${savedCreators.length})` : ""}
-          </button>
-          <button type="button" className={`disco-tab${tab === "recent" ? " active" : ""}`} onClick={() => setTab("recent")}>
-            Recently Viewed
-          </button>
-        </div>
-        <div className="disco-tabs-row-right">
+      <div className="fx-bar fx-inline mb-16">
+        <div className="fx-bar-row">
+          <label className="fx-search">
+            <Icon name="search" size={16} />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search creators by name, niche, location or keywords…" aria-label="Search creators" />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </label>
           {tab === "all" && (
-            <div className="disco-sort">
-              <span className="disco-sort-label">Sort By</span>
+            <div className="fx-sort">
+              <Icon name="filter" size={13} />
               <CustomSelect
                 ariaLabel="Sort by"
                 value={appliedFilters.sortBy}
@@ -506,25 +487,44 @@ export function CreatorDiscoveryGrid({
               />
             </div>
           )}
-          <div className="disco-count">{fmtNumber(verifiedCount)}+ Verified Creators</div>
+          {tab !== "recommended" && (
+            <div className="fx-view" role="group" aria-label="View">
+              <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view" title="Grid">
+                <Icon name="grid" size={15} />
+              </button>
+              <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="List view" title="Columns / List">
+                <Icon name="list" size={15} />
+              </button>
+              <button type="button" className={view === "compact" ? "active" : ""} onClick={() => setView("compact")} aria-label="Compact view" title="Compact">
+                <Icon name="users" size={15} />
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="fx-bar-row wrap disco-fx-tabs">
+          <div className="fx-tabs" role="tablist">
+            {(
+              [
+                ["all", "All Creators", creators.length],
+                ["recommended", "AI Recommended", null],
+                ["trending", "Trending", null],
+                ["saved", "Saved", savedCreators.length],
+                ["recent", "Recently Viewed", recentCreators.length],
+              ] as [DiscoveryTab, string, number | null][]
+            ).map(([key, label, n]) => (
+              <button type="button" role="tab" aria-selected={tab === key} key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
+                {key === "recommended" && <Icon name="ai" size={13} />}
+                {key === "trending" && <Icon name="trendUp" size={13} />}
+                {label}
+                {n != null && <span>{n}</span>}
+              </button>
+            ))}
+          </div>
+          <span className="disco-fx-count">
+            <Icon name="checkCircle" size={13} /> {fmtNumber(verifiedCount)} verified creators
+          </span>
         </div>
       </div>
-
-      {tab !== "recommended" && (
-        <div className="discovery-toolbar" style={{ justifyContent: "flex-end" }}>
-          <div className="view-toggle">
-            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>
-              Grid
-            </button>
-            <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")}>
-              Columns / List
-            </button>
-            <button type="button" className={view === "compact" ? "active" : ""} onClick={() => setView("compact")}>
-              Compact
-            </button>
-          </div>
-        </div>
-      )}
 
       {tab === "all" && (
         <DiscoveryFilterBar

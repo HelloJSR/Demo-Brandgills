@@ -105,7 +105,7 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
 
   return (
     <div>
-      <div className="fx-bar mb-16">
+      <div className="fx-bar fx-inline mb-16">
         <div className="fx-bar-row">
           <label className="fx-search">
             <Icon name="search" size={16} />
