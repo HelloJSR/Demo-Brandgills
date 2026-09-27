@@ -128,17 +128,21 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   if (target !== null && !(target >= 0)) return { error: "Target must be 0 or more." };
   const sponsor = await resolveSponsor(formData);
   if ("error" in sponsor) return { error: sponsor.error };
+  // Optional: set a temporary password here instead of e-mailing an invite
+  // (e.g. testing on localhost, or no e-mail access). They can change it
+  // later from Profile & Payouts.
+  const tempPassword = String(formData.get("temp_password") ?? "");
+  if (tempPassword && tempPassword.length < 8) return { error: "The temporary password must be at least 8 characters." };
 
   const service = createAdminClient();
-  const { data: invited, error: inviteError } = await service.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName, mobile },
-    redirectTo: `${await appOrigin()}/accept-invite`,
-  });
-  if (inviteError || !invited.user) {
-    const msg = inviteError?.message ?? "Invite failed.";
+  const created = tempPassword
+    ? await service.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: fullName, mobile } })
+    : await service.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName, mobile }, redirectTo: `${await appOrigin()}/accept-invite` });
+  if (created.error || !created.data.user) {
+    const msg = created.error?.message ?? "Couldn't create the account.";
     return { error: /already been registered|already exists/i.test(msg) ? "An account with this e-mail already exists." : msg };
   }
-  const userId = invited.user.id;
+  const userId = created.data.user.id;
 
   // The signup trigger created a plain profile; turn it into an active
   // Sales Team account with its own referral code and sponsor (service
@@ -180,7 +184,7 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   await logAdminAction(admin.id, "sales.member_add", { targetUserId: userId, entityType: "sales_member", entityId: userId, notes: email, metadata: { pct, target, sponsor: sponsor.id } });
   revalidatePath("/admin/sales");
   revalidatePath("/admin/users");
-  redirect("/admin/sales?added=1");
+  redirect(tempPassword ? "/admin/sales?added=2" : "/admin/sales?added=1");
 }
 
 export async function resendSalesInvite(userId: string, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
@@ -376,4 +380,25 @@ export async function setSalesMemberActive(userId: string, active: boolean): Pro
   });
   revalidatePath("/admin/sales");
   return { success: active ? "Member activated." : "Member deactivated." };
+}
+
+// -----------------------------------------------------------------------
+// Set a sign-in password for a sales member directly (skips the e-mail
+// invite — e.g. the invite link points at a domain that isn't live yet).
+// Also confirms their e-mail so they can sign in immediately.
+// -----------------------------------------------------------------------
+export async function setSalesMemberPassword(userId: string, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("password_confirm") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  const service = createAdminClient();
+  const { data: member } = await service.from("profiles").select("id, account_type").eq("id", userId).maybeSingle();
+  if (!member || member.account_type !== "sales") return { error: "Sales member not found." };
+  const { error } = await service.auth.admin.updateUserById(userId, { password, email_confirm: true });
+  if (error) return { error: error.message };
+  await logAdminAction(admin.id, "sales.member_password", { targetUserId: userId, entityType: "sales_member", entityId: userId });
+  revalidatePath("/admin/sales");
+  return { success: "Password set — they can sign in now and change it from Profile & Payouts." };
 }

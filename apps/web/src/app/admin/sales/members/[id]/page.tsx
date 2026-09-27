@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { displayName, isUuid } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
-import { saveSalesMember } from "../../actions";
+import { saveSalesMember, setSalesMemberPassword } from "../../actions";
 
 export default async function EditSalesMemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -86,6 +86,26 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
           )}
         </FormSection>
       </ActionForm>
+
+      <div className="mt-16">
+        <ActionForm action={setSalesMemberPassword.bind(null, m.id)} submitLabel="Set password">
+          <FormSection
+            title="Sign-in password"
+            hint="Sets their login password directly and confirms their e-mail — use it when the invite e-mail can't be used (e.g. testing on localhost). Share it privately; they can change it from Profile & Payouts."
+          >
+            <div className="adm-fields-2">
+              <div className="field">
+                <label htmlFor="password">New password</label>
+                <input id="password" name="password" type="password" minLength={8} autoComplete="new-password" required />
+              </div>
+              <div className="field">
+                <label htmlFor="password_confirm">Confirm password</label>
+                <input id="password_confirm" name="password_confirm" type="password" minLength={8} autoComplete="new-password" required />
+              </div>
+            </div>
+          </FormSection>
+        </ActionForm>
+      </div>
     </AdminFormPage>
   );
 }

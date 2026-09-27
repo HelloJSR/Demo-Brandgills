@@ -19,10 +19,10 @@ export default async function AddSalesMemberPage() {
       backHref="/admin/sales"
       backLabel="Sales Team & Referrals"
       title="Add sales team member"
-      description="Sales accounts are created only by an admin. They get an e-mail invite to set their own password."
+      description="Sales accounts are created only by an admin. They get an e-mail invite to set their own password — or set a temporary password below to skip the e-mail."
       icon="users"
     >
-      <ActionForm action={addSalesMember} submitLabel="Send invite" pendingLabel="Sending invite…" cancelHref="/admin/sales">
+      <ActionForm action={addSalesMember} submitLabel="Add member" pendingLabel="Adding…" cancelHref="/admin/sales">
         <FormSection title="Person">
           <div className="field">
             <label htmlFor="full_name">Full name</label>
@@ -38,6 +38,12 @@ export default async function AddSalesMemberPage() {
               <label htmlFor="mobile">Mobile (optional)</label>
               <input id="mobile" name="mobile" type="tel" placeholder="+971 50 123 4567" />
             </div>
+          </div>
+        </FormSection>
+        <FormSection title="Sign-in" hint="Leave empty to e-mail an invite link. Fill it to create the login right away (useful for testing on localhost) — share the password privately; they can change it from Profile & Payouts.">
+          <div className="field" style={{ maxWidth: 320 }}>
+            <label htmlFor="temp_password">Temporary password (optional)</label>
+            <input id="temp_password" name="temp_password" type="password" minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
           </div>
         </FormSection>
         <FormSection title="Sponsor" hint="Whose referral code did they join with? Their sponsor (and the sponsor's sponsor…) earn team commission on this member's sales.">

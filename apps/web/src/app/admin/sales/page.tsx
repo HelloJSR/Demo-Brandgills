@@ -122,6 +122,12 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
           </>
         }
       />
+      {params.added === "2" && (
+        <div className="alert-banner mb-16 admin-success-banner">
+          <Icon name="checkCircle" size={15} />
+          <span>Team member added with the temporary password you set — they can sign in right away and change it from Profile &amp; Payouts.</span>
+        </div>
+      )}
       {params.added === "1" && (
         <div className="alert-banner mb-16 admin-success-banner">
           <Icon name="checkCircle" size={15} />
