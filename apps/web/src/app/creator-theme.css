@@ -50,6 +50,30 @@
   background: var(--color-background);
 }
 
+/* Brand light mode = the Admin console light look (cool whites, admin gold). */
+:root[data-theme="light"] #app.portal-brand {
+  --color-background: #f6f6f9;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f4f3f8;
+  --color-border: #e7e6ee;
+  --color-border-strong: #d4d2df;
+  --color-text: #15141c;
+  --color-text-secondary: #54526a;
+  --color-muted: #8a889d;
+  --color-neutral-bg: #f1f0f6;
+  --color-gold: #b8860b;
+  --color-gold-light: #d8a520;
+  --color-gold-soft: rgba(184, 134, 11, 0.12);
+
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #ecebf2;
+  --sidebar-hover-bg: #f4f3f9;
+  --sidebar-active-bg: rgba(184, 134, 11, 0.09);
+
+  --shadow-sm: 0 1px 2px rgba(22, 20, 45, 0.05), 0 1px 1px rgba(22, 20, 45, 0.03);
+  --shadow: 0 10px 30px rgba(22, 20, 45, 0.08);
+}
+
 /* Flat charcoal canvas — no tinted glows behind the cards. */
 #app:is(.portal-creator, .portal-brand) .content,
 #app:is(.portal-creator, .portal-brand) .content:has(.db) {
@@ -425,4 +449,10 @@
 .reconnect-text span {
   font-size: 12.5px;
   color: var(--color-text-secondary);
+}
+
+/* Brand light: the dashboard canvas follows the admin background too. */
+:root[data-theme="light"] #app.portal-brand .content:has(.db),
+:root[data-theme="light"] #app.portal-brand .content {
+  background: var(--color-background);
 }
