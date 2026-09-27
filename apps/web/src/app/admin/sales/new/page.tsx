@@ -6,6 +6,7 @@ import { displayName } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { addSalesMember } from "../actions";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default async function AddSalesMemberPage() {
   const supabase = await createClient();
@@ -43,7 +44,7 @@ export default async function AddSalesMemberPage() {
         <FormSection title="Sign-in" hint="Leave empty to e-mail an invite link. Fill it to create the login right away (useful for testing on localhost) — share the password privately; they can change it from Profile & Payouts.">
           <div className="field" style={{ maxWidth: 320 }}>
             <label htmlFor="temp_password">Temporary password (optional)</label>
-            <input id="temp_password" name="temp_password" type="password" minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
+            <PasswordInput id="temp_password" name="temp_password" minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
           </div>
         </FormSection>
         <FormSection title="Sponsor" hint="Whose referral code did they join with? Their sponsor (and the sponsor's sponsor…) earn team commission on this member's sales.">

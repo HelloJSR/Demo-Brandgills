@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { createClient } from "@/lib/supabase/client";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 type Phase = "checking" | "ready" | "invalid" | "done";
 
@@ -92,12 +93,12 @@ export default function AcceptInvitePage() {
           {error && <div className="auth-error">{error}</div>}
           <div className="field">
             <label htmlFor="password">New Password</label>
-            <input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <PasswordInput id="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             <div className="hint">Use at least 8 characters.</div>
           </div>
           <div className="field">
             <label htmlFor="confirm">Confirm Password</label>
-            <input id="confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+            <PasswordInput id="confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </div>
           <button className="btn btn-gold btn-block" type="submit" disabled={pending}>
             {pending ? "Saving…" : "Set password & continue"}

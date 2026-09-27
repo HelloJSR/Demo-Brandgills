@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { createClient } from "@/lib/supabase/client";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -54,9 +55,8 @@ export default function ResetPasswordPage() {
         <form onSubmit={handleSubmit}>
           <div className="field">
             <label htmlFor="password">New Password</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               placeholder="Enter new password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -65,9 +65,8 @@ export default function ResetPasswordPage() {
           </div>
           <div className="field">
             <label htmlFor="confirm">Confirm New Password</label>
-            <input
+            <PasswordInput
               id="confirm"
-              type="password"
               placeholder="Re-enter new password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

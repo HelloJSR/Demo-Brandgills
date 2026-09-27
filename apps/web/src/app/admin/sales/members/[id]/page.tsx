@@ -6,6 +6,7 @@ import { displayName, isUuid } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { saveSalesMember, setSalesMemberPassword } from "../../actions";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default async function EditSalesMemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -96,11 +97,11 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
             <div className="adm-fields-2">
               <div className="field">
                 <label htmlFor="password">New password</label>
-                <input id="password" name="password" type="password" minLength={8} autoComplete="new-password" required />
+                <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" required />
               </div>
               <div className="field">
                 <label htmlFor="password_confirm">Confirm password</label>
-                <input id="password_confirm" name="password_confirm" type="password" minLength={8} autoComplete="new-password" required />
+                <PasswordInput id="password_confirm" name="password_confirm" minLength={8} autoComplete="new-password" required />
               </div>
             </div>
           </FormSection>
