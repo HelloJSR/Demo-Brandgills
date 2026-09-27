@@ -50,8 +50,8 @@
   background: var(--color-background);
 }
 
-/* Brand light mode = the Admin console light look (cool whites, admin gold). */
-:root[data-theme="light"] #app.portal-brand {
+/* Creator + Brand light mode = the Admin console light look (cool whites, admin gold). */
+:root[data-theme="light"] #app:is(.portal-creator, .portal-brand) {
   --color-background: #f6f6f9;
   --color-surface: #ffffff;
   --color-surface-alt: #f4f3f8;
@@ -451,8 +451,8 @@
   color: var(--color-text-secondary);
 }
 
-/* Brand light: the dashboard canvas follows the admin background too. */
-:root[data-theme="light"] #app.portal-brand .content:has(.db),
-:root[data-theme="light"] #app.portal-brand .content {
+/* Portal light: the dashboard canvas follows the admin background too. */
+:root[data-theme="light"] #app:is(.portal-creator, .portal-brand) .content:has(.db),
+:root[data-theme="light"] #app:is(.portal-creator, .portal-brand) .content {
   background: var(--color-background);
 }
