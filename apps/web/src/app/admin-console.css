@@ -1890,3 +1890,214 @@
 .adm-denied {
   margin-bottom: 16px;
 }
+
+/* ============================================================================
+   Sales portal (§4.22) — console look shared with Admin
+   ========================================================================== */
+.sp-ref {
+  display: flex;
+  gap: 24px;
+  align-items: stretch;
+}
+.sp-ref-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-ref-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin-top: 6px;
+}
+.sp-ref-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--color-gold);
+  background: var(--color-gold-soft, rgba(201, 162, 39, 0.1));
+}
+.sp-ref-code b {
+  font-size: 20px;
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+}
+.sp-ref-code button,
+.sp-ref-link button:not(.btn) {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.sp-ref-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+}
+.sp-ref-link span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sp-ref-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sp-ref-qr {
+  width: 200px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sp-ref-qr img,
+.sp-ref-qr-ph {
+  width: 180px;
+  height: 180px;
+  border-radius: 14px;
+  background: #fff;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+}
+.sp-ref-qr .disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.sp-ref-empty {
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.sp-target-bar {
+  margin-top: 12px;
+  height: 8px;
+  max-width: 420px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+  overflow: hidden;
+}
+.sp-target-bar.lg {
+  max-width: none;
+  height: 12px;
+  margin-top: 4px;
+}
+.sp-target-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--adm-ai-grad, linear-gradient(90deg, var(--color-gold), var(--color-gold-light)));
+}
+.sp-big-pct {
+  font-size: 28px;
+  color: var(--color-gold);
+}
+.sp-mini-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.sp-mini-target span {
+  width: 70px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+  overflow: hidden;
+}
+.sp-mini-target i {
+  display: block;
+  height: 100%;
+  background: var(--color-gold);
+}
+.sp-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.sp-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: var(--adm-radius, 14px);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-gold);
+}
+.sp-step b {
+  color: var(--color-text);
+  font-size: 14px;
+}
+.sp-step p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+.sp-step-no {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 22px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+.sp-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sp-rules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+}
+.sp-rules li:last-child {
+  border-bottom: 0;
+}
+.sp-rules li span {
+  color: var(--color-text-secondary);
+}
+.sp-tree-me {
+  padding-bottom: 6px;
+}
+@media (max-width: 900px) {
+  .sp-ref {
+    flex-direction: column;
+  }
+  .sp-ref-qr {
+    width: auto;
+  }
+  .sp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

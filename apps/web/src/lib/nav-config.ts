@@ -199,7 +199,35 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       ],
     },
   ],
-  sales: [{ section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] }],
+  // Sales portal — proposal §4.22 (admin-console look).
+  sales: [
+    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] },
+    {
+      section: "Selling",
+      items: [
+        { id: "referral", label: "Referral Link & QR", icon: "qr", href: "/sales/referral" },
+        { id: "customers", label: "My Customers", icon: "users", href: "/sales/customers" },
+        { id: "commissions", label: "Sales & Commissions", icon: "dirham", href: "/sales/commissions" },
+        { id: "record", label: "Report On-site Sale", icon: "plus", href: "/sales/record" },
+      ],
+    },
+    {
+      section: "Team",
+      items: [
+        { id: "team", label: "My Team", icon: "sales", href: "/sales/team" },
+        { id: "targets", label: "Targets", icon: "target", href: "/sales/targets" },
+        { id: "reports", label: "Reports", icon: "reports", href: "/sales/reports" },
+      ],
+    },
+    {
+      section: "Account",
+      items: [
+        { id: "notifications", label: "Notifications", icon: "bell", href: "/sales/notifications" },
+        { id: "support", label: "Help & Support", icon: "chat", href: "/sales/support" },
+        { id: "profile", label: "Profile & Payouts", icon: "settings", href: "/sales/profile" },
+      ],
+    },
+  ],
 };
 
 export const ROLE_LABEL: Record<AccountType, string> = {

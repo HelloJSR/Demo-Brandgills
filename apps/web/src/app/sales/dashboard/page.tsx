@@ -1,13 +1,213 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { DashboardStub } from "@/components/dashboard/DashboardStub";
+import { getSalesContext, isLive, monthlySeries, salesSummary } from "@/lib/sales-portal";
+import { AreaChart, Donut } from "@/components/admin/AdminCharts";
+import { StatusBadge } from "@/components/admin/AdminUi";
+import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
+import { fmtRelativeTime, initialsOf } from "@/lib/format";
+
+const STATUS_TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
 
 export default async function SalesDashboardPage() {
-  const profile = await requireRole("sales");
+  const me = await requireRole("sales");
+  const ctx = await getSalesContext(me);
+  const s = salesSummary(ctx);
+  const money = (n: number | null) => (n == null ? "—" : fmtCurrencyLocalized(n, me.country));
+  const series = monthlySeries(ctx, 6);
+  const firstName = (me.full_name || "there").split(" ")[0];
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+  const kpis: { label: string; value: string; note: string; icon: IconName }[] = [
+    { label: "Referral sign-ups", value: String(s.referrals), note: `${s.leads} lead${s.leads === 1 ? "" : "s"} yet to buy`, icon: "users" },
+    { label: "Confirmed sales", value: String(s.confirmed), note: `${s.cancelled} cancelled · ${s.conversion != null ? `${s.conversion}% conversion` : "no sign-ups yet"}`, icon: "checkCircle" },
+    { label: "Sales revenue", value: money(s.revenue), note: `This month ${money(s.monthRevenue)}`, icon: "trendUp" },
+    { label: "Commission earned", value: money(s.earned), note: `${money(s.teamEarned)} from your team`, icon: "dirham" },
+  ];
+  const stats: { label: string; value: string; icon: IconName }[] = [
+    { label: "Pending", value: money(s.pending), icon: "clock" },
+    { label: "Approved", value: money(s.approved), icon: "checkCircle" },
+    { label: "Paid", value: money(s.paid), icon: "wallet" },
+    { label: "Rejected", value: money(s.rejected), icon: "close" },
+    { label: "Team size", value: String(ctx.team.length), icon: "sales" },
+  ];
+
+  const byType = (t: string) => ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.item_type === t).length;
+  const recent = ctx.sales.slice(0, 6);
+  const teamTop = ctx.team
+    .filter((m) => m.depth === 1)
+    .map((m) => ({ ...m, revenue: ctx.teamSales.filter((x) => x.sales_id === m.id && isLive(x)).reduce((a, b) => a + Number(b.sale_amount), 0) }))
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5);
+
   return (
-    <DashboardStub
-      roleLabel="Sales"
-      phaseNote="Phase 4 (Admin Portal) will build out referral tracking and commission management here."
-      profile={profile}
-    />
+    <div className="adm-dash">
+      <section className="adm-hero">
+        <div className="adm-hero-main">
+          <div className="adm-hero-eyebrow">
+            <span className="adm-live-dot" /> Sales overview · {today}
+          </div>
+          <h2>Welcome back, {firstName}</h2>
+          <p>
+            {s.target ? (
+              <>
+                <b>{s.targetPct}%</b> of this month&apos;s target ({money(s.target)}) reached
+              </>
+            ) : (
+              <>No target set for this month yet</>
+            )}
+            {" · "}
+            <b>{money(s.pending + s.approved)}</b> commission awaiting payout
+          </p>
+          {s.target ? (
+            <div className="sp-target-bar" aria-label="Monthly target progress">
+              <span style={{ width: `${Math.min(100, s.targetPct ?? 0)}%` }} />
+            </div>
+          ) : null}
+        </div>
+        <div className="adm-hero-actions">
+          <Link href="/sales/record" className="btn btn-secondary">
+            <Icon name="plus" size={15} /> Report on-site sale
+          </Link>
+          <Link href="/sales/referral" className="btn btn-gold">
+            <Icon name="qr" size={15} /> Share referral link
+          </Link>
+        </div>
+      </section>
+
+      <div className="adm-kpis">
+        {kpis.map((k) => (
+          <div className="adm-kpi" key={k.label}>
+            <div className="adm-kpi-top">
+              <span className="adm-kpi-icon">
+                <Icon name={k.icon} size={16} />
+              </span>
+              <span className="adm-kpi-label">{k.label}</span>
+            </div>
+            <div className="adm-kpi-value">{k.value}</div>
+            <div className="adm-kpi-foot">
+              <span>{k.note}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="adm-stat-strip">
+        {stats.map((x) => (
+          <div className="adm-stat" key={x.label}>
+            <span className="adm-stat-icon">
+              <Icon name={x.icon} size={14} />
+            </span>
+            <div>
+              <span>{x.label}</span>
+              <b>{x.value}</b>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="adm-grid adm-grid-2-1">
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <div>
+              <h3>Sales revenue</h3>
+              <p>Your confirmed sales · last 6 months</p>
+            </div>
+            <Link href="/sales/reports" className="adm-link">
+              Reports <Icon name="chevronRight" size={12} />
+            </Link>
+          </div>
+          <AreaChart data={series.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.revenue, me.country)) }))} label="Monthly sales revenue" />
+        </div>
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <div>
+              <h3>What you sold</h3>
+              <p>Confirmed sales by product</p>
+            </div>
+          </div>
+          <Donut
+            centerLabel="sales"
+            segments={[
+              { label: "Creator memberships", value: byType("creator_membership"), color: "var(--adm-ai-1)" },
+              { label: "Brand memberships", value: byType("brand_membership"), color: "var(--color-gold)" },
+              { label: "On-site services", value: byType("onsite_service"), color: "var(--adm-teal)" },
+              { label: "Other", value: byType("other"), color: "var(--color-muted)" },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="adm-grid adm-grid-2-1">
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <div>
+              <h3>Your referral link</h3>
+              <p>Every sign-up and purchase through it is credited to you</p>
+            </div>
+          </div>
+          <ReferralLinkCard code={ctx.code} link={ctx.link} compact />
+        </div>
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <div>
+              <h3>Top of your team</h3>
+              <p>{ctx.team.length ? `${ctx.team.length} member${ctx.team.length === 1 ? "" : "s"} in your tree` : "Grow your team to earn overrides"}</p>
+            </div>
+            <Link href="/sales/team" className="adm-link">
+              Team <Icon name="chevronRight" size={12} />
+            </Link>
+          </div>
+          {teamTop.length === 0 ? (
+            <div className="adm-empty">No direct recruits yet — request a new member from My Team.</div>
+          ) : (
+            <div className="adm-people">
+              {teamTop.map((m) => (
+                <div className="adm-person" key={m.id}>
+                  <span className="adm-avatar role-sales">{initialsOf(m.name)}</span>
+                  <span className="adm-person-main">
+                    <b>{m.name}</b>
+                    <span>{money(m.revenue)} sold</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="adm-panel">
+        <div className="adm-panel-head">
+          <div>
+            <h3>Recent sales & commissions</h3>
+            <p>Newest first — your own sales and your team overrides</p>
+          </div>
+          <Link href="/sales/commissions" className="adm-link">
+            All <Icon name="chevronRight" size={12} />
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <div className="adm-empty">No sales yet. Share your referral link — memberships bought through it are added automatically.</div>
+        ) : (
+          <div className="adm-people">
+            {recent.map((r) => (
+              <div className="adm-person" key={r.id}>
+                <span className={`adm-avatar ${r.level > 0 ? "role-sales" : "role-brand"}`}>
+                  <Icon name={r.level > 0 ? "sales" : "dirham"} size={14} />
+                </span>
+                <span className="adm-person-main">
+                  <b>{r.item_label}</b>
+                  <span>
+                    {r.level > 0 ? `Team L${r.level}` : "Direct"} · {money(Number(r.commission_amount))} commission · {fmtRelativeTime(r.created_at)}
+                  </span>
+                </span>
+                <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</StatusBadge>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

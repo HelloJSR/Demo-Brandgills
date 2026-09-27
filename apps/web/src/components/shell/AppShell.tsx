@@ -114,6 +114,8 @@ export interface ShellBranding {
 }
 
 export function AppShell(props: {
+  /** Console-style portals (Sales): the line under the workspace name. */
+  workspaceSub?: string;
   /** Admin team role (null = super admin). */
   adminRole?: AdminRole | null;
   /** Admin → Settings → Branding (sidebar logo, name, tagline). */
@@ -148,6 +150,7 @@ export function AppShell(props: {
 }
 
 function AppShellInner({
+  workspaceSub,
   adminRole,
   branding,
   role,
@@ -164,6 +167,7 @@ function AppShellInner({
   systemStatus,
   children,
 }: {
+  workspaceSub?: string;
   adminRole?: AdminRole | null;
   branding?: ShellBranding;
   role: AccountType;
@@ -204,8 +208,10 @@ function AppShellInner({
   // Admins have no wallet or public profile of their own — their account
   // menu points at platform settings instead.
   const isAdmin = role === "admin";
-  const pageSection = isAdmin ? getPageSection(sections, pathname) : null;
-  const activeHref = isAdmin ? getActiveHref(sections, pathname) : null;
+  // Sales uses the same console chrome as Admin (tiles, folding groups, breadcrumbs).
+  const consoleChrome = isAdmin || role === "sales";
+  const pageSection = consoleChrome ? getPageSection(sections, pathname) : null;
+  const activeHref = consoleChrome ? getActiveHref(sections, pathname) : null;
   const foldedSections = parseFolded(useSyncExternalStore(subscribeFolded, readFolded, () => "[]"));
   function toggleSection(section: string) {
     const next = foldedSections.includes(section) ? foldedSections.filter((s) => s !== section) : [...foldedSections, section];
@@ -232,7 +238,7 @@ function AppShellInner({
 
   // Admin: "/" jumps to the user search, like most SaaS consoles.
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!consoleChrome) return;
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (e.key !== "/" || e.metaKey || e.ctrlKey || t?.closest("input, textarea, select, [contenteditable]")) return;
@@ -241,7 +247,7 @@ function AppShellInner({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isAdmin]);
+  }, [consoleChrome]);
 
   return (
     <div
@@ -266,14 +272,14 @@ function AppShellInner({
             <div className="tag">{isAdmin ? "Admin Console" : branding?.tagline || "AI Marketing Platform"}</div>
           </div>
         </div>
-        {isAdmin ? (
+        {consoleChrome ? (
           <div className="admin-workspace">
             <span className="admin-workspace-icon">
-              <Icon name="admin" size={14} />
+              <Icon name={isAdmin ? "admin" : "sales"} size={14} />
             </span>
             <div className="admin-workspace-text">
-              <b>Platform HQ</b>
-              <span>{adminRole && adminRole !== "super" ? `${ADMIN_ROLE_META[adminRole].label} access` : "Full admin access"}</span>
+              <b>{isAdmin ? "Platform HQ" : "Sales Workspace"}</b>
+              <span>{!isAdmin ? workspaceSub ?? "Referral sales" : adminRole && adminRole !== "super" ? `${ADMIN_ROLE_META[adminRole].label} access` : "Full admin access"}</span>
             </div>
             <span className="admin-workspace-live" title="Live" />
           </div>
@@ -303,9 +309,9 @@ function AppShellInner({
             const holdsActive = sec.items.some((i) => i.href === activeHref);
             const folded = isAdmin && !collapsed && !!sec.section && !holdsActive && foldedSections.includes(sec.section);
             return (
-            <div key={sec.section || "_"} className={isAdmin ? `nav-group${folded ? " folded" : ""}` : undefined}>
+            <div key={sec.section || "_"} className={consoleChrome ? `nav-group${folded ? " folded" : ""}` : undefined}>
               {sec.section &&
-                (isAdmin ? (
+                (consoleChrome ? (
                   <button
                     type="button"
                     className="sidebar-section-label nav-group-toggle"
@@ -320,7 +326,7 @@ function AppShellInner({
                   <div className="sidebar-section-label">{sec.section}</div>
                 ))}
               {!folded && sec.items.filter((item) => navLocks[item.href] !== "off").map((item) => {
-                const active = isAdmin ? item.href === activeHref : pathname === item.href;
+                const active = consoleChrome ? item.href === activeHref : pathname === item.href;
                 const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;
                 return (
                   <div key={item.id}>
@@ -330,7 +336,7 @@ function AppShellInner({
                       onClick={() => setMobileOpen(false)}
                       title={collapsed ? item.label : undefined}
                     >
-                      {isAdmin ? (
+                      {consoleChrome ? (
                         <span className="nav-ic-tile">
                           <Icon name={item.icon} size={15} className="nav-ic" />
                         </span>
@@ -367,14 +373,14 @@ function AppShellInner({
             );
           })}
         </nav>
-        {isAdmin && (
+        {consoleChrome && (
           <div className="admin-sidebar-user">
             <div className="avatar sz-28" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
               {!avatarUrl && initials}
             </div>
             <div className="admin-sidebar-user-meta">
               <b>{name}</b>
-              <span>Administrator</span>
+              <span>{isAdmin ? "Administrator" : roleLabel ?? ROLE_LABEL[role]}</span>
             </div>
           </div>
         )}
@@ -398,11 +404,11 @@ function AppShellInner({
           >
             <Icon name="menu" size={18} />
           </button>
-          {isAdmin ? (
+          {consoleChrome ? (
             <>
               <nav className="admin-crumbs" aria-label="Breadcrumb">
-                <Link href="/admin/dashboard" className="admin-crumb-root">
-                  Admin
+                <Link href={isAdmin ? "/admin/dashboard" : "/sales/dashboard"} className="admin-crumb-root">
+                  {isAdmin ? "Admin" : "Sales"}
                 </Link>
                 {pageSection && (
                   <>
@@ -413,9 +419,9 @@ function AppShellInner({
                 <Icon name="chevronRight" size={12} />
                 <h1 className="topbar-title">{pageTitle}</h1>
               </nav>
-              <form action="/admin/users" method="get" className="admin-topbar-search" role="search">
+              <form action={isAdmin ? "/admin/users" : "/sales/customers"} method="get" className="admin-topbar-search" role="search">
                 <Icon name="search" size={14} />
-                <input ref={adminSearchRef} name="q" placeholder="Search users by name, username or mobile" aria-label="Search users" />
+                <input ref={adminSearchRef} name="q" placeholder={isAdmin ? "Search users by name, username or mobile" : "Search my customers"} aria-label={isAdmin ? "Search users" : "Search customers"} />
                 <kbd>/</kbd>
               </form>
             </>
@@ -439,7 +445,7 @@ function AppShellInner({
               </Link>
             )}
             <ThemeToggle />
-            {!isAdmin && (
+            {!consoleChrome && (
               <Link href={`/${role}/wallet`} className="wallet-chip" title={`Wallet & Credits (${currencyForCountry(country).code})`}>
                 <span className="coin">
                   <Icon name="dirham" size={12} />
@@ -511,7 +517,7 @@ function AppShellInner({
                       ) : (
                         filteredNotifs.map((n) => {
                           const meta = NOTIF_CATEGORY_META[n.category] ?? { label: n.category, icon: "notification" as IconName, tone: "gold" };
-                          const href = `/${role}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
+                          const href = role === "sales" ? `/sales/${n.category === "payment" ? "commissions" : "notifications"}` : `/${role}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
                           return (
                             <div key={n.id} className={`notif-panel-card${n.unread ? " unread" : ""}`}>
                               <span className={`notif-panel-icon tone-${meta.tone}`}>
@@ -577,9 +583,11 @@ function AppShellInner({
                       <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
                         <Icon name="creators" size={15} /> My Profile
                       </Link>
-                      <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
-                        <Icon name="wallet" size={15} /> Wallet & Billing
-                      </Link>
+                      {role !== "sales" && (
+                        <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                          <Icon name="wallet" size={15} /> Wallet & Billing
+                        </Link>
+                      )}
                       <Link href={`/${role}/support`} className="menu-item" onClick={() => setOpenPanel(null)}>
                         <Icon name="info" size={15} /> Help & Support
                       </Link>

@@ -25,6 +25,8 @@ export interface SaleInput {
   /** Explicit direct % for this sale; otherwise the member's rate, then the default. */
   commissionPct?: number | null;
   createdBy?: string | null;
+  /** Stored on the direct sale row (e.g. a member-reported on-site sale reference). */
+  note?: string | null;
 }
 
 export interface RecordedSale {
@@ -63,6 +65,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
       commission_pct: directPct,
       commission_amount: directCommission,
       level: 0,
+      note: input.note ?? null,
       created_by: input.createdBy ?? null,
     })
     .select("id")

@@ -12,7 +12,7 @@ import { Icon } from "@/components/icons/Icon";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
-import { resendSalesInvite, setReferralStatus } from "./actions";
+import { handleMemberRequest, resendSalesInvite, setReferralStatus } from "./actions";
 
 type Search = { tab?: string; status?: string; sales?: string; page?: string; add?: string; added?: string };
 
@@ -23,6 +23,7 @@ const SALES_TABS = [
   { id: "team", label: "Team Members" },
   { id: "tree", label: "Team Tree" },
   { id: "sales", label: "Referral Sales" },
+  { id: "requests", label: "Team Requests" },
 ] as const;
 type SalesTab = (typeof SALES_TABS)[number]["id"];
 
@@ -66,6 +67,10 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
     supabase.from("sales_targets").select("sales_id, target_amount").eq("period_start", monthStart),
     salesQuery,
   ]);
+  // Sales-portal "add to my team" requests (migration 0049; empty without it).
+  const { data: requestRows } = await supabase.from("sales_member_requests").select("id, sponsor_id, full_name, email, mobile, note, status, created_at").order("created_at", { ascending: false }).limit(200);
+  const requests = (requestRows ?? []) as { id: string; sponsor_id: string; full_name: string; email: string; mobile: string | null; note: string | null; status: string; created_at: string }[];
+  const pendingRequests = requests.filter((r) => r.status === "pending").length;
 
   const memberRows = (members ?? []) as MemberRow[];
   const authInfo = await getAuthInfoMap(memberRows.map((m) => m.id));
@@ -137,6 +142,7 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
           <Link key={t.id} href={t.id === "team" ? "/admin/sales" : `/admin/sales?tab=${t.id}`} className={`tab-item${tab === t.id ? " active" : ""}`}>
             {t.label}
             {t.id === "sales" && pendingCount > 0 && <span className="nav-badge admin-tab-badge">{pendingCount}</span>}
+            {t.id === "requests" && pendingRequests > 0 && <span className="nav-badge admin-tab-badge">{pendingRequests}</span>}
           </Link>
         ))}
       </div>
@@ -316,6 +322,36 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
         </div>
       )}
 
+      {tab === "requests" && (
+        <SectionCard title="Team Requests" flush>
+          {requests.length === 0 ? (
+            <div className="text-sm text-muted admin-pad">No requests yet. Members ask to add people to their team from the Sales portal (My Team).</div>
+          ) : (
+            requests.map((r) => (
+              <div className="admin-sales-member" key={r.id}>
+                <div className="admin-sales-info">
+                  <div className="admin-sales-name-row">
+                    <span className="pr-name">{r.full_name}</span>
+                    <StatusBadge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{humanize(r.status)}</StatusBadge>
+                    <span className="text-xs text-muted">{r.email}</span>
+                  </div>
+                  <div className="text-xs text-muted">
+                    Requested by <b>{displayName(memberById.get(r.sponsor_id))}</b> on {fmtDate(r.created_at)}
+                    {r.mobile ? ` · ${r.mobile}` : ""}
+                  </div>
+                  {r.note && <div className="text-xs text-muted">“{r.note}”</div>}
+                </div>
+                {r.status === "pending" && (
+                  <div className="admin-inline-actions">
+                    <ActionForm action={handleMemberRequest.bind(null, r.id, true)} submitLabel="Approve & invite" inline confirmMessage={`Invite ${r.email} as a sales member under this sponsor?`} />
+                    <ActionForm action={handleMemberRequest.bind(null, r.id, false)} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline confirmMessage="Reject this request?" />
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </SectionCard>
+      )}
     </div>
   );
 }

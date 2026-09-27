@@ -1,0 +1,166 @@
+import "server-only";
+import { cache } from "react";
+import { headers } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Profile, ReferralSale } from "@brandgills/shared";
+
+// Sales portal data (§4.22). The member's own sales/targets are read with
+// their session (RLS: owner reads own). Their downline, the customers who
+// joined through their link and the team's sales are read with the service
+// role, scoped strictly to this member's subtree, and only aggregate fields
+// leave the server.
+
+export interface SalesMemberNode {
+  id: string;
+  name: string;
+  status: string;
+  referralCode: string | null;
+  sponsorId: string | null;
+  joinedAt: string;
+  /** Depth under the viewer (1 = direct recruit). */
+  depth: number;
+}
+
+export interface ReferredCustomer {
+  id: string;
+  name: string;
+  accountType: string;
+  status: string;
+  joinedAt: string;
+  membershipPlan: string | null;
+  /** Confirmed direct sales to this customer by the viewer. */
+  purchases: number;
+  revenue: number;
+}
+
+export interface TeamSaleLite {
+  sales_id: string;
+  status: string;
+  sale_amount: number;
+  item_type: string;
+  created_at: string;
+}
+
+const LIVE = ["pending", "approved", "paid"];
+export const isLive = (s: { status: string }) => LIVE.includes(s.status);
+export const monthStartIso = () => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString().slice(0, 10);
+
+async function origin(): Promise<string> {
+  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "brandgills.com"}`;
+}
+
+export const getSalesContext = cache(async (me: Profile) => {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+
+  const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base] = await Promise.all([
+    supabase.from("referral_sales").select("*").eq("sales_id", me.id).order("created_at", { ascending: false }).limit(5000),
+    supabase.from("sales_targets").select("period_start, target_amount").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
+    admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at").eq("account_type", "sales").limit(5000),
+    admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
+    origin(),
+  ]);
+
+  // Downline: walk sponsor links down from the viewer.
+  type M = { id: string; full_name: string | null; business_name: string | null; username: string | null; status: string; referral_code: string | null; referred_by: string | null; created_at: string };
+  const all = (members ?? []) as M[];
+  const kidsOf = new Map<string, M[]>();
+  for (const m of all) if (m.referred_by) kidsOf.set(m.referred_by, [...(kidsOf.get(m.referred_by) ?? []), m]);
+  const team: SalesMemberNode[] = [];
+  const walk = (id: string, depth: number, seen: Set<string>) => {
+    for (const k of kidsOf.get(id) ?? []) {
+      if (seen.has(k.id)) continue;
+      seen.add(k.id);
+      team.push({ id: k.id, name: k.full_name || k.business_name || k.username || "Member", status: k.status, referralCode: k.referral_code, sponsorId: k.referred_by, joinedAt: k.created_at, depth });
+      walk(k.id, depth + 1, seen);
+    }
+  };
+  walk(me.id, 1, new Set([me.id]));
+
+  const teamIds = team.map((t) => t.id);
+  const monthStart = monthStartIso();
+  const [{ data: teamSales }, { data: teamTargets }] = await Promise.all([
+    teamIds.length
+      ? admin.from("referral_sales").select("sales_id, status, sale_amount, item_type, created_at").in("sales_id", teamIds).eq("level", 0).limit(10000)
+      : Promise.resolve({ data: [] as TeamSaleLite[] }),
+    teamIds.length ? admin.from("sales_targets").select("sales_id, target_amount").in("sales_id", teamIds).eq("period_start", monthStart) : Promise.resolve({ data: [] }),
+  ]);
+
+  const mySales = (sales ?? []) as ReferralSale[];
+  const direct = mySales.filter((s) => s.level === 0);
+  const customers: ReferredCustomer[] = ((customerRows ?? []) as { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null }[]).map((c) => {
+    const bought = direct.filter((s) => s.customer_id === c.id && isLive(s));
+    return {
+      id: c.id,
+      name: c.business_name || c.full_name || c.username || "Customer",
+      accountType: c.account_type,
+      status: c.status,
+      joinedAt: c.created_at,
+      membershipPlan: c.membership_plan,
+      purchases: bought.length,
+      revenue: bought.reduce((s, x) => s + Number(x.sale_amount), 0),
+    };
+  });
+
+  const code = me.referral_code;
+  return {
+    code,
+    link: code ? `${base}/register?ref=${code}` : null,
+    sales: mySales,
+    targets: ((targets ?? []) as { period_start: string; target_amount: number }[]).map((t) => ({ period: t.period_start, amount: Number(t.target_amount) })),
+    team,
+    teamSales: (teamSales ?? []) as TeamSaleLite[],
+    teamTargets: new Map(((teamTargets ?? []) as { sales_id: string; target_amount: number }[]).map((t) => [t.sales_id, Number(t.target_amount)])),
+    customers,
+  };
+});
+
+export type SalesContext = Awaited<ReturnType<typeof getSalesContext>>;
+
+/** Headline numbers (§4.22: referrals, leads, confirmed/cancelled, conversion, commission by status). */
+export function salesSummary(ctx: SalesContext) {
+  const direct = ctx.sales.filter((s) => s.level === 0);
+  const confirmed = direct.filter(isLive);
+  const cancelled = direct.filter((s) => s.status === "rejected" || s.status === "cancelled");
+  const sum = (list: ReferralSale[], k: "sale_amount" | "commission_amount") => list.reduce((s, r) => s + Number(r[k]), 0);
+  const by = (st: string) => ctx.sales.filter((s) => s.status === st);
+  const buyers = ctx.customers.filter((c) => c.purchases > 0).length;
+  const monthStart = monthStartIso();
+  const monthRevenue = sum(confirmed.filter((s) => s.created_at >= monthStart), "sale_amount");
+  const target = ctx.targets.find((t) => t.period === monthStart)?.amount ?? null;
+  return {
+    referrals: ctx.customers.length,
+    leads: ctx.customers.length - buyers,
+    confirmed: confirmed.length,
+    cancelled: cancelled.length,
+    conversion: ctx.customers.length ? Math.round((buyers / ctx.customers.length) * 100) : null,
+    revenue: sum(confirmed, "sale_amount"),
+    earned: sum(ctx.sales.filter(isLive), "commission_amount"),
+    pending: sum(by("pending"), "commission_amount"),
+    approved: sum(by("approved"), "commission_amount"),
+    paid: sum(by("paid"), "commission_amount"),
+    rejected: sum(by("rejected"), "commission_amount"),
+    teamEarned: sum(ctx.sales.filter((s) => s.level > 0 && isLive(s)), "commission_amount"),
+    monthRevenue,
+    target,
+    targetPct: target ? Math.min(999, Math.round((monthRevenue / target) * 100)) : null,
+  };
+}
+
+/** Last `n` months of own confirmed revenue + commission earned, oldest first. */
+export function monthlySeries(ctx: SalesContext, n = 6) {
+  const now = new Date();
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (n - 1 - i), 1));
+    const key = d.toISOString().slice(0, 7);
+    const inMonth = ctx.sales.filter((s) => s.created_at.slice(0, 7) === key && isLive(s));
+    return {
+      label: d.toLocaleDateString("en-GB", { month: "short" }),
+      revenue: inMonth.filter((s) => s.level === 0).reduce((s, r) => s + Number(r.sale_amount), 0),
+      commission: inMonth.reduce((s, r) => s + Number(r.commission_amount), 0),
+    };
+  });
+}
