@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -39,6 +40,8 @@ export function ActionForm({
   const [state, formAction, pending] = useActionState<AdminActionState, FormData>(action, undefined);
   const router = useRouter();
   const isPage = !!(redirectTo || cancelHref);
+  const [confirm, dialog] = useConfirm();
+  const confirmed = useRef(false);
 
   useEffect(() => {
     if (state?.success && redirectTo) router.push(redirectTo);
@@ -49,10 +52,25 @@ export function ActionForm({
       action={formAction}
       className={`${inline ? "admin-inline-form" : ""} ${className ?? ""}`.trim() || undefined}
       onSubmit={(e) => {
-        if (confirmMessage && !window.confirm(confirmMessage)) e.preventDefault();
+        if (!confirmMessage) return;
+        if (confirmed.current) {
+          confirmed.current = false;
+          return;
+        }
+        // In-app dialog instead of the browser confirm(); re-submits on "yes".
+        e.preventDefault();
+        const form = e.currentTarget;
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+        const danger = /reject|cancel|delete|remove|deactivat|suspend|revoke/i.test(`${confirmMessage} ${submitLabel}`);
+        void confirm({ message: confirmMessage, confirmLabel: submitLabel, tone: danger ? "danger" : "default" }).then((ok) => {
+          if (!ok) return;
+          confirmed.current = true;
+          form.requestSubmit(submitter ?? undefined);
+        });
       }}
     >
       {children}
+      {dialog}
       {isPage ? (
         <div className="adm-form-actions">
           <div className="adm-form-status">

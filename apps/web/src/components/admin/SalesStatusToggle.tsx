@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { setSalesMemberActive } from "@/app/admin/sales/actions";
 
 /** Active / inactive switch for a sales member (optimistic, reverts on error). */
@@ -8,10 +9,20 @@ export function SalesStatusToggle({ userId, active, name }: { userId: string; ac
   const [on, setOn] = useState(active);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [confirm, dialog] = useConfirm();
 
-  const toggle = () => {
+  const toggle = async () => {
     const next = !on;
-    if (!next && !window.confirm(`Deactivate ${name}? They won't be able to sign in or earn team commission until reactivated.`)) return;
+    if (
+      !next &&
+      !(await confirm({
+        title: `Deactivate ${name}?`,
+        message: "They won't be able to sign in or earn team commission until you turn them back on.",
+        confirmLabel: "Deactivate",
+        tone: "danger",
+      }))
+    )
+      return;
     setOn(next);
     setError(null);
     start(async () => {
@@ -30,6 +41,7 @@ export function SalesStatusToggle({ userId, active, name }: { userId: string; ac
       </button>
       <span className={`sm-toggle-label${on ? " on" : ""}`}>{on ? "Active" : "Inactive"}</span>
       {error && <span className="sm-toggle-err">{error}</span>}
+      {dialog}
     </span>
   );
 }

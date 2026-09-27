@@ -10852,3 +10852,74 @@ small,
   vertical-align: -1px;
   color: var(--color-gold);
 }
+
+/* In-app confirm dialog (replaces the browser's confirm() popup) */
+.cfm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 8, 12, 0.55);
+  backdrop-filter: blur(4px);
+  animation: cfm-fade 0.15s ease-out;
+}
+.cfm-box {
+  width: min(420px, 100%);
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: cfm-pop 0.18s ease-out;
+}
+.cfm-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  color: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 13%, transparent);
+}
+.cfm-box.danger .cfm-icon {
+  color: var(--color-danger, #e5484d);
+  background: color-mix(in srgb, var(--color-danger, #e5484d) 12%, transparent);
+}
+.cfm-box h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.cfm-msg {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+.cfm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.cfm-danger {
+  background: var(--color-danger, #e5484d);
+  border-color: var(--color-danger, #e5484d);
+  color: #fff;
+}
+.cfm-danger:hover {
+  filter: brightness(1.08);
+}
+@keyframes cfm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cfm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
