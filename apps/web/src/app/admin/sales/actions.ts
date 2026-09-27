@@ -350,3 +350,30 @@ export async function handleMemberRequest(requestId: string, approve: boolean, _
   revalidatePath("/admin/sales");
   return { success: approve ? `Invite sent to ${req.email}.` : "Request rejected." };
 }
+
+// -----------------------------------------------------------------------
+// Active / inactive switch on the Team Members table. Inactive members
+// can't sign in and don't earn team overrides (their level still counts,
+// so everyone above keeps their normal depth — see sales-commission.ts).
+// -----------------------------------------------------------------------
+export async function setSalesMemberActive(userId: string, active: boolean): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const service = createAdminClient();
+  const { data: member } = await service.from("profiles").select("id, account_type, status").eq("id", userId).maybeSingle();
+  if (!member || member.account_type !== "sales") return { error: "Sales member not found." };
+  const status = active ? "active" : "deactivated";
+  if (member.status === status) return { success: "No change." };
+  const { error } = await service
+    .from("profiles")
+    .update({ status, status_reason: active ? null : "Deactivated from the Sales Team page" })
+    .eq("id", userId);
+  if (error) return { error: error.message };
+  await logAdminAction(admin.id, active ? "sales.member_activate" : "sales.member_deactivate", {
+    targetUserId: userId,
+    entityType: "sales_member",
+    entityId: userId,
+    metadata: { before: member.status, after: status },
+  });
+  revalidatePath("/admin/sales");
+  return { success: active ? "Member activated." : "Member deactivated." };
+}
