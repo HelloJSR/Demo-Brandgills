@@ -88,6 +88,9 @@ function parseSection(section: Section, fd: FormData): object | string {
     case "access":
       // Saved from Admin → Access Control (saveFeatureMatrix / saveAccessRule).
       return "Access rules are managed on the Access Control page.";
+    case "verification":
+      // Structured lists — saved by saveVerificationDocs (Admin → Verifications → Document requirements).
+      return "Document requirements are saved from their own page.";
     case "branding":
       // Has file uploads — saved by saveBranding below.
       return "Branding is saved from the Branding page.";

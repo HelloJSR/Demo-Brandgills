@@ -1,9 +1,30 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { requirementsFor, uploadedDocs, missingRequired, type UploadedDoc } from "@/lib/verification";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { approveVerification, rejectVerification } from "./actions";
+import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { StatusBadge } from "@/components/admin/AdminUi";
+import { Icon } from "@/components/icons/Icon";
+import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { fmtDate } from "@/lib/format";
+import { approveVerificationAction, rejectVerificationAction, setVerificationDocStatus } from "./actions";
+
+interface Row {
+  profileId: string;
+  name: string;
+  country: string | null;
+  submittedAt: string;
+  docs: UploadedDoc[];
+  missing: string[];
+  legacyNumber: string | null;
+  legacyUrl: string | null;
+}
+
+const DOC_TONE: Record<UploadedDoc["status"], string> = { submitted: "info", approved: "success", rejected: "danger" };
 
 export default async function AdminVerificationsPage() {
   await requireRole("admin");
@@ -14,57 +35,159 @@ export default async function AdminVerificationsPage() {
     .select("profile_id, license_number, license_document_url, updated_at")
     .eq("verification_status", "pending")
     .order("updated_at", { ascending: true });
+  const list = pending ?? [];
+  const ids = list.map((r) => r.profile_id);
+  const [profileById, { data: countries }] = await Promise.all([
+    getPublicProfilesByIds(ids),
+    ids.length ? supabase.from("profiles").select("id, country").in("id", ids) : Promise.resolve({ data: [] }),
+  ]);
+  const countryOf = new Map(((countries ?? []) as { id: string; country: string | null }[]).map((c) => [c.id, c.country]));
 
-  const rows = pending ?? [];
-  const profileById = await getPublicProfilesByIds(rows.map((r) => r.profile_id));
-
-  const withDocs = await Promise.all(
-    rows.map(async (r) => {
-      let docUrl: string | null = null;
-      if (r.license_document_url) {
+  const rows: Row[] = await Promise.all(
+    list.map(async (r) => {
+      const country = countryOf.get(r.profile_id) ?? null;
+      const [docs, reqs] = await Promise.all([uploadedDocs(r.profile_id, "creator"), requirementsFor("creator", country)]);
+      // Submissions from before country-wise documents: one licence file.
+      let legacyUrl: string | null = null;
+      if (!docs.length && r.license_document_url) {
         const { data } = await supabase.storage.from("creator-licenses").createSignedUrl(r.license_document_url, 600);
-        docUrl = data?.signedUrl ?? null;
+        legacyUrl = data?.signedUrl ?? null;
       }
       const p = profileById.get(r.profile_id);
-      return { ...r, docUrl, name: p?.full_name || p?.business_name || p?.username || "Creator" };
+      return {
+        profileId: r.profile_id,
+        name: p?.full_name || p?.business_name || p?.username || "Creator",
+        country,
+        submittedAt: r.updated_at,
+        docs,
+        missing: missingRequired(reqs, docs).map((m) => m.label),
+        legacyNumber: docs.length ? null : r.license_number,
+        legacyUrl,
+      };
     }),
   );
+  const countryName = (c: string | null) => COUNTRY_OPTIONS.find((x) => x.code === c)?.label ?? "—";
 
   return (
     <div>
-      <PageHeader title="Creator Verifications" sub="Review license submissions and approve the Verified Creator badge." />
-      {withDocs.length === 0 ? (
-        <EmptyState icon="shield" title="No pending verifications" desc="New license submissions will show up here." />
-      ) : (
-        <div className="card">
-          {withDocs.map((r) => (
-            <div className="partner-row" key={r.profile_id}>
-              <div style={{ minWidth: 0 }}>
-                <div className="pr-name">{r.name}</div>
-                <div className="text-xs text-muted mt-8">License #{r.license_number}</div>
-                {r.docUrl && (
-                  <a href={r.docUrl} target="_blank" rel="noreferrer" className="link text-xs mt-8" style={{ display: "inline-block" }}>
-                    View document
-                  </a>
-                )}
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <form action={approveVerification.bind(null, r.profile_id)}>
-                  <button type="submit" className="btn btn-gold btn-sm">
-                    Approve
-                  </button>
-                </form>
-                <form action={rejectVerification.bind(null, r.profile_id)} style={{ display: "flex", gap: 6 }}>
-                  <input name="reason" type="text" placeholder="Reason (optional)" style={{ width: 150 }} />
-                  <button type="submit" className="btn btn-secondary btn-sm">
-                    Reject
-                  </button>
-                </form>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <PageHeader
+        title="Creator Verifications"
+        sub="Review the documents creators uploaded for their country and approve the Verified Creator badge."
+        actions={
+          <Link href="/admin/verifications/requirements" className="btn btn-secondary">
+            <Icon name="settings" size={15} /> Document requirements
+          </Link>
+        }
+      />
+      <div className="card">
+        <DataTable<Row>
+          rows={rows}
+          emptyTitle="No pending verifications"
+          emptyDesc="Creators who submit their documents show up here."
+          columns={[
+            {
+              label: "Creator",
+              render: (r) => (
+                <div className="admin-user-cell">
+                  <Link className="cell-primary link" href={`/admin/users/${r.profileId}`}>
+                    {r.name}
+                  </Link>
+                  <span className="text-xs text-muted">{countryName(r.country)}</span>
+                </div>
+              ),
+            },
+            { label: "Submitted", render: (r) => fmtDate(r.submittedAt) },
+            {
+              label: "Documents",
+              render: (r) =>
+                r.docs.length ? (
+                  <span>
+                    {r.docs.length} uploaded{r.missing.length ? <span className="text-danger"> · {r.missing.length} required missing</span> : ""}
+                  </span>
+                ) : (
+                  <span className="text-muted">Old licence upload</span>
+                ),
+            },
+            {
+              label: "",
+              render: (r) => (
+                <div className="admin-inline-actions">
+                  <ActionForm action={approveVerificationAction.bind(null, r.profileId)} submitLabel="Approve" inline confirmMessage={`Approve ${r.name} as a Verified Creator?`} />
+                </div>
+              ),
+            },
+          ]}
+          drawer={(r) => ({
+            title: r.name,
+            sub: <span>{countryName(r.country)} · submitted {fmtDate(r.submittedAt)}</span>,
+            body: (
+              <>
+                {r.missing.length > 0 && <div className="auth-error mb-12">Missing required: {r.missing.join(", ")}</div>}
+                <DetailSection title="Documents">
+                  {r.docs.length === 0 ? (
+                    <DetailList
+                      items={[
+                        { label: "License number", value: r.legacyNumber ?? "—" },
+                        {
+                          label: "File",
+                          value: r.legacyUrl ? (
+                            <a className="link" href={r.legacyUrl} target="_blank" rel="noreferrer noopener">
+                              View document
+                            </a>
+                          ) : (
+                            "—"
+                          ),
+                        },
+                      ]}
+                    />
+                  ) : (
+                    <div className="vd-review">
+                      {r.docs.map((d) => (
+                        <div className="vd-review-row" key={d.id}>
+                          <div className="vd-review-main">
+                            <b>{d.label}</b>
+                            <small>
+                              {d.number ? `No. ${d.number} · ` : ""}
+                              {fmtDate(d.uploadedAt)}
+                            </small>
+                            {d.reviewNote && d.status === "rejected" && <small className="text-danger">{d.reviewNote}</small>}
+                          </div>
+                          <StatusBadge tone={DOC_TONE[d.status]}>{d.status}</StatusBadge>
+                          {d.url && (
+                            <a className="btn btn-secondary btn-sm" href={d.url} target="_blank" rel="noreferrer noopener">
+                              <Icon name="eye" size={12} /> View
+                            </a>
+                          )}
+                          {d.status !== "approved" && <ActionForm action={setVerificationDocStatus.bind(null, d.id, "approved")} submitLabel="OK" submitClassName="btn btn-ghost btn-sm" inline />}
+                          {d.status !== "rejected" && (
+                            <ActionForm action={setVerificationDocStatus.bind(null, d.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline>
+                              <input name="note" placeholder="Why?" className="admin-input-sm" />
+                            </ActionForm>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </DetailSection>
+                <DetailSection title="Decision">
+                  <div className="drw-actions" style={{ marginTop: 0 }}>
+                    <ActionForm action={approveVerificationAction.bind(null, r.profileId)} submitLabel="Approve — Verified Creator" inline />
+                    <ActionForm
+                      action={rejectVerificationAction.bind(null, r.profileId)}
+                      submitLabel="Reject"
+                      submitClassName="btn btn-secondary btn-sm"
+                      inline
+                      confirmMessage="Reject this verification? The creator is told the reason and can resubmit."
+                    >
+                      <input name="reason" placeholder="Reason (shown to the creator)" className="admin-input-sm" style={{ width: 220 }} />
+                    </ActionForm>
+                  </div>
+                </DetailSection>
+              </>
+            ),
+          })}
+        />
+      </div>
     </div>
   );
 }

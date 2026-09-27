@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
+import { setVerificationDocStatus } from "../verifications/actions";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { accountLabel, displayName, getEmailsMap } from "@/lib/admin/data";
 import { fmtDateTime, fmtRelativeTime } from "@/lib/format";
@@ -30,7 +32,7 @@ export default async function AdminApprovalsPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, account_type, full_name, business_name, username, mobile, category, status_reason, metadata, created_at")
+    .select("id, account_type, full_name, business_name, username, mobile, category, status_reason, metadata, created_at, country")
     .eq("status", "pending_approval")
     .order("created_at", { ascending: true })
     .limit(50);
@@ -50,6 +52,16 @@ export default async function AdminApprovalsPage() {
     list.push({ id: d.id, name: d.name, url: signed?.signedUrl ?? null });
     docsByBrand.set(d.brand_id, list);
   }
+  // Country-wise verification documents (migration 0052).
+  const verification = new Map(
+    await Promise.all(
+      rows.map(async (row) => {
+        const country = (row as unknown as { country?: string | null }).country ?? null;
+        const [docs, reqs] = await Promise.all([uploadedDocs(row.id, "brand"), requirementsFor("brand", country)]);
+        return [row.id, { docs, missing: missingRequired(reqs, docs).map((m) => m.label) }] as const;
+      }),
+    ),
+  );
   const websiteById = new Map(((brandProfiles ?? []) as { profile_id: string; website: string | null }[]).map((b) => [b.profile_id, b.website]));
 
   return (
@@ -98,8 +110,46 @@ export default async function AdminApprovalsPage() {
                   )}
                 </div>
 
+                {(() => {
+                  const v = verification.get(r.id);
+                  if (!v) return null;
+                  return (
+                    <div className="mt-8">
+                      <div className="text-xs mb-8">
+                        <b>Verification documents:</b> {v.docs.length} uploaded
+                        {v.missing.length ? <span className="text-danger"> · missing required: {v.missing.join(", ")}</span> : v.docs.length ? " · all required present" : ""}
+                      </div>
+                      {v.docs.length > 0 && (
+                        <div className="vd-review">
+                          {v.docs.map((d) => (
+                            <div className="vd-review-row" key={d.id}>
+                              <div className="vd-review-main">
+                                <b>{d.label}</b>
+                                <small>{d.number ? `No. ${d.number}` : "No number"}</small>
+                                {d.status === "rejected" && d.reviewNote && <small className="text-danger">{d.reviewNote}</small>}
+                              </div>
+                              <StatusBadge tone={d.status === "approved" ? "success" : d.status === "rejected" ? "danger" : "info"}>{d.status}</StatusBadge>
+                              {d.url && (
+                                <a className="btn btn-secondary btn-sm" href={d.url} target="_blank" rel="noreferrer noopener">
+                                  View
+                                </a>
+                              )}
+                              {d.status !== "approved" && <ActionForm action={setVerificationDocStatus.bind(null, d.id, "approved")} submitLabel="OK" submitClassName="btn btn-ghost btn-sm" inline />}
+                              {d.status !== "rejected" && (
+                                <ActionForm action={setVerificationDocStatus.bind(null, d.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline>
+                                  <input name="note" placeholder="Why?" className="admin-input-sm" />
+                                </ActionForm>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 <div className="text-xs mt-8">
-                  <b>Documents:</b>{" "}
+                  <b>Other documents:</b>{" "}
                   {docsFor.length === 0
                     ? "none uploaded"
                     : docsFor.map((d, i) => (

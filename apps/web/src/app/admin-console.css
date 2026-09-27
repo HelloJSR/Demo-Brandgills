@@ -2493,3 +2493,203 @@
     border-top: 1px solid var(--color-border);
   }
 }
+
+/* Admin → Verifications → Document requirements */
+.vr-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.vr-countries {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: var(--adm-radius, 14px);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.vr-countries-head {
+  padding: 4px 8px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.vr-country {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.vr-country small {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.vr-country:hover {
+  background: var(--color-surface-alt);
+}
+.vr-country.active {
+  background: color-mix(in srgb, var(--color-gold) 12%, transparent);
+  color: var(--color-gold);
+  font-weight: 600;
+}
+.vr-add-country {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+.vr-main-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.vr-main-head h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.vr-main-head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.vr-table input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 160px;
+  height: 36px;
+}
+.vr-table td:nth-child(3),
+.vr-table td:nth-child(4),
+.vr-table th:nth-child(3),
+.vr-table th:nth-child(4) {
+  text-align: center;
+  width: 90px;
+}
+.vr-row-actions {
+  display: flex;
+  gap: 4px;
+}
+.vr-row-actions button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.vr-row-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.vr-up {
+  transform: rotate(180deg);
+}
+@media (max-width: 900px) {
+  .vr-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Admin review of verification documents */
+.vd-review {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.vd-review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.vd-review-row + .vd-review-row {
+  border-top: 1px solid var(--color-border);
+}
+.vd-review-main {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vd-review-main b {
+  font-size: 13px;
+}
+.vd-review-main small {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.vd-review-main small.text-danger,
+.text-danger {
+  color: var(--color-danger, #e5484d);
+}
+
+/* Document requirements — full-width page */
+.vr-page .vr-layout {
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+.vr-page .vr-main {
+  padding: 18px 20px;
+}
+.vr-page .table-wrap {
+  overflow-x: auto;
+}
+.vr-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 640px;
+}
+.vr-c-doc {
+  width: 30%;
+}
+.vr-c-chk {
+  width: 92px;
+}
+.vr-c-act {
+  width: 112px;
+}
+.vr-table input:not([type="checkbox"]) {
+  min-width: 0;
+}
+.vr-table input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-gold);
+}
+.vr-form > .admin-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: var(--adm-radius, 14px);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+}
+.vr-form > .admin-form-actions .btn {
+  min-width: 180px;
+}

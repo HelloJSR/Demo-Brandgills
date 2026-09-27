@@ -605,6 +605,69 @@ export interface BrandTeamInvite {
 // public.platform_settings). These defaults are merged under whatever an
 // admin has saved, so every key always has a value.
 // -----------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Verification documents, set by the admin per country (creator + brand).
+// Keys are ISO country codes plus "default" for every other country.
+// ---------------------------------------------------------------------------
+export type VerificationAudience = "creator" | "brand";
+export interface VerificationDocRequirement {
+  /** Stable id stored with each upload (e.g. "aadhaar"). */
+  key: string;
+  label: string;
+  required: boolean;
+  /** Also ask for the document number (ID / licence / GSTIN …). */
+  needs_number: boolean;
+  /** Short help shown under the field, e.g. "Front and back in one PDF". */
+  note: string;
+}
+export type VerificationDocMap = Record<string, VerificationDocRequirement[]>;
+
+const doc = (key: string, label: string, required: boolean, needs_number: boolean, note = ""): VerificationDocRequirement => ({ key, label, required, needs_number, note });
+
+export const DEFAULT_VERIFICATION_DOCS: Record<VerificationAudience, VerificationDocMap> = {
+  creator: {
+    IN: [
+      doc("aadhaar", "Aadhaar Card", true, true, "Front and back — mask the first 8 digits if you like."),
+      doc("pan", "PAN Card", true, true),
+      doc("asci_cert", "ASCI Influencer Certification", false, true, "If you've completed ASCI's influencer course."),
+      doc("selfie_id", "Selfie holding your ID", false, false, "Helps us match the documents to you."),
+    ],
+    AE: [
+      doc("emirates_id", "Emirates ID", true, true, "Front and back."),
+      doc("advertiser_permit", "UAE Media Council Advertiser Permit", true, true, "Required for paid content in the UAE."),
+      doc("passport", "Passport", false, true),
+    ],
+    default: [
+      doc("gov_id", "Government photo ID / Passport", true, true),
+      doc("address_proof", "Proof of address", false, false, "Utility bill or bank statement from the last 3 months."),
+    ],
+  },
+  brand: {
+    IN: [
+      doc("gst", "GST Registration Certificate", true, true, "GSTIN on the certificate."),
+      doc("company_pan", "Company / Business PAN", true, true),
+      doc("incorporation", "Certificate of Incorporation / Udyam Registration", false, true),
+      doc("signatory_id", "Authorised signatory's ID", false, false),
+    ],
+    AE: [
+      doc("trade_license", "Trade License", true, true, "Valid, not expired."),
+      doc("signatory_eid", "Emirates ID of authorised signatory", true, true),
+      doc("vat_trn", "VAT / TRN Certificate", false, true),
+    ],
+    default: [
+      doc("business_registration", "Business registration certificate", true, true),
+      doc("signatory_id", "Authorised person's photo ID", true, false),
+      doc("tax_registration", "Tax / VAT registration", false, true),
+    ],
+  },
+};
+
+/** The list that applies to a country (its own, else "default"). */
+export function verificationDocsFor(map: VerificationDocMap, country: string | null | undefined): VerificationDocRequirement[] {
+  const c = (country ?? "").toUpperCase();
+  return (c && map[c]) || map.default || [];
+}
+
 export interface PlatformSettings {
   general: {
     platform_name: string;
@@ -621,6 +684,8 @@ export interface PlatformSettings {
     /** Hex like "#f3a33a"; empty = the built-in gold. */
     accent_color: string;
   };
+  /** Admin → Verifications → Document requirements, per country. */
+  verification: Record<VerificationAudience, VerificationDocMap>;
   /** Seller details printed on platform invoices. */
   billing: {
     company_name: string;
@@ -1160,6 +1225,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
   billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
+  verification: DEFAULT_VERIFICATION_DOCS,
   commission: { default_pct: PLATFORM_FEE_PCT, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0 },
   credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0, validity_days: 0 },

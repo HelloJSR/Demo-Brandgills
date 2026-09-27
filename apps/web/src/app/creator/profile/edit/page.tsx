@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { ProfileForm } from "../ProfileForm";
 import { ChangePasswordCard } from "@/components/account/ChangePasswordCard";
 import { CertificationsEditor } from "@/components/creator/CertificationsEditor";
-import { VerificationSection } from "../VerificationSection";
+import { CreatorVerificationCard } from "@/components/verification/CreatorVerificationCard";
 import type { CreatorProfile } from "@brandgills/shared";
 
 export default async function EditCreatorProfilePage() {
@@ -42,10 +42,7 @@ export default async function EditCreatorProfilePage() {
       </div>
       <CertificationsEditor initial={creatorProfile?.certifications ?? []} />
       <ChangePasswordCard />
-      <VerificationSection
-        licenseNumber={creatorProfile?.license_number ?? null}
-        verificationStatus={creatorProfile?.verification_status ?? "unverified"}
-      />
+      <CreatorVerificationCard profileId={profile.id} country={profile.country} status={creatorProfile?.verification_status ?? "unverified"} />
       <div className="input-row mt-16">
         <Link href="/creator/profile/portfolio" className="card card-interactive card-link-row">
           <div>

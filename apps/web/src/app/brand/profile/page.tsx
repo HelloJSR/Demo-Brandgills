@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { CountrySettingCard } from "@/components/account/CountrySettingCard";
 import { GalleryPanel } from "@/components/brand-profile/GalleryPanel";
 import { DocumentsPanel } from "@/components/brand-profile/DocumentsPanel";
+import { BrandVerificationCard } from "@/components/verification/BrandVerificationCard";
 import { ProfileTabs } from "@/components/brand-profile/ProfileTabs";
 import type { BrandProfile, BrandDocument } from "@brandgills/shared";
 import { initialsOf, fmtDate } from "@/lib/format";
@@ -389,7 +390,14 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                   )}
                 </div>
               ),
-              documents: <DocumentsPanel documents={(documents ?? []) as BrandDocument[]} />,
+              documents: (
+                <>
+                  <BrandVerificationCard profileId={profile.id} country={profile.country} />
+                  <div className="mt-16">
+                    <DocumentsPanel documents={(documents ?? []) as BrandDocument[]} />
+                  </div>
+                </>
+              ),
               guidelines: (
                 <div className="card">
                   <div className="card-header">
