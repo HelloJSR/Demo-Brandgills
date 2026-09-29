@@ -11,6 +11,9 @@ import { BrandVerificationCard } from "@/components/verification/BrandVerificati
 import { ProfileTabs } from "@/components/brand-profile/ProfileTabs";
 import type { BrandProfile, BrandDocument } from "@brandgills/shared";
 import { initialsOf, fmtDate } from "@/lib/format";
+import { COUNTRY_OPTIONS, fmtCurrencyLocalized } from "@/lib/currency";
+import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 import { getBrandCampaigns, summarizeCampaigns } from "@/lib/campaign-data";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -54,6 +57,24 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
     supabase.from("brand_team_invites").select("*").eq("brand_id", profile.id).order("invited_at", { ascending: false }),
   ]);
   const campaignCount = summarizeCampaigns(campaigns).activeCount;
+  const [{ data: collabRows }, { data: reviewRows }, verifReqs, verifDocs] = await Promise.all([
+    supabase.from("collaborations").select("id, creator_id, stage, amount, created_at").eq("brand_id", profile.id).order("created_at", { ascending: false }).limit(500),
+    supabase.from("reviews").select("rating").eq("reviewee_id", profile.id).limit(500),
+    requirementsFor("brand", profile.country),
+    uploadedDocs(profile.id, "brand"),
+  ]);
+  const collabs = (collabRows ?? []) as { id: string; creator_id: string; stage: string; amount: number | null; created_at: string }[];
+  const DONE = new Set(["completion", "rating"]);
+  const CLOSED = new Set(["completion", "rating", "cancelled", "declined"]);
+  const creatorsWorkedWith = new Set(collabs.map((c) => c.creator_id)).size;
+  const paidToCreators = collabs.filter((c) => DONE.has(c.stage)).reduce((a, c) => a + Number(c.amount ?? 0), 0);
+  const activeCollabs = collabs.filter((c) => !CLOSED.has(c.stage)).length;
+  const ratings = ((reviewRows ?? []) as { rating: number }[]).map((x) => Number(x.rating));
+  const avgRating = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
+  const recentCollabs = collabs.slice(0, 5);
+  const creatorNames = await getPublicProfilesByIds(recentCollabs.map((c) => c.creator_id));
+  const verificationMissing = missingRequired(verifReqs, verifDocs).length;
+  const countryName = COUNTRY_OPTIONS.find((c) => c.code === profile.country)?.label ?? null;
 
   const name = profile.business_name || profile.full_name || profile.username || "Brand";
   const social = brandProfile?.social_links ?? {};
@@ -70,6 +91,20 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
     : undefined;
 
   const editLink = (hash: string) => (isPreview ? undefined : `/brand/profile/edit${hash}`);
+  const strength: { label: string; done: boolean; href: string }[] = [
+    { label: "Logo", done: !!brandProfile?.logo_url, href: "/brand/profile/edit#brand-identity" },
+    { label: "Cover photo", done: !!brandProfile?.cover_url, href: "/brand/profile/edit#brand-identity" },
+    { label: "Tagline", done: !!brandProfile?.tagline, href: "/brand/profile/edit#company-details" },
+    { label: "Company story", done: !!brandProfile?.description, href: "/brand/profile/edit#company-details" },
+    { label: "Website", done: !!brandProfile?.website, href: "/brand/profile/edit#company-details" },
+    { label: "Headquarters", done: !!brandProfile?.headquarters, href: "/brand/profile/edit#company-details" },
+    { label: "Social links", done: socialEntries.length > 0, href: "/brand/profile/edit#social-links" },
+    { label: "Brand highlights", done: highlights.length > 0, href: "/brand/profile/edit#brand-guidelines" },
+    { label: "Brand guidelines", done: !!brandProfile?.brand_voice, href: "/brand/profile/edit#brand-guidelines" },
+    { label: "Gallery", done: gallery.length > 0, href: "/brand/profile" },
+    { label: "Verification documents", done: verificationMissing === 0 && verifDocs.length > 0, href: "/brand/profile#documents" },
+  ];
+  const strengthPct = Math.round((strength.filter((x) => x.done).length / strength.length) * 100);
 
   return (
     <div>
@@ -130,48 +165,115 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
             </div>
           </div>
 
-          <div className="brand-stat-pills">
-            <div className="brand-stat-pill">
-              <span className="brand-stat-icon">
-                <Icon name="campaigns" size={16} />
-              </span>
-              <span>
-                <b>{campaignCount}</b>
-                <br />
-                Active Campaigns
-              </span>
-            </div>
-            <div className="brand-stat-pill">
-              <span className="brand-stat-icon">
-                <Icon name="collab" size={16} />
-              </span>
-              <span>
-                <b>{collabCount ?? 0}</b>
-                <br />
-                Collaborations
-              </span>
-            </div>
-            <div className="brand-stat-pill">
-              <span className="brand-stat-icon success">
-                <Icon name="shield" size={16} />
-              </span>
-              <span>
-                <b>{STATUS_LABEL[profile.status] ?? profile.status}</b>
-                <br />
-                Account Status
-              </span>
-            </div>
-            <div className="brand-stat-pill">
-              <span className="brand-stat-icon">
-                <Icon name="calendar" size={16} />
-              </span>
-              <span>
-                <b>{fmtDate(profile.created_at)}</b>
-                <br />
-                Member Since
-              </span>
-            </div>
+          <div className="bp-stats">
+            {[
+              { icon: "campaigns" as IconName, value: String(campaigns.length), label: `Campaigns · ${campaignCount} live` },
+              { icon: "collab" as IconName, value: String(collabCount ?? 0), label: `Collaborations · ${activeCollabs} active` },
+              { icon: "creators" as IconName, value: String(creatorsWorkedWith), label: "Creators worked with" },
+              { icon: "wallet" as IconName, value: fmtCurrencyLocalized(paidToCreators, profile.country), label: "Paid to creators" },
+              { icon: "star" as IconName, value: avgRating != null ? `${avgRating} ★` : "—", label: ratings.length ? `${ratings.length} creator review${ratings.length === 1 ? "" : "s"}` : "No reviews yet" },
+              { icon: "shield" as IconName, value: STATUS_LABEL[profile.status] ?? profile.status, label: `Member since ${fmtDate(profile.created_at)}`, tone: "success" },
+            ].map((st) => (
+              <div className="bp-stat" key={st.label}>
+                <span className={`brand-stat-icon${st.tone ? ` ${st.tone}` : ""}`}>
+                  <Icon name={st.icon} size={16} />
+                </span>
+                <span>
+                  <b>{st.value}</b>
+                  <small>{st.label}</small>
+                </span>
+              </div>
+            ))}
           </div>
+        </div>
+      </div>
+
+      <div className={`bp-overview${isPreview ? " preview" : ""}`}>
+        {!isPreview && (
+          <div className="card bp-strength">
+            <div className="card-header">
+              <h3>Profile strength</h3>
+              <b className="bp-strength-pct">{strengthPct}%</b>
+            </div>
+            <div className="bp-strength-bar">
+              <span style={{ width: `${strengthPct}%` }} />
+            </div>
+            <p className="text-xs text-muted mt-8">
+              {strengthPct === 100 ? "Everything creators look for is filled in." : "Complete profiles get more applications from creators."}
+            </p>
+            <ul className="bp-checklist">
+              {strength.map((x) => (
+                <li key={x.label} className={x.done ? "done" : ""}>
+                  <Icon name={x.done ? "checkCircle" : "plus"} size={13} />
+                  {x.done ? (
+                    <span>{x.label}</span>
+                  ) : (
+                    <Link href={x.href}>{x.label}</Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="card bp-glance">
+          <div className="card-header">
+            <h3>At a glance</h3>
+          </div>
+          <dl className="bp-facts">
+            <div>
+              <dt>
+                <Icon name="globe" size={13} /> Website
+              </dt>
+              <dd>
+                {brandProfile?.website ? (
+                  <a className="link" href={brandProfile.website} target="_blank" rel="noreferrer noopener">
+                    {brandProfile.website.replace(/^https?:\/\//, "")}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <Icon name="building" size={13} /> Headquarters
+              </dt>
+              <dd>{brandProfile?.headquarters || "—"}</dd>
+            </div>
+            <div>
+              <dt>
+                <Icon name="flag" size={13} /> Country
+              </dt>
+              <dd>{countryName ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>
+                <Icon name="brands" size={13} /> Industry
+              </dt>
+              <dd>{profile.category || "—"}</dd>
+            </div>
+            <div>
+              <dt>
+                <Icon name="calendar" size={13} /> Member since
+              </dt>
+              <dd>{fmtDate(profile.created_at)}</dd>
+            </div>
+            <div>
+              <dt>
+                <Icon name="shield" size={13} /> Verification
+              </dt>
+              <dd>{verifDocs.length === 0 ? "Documents not uploaded" : verificationMissing ? `${verificationMissing} required document${verificationMissing === 1 ? "" : "s"} missing` : "Documents uploaded"}</dd>
+            </div>
+          </dl>
+          {socialEntries.length > 0 && (
+            <div className="bp-socials">
+              {socialEntries.map(([platform, url]) => (
+                <a key={platform} href={url} target="_blank" rel="noreferrer noopener" className="bp-social">
+                  {platform}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -277,6 +379,91 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                   </div>
 
                   <GalleryPanel urls={gallery} />
+
+                  <div className="grid grid-2 gap-16">
+                    <div className="card">
+                      <div className="card-header">
+                        <div className="brand-card-header-title">
+                          <span className="brand-card-header-icon">
+                            <Icon name="campaigns" size={15} />
+                          </span>
+                          <h3>Recent campaigns</h3>
+                        </div>
+                        {!isPreview && (
+                          <Link href="/brand/campaigns" className="card-link">
+                            All campaigns
+                          </Link>
+                        )}
+                      </div>
+                      {campaigns.length === 0 ? (
+                        <div className="hint">No campaigns yet.</div>
+                      ) : (
+                        <table className="dtable bp-table">
+                          <thead>
+                            <tr>
+                              <th>Campaign</th>
+                              <th>Status</th>
+                              <th>Posted</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {campaigns.slice(0, 5).map((c) => (
+                              <tr key={c.id}>
+                                <td>{isPreview ? c.title : <Link className="link" href={`/brand/campaigns/${c.id}`}>{c.title}</Link>}</td>
+                                <td>
+                                  <span className="badge badge-neutral" style={{ textTransform: "capitalize" }}>
+                                    {c.status.replace(/_/g, " ")}
+                                  </span>
+                                </td>
+                                <td>{fmtDate(c.created_at)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                    <div className="card">
+                      <div className="card-header">
+                        <div className="brand-card-header-title">
+                          <span className="brand-card-header-icon">
+                            <Icon name="collab" size={15} />
+                          </span>
+                          <h3>Recent collaborations</h3>
+                        </div>
+                        {!isPreview && (
+                          <Link href="/brand/collaborations" className="card-link">
+                            All collaborations
+                          </Link>
+                        )}
+                      </div>
+                      {recentCollabs.length === 0 ? (
+                        <div className="hint">No collaborations yet.</div>
+                      ) : (
+                        <table className="dtable bp-table">
+                          <thead>
+                            <tr>
+                              <th>Creator</th>
+                              <th>Stage</th>
+                              <th>Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {recentCollabs.map((c) => {
+                              const cr = creatorNames.get(c.creator_id);
+                              const nm = cr?.full_name || cr?.username || "Creator";
+                              return (
+                                <tr key={c.id}>
+                                  <td>{isPreview ? nm : <Link className="link" href={`/brand/collaborations/${c.id}`}>{nm}</Link>}</td>
+                                  <td style={{ textTransform: "capitalize" }}>{c.stage.replace(/_/g, " ")}</td>
+                                  <td>{fmtCurrencyLocalized(Number(c.amount ?? 0), profile.country)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </div>
                 </div>
               ),
               contact: (
