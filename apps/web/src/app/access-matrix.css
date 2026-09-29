@@ -595,3 +595,62 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Access Control → "Add a function" */
+.fx-extras {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-surface);
+}
+.fx-extras-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.fx-extras-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+.fx-extras-head p {
+  margin: 4px 0 0;
+  max-width: 620px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.fx-extras-add select {
+  min-width: 300px;
+  height: 36px;
+}
+.fx-extras-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.fx-extra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+}
+.fx-extra span {
+  display: flex;
+  flex-direction: column;
+}
+.fx-extra b {
+  font-size: 13px;
+}
+.fx-extra small {
+  font-size: 11px;
+  color: var(--color-muted);
+}

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import type { CreatorCertification } from "@brandgills/shared";
+import { gateActionFeature } from "@/lib/features";
 
 export type CertState = { error?: string; success?: string } | undefined;
 const MAX = 12;
@@ -12,6 +13,8 @@ const MAX = 12;
 export async function saveCertifications(_prev: CertState, formData: FormData): Promise<CertState> {
   const profile = await getCurrentProfile();
   if (profile.account_type !== "creator") return { error: "Only creators have certifications." };
+  const gate = await gateActionFeature(profile.id, "creator.certifications");
+  if (!gate.ok) return { error: gate.error };
   const titles = formData.getAll("title").map(String);
   const issuers = formData.getAll("issuer").map(String);
   const years = formData.getAll("year").map(String);

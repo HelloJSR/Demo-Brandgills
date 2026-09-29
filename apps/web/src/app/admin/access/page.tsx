@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
 import { FeatureMatrix, type MatrixValue } from "@/components/admin/FeatureMatrix";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { ACCESS_RULES, ACCESS_RULE_KEYS, FEATURE_CATALOG, type FeaturePortal } from "@brandgills/shared";
-import { saveFeatureMatrix } from "./actions";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { ACCESS_RULES, ACCESS_RULE_KEYS, FEATURE_CATALOG, FEATURE_EXTRAS, featureModules, type FeaturePortal } from "@brandgills/shared";
+import { saveFeatureMatrix, setFeatureExtra } from "./actions";
 
 const PORTALS: { id: FeaturePortal; label: string; blurb: string; icon: "creators" | "building" }[] = [
   { id: "creator", label: "Creator Portal", blurb: "What creators can use, and what it costs them", icon: "creators" },
@@ -37,7 +38,12 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
   // Creator-profile unlocks predate the Access Center and live in creator_unlocks.
   stats["rule.creator_profile"] = { count: creatorUnlocks ?? 0, credits: stats["rule.creator_profile"]?.credits ?? 0 };
 
-  const modules = FEATURE_CATALOG[portal];
+  const added = settings.feature_extras.added;
+  const modules = featureModules(portal, added);
+  const extrasForPortal = FEATURE_EXTRAS.filter((e) => e.portal === portal);
+  const addedExtras = extrasForPortal.filter((e) => added.includes(e.key));
+  const available = extrasForPortal.filter((e) => !added.includes(e.key));
+  const moduleTitle = (id: string) => FEATURE_CATALOG[portal].find((m) => m.id === id)?.title ?? id;
   const initial: Record<string, MatrixValue> = {};
   for (const item of modules.flatMap((m) => m.items)) {
     if (item.kind === "rule" && item.rule) {
@@ -109,8 +115,56 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
 
       </div>
 
+      <section className="fx-extras">
+        <div className="fx-extras-head">
+          <div>
+            <h3>
+              <Icon name="plus" size={15} /> Add a function
+            </h3>
+            <p>Bring a smaller function under Access Control — then make it Free, charge Credits for it, or turn it Off. Functions not added here stay free for everyone.</p>
+          </div>
+          {available.length > 0 ? (
+            <ActionForm action={setFeatureExtra.bind(null, "", true)} submitLabel="Add function" inline className="fx-extras-add">
+              <select name="extra_key" defaultValue="" required aria-label="Function to add">
+                <option value="" disabled>
+                  Choose a function…
+                </option>
+                {available.map((e) => (
+                  <option key={e.key} value={e.key}>
+                    {moduleTitle(e.module)} → {e.title}
+                  </option>
+                ))}
+              </select>
+            </ActionForm>
+          ) : (
+            <span className="text-xs text-muted">Every available function is already added.</span>
+          )}
+        </div>
+        {addedExtras.length > 0 && (
+          <div className="fx-extras-list">
+            {addedExtras.map((e) => (
+              <div className="fx-extra" key={e.key}>
+                <span>
+                  <b>{e.title}</b>
+                  <small>
+                    {moduleTitle(e.module)} · {e.kind === "page" ? "screen" : "per use"}
+                  </small>
+                </span>
+                <ActionForm
+                  action={setFeatureExtra.bind(null, e.key, false)}
+                  submitLabel="Remove"
+                  submitClassName="btn btn-ghost btn-sm"
+                  inline
+                  confirmMessage={`Remove “${e.title}” from Access Control? It becomes free for everyone.`}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <FeatureMatrix
-        key={portal}
+        key={`${portal}-${added.join(",")}`}
         action={saveFeatureMatrix.bind(null, portal)}
         modules={modules}
         initial={initial}

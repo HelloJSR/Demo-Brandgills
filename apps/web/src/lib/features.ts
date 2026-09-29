@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { FEATURE_CATALOG, featureCost, featureItem, type FeatureConfig, type FeaturePortal } from "@brandgills/shared";
+import { FEATURE_EXTRAS, featureCost, featureItem, featureModules, type FeatureConfig, type FeaturePortal } from "@brandgills/shared";
 
 // Server-side enforcement of the feature access matrix (Admin → Access
 // Control; FEATURE_CATALOG in @brandgills/shared).
@@ -15,7 +15,10 @@ import { FEATURE_CATALOG, featureCost, featureItem, type FeatureConfig, type Fea
 const PAGE_TARGET = "page";
 
 export async function getFeatureConfig(key: string): Promise<FeatureConfig> {
-  return (await getPlatformSettings()).features[key] ?? { mode: "free", credits: 0 };
+  const settings = await getPlatformSettings();
+  // Optional functions ("Add a function") are free until the admin adds them.
+  if (FEATURE_EXTRAS.some((e) => e.key === key) && !settings.feature_extras.added.includes(key)) return { mode: "free", credits: 0 };
+  return settings.features[key] ?? { mode: "free", credits: 0 };
 }
 
 /** Page features this user has already paid to unlock. */
@@ -40,7 +43,9 @@ export async function pageAccess(profileId: string, key: string): Promise<PageAc
 /** Sidebar state per route for one portal: hidden (off) or locked (not yet unlocked). */
 export async function navFeatureLocks(profileId: string, portal: FeaturePortal): Promise<Record<string, "off" | "locked">> {
   const settings = await getPlatformSettings();
-  const pages = FEATURE_CATALOG[portal].flatMap((m) => m.items).filter((i) => i.kind === "page" && i.href);
+  const pages = featureModules(portal, settings.feature_extras.added)
+    .flatMap((m) => m.items)
+    .filter((i) => i.kind === "page" && i.href);
   const paid = pages.filter((i) => settings.features[i.key]?.mode === "credits" && featureCost(settings.features[i.key]) > 0);
   const unlocked = await unlockedPages(
     profileId,

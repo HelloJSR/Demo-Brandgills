@@ -320,3 +320,11 @@ export async function setCampaignArchived(campaignId: string, archive: boolean):
   revalidatePath(`/brand/campaigns/${campaignId}`);
   return { success: archive ? "Campaign archived." : "Campaign restored." };
 }
+
+// Access Control → "Duplicate a campaign": gate, then open the pre-filled form.
+export async function startCampaignDuplicate(campaignId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const gate = await gateActionFeature(profile.id, "brand.campaign_duplicate");
+  if (!gate.ok) return { error: gate.error };
+  redirect(`/brand/campaigns/new?from=${encodeURIComponent(campaignId)}`);
+}

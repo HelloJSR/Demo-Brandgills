@@ -1540,3 +1540,9 @@ a.deliv-calendar-item:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cmp-error {
+  position: sticky;
+  bottom: 84px;
+  z-index: 31;
+  margin-top: 10px;
+}

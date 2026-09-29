@@ -85,6 +85,7 @@ function parseSection(section: Section, fd: FormData): object | string {
       };
     }
     case "features":
+    case "feature_extras":
     case "access":
       // Saved from Admin → Access Control (saveFeatureMatrix / saveAccessRule).
       return "Access rules are managed on the Access Control page.";

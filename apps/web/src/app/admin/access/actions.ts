@@ -9,7 +9,9 @@ import {
   ACCESS_HIDE_FIELDS,
   ACCESS_RULE_KEYS,
   FEATURE_CATALOG,
+  FEATURE_EXTRAS,
   FEATURE_MODES,
+  featureModules,
   mergePlatformSettings,
   type AccessRuleConfig,
   type AccessRuleKey,
@@ -77,7 +79,7 @@ export async function saveFeatureMatrix(portal: FeaturePortal, _prev: AdminActio
     return Number.isInteger(n) && n >= 0 && n <= 10000 ? n : null;
   };
 
-  for (const item of FEATURE_CATALOG[portal].flatMap((m) => m.items)) {
+  for (const item of featureModules(portal, current.feature_extras.added).flatMap((m) => m.items)) {
     if (item.kind === "page" || item.kind === "action") {
       const mode = String(formData.get(`mode:${item.key}`) ?? "free") as FeatureMode;
       const credits = readCredits(`credits:${item.key}`);
@@ -103,4 +105,38 @@ export async function saveFeatureMatrix(portal: FeaturePortal, _prev: AdminActio
   revalidatePath("/creator", "layout");
   revalidatePath("/brand", "layout");
   return { success: `${portal === "creator" ? "Creator" : "Brand"} portal access saved — live for everyone now.` };
+}
+
+// -----------------------------------------------------------------------
+// "Add a function": bring one of the smaller optional functions
+// (FEATURE_EXTRAS) under Access Control, or take it back out (→ free).
+// -----------------------------------------------------------------------
+export async function setFeatureExtra(key: string, add: boolean, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const pick = add ? String(formData.get("extra_key") ?? key) : key;
+  const extra = FEATURE_EXTRAS.find((e) => e.key === pick);
+  if (!extra) return { error: add ? "Choose a function to add." : "Unknown function." };
+
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
+  const stored = (row?.settings ?? {}) as Record<string, unknown>;
+  const current = mergePlatformSettings(stored);
+  const added = new Set(current.feature_extras.added);
+  if (add) added.add(pick);
+  else added.delete(pick);
+  const features = { ...current.features };
+  // A freshly added function starts Free; removing it forgets its setting.
+  if (add) features[pick] = features[pick] ?? { mode: "free", credits: 0 };
+  else delete features[pick];
+
+  const { error } = await supabase
+    .from("platform_settings")
+    .upsert({ id: true, settings: { ...stored, features, feature_extras: { added: [...added] } }, updated_at: new Date().toISOString(), updated_by: admin.id });
+  if (error) return { error: error.message };
+  invalidatePlatformSettings();
+  await logAdminAction(admin.id, add ? "settings.feature_extra_add" : "settings.feature_extra_remove", { entityType: "feature", entityId: pick });
+  revalidatePath("/admin/access");
+  revalidatePath("/creator", "layout");
+  revalidatePath("/brand", "layout");
+  return { success: add ? `“${extra.title}” added — set it below and save.` : `“${extra.title}” removed — it's free for everyone again.` };
 }

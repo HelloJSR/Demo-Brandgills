@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { unlockCreator, setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
+import { payForClientFeature } from "@/lib/actions/features";
 import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/CompareCreators";
 import { initialsOf, fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -188,6 +189,7 @@ export function CreatorDiscoveryGrid({
   const [recentIds, setRecentIds] = useState<string[]>(initialRecent);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   function recordView(creatorId: string) {
@@ -618,8 +620,15 @@ export function CreatorDiscoveryGrid({
         creators={compareCreators}
         onRemove={toggleCompare}
         onClear={() => setCompareIds([])}
-        onOpen={() => setCompareOpen(true)}
+        onOpen={async () => {
+          // Access Control → "Compare creators" (free / credits per use / off).
+          setCompareError(null);
+          const res = await payForClientFeature("brand.discovery_compare");
+          if (res.ok) setCompareOpen(true);
+          else setCompareError(res.error);
+        }}
       />
+      {compareError && <div className="auth-error cmp-error">{compareError}</div>}
       {compareOpen && compareCreators.length > 1 && <CompareModal creators={compareCreators} country={country} onClose={() => setCompareOpen(false)} />}
     </div>
   );

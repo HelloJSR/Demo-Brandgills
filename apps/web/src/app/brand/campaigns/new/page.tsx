@@ -9,6 +9,7 @@ import { inrToLocal } from "@/lib/currency";
 import { currencyForCountry } from "@/lib/currency";
 import { getDiscoverableCreators } from "@/lib/discovery-data";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { getFeatureConfig } from "@/lib/features";
 import { accessCost } from "@brandgills/shared";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
@@ -20,7 +21,8 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
     getDiscoverableCreators(profile.id),
     supabase.from("brand_profiles").select("website, logo_url").eq("profile_id", profile.id).maybeSingle(),
     getPlatformSettings(),
-    from ? getBrandCampaignById(profile.id, from) : Promise.resolve(null),
+    // Duplicating is blocked when Access Control turns it off.
+    from && (await getFeatureConfig("brand.campaign_duplicate")).mode !== "off" ? getBrandCampaignById(profile.id, from) : Promise.resolve(null),
   ]);
   // "Duplicate": start from an existing campaign's brief (new dates, budget re-locked on publish).
   const prefill: CampaignPrefill | null = source

@@ -739,6 +739,8 @@ export interface PlatformSettings {
   };
   /** Feature access matrix — one entry per page/action feature (see FEATURE_CATALOG). Missing = free. */
   features: Record<string, FeatureConfig>;
+  /** Functions added from "Add a function" in Access Control (FEATURE_EXTRAS keys). */
+  feature_extras: { added: string[] };
   /** Access Control Center — one entry per lock point (see ACCESS_RULES). */
   access: Record<AccessRuleKey, AccessRuleConfig>;
 }
@@ -858,6 +860,8 @@ export interface FeatureItem {
   rule?: AccessRuleKey;
   /** Starting setting before an admin changes it (default: Free). */
   defaults?: FeatureConfig;
+  /** Optional function the admin added from "Add a function" (FEATURE_EXTRAS). */
+  extra?: boolean;
 }
 
 // -----------------------------------------------------------------------
@@ -1187,11 +1191,41 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
   ],
 };
 
+// -----------------------------------------------------------------------
+// Smaller functions the admin can ADD to Access Control ("Add a function").
+// Until added they're simply free; once added they get the same Free /
+// Credits / Off setting as every other row (enforced where noted).
+// -----------------------------------------------------------------------
+export interface FeatureExtra extends FeatureItem {
+  portal: FeaturePortal;
+  /** Which FEATURE_CATALOG module it's listed under. */
+  module: string;
+}
+export const FEATURE_EXTRAS: FeatureExtra[] = [
+  { portal: "brand", module: "discovery", key: "brand.discovery_compare", title: "Compare creators", description: "Open the side-by-side comparison of up to 4 creators.", kind: "action", extra: true },
+  { portal: "brand", module: "discovery", key: "brand.discovery_shortlist", title: "Shortlist creators", description: "Save a creator to the shortlist.", kind: "action", extra: true },
+  { portal: "brand", module: "campaigns", key: "brand.campaign_duplicate", title: "Duplicate a campaign", description: "Start a new brief pre-filled from an existing campaign.", kind: "action", extra: true },
+  { portal: "brand", module: "campaigns", key: "brand.campaign_report", title: "Campaign performance report", description: "Per-campaign funnel, spend, reach and creator table.", kind: "page", extra: true },
+  { portal: "brand", module: "dashboard", key: "brand.team", title: "Team members", description: "Invite teammates with their own login.", kind: "page", href: "/brand/team", extra: true },
+  { portal: "brand", module: "dashboard", key: "brand.clients", title: "Agency client brands", description: "Run several client brands from one agency login.", kind: "page", href: "/brand/clients", extra: true },
+  { portal: "creator", module: "account", key: "creator.invoices", title: "Invoices", description: "Download invoices for collaboration payouts.", kind: "page", extra: true },
+  { portal: "creator", module: "profile", key: "creator.certifications", title: "Add certifications", description: "Save certifications shown on the media kit.", kind: "action", extra: true },
+];
+
+/** A portal's modules with the extras the admin has added merged in. */
+export function featureModules(portal: FeaturePortal, added: string[]): FeatureModule[] {
+  const extras = FEATURE_EXTRAS.filter((e) => e.portal === portal && added.includes(e.key));
+  return FEATURE_CATALOG[portal].map((m) => ({ ...m, items: [...m.items, ...extras.filter((e) => e.module === m.id)] }));
+}
+
 /** Every page/action feature key (rule and core rows are configured elsewhere / not configurable). */
-export const FEATURE_KEYS: string[] = Object.values(FEATURE_CATALOG)
-  .flatMap((mods) => mods.flatMap((m) => m.items))
-  .filter((i) => i.kind === "page" || i.kind === "action")
-  .map((i) => i.key);
+export const FEATURE_KEYS: string[] = [
+  ...Object.values(FEATURE_CATALOG)
+    .flatMap((mods) => mods.flatMap((m) => m.items))
+    .filter((i) => i.kind === "page" || i.kind === "action")
+    .map((i) => i.key),
+  ...FEATURE_EXTRAS.map((e) => e.key),
+];
 
 export function featureItem(key: string): FeatureItem | undefined {
   for (const mods of Object.values(FEATURE_CATALOG)) {
@@ -1200,7 +1234,7 @@ export function featureItem(key: string): FeatureItem | undefined {
       if (hit) return hit;
     }
   }
-  return undefined;
+  return FEATURE_EXTRAS.find((e) => e.key === key);
 }
 
 const DEFAULT_FEATURE: FeatureConfig = { mode: "free", credits: 0 };
@@ -1244,6 +1278,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   sales: { default_commission_pct: 10, override_pcts: [] },
   access: DEFAULT_ACCESS,
   features: {},
+  feature_extras: { added: [] },
 };
 
 /** Deep-merges stored settings over the defaults, one section at a time. */
@@ -1268,6 +1303,8 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
       return [k, { mode: (FEATURE_MODES as readonly string[]).includes(f.mode) ? f.mode : "free", credits: Math.max(0, Math.round(Number(f.credits) || 0)) }];
     }),
   );
+  const addedRaw = (s.feature_extras as { added?: unknown } | undefined)?.added;
+  out.feature_extras = { added: Array.isArray(addedRaw) ? addedRaw.filter((k): k is string => typeof k === "string" && FEATURE_EXTRAS.some((e) => e.key === k)) : [] };
   return out as unknown as PlatformSettings;
 }
 

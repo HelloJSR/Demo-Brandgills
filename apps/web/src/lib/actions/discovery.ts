@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessCost } from "@brandgills/shared";
+import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -58,6 +59,10 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
 export async function setShortlisted(creatorId: string, on: boolean): Promise<ActionState> {
   const profile = await getCurrentProfile();
   if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brands have a shortlist." };
+  if (on) {
+    const gate = await gateActionFeature(profile.id, "brand.discovery_shortlist");
+    if (!gate.ok) return { error: gate.error };
+  }
   const supabase = await createClient();
   const { error } = on
     ? await supabase.from("brand_creator_lists").upsert({ brand_id: profile.id, creator_id: creatorId, list: "shortlist", updated_at: new Date().toISOString() }, { onConflict: "brand_id,list,creator_id" })
