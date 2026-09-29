@@ -107,6 +107,7 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
               <CampaignBriefCard
                 key={c.id}
                 variant="compact"
+                hideCover
                 coverUrl={c.cover_url}
                 brandName={brandName}
                 brandWebsite={brandWebsite}

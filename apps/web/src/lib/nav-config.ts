@@ -100,7 +100,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/brand/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/brand/agreements" },
         { id: "deliverables", label: "Deliverables", icon: "upload", href: "/brand/deliverables" },
-        { id: "calendar", label: "Events & Calendar", icon: "calendar", href: "/brand/calendar" },
+        { id: "calendar", label: "Events", icon: "calendar", href: "/brand/calendar" },
       ],
     },
     {

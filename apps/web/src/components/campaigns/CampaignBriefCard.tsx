@@ -20,6 +20,7 @@ export interface CampaignBriefCardCta {
     brand sees it, instead of the two drifting apart over time. */
 export function CampaignBriefCard({
   variant = "full",
+  hideCover = false,
   coverUrl,
   editableCoverInputId,
   brandName,
@@ -42,6 +43,8 @@ export function CampaignBriefCard({
   cta,
 }: {
   variant?: "full" | "compact";
+  /** Leave the banner photo out (the brand's campaign list grid). */
+  hideCover?: boolean;
   coverUrl: string | null;
   editableCoverInputId?: string;
   brandName: string;
@@ -69,13 +72,15 @@ export function CampaignBriefCard({
 
   return (
     <div className={`campaign-brief-card${variant === "compact" ? " cbc-compact" : ""}`}>
-      <div className={`cbc-cover${coverUrl ? "" : " cbc-cover-empty"}`} style={coverUrl ? { backgroundImage: `url('${coverUrl}')` } : undefined}>
-        {editableCoverInputId && (
-          <label htmlFor={editableCoverInputId} className="cbc-edit-cover">
-            <Icon name="image" size={12} /> Edit Cover
-          </label>
-        )}
-      </div>
+      {!hideCover && (
+        <div className={`cbc-cover${coverUrl ? "" : " cbc-cover-empty"}`} style={coverUrl ? { backgroundImage: `url('${coverUrl}')` } : undefined}>
+          {editableCoverInputId && (
+            <label htmlFor={editableCoverInputId} className="cbc-edit-cover">
+              <Icon name="image" size={12} /> Edit Cover
+            </label>
+          )}
+        </div>
+      )}
 
       <div className="cbc-brand-row">
         <div className="avatar sz-40 cbc-brand-avatar">

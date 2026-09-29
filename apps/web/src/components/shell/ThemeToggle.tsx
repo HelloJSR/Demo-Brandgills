@@ -1,25 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons/Icon";
 
-export function ThemeToggle() {
-  const [isLight, setIsLight] = useState(true);
+// The theme lives on <html data-theme="light"> (dark = no attribute; dark is
+// the default). Reading it through useSyncExternalStore keeps the switch in
+// step with the page without a setState-in-effect.
+const THEME_EVENT = "bg-theme-change";
+function subscribe(cb: () => void) {
+  window.addEventListener(THEME_EVENT, cb);
+  return () => window.removeEventListener(THEME_EVENT, cb);
+}
+const readIsLight = () => document.documentElement.getAttribute("data-theme") === "light";
 
-  useEffect(() => {
-    setIsLight(document.documentElement.getAttribute("data-theme") === "light");
-  }, []);
+export function ThemeToggle() {
+  const isLight = useSyncExternalStore(subscribe, readIsLight, () => false);
 
   function toggle() {
     const next = !isLight;
-    setIsLight(next);
-    if (next) {
-      document.documentElement.setAttribute("data-theme", "light");
-      localStorage.setItem("bg-theme", "light");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-      localStorage.setItem("bg-theme", "dark");
+    try {
+      localStorage.setItem("bg-theme", next ? "light" : "dark");
+    } catch {
+      // Storage blocked — the switch still works for this page view.
     }
+    if (next) document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+    window.dispatchEvent(new Event(THEME_EVENT));
   }
 
   return (

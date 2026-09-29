@@ -24,7 +24,7 @@ export interface CollaborationRow {
   deadline: string | null;
 }
 
-type ViewMode = "table" | "grid" | "kanban";
+type ViewMode = "table" | "grid";
 type TabKey = "all" | "invitation" | "negotiation" | "agreement" | "active" | "payment" | "completed" | "declined";
 
 const STAGE_GROUP: Record<CollabStage, Exclude<TabKey, "all">> = {
@@ -55,16 +55,6 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "payment", label: "Payment" },
   { key: "completed", label: "Completed" },
   { key: "declined", label: "Declined" },
-];
-
-const KANBAN_COLUMNS: { key: Exclude<TabKey, "all">; label: string; tone: string }[] = [
-  { key: "invitation", label: "Invitation", tone: "tone-info" },
-  { key: "negotiation", label: "Negotiation", tone: "tone-warning" },
-  { key: "agreement", label: "Agreement", tone: "tone-gold" },
-  { key: "active", label: "Active", tone: "tone-warning" },
-  { key: "payment", label: "Payment", tone: "tone-gold" },
-  { key: "completed", label: "Completed", tone: "tone-success" },
-  { key: "declined", label: "Declined", tone: "tone-danger" },
 ];
 
 const SORT_OPTIONS = [
@@ -136,9 +126,6 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
             <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view" title="Grid">
               <Icon name="grid" size={15} />
             </button>
-            <button type="button" className={view === "kanban" ? "active" : ""} onClick={() => setView("kanban")} aria-label="Kanban view" title="Kanban">
-              <Icon name="dashboard" size={15} />
-            </button>
           </div>
         </div>
         <div className="fx-bar-row wrap">
@@ -203,7 +190,7 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
             </tbody>
           </table>
         </div>
-      ) : view === "grid" ? (
+      ) : (
         <div className="card-grid-auto">
           {filtered.map((r) => (
             <div className="camp-card" key={r.id}>
@@ -240,45 +227,6 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
               </div>
             </div>
           ))}
-        </div>
-      ) : (
-        <div className="deliv-kanban">
-          {KANBAN_COLUMNS.map(({ key, label, tone }) => {
-            const colItems = filtered.filter((r) => STAGE_GROUP[r.stage] === key);
-            return (
-              <div className={`deliv-kanban-col ${tone}`} key={key}>
-                <div className="deliv-kanban-col-head">
-                  <span className="deliv-kanban-col-head-label">
-                    <span className={`deliv-kanban-col-dot ${tone}`} />
-                    {label}
-                  </span>
-                  <span className="badge badge-neutral">{colItems.length}</span>
-                </div>
-                {colItems.map((r) => (
-                  <Link href={`${basePath}/${r.id}`} className="deliv-kanban-card" key={r.id}>
-                    <div className="deliv-kanban-card-media" style={r.coverUrl ? { backgroundImage: `url('${r.coverUrl}')` } : undefined}>
-                      {!r.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(r.otherPartyName)}</span>}
-                    </div>
-                    <div className="deliv-kanban-card-body">
-                      <b>{r.otherPartyName}</b>
-                      <span className="deliv-campaign">{r.campaignTitle || "Direct Collaboration"}</span>
-                      <div className="deliv-kanban-card-meta-row">
-                        <Icon name="wallet" size={11} />
-                        <span>{fmtCurrencyLocalized(r.amount ?? 0, country)}</span>
-                      </div>
-                      <div className="deliv-kanban-card-meta-row">
-                        <Icon name="calendar" size={11} />
-                        <span>{r.deadline ? fmtDate(r.deadline) : "No deadline"}</span>
-                      </div>
-                      <span className="btn btn-secondary btn-sm deliv-kanban-card-btn">
-                        Open <Icon name="chevronRight" size={12} />
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            );
-          })}
         </div>
       )}
     </div>

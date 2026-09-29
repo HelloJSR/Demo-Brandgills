@@ -10,7 +10,7 @@ export default async function BrandCalendarPage() {
   return (
     <div>
       <PageHeader
-        title="Events & Networking Studio"
+        title="Events"
         sub="Connect with top-tier creators and fellow brands. All event dates and registration links are published by BrandGills Admin."
       />
       <EventsBoard events={events} registeredIds={registeredIds} basePath="/brand/calendar" />

@@ -55,15 +55,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Applies the saved theme choice before first paint so switching themes
 // never flashes the wrong one first. First-time visitors (no saved
-// preference yet) default to light. Static, developer-authored script —
-// no user input ever reaches it.
+// preference yet) get dark mode; light only when they picked it. Static,
+// developer-authored script — no user input ever reaches it.
 const THEME_INIT_SCRIPT = `
 try {
-  var t = localStorage.getItem("bg-theme");
-  if (t !== "dark") document.documentElement.setAttribute("data-theme", "light");
-} catch (e) {
-  document.documentElement.setAttribute("data-theme", "light");
-}
+  if (localStorage.getItem("bg-theme") === "light") document.documentElement.setAttribute("data-theme", "light");
+} catch (e) {}
 `;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

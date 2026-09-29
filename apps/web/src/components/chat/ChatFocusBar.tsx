@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
 
 /** sessionStorage key AppShell keeps pointed at the last non-chat page. */
 export const LAST_PORTAL_PATH_KEY = "bg-last-portal-path";
@@ -37,9 +38,12 @@ export function ChatFocusBar({ portal, title, sub, icon = "chat", className }: {
           <small>{sub}</small>
         </div>
       </div>
-      <span className="chat-focus-live">
-        <i /> Live
-      </span>
+      <div className="chat-focus-right">
+        <ThemeToggle />
+        <span className="chat-focus-live">
+          <i /> Live
+        </span>
+      </div>
     </header>
   );
 }

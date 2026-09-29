@@ -13,14 +13,12 @@ import { COLLAB_STAGE_LABEL } from "@brandgills/shared";
 import type { DeliverableGroup } from "@/lib/deliverables-data";
 
 // Deliverables (Creator + Brand): the same discover bar and cards as
-// Find / My Collaborations, plus Table, Kanban and Calendar views.
+// Find / My Collaborations, plus Table and Calendar views.
 
-type ViewMode = "grid" | "table" | "kanban" | "calendar";
+type ViewMode = "grid" | "table" | "calendar";
 type FilterMode = "all" | "action" | "pending" | "completed";
 
 const COMPLETED_STAGES = new Set(["completion", "rating"]);
-const KANBAN_TO_START = new Set(["invitation", "agreement", "declined", "cancelled"]);
-const KANBAN_IN_PROGRESS = new Set(["scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision"]);
 const CREATOR_CAN_SUBMIT = new Set(["escrow_funded", "content_creation", "content_submission", "revision"]);
 const CLOSED = new Set(["approval", "payment", "completion", "rating", "declined", "cancelled"]);
 
@@ -33,7 +31,6 @@ const SORT_OPTIONS = [
 const VIEWS: { key: ViewMode; icon: "grid" | "list" | "dashboard" | "calendar"; label: string }[] = [
   { key: "grid", icon: "grid", label: "Grid" },
   { key: "table", icon: "list", label: "Table" },
-  { key: "kanban", icon: "dashboard", label: "Kanban" },
   { key: "calendar", icon: "calendar", label: "Calendar" },
 ];
 
@@ -362,54 +359,6 @@ export function DeliverablesBoard({
               ))}
             </tbody>
           </table>
-        </div>
-      ) : view === "kanban" ? (
-        <div className="deliv-kanban">
-          {(
-            [
-              ["To start", "tone-info", (g: DeliverableGroup) => KANBAN_TO_START.has(g.stage)],
-              ["In progress", "tone-warning", (g: DeliverableGroup) => KANBAN_IN_PROGRESS.has(g.stage)],
-              ["Completed", "tone-success", (g: DeliverableGroup) => COMPLETED_STAGES.has(g.stage)],
-            ] as const
-          ).map(([label, tone, match]) => {
-            const items = filtered.filter(match);
-            return (
-              <div className={`deliv-kanban-col ${tone}`} key={label}>
-                <div className="deliv-kanban-col-head">
-                  <span className="deliv-kanban-col-head-label">
-                    <span className={`deliv-kanban-col-dot ${tone}`} />
-                    {label}
-                  </span>
-                  <span className="badge badge-neutral">{items.length}</span>
-                </div>
-                {items.map((g) => (
-                  <Link href={`${basePath}/${g.collaborationId}`} className="deliv-kanban-card" key={g.collaborationId}>
-                    <div className="deliv-kanban-card-media" style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
-                      {!g.coverUrl && <span className="deliv-kanban-card-media-fallback">{initialsOf(g.otherPartyName)}</span>}
-                      {needs(g) > 0 && (
-                        <span className="deliv-card-action-badge" style={{ top: 6, right: 6 }}>
-                          {needs(g)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="deliv-kanban-card-body">
-                      <b>{g.otherPartyName}</b>
-                      <span className="deliv-campaign">{g.campaignTitle}</span>
-                      <Progress done={g.totalDone} total={g.totalRequired} />
-                      <div className="deliv-kanban-card-meta-row">
-                        <Icon name="wallet" size={11} />
-                        <span>{fmtCurrencyLocalized(g.payout, country)}</span>
-                      </div>
-                      <div className="deliv-kanban-card-meta-row">
-                        <Icon name="calendar" size={11} />
-                        <span>{g.deadline ? fmtDate(g.deadline) : "No deadline"}</span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            );
-          })}
         </div>
       ) : (
         <div className="deliv-calendar">

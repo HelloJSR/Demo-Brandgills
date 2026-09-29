@@ -134,3 +134,11 @@
     padding: 0 11px;
   }
 }
+
+/* Theme switch in the full-screen bar (Chat / AI Studio hide the portal topbar) */
+.chat-focus-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}

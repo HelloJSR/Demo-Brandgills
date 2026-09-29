@@ -1152,7 +1152,7 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
         { key: "brand.chat_file", title: "Share files in chat", description: "Attach briefs, product sheets and references.", kind: "action" },
         { key: "rule.chat_contact", title: "Contact details in chat", description: "Phone numbers, e-mails and links are hidden until unlocked. Shared with the Creator portal.", kind: "rule", rule: "chat_contact" },
         { key: "brand.agreements", title: "Agreements, escrow & approvals", description: "Send agreements, fund escrow and approve deliverables.", kind: "core" },
-        { key: "brand.calendar", title: "Events & calendar", description: "Visits, deadlines and publishing schedule.", kind: "page", href: "/brand/calendar" },
+        { key: "brand.calendar", title: "Events", description: "Networking events published by BrandGills.", kind: "page", href: "/brand/calendar" },
       ],
     },
     {
