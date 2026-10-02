@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { rateCollaboration, type ActionState } from "@/lib/actions/collaboration";
 import { Icon } from "@/components/icons/Icon";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export function RateForm({ collaborationId, otherPartyName }: { collaborationId: string; otherPartyName: string }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(rateCollaboration, undefined);
@@ -32,7 +33,7 @@ export function RateForm({ collaborationId, otherPartyName }: { collaborationId:
       </div>
       <div className="field">
         <label htmlFor="comment">Comment (optional)</label>
-        <textarea id="comment" name="comment" placeholder="Share how the collaboration went" />
+        <AiTextarea id="comment" name="comment" placeholder="Share how the collaboration went" />
       </div>
       <button className="btn btn-gold" type="submit" disabled={pending}>
         {pending ? "Submitting…" : "Submit Rating"}

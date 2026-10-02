@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/workspace";
+import { Icon } from "@/components/icons/Icon";
 import { getAuthInfoMap } from "@/lib/admin/data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
@@ -9,7 +10,7 @@ import { StatusBadge } from "@/components/admin/AdminUi";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { inviteWorkspaceMember, removeWorkspaceMember, setWorkspaceMemberRole } from "@/lib/actions/workspace";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { WORKSPACE_ROLE_META, type WorkspaceRole } from "@brandgills/shared";
 
 interface MemberRow {
@@ -87,7 +88,7 @@ export default async function BrandTeamPage() {
               label: "Member",
               render: (m) => (
                 <div className="sm-member">
-                  <span className="sm-av">{initialsOf(m.name)}</span>
+                  <span className="sm-av"><Icon name="creators" size={18} /></span>
                   <div className="sm-id">
                     <b className="sm-name">
                       {m.name}

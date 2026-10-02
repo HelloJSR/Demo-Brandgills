@@ -6,7 +6,7 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { getInfluencerScore } from "@/lib/influencer-score";
 import { getReviewsWithReviewers } from "@/lib/media-kit-data";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { fmtNumber, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtNumber, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/server";
 import { findStaleAccounts } from "@/lib/social-health";
@@ -129,7 +129,7 @@ export default async function CreatorDashboardPage() {
             <span className="db-ring r1" />
             <span className="db-ring r2" />
             <span className="db-photo" style={cp?.avatar_url ? { backgroundImage: `url('${cp.avatar_url}')` } : undefined}>
-              {!cp?.avatar_url && initialsOf(name)}
+              {!cp?.avatar_url && <Icon name="creators" size={80} />}
             </span>
             <span className="db-float f1">
               <Icon name="users" size={13} />
@@ -174,29 +174,42 @@ export default async function CreatorDashboardPage() {
         <div className="db-card db-info">
           <ul>
             <li>
-              <Icon name="users" size={15} />
+              <span className="ic">
+                <Icon name="users" size={19} />
+              </span>
               <span>Name</span>
               <b>{name}</b>
             </li>
             {handle && (
               <li>
-                <Icon name="link" size={15} />
+                <span className="ic">
+                  <Icon name="link" size={19} />
+                </span>
                 <span>Handle</span>
                 <b>{handle}</b>
               </li>
             )}
             <li>
-              <Icon name="globe" size={15} />
+              <span className="ic">
+                <Icon name="globe" size={19} />
+              </span>
               <span>Location</span>
               <b>{cp?.location || "—"}</b>
             </li>
             <li>
-              <Icon name="clock" size={15} />
+              <span className={`ic${available ? " ic-on" : ""}`}>
+                <Icon name="clock" size={19} />
+              </span>
               <span>Availability</span>
-              <b>{cp?.availability ?? "Available"}</b>
+              <b>
+                <i className={`db-info-dot${available ? "" : " off"}`} />
+                {cp?.availability ?? "Available"}
+              </b>
             </li>
             <li>
-              <Icon name="checkCircle" size={15} />
+              <span className="ic ic-gold">
+                <Icon name="checkCircle" size={19} />
+              </span>
               <span>Profile</span>
               <b>{completion}% complete</b>
             </li>
@@ -310,7 +323,7 @@ export default async function CreatorDashboardPage() {
               <div className="db-card db-project" key={c.id}>
                 <div className="db-project-top">
                   <span className="db-avatar" style={c.brandAvatarUrl ? { backgroundImage: `url('${c.brandAvatarUrl}')` } : undefined}>
-                    {!c.brandAvatarUrl && initialsOf(c.brandName)}
+                    {!c.brandAvatarUrl && <Icon name="creators" size={20} />}
                   </span>
                   <div>
                     <b>{c.title}</b>
@@ -348,7 +361,7 @@ export default async function CreatorDashboardPage() {
                 <blockquote>&ldquo;{r.comment || "Great to work with."}&rdquo;</blockquote>
                 <figcaption>
                   <span className="db-avatar sm" style={r.reviewerAvatarUrl ? { backgroundImage: `url('${r.reviewerAvatarUrl}')` } : undefined}>
-                    {!r.reviewerAvatarUrl && initialsOf(r.reviewerName)}
+                    {!r.reviewerAvatarUrl && <Icon name="creators" size={16} />}
                   </span>
                   <span>
                     <b>{r.reviewerName}</b>

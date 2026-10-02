@@ -1280,7 +1280,7 @@ button.ann-kind-option {
 .country-select-trigger:focus-visible {
   outline: none;
   border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.15);
+  box-shadow: 0 0 0 3px rgba(217, 168, 86, 0.15);
 }
 .country-select-trigger.open svg {
   transform: rotate(180deg);
@@ -1306,7 +1306,7 @@ button.ann-kind-option {
   z-index: 60;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-radius: 12px;
+  border-radius: 8px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
   overflow: hidden;
 }
@@ -1348,7 +1348,7 @@ button.ann-kind-option {
   font-size: 12px;
 }
 .country-select-list li.active {
-  background: var(--color-gold-soft, rgba(201, 162, 39, 0.1));
+  background: var(--color-gold-soft, rgba(217, 168, 86, 0.1));
 }
 .country-select-list li.selected {
   font-weight: 600;

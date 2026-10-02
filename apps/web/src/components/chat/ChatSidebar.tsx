@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
-import { initialsOf, fmtRelativeTime } from "@/lib/format";
+import { fmtRelativeTime } from "@/lib/format";
 import type { ChatConversation, ChatStats } from "@/lib/chat-data";
 
 const TERMINAL_STAGES = new Set(["declined", "cancelled", "completion", "rating"]);
@@ -106,7 +106,7 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
                 className={`chat-conv-row${active ? " active" : ""}${c.unread ? " unread" : ""}`}
               >
                 <div className="avatar sz-36">
-                  {c.otherPartyAvatarUrl ? <Image src={c.otherPartyAvatarUrl} alt={c.otherPartyName} fill sizes="36px" /> : initialsOf(c.otherPartyName)}
+                  {c.otherPartyAvatarUrl ? <Image src={c.otherPartyAvatarUrl} alt={c.otherPartyName} fill sizes="36px" /> : <Icon name="creators" size={16} />}
                 </div>
                 <div className="chat-conv-text">
                   <div className="chat-conv-top">

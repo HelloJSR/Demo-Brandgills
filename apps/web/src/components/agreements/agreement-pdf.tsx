@@ -1,0 +1,266 @@
+import type { ReactElement, ReactNode } from "react";
+
+// The agreement as a real, text-based PDF (selectable, searchable, sharp at
+// any zoom) built in the browser with @react-pdf/renderer. AgreementDetailView
+// shows this exact file in PdfViewer and downloads the same bytes, so what the
+// user reads is what they save. Loaded lazily — the renderer is ~1 MB.
+
+export interface AgreementPdfSigner {
+  label: string;
+  name: string;
+  state: "signed" | "pending" | "declined";
+  /** Pre-formatted, e.g. "15 Sept 2026, 10:42". */
+  signedAt: string | null;
+  signatureUrl: string | null;
+}
+
+export interface AgreementPdfData {
+  contractId: string;
+  campaignTitle: string;
+  brandName: string;
+  creatorName: string;
+  createdAt: string;
+  effectivePeriod: string;
+  amount: string;
+  statusLabel: string;
+  scopeOfWork: string | null;
+  campaignDescription: string | null;
+  deliverablesText: string | null;
+  paymentTerms: string | null;
+  usageRights: string | null;
+  additionalTerms: string | null;
+  signers: AgreementPdfSigner[];
+}
+
+/** Section headings, in order — PdfViewer builds its outline from these. */
+export function agreementSections(d: Pick<AgreementPdfData, "additionalTerms">): string[] {
+  return [
+    "Scope of Work",
+    "Deliverables",
+    "Payment Terms",
+    "Content Usage Rights",
+    ...(d.additionalTerms ? ["Additional Terms & Conditions"] : []),
+    "Compliance & Cancellation",
+    "Electronic Signatures",
+  ];
+}
+
+// The built-in PDF fonts only cover WinAnsi (Latin-1 + a few typographic
+// marks). Map the rupee sign, drop anything else they can't draw (emoji,
+// non-Latin scripts) rather than printing garbage glyphs.
+const WIN_ANSI_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+function pdfText(s: string): string {
+  return s
+    .replace(/₹\s?/g, "INR ")
+    .replace(/[ ]/g, " ")
+    .replace(/[^\n\t\x20-\x7E¡-ÿ]/g, (c) => (WIN_ANSI_EXTRA.includes(c) ? c : ""));
+}
+
+async function toDataUrl(url: string | null): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(typeof r.result === "string" ? r.result : null);
+      r.onerror = () => resolve(null);
+      r.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
+  const { Document, Page, View, Text, Image, StyleSheet, Font, pdf } = await import("@react-pdf/renderer");
+  // Contracts read better unhyphenated.
+  Font.registerHyphenationCallback((word) => [word]);
+
+  // Signature URLs are short-lived signed URLs; inline them so a slow or
+  // expired fetch drops just the image instead of failing the whole PDF.
+  const signatures = await Promise.all(data.signers.map((s) => (s.state === "signed" ? toDataUrl(s.signatureUrl) : Promise.resolve(null))));
+
+  const GOLD = "#A97A0C";
+  const INK = "#1B1B1F";
+  const MUTED = "#6B6B70";
+  const LINE = "#E3E1DA";
+
+  const st = StyleSheet.create({
+    page: { paddingTop: 54, paddingBottom: 64, paddingHorizontal: 56, fontFamily: "Times-Roman", fontSize: 11, color: INK, lineHeight: 1.5 },
+    runHead: { position: "absolute", top: 24, left: 56, right: 56, flexDirection: "row", justifyContent: "space-between", fontFamily: "Helvetica", fontSize: 7.5, color: MUTED },
+    // top, not bottom: react-pdf drops bottom-anchored fixed nodes on padded pages. A4 is 842pt tall.
+    foot: { position: "absolute", top: 798, left: 56, right: 56, flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.5, borderTopColor: LINE, paddingTop: 6, fontFamily: "Helvetica", fontSize: 7.5, color: MUTED },
+    brand: { fontFamily: "Helvetica-Bold", fontSize: 8, color: GOLD, textAlign: "center", marginBottom: 8 },
+    title: { fontFamily: "Times-Bold", fontSize: 22, lineHeight: 1.2, textAlign: "center", marginBottom: 6 },
+    subtitle: { fontSize: 11, textAlign: "center", color: MUTED },
+    refLabel: { fontFamily: "Helvetica", fontSize: 7.5, color: MUTED, textAlign: "center", marginTop: 10 },
+    ref: { fontFamily: "Helvetica-Bold", fontSize: 10, color: GOLD, textAlign: "center" },
+    facts: { flexDirection: "row", marginTop: 18, marginBottom: 6, borderWidth: 0.5, borderColor: LINE, borderRadius: 4 },
+    fact: { flex: 1, paddingVertical: 8, paddingHorizontal: 10, borderRightWidth: 0.5, borderRightColor: LINE },
+    factLast: { flex: 1, paddingVertical: 8, paddingHorizontal: 10 },
+    factLabel: { fontFamily: "Helvetica", fontSize: 6.5, color: MUTED, textTransform: "uppercase", marginBottom: 2 },
+    factValue: { fontFamily: "Times-Bold", fontSize: 10 },
+    rule: { borderBottomWidth: 1, borderBottomColor: LINE, marginTop: 14, marginBottom: 4 },
+    section: { flexDirection: "row", paddingVertical: 14, borderBottomWidth: 0.5, borderBottomColor: LINE },
+    num: { width: 34, fontFamily: "Helvetica-Bold", fontSize: 10, color: GOLD, paddingTop: 2 },
+    body: { flex: 1 },
+    h: { fontFamily: "Times-Bold", fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: 6 },
+    tag: { fontFamily: "Helvetica", fontSize: 7.5, color: MUTED, marginBottom: 6 },
+    p: { marginBottom: 6, textAlign: "justify" },
+    b: { fontFamily: "Times-Bold" },
+    signers: { flexDirection: "row", marginTop: 4 },
+    signer: { flex: 1, borderWidth: 0.5, borderColor: LINE, borderRadius: 4, padding: 12, marginRight: 10, minHeight: 120 },
+    signerLast: { flex: 1, borderWidth: 0.5, borderColor: LINE, borderRadius: 4, padding: 12, minHeight: 120 },
+    signerLabel: { fontFamily: "Helvetica", fontSize: 7, color: MUTED, textTransform: "uppercase" },
+    signerName: { fontFamily: "Times-Bold", fontSize: 12, marginTop: 2, marginBottom: 6 },
+    sigBox: { height: 46, borderBottomWidth: 0.5, borderBottomColor: INK, justifyContent: "flex-end", marginBottom: 6 },
+    sigImg: { height: 42, objectFit: "contain", objectPositionX: 0 },
+    statusOk: { fontFamily: "Helvetica", fontSize: 8, color: "#1E7A52" },
+    statusPending: { fontFamily: "Helvetica", fontSize: 8, color: MUTED },
+    statusDeclined: { fontFamily: "Helvetica", fontSize: 8, color: "#B4382C" },
+  });
+
+  const sections = agreementSections(data);
+  const n = (title: string) => String(sections.indexOf(title) + 1).padStart(2, "0");
+  const paras = (s: string | null | undefined) =>
+    pdfText(s ?? "")
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+  const Section = ({ title, tag, children }: { title: string; tag?: string; children: ReactNode }) => (
+    <View style={st.section} wrap={false} minPresenceAhead={60}>
+      <Text style={st.num}>{n(title)}</Text>
+      <View style={st.body}>
+        <Text style={st.h}>{pdfText(title)}</Text>
+        {tag && <Text style={st.tag}>{pdfText(tag)}</Text>}
+        {children}
+      </View>
+    </View>
+  );
+  // Long sections may need to break across pages — only short ones stay whole.
+  const FlowSection = ({ title, tag, children }: { title: string; tag?: string; children: ReactNode }) => (
+    <View style={st.section} minPresenceAhead={60}>
+      <Text style={st.num}>{n(title)}</Text>
+      <View style={st.body}>
+        <Text style={st.h} minPresenceAhead={40}>
+          {pdfText(title)}
+        </Text>
+        {tag && <Text style={st.tag}>{pdfText(tag)}</Text>}
+        {children}
+      </View>
+    </View>
+  );
+
+  const P = ({ children }: { children: string }) => <Text style={st.p}>{children}</Text>;
+
+  const doc: ReactElement = (
+    <Document title={`Agreement ${data.contractId}`} author="BrandGills" subject={pdfText(data.campaignTitle)} creator="BrandGills" producer="BrandGills">
+      <Page size="A4" style={st.page}>
+        <View style={st.runHead} fixed>
+          <Text>BrandGills · Content Collaboration Agreement</Text>
+          <Text>{data.contractId}</Text>
+        </View>
+        <View style={st.foot} fixed>
+          <Text>Agreement created {pdfText(data.createdAt)} · Generated via BrandGills</Text>
+          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+        </View>
+
+        <Text style={st.brand}>BRANDGILLS · CREATOR COMMERCE</Text>
+        <Text style={st.title}>Content Collaboration Agreement</Text>
+        <Text style={st.subtitle}>{pdfText(data.campaignTitle)}</Text>
+        <Text style={st.refLabel}>Agreement Reference</Text>
+        <Text style={st.ref}>{data.contractId}</Text>
+
+        <View style={st.facts}>
+          {(
+            [
+              ["Parties", `${data.brandName} × ${data.creatorName}`],
+              ["Contract value", data.amount],
+              ["Effective period", data.effectivePeriod],
+              ["Status", data.statusLabel],
+            ] as const
+          ).map(([label, value], i, all) => (
+            <View key={label} style={i === all.length - 1 ? st.factLast : st.fact}>
+              <Text style={st.factLabel}>{label}</Text>
+              <Text style={st.factValue}>{pdfText(value)}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={st.rule} />
+
+        <FlowSection title="Scope of Work">
+          {[...paras(data.scopeOfWork), ...paras(data.campaignDescription)].map((p, i) => (
+            <P key={i}>{p}</P>
+          ))}
+        </FlowSection>
+
+        <Section title="Deliverables">
+          <P>{paras(data.deliverablesText).join("\n") || "Deliverables to be confirmed between both parties."}</P>
+        </Section>
+
+        <Section title="Payment Terms">
+          <Text style={st.p}>
+            Total fee: <Text style={st.b}>{pdfText(data.amount)}</Text>, held in BrandGills escrow and released through the platform&apos;s secure payout on
+            approval.
+          </Text>
+          {paras(data.paymentTerms).map((p, i) => (
+            <P key={i}>{p}</P>
+          ))}
+        </Section>
+
+        <Section title="Content Usage Rights">
+          <P>{paras(data.usageRights).join("\n") || "Usage rights to be confirmed between both parties before content goes live."}</P>
+        </Section>
+
+        {data.additionalTerms && (
+          <FlowSection title="Additional Terms & Conditions" tag={`Added by ${data.brandName}`}>
+            {paras(data.additionalTerms).map((p, i) => (
+              <P key={i}>{p}</P>
+            ))}
+          </FlowSection>
+        )}
+
+        <FlowSection title="Compliance & Cancellation" tag="BrandGills standard terms · fixed for every agreement">
+          <P>
+            All sponsored content must carry clear disclosure (e.g. #Ad or Paid Partnership) in line with applicable advertising standards. The Creator
+            retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader license.
+          </P>
+          <P>
+            Either party may cancel before content is delivered with written notice through the platform; funds already escrowed are refunded to the
+            Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the agreed terms are
+            not met, and BrandGills&apos; determination on escrow release is final.
+          </P>
+          <P>This agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.</P>
+        </FlowSection>
+
+        <Section title="Electronic Signatures">
+          <View style={st.signers}>
+            {data.signers.map((s, i) => (
+              <View key={s.label} style={i === data.signers.length - 1 ? st.signerLast : st.signer}>
+                <Text style={st.signerLabel}>{s.label}</Text>
+                <Text style={st.signerName}>{pdfText(s.name)}</Text>
+                <View style={st.sigBox}>
+                  {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML <img> */}
+                  {signatures[i] && <Image src={signatures[i]!} style={st.sigImg} />}
+                </View>
+                {s.state === "signed" ? (
+                  <Text style={st.statusOk}>Signed electronically{s.signedAt ? ` · ${pdfText(s.signedAt)}` : ""}</Text>
+                ) : s.state === "declined" ? (
+                  <Text style={st.statusDeclined}>Declined</Text>
+                ) : (
+                  <Text style={st.statusPending}>Awaiting signature</Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </Section>
+
+      </Page>
+    </Document>
+  );
+
+  return pdf(doc as Parameters<typeof pdf>[0]).toBlob();
+}

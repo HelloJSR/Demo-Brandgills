@@ -8,7 +8,7 @@ import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
-import { fmtDate, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtDate, fmtRelativeTime } from "@/lib/format";
 
 const STATUS_TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
 
@@ -170,7 +170,7 @@ export default async function SalesDashboardPage() {
                 label: "Member",
                 render: (m) => (
                   <div className="sm-member">
-                    <span className="sm-av">{initialsOf(m.name)}</span>
+                    <span className="sm-av"><Icon name="creators" size={18} /></span>
                     <b className="sm-name">{m.name}</b>
                   </div>
                 ),

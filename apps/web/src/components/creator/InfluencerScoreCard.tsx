@@ -23,13 +23,6 @@ export function InfluencerScoreCard({ data, compact = false, publicView = false 
       <div className="isc-top">
         <div className="isc-gauge" aria-label={`Influencer score ${data.score} out of 100`}>
           <svg viewBox="0 0 120 120">
-            <defs>
-              <linearGradient id="isc-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#fbe3a0" />
-                <stop offset="55%" stopColor="#e0b35c" />
-                <stop offset="100%" stopColor="#b3822f" />
-              </linearGradient>
-            </defs>
             <circle cx="60" cy="60" r={r} className="isc-track" />
             <circle cx="60" cy="60" r={r} className="isc-value" strokeDasharray={`${dash} ${c}`} transform="rotate(-90 60 60)" />
           </svg>

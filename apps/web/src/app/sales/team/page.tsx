@@ -1,13 +1,14 @@
 import { requireRole } from "@/lib/auth/require-role";
 import { getSalesContext, isLive, monthStartIso, salesSummary, type SalesMemberNode } from "@/lib/sales-portal";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { Icon } from "@/components/icons/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 
 type MemberStats = { revenue: number; sales: number; month: number; target: number | null; lastSale: string | null };
 
@@ -58,7 +59,7 @@ export default async function SalesTeamPage() {
               label: "Member",
               render: (m) => (
                 <div className="sm-member">
-                  <span className="sm-av">{initialsOf(m.name)}</span>
+                  <span className="sm-av"><Icon name="creators" size={18} /></span>
                   <div className="sm-id">
                     <b className="sm-name">{m.name}</b>
                     <small>Joined {fmtDate(m.joinedAt)}</small>
@@ -132,7 +133,7 @@ export default async function SalesTeamPage() {
 
       <SectionCard title="Team tree">
         <div className="team-tree-node sp-tree-me">
-          <span className="avatar sz-28">{initialsOf(me.full_name || "Me")}</span>
+          <span className="avatar sz-28"><Icon name="creators" size={13} /></span>
           <div className="team-tree-text">
             <b className="pr-name">{me.full_name || "You"} (you)</b>
             <span className="text-xs text-muted">{me.referral_code ?? "code pending"}</span>
@@ -170,7 +171,7 @@ function Tree({
         return (
           <li key={m.id}>
             <div className="team-tree-node">
-              <span className="avatar sz-28">{initialsOf(m.name)}</span>
+              <span className="avatar sz-28"><Icon name="creators" size={13} /></span>
               <div className="team-tree-text">
                 <b className="pr-name">
                   {m.name} {m.depth <= levels ? <StatusBadge tone="gold">L{m.depth} · earns you</StatusBadge> : <StatusBadge tone="neutral">L{m.depth}</StatusBadge>}

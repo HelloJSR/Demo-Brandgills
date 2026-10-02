@@ -6,6 +6,7 @@ import { PhotoField } from "@/components/ui/PhotoField";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import type { CreatorProfile } from "@brandgills/shared";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
 
@@ -59,7 +60,7 @@ export function ProfileForm({ creatorProfile, country }: { creatorProfile: Creat
         </div>
         <div className="field">
           <label htmlFor="about">About</label>
-          <textarea id="about" name="about" defaultValue={creatorProfile?.about ?? ""} placeholder="Tell brands about your content, audience and style" />
+          <AiTextarea id="about" name="about" defaultValue={creatorProfile?.about ?? ""} placeholder="Tell brands about your content, audience and style" />
         </div>
         <div className="field">
           <label htmlFor="trust_line">Trust Line</label>

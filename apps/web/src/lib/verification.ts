@@ -51,3 +51,42 @@ export function missingRequired(reqs: VerificationDocRequirement[], docs: Upload
   const have = new Set(docs.filter((d) => d.status !== "rejected").map((d) => d.key));
   return reqs.filter((r) => r.required && !have.has(r.key));
 }
+
+/**
+ * Brands that get the blue "verified" tick: an admin has approved their
+ * verification documents. Every document their country requires must be
+ * approved; where the country requires none, they need at least one
+ * approved document and nothing still pending or rejected. No documents,
+ * no tick — an approved account alone doesn't count.
+ */
+export async function verifiedBrandIds(brands: { id: string; country: string | null }[]): Promise<Set<string>> {
+  if (brands.length === 0) return new Set();
+  const [settings, { data, error }] = await Promise.all([
+    getPlatformSettings(),
+    createAdminClient()
+      .from("verification_documents")
+      .select("profile_id, doc_key, status")
+      .eq("audience", "brand")
+      .in(
+        "profile_id",
+        brands.map((b) => b.id),
+      ),
+  ]);
+  if (error || !data) return new Set();
+  const docsByBrand = new Map<string, { doc_key: string; status: string }[]>();
+  for (const d of data as { profile_id: string; doc_key: string; status: string }[]) {
+    const list = docsByBrand.get(d.profile_id) ?? [];
+    list.push(d);
+    docsByBrand.set(d.profile_id, list);
+  }
+  const verified = new Set<string>();
+  for (const b of brands) {
+    const docs = docsByBrand.get(b.id) ?? [];
+    if (docs.length === 0) continue;
+    const approved = new Set(docs.filter((d) => d.status === "approved").map((d) => d.doc_key));
+    const required = verificationDocsFor(settings.verification.brand, b.country).filter((r) => r.required);
+    const ok = required.length ? required.every((r) => approved.has(r.key)) : docs.every((d) => d.status === "approved");
+    if (ok) verified.add(b.id);
+  }
+  return verified;
+}

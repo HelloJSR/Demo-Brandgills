@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons/Icon";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatCampaignBrief, ChatAgreementSummary } from "@/lib/chat-data";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
@@ -88,7 +89,7 @@ export function SendAgreementModal({
             <div className="agr-section-body">
               <h3>Scope of Work</h3>
               <div className="agr-section-tag editable">Editable</div>
-              <textarea
+              <AiTextarea
                 name="scope_of_work"
                 form="send-agreement-form"
                 className="agr-edit-field"
@@ -123,7 +124,7 @@ export function SendAgreementModal({
             <div className="agr-section-body">
               <h3>Deliverables</h3>
               <div className="agr-section-tag editable">Editable</div>
-              <textarea
+              <AiTextarea
                 name="deliverables_text"
                 form="send-agreement-form"
                 className="agr-edit-field"
@@ -154,7 +155,7 @@ export function SendAgreementModal({
                   required
                 />
               </div>
-              <textarea
+              <AiTextarea
                 name="payment_terms"
                 form="send-agreement-form"
                 className="agr-edit-field"
@@ -171,7 +172,7 @@ export function SendAgreementModal({
             <div className="agr-section-body">
               <h3>Content Usage Rights</h3>
               <div className="agr-section-tag editable">Editable</div>
-              <textarea
+              <AiTextarea
                 name="usage_rights"
                 form="send-agreement-form"
                 className="agr-edit-field"
@@ -192,7 +193,7 @@ export function SendAgreementModal({
                 Add anything specific to this collaboration — usage restrictions, exclusivity, revision rounds, etc. This is appended to the agreement;
                 it never replaces the scope or terms above.
               </p>
-              <textarea
+              <AiTextarea
                 name="additional_terms"
                 form="send-agreement-form"
                 rows={4}

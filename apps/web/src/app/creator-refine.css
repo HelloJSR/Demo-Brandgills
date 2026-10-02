@@ -47,11 +47,8 @@
 
 /* ---------- AI ambience: warm aurora + faint neural dot grid (fixed, static) ---------- */
 :root:not([data-theme="light"]) .shell-creator .content {
-  background-image: radial-gradient(rgba(246, 216, 143, 0.06) 1px, transparent 1px),
-    radial-gradient(620px 380px at 85% 4%, rgba(224, 179, 92, 0.14), transparent 70%),
-    radial-gradient(520px 360px at 12% 96%, rgba(240, 138, 169, 0.07), transparent 70%),
+  background-image: radial-gradient(520px 360px at 12% 96%, rgba(240, 138, 169, 0.07), transparent 70%),
     radial-gradient(460px 300px at 55% 45%, rgba(140, 120, 255, 0.045), transparent 70%);
-  background-size: 26px 26px, auto, auto, auto;
   background-attachment: fixed;
 }
 
@@ -153,10 +150,10 @@
   border-bottom: 0;
 }
 .shell-creator table.dtable th:first-child {
-  border-radius: 14px 0 0 14px;
+  border-radius: 8px 0 0 8px;
 }
 .shell-creator table.dtable th:last-child {
-  border-radius: 0 14px 14px 0;
+  border-radius: 0 8px 8px 0;
 }
 .shell-creator table.dtable td {
   padding: 18px 20px;
@@ -175,10 +172,10 @@
 }
 .shell-creator table.dtable tbody tr:hover td:first-child {
   box-shadow: inset 3px 0 0 var(--cs-gold);
-  border-radius: 12px 0 0 12px;
+  border-radius: 8px 0 0 8px;
 }
 .shell-creator table.dtable tbody tr:hover td:last-child {
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 8px 8px 0;
 }
 .shell-creator table.dtable .cell-primary {
   font-weight: 700;
@@ -196,7 +193,7 @@
 }
 .shell-creator :is(.chat-sidebar, .chat-thread, .chat-context-panel, .chat-empty, .chat-context-collapsed) {
   border: 1px solid var(--cs-line);
-  border-radius: 24px;
+  border-radius: 8px;
   background: var(--cs-card-bg);
   box-shadow: var(--cs-3d);
   backdrop-filter: blur(16px);
@@ -228,7 +225,7 @@
   margin: 12px 16px 10px;
   padding: 14px 10px;
   border: 1px solid var(--cs-line);
-  border-radius: 18px;
+  border-radius: 8px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 9%, transparent), transparent);
 }
 .shell-creator .chat-stat b {
@@ -247,7 +244,7 @@
   margin-bottom: 4px;
   border: 1px solid transparent;
   border-bottom: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: 8px;
 }
 .shell-creator .chat-conv-row:hover {
   background: color-mix(in srgb, var(--color-text) 4%, transparent);
@@ -281,7 +278,7 @@
   margin: 14px 20px 0;
   padding: 14px 20px;
   border: 1px solid var(--cs-line);
-  border-radius: 18px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--cs-gold) 5%, transparent);
 }
 .shell-creator .chat-log {
@@ -345,7 +342,7 @@
 }
 .shell-creator .chat-reply-bar {
   margin: 0 18px;
-  border-radius: 16px 16px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 
 /* Context panel */

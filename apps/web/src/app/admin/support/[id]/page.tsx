@@ -11,6 +11,7 @@ import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtDateTime } from "@/lib/format";
 import { SUPPORT_PRIORITIES, SUPPORT_STATUSES, type SupportMessage, type SupportTicket } from "@brandgills/shared";
 import { adminReplyToTicket, updateTicket } from "../actions";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export default async function AdminSupportTicketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -53,7 +54,7 @@ export default async function AdminSupportTicketPage({ params }: { params: Promi
             <div className="form-section">
               <ActionForm action={adminReplyToTicket.bind(null, id)} submitLabel="Send reply">
                 <div className="field">
-                  <textarea name="body" rows={4} placeholder="Reply to the user (also e-mailed when e-mail is enabled)" />
+                  <AiTextarea name="body" rows={4} placeholder="Reply to the user (also e-mailed when e-mail is enabled)" />
                 </div>
                 <div className="field">
                   <label>Then set status to</label>

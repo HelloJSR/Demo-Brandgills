@@ -8,15 +8,23 @@ import { StageBadge } from "./StageBadge";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
-import { initialsOf, fmtDate } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import type { CollabStage } from "@brandgills/shared";
+import { CAMPAIGN_TYPE_META, COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
+import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
 
 export interface CollaborationRow {
   id: string;
   otherPartyName: string;
   otherPartyAvatarUrl: string | null;
+  /** Blue tick: the other party is verified by BrandGills. */
+  otherPartyVerified: boolean;
   campaignTitle: string | null;
+  description: string | null;
+  category: string | null;
+  campaignType: string | null;
+  /** Content formats + platforms from the brief. */
+  tags: string[];
   coverUrl: string | null;
   platform: string | null;
   amount: number | null;
@@ -25,6 +33,7 @@ export interface CollaborationRow {
 }
 
 type ViewMode = "table" | "grid";
+const FINISHED = new Set<CollabStage>(["payment", "completion", "rating", "declined", "cancelled"]);
 type TabKey = "all" | "invitation" | "negotiation" | "agreement" | "active" | "payment" | "completed" | "declined";
 
 const STAGE_GROUP: Record<CollabStage, Exclude<TabKey, "all">> = {
@@ -66,7 +75,8 @@ const SORT_OPTIONS = [
 export function CollaborationBoard({ rows, basePath, country }: { rows: CollaborationRow[]; basePath: string; country: string | null }) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [tab, setTab] = useState<TabKey>("all");
-  const [view, setView] = useState<ViewMode>("table");
+  const [view, setView] = useState<ViewMode>("grid");
+  const { saved, toggle: toggleSaved } = useSavedCollabs();
   const [platform, setPlatform] = useState("");
   const [sort, setSort] = useState("newest");
 
@@ -166,7 +176,7 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
                   <td>
                     <div className="flex items-center gap-10">
                       <div className="avatar sz-36">
-                        {r.otherPartyAvatarUrl ? <Image src={r.otherPartyAvatarUrl} alt={r.otherPartyName} fill sizes="36px" /> : initialsOf(r.otherPartyName)}
+                        {r.otherPartyAvatarUrl ? <Image src={r.otherPartyAvatarUrl} alt={r.otherPartyName} fill sizes="36px" /> : <Icon name="creators" size={16} />}
                       </div>
                       <div style={{ minWidth: 0 }}>
                         <div className="fw-600">{r.otherPartyName}</div>
@@ -191,41 +201,23 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
           </table>
         </div>
       ) : (
-        <div className="card-grid-auto">
+        <div className="fx-grid">
           {filtered.map((r) => (
-            <div className="camp-card" key={r.id}>
-              <div className="camp-card-media" style={r.coverUrl ? { backgroundImage: `url('${r.coverUrl}')` } : undefined}>
-                {!r.coverUrl && (
-                  <span className="camp-media-fallback">
-                    <span className="camp-media-fallback-badge">{initialsOf(r.otherPartyName)}</span>
-                  </span>
-                )}
-                <div className="camp-media-top">
-                  {r.platform && <span className="camp-media-tag">{r.platform}</span>}
-                  <StageBadge stage={r.stage} />
-                </div>
-              </div>
-              <div className="camp-card-body">
-                <div className="camp-brand-name">{r.otherPartyName}</div>
-                <div className="camp-title">{r.campaignTitle || "Direct Collaboration"}</div>
-                <div className="camp-quickrow">
-                  <div>
-                    <span>Amount</span>
-                    <b>{fmtCurrencyLocalized(r.amount ?? 0, country)}</b>
-                  </div>
-                  <div>
-                    <span>Deadline</span>
-                    <b>{r.deadline ? fmtDate(r.deadline) : "TBD"}</b>
-                  </div>
-                </div>
-                <div className="camp-card-footer">
-                  <span className="text-muted text-xs">{r.platform || "No platform set"}</span>
-                  <Link href={`${basePath}/${r.id}`} className="btn btn-secondary btn-sm">
-                    Open <Icon name="chevronRight" size={12} />
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <CollabCard
+              key={r.id}
+              href={`${basePath}/${r.id}`}
+              coverUrl={r.coverUrl}
+              brand={{ name: r.otherPartyName, logoUrl: r.otherPartyAvatarUrl, verified: r.otherPartyVerified }}
+              chips={[r.category, r.campaignType ? (CAMPAIGN_TYPE_META[r.campaignType as keyof typeof CAMPAIGN_TYPE_META]?.label.replace(/ Campaign$/, "") ?? r.campaignType) : null]}
+              title={r.campaignTitle || "Direct Collaboration"}
+              description={r.description}
+              money={r.amount ? fmtCurrencyLocalized(r.amount, country) : null}
+              deadline={FINISHED.has(r.stage) ? null : r.deadline}
+              timeText={FINISHED.has(r.stage) && r.deadline ? fmtDate(r.deadline) : null}
+              tags={r.tags.map((label) => ({ label }))}
+              coverStart={<span className={`cc-badge ${r.stage === "declined" || r.stage === "cancelled" ? "muted" : FINISHED.has(r.stage) ? "green" : "gold"}`}>{COLLAB_STAGE_LABEL[r.stage] ?? r.stage}</span>}
+              aside={<SaveHeart on={saved.has(r.id)} onToggle={() => toggleSaved(r.id)} label={r.campaignTitle || "collaboration"} />}
+            />
           ))}
         </div>
       )}

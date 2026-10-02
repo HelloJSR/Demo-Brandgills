@@ -4,6 +4,7 @@ import { useState, useActionState } from "react";
 import { createCollaboration, type ActionState } from "@/lib/actions/collaboration";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { CAMPAIGN_PLATFORMS, CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const PAYMENT_TERMS_PRESETS = ["100% on approval, held in escrow", "50% upfront, 50% on approval", "Net 15 after content approval", "Custom"];
 const USAGE_RIGHTS_PRESETS = ["Organic use only, 6 months", "Organic + paid ads (whitelisting), 6 months", "Exclusive usage rights, 12 months", "Custom"];
@@ -119,7 +120,7 @@ export function InviteCreatorForm({
         </div>
         <div className="field">
           <label htmlFor="deliverables_notes">Additional Deliverable Notes</label>
-          <textarea id="deliverables_notes" name="deliverables_notes" placeholder="Any extra detail not covered above — tone, must-show shots, hashtags…" />
+          <AiTextarea id="deliverables_notes" name="deliverables_notes" placeholder="Any extra detail not covered above — tone, must-show shots, hashtags…" />
         </div>
       </div>
 
@@ -185,11 +186,11 @@ export function InviteCreatorForm({
         <div className="input-row">
           <div className="field">
             <label htmlFor="guidelines">Content Guidelines (Do&rsquo;s &amp; Don&rsquo;ts)</label>
-            <textarea id="guidelines" name="guidelines" placeholder="e.g. Show the product in natural light. Avoid mentioning competitor brands." />
+            <AiTextarea id="guidelines" name="guidelines" placeholder="e.g. Show the product in natural light. Avoid mentioning competitor brands." />
           </div>
           <div className="field">
             <label htmlFor="message">Message to the Creator</label>
-            <textarea id="message" name="message" placeholder="Introduce yourself and the campaign" />
+            <AiTextarea id="message" name="message" placeholder="Introduce yourself and the campaign" />
           </div>
         </div>
       </div>

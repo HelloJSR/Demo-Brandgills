@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { addService, updateService, type ActionState } from "./actions";
 import { CAMPAIGN_PLATFORMS, SERVICE_CATEGORIES, SERVICE_EQUIPMENT_OPTIONS, type CreatorService } from "@brandgills/shared";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 function PackageForm({
   action,
@@ -102,7 +103,7 @@ function PackageForm({
       </div>
       <div className="field">
         <label htmlFor="description">Package Description &amp; Terms</label>
-        <textarea
+        <AiTextarea
           id="description"
           name="description"
           rows={3}

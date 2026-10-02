@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { signAgreement, rejectAgreement, removeSignature, type ActionState } from "@/lib/actions/collaboration";
-import { PrintButton } from "@/components/agreements/PrintButton";
+import { PdfViewer } from "@/components/agreements/PdfViewer";
+import { agreementSections, buildAgreementPdf, type AgreementPdfData } from "@/components/agreements/agreement-pdf";
 import { AgreementVersions } from "@/components/agreements/AgreementVersions";
 import { SignaturePad } from "@/components/agreements/SignaturePad";
 import { SendAgreementModal } from "@/components/chat/SendAgreementModal";
@@ -12,6 +13,7 @@ import { Icon } from "@/components/icons/Icon";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { AgreementDetail, AgreementDisplayStatus } from "@/lib/agreement-data";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const STATUS_LABEL: Record<AgreementDisplayStatus, string> = {
   draft: "Draft",
@@ -85,7 +87,7 @@ function RejectForm({ collaborationId }: { collaborationId: string }) {
       <label htmlFor="reject_reason" className="text-sm text-muted" style={{ display: "block", marginBottom: 6 }}>
         Let the brand know why (optional)
       </label>
-      <textarea id="reject_reason" name="reason" rows={3} placeholder="e.g. The payment terms don't work for me." />
+      <AiTextarea id="reject_reason" name="reason" rows={3} placeholder="e.g. The payment terms don't work for me." />
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>
           Cancel
@@ -110,7 +112,6 @@ export function AgreementDetailView({
   country: string | null;
 }) {
   const [showEditSend, setShowEditSend] = useState(false);
-  const docRef = useRef<HTMLDivElement>(null);
   const isBrandViewer = agr.brandId === viewerId;
   const iSigned = isBrandViewer ? !!agr.signedBrandAt : !!agr.signedCreatorAt;
   const theySigned = isBrandViewer ? !!agr.signedCreatorAt : !!agr.signedBrandAt;
@@ -128,6 +129,66 @@ export function AgreementDetailView({
     ...(agr.signedBrandAt ? [{ title: `${agr.brandName} signed`, time: agr.signedBrandAt }] : []),
     ...(agr.signedCreatorAt ? [{ title: `${agr.creatorName} signed`, time: agr.signedCreatorAt }] : []),
   ].sort((a, b) => a.time.localeCompare(b.time));
+
+  // The document itself is a real PDF built from these fields; it's rebuilt
+  // whenever the agreement changes (resent terms, a new signature).
+  const pdfData = useMemo<AgreementPdfData>(
+    () => ({
+      contractId: agr.contractId,
+      campaignTitle: agr.campaignTitle || "Custom Collaboration",
+      brandName: agr.brandName,
+      creatorName: agr.creatorName,
+      createdAt: fmtDate(agr.createdAt),
+      effectivePeriod: `${agr.startDate ? fmtDate(agr.startDate) : "TBD"} – ${agr.deadline ? fmtDate(agr.deadline) : "TBD"}`,
+      amount: fmtCurrencyLocalized(agr.amount, country),
+      statusLabel: STATUS_LABEL[agr.displayStatus],
+      scopeOfWork: agr.scopeOfWork,
+      campaignDescription: agr.campaignDescription,
+      deliverablesText: agr.deliverablesText,
+      paymentTerms: agr.paymentTerms,
+      usageRights: agr.usageRights,
+      additionalTerms: agr.additionalTerms,
+      signers: [
+        {
+          label: "For the Brand",
+          name: agr.brandName,
+          state: agr.signedBrandAt ? "signed" : "pending",
+          signedAt: agr.signedBrandAt ? fmtDateTime(agr.signedBrandAt) : null,
+          signatureUrl: agr.signatureBrandUrl,
+        },
+        {
+          label: "For the Creator",
+          name: agr.creatorName,
+          state: agr.signedCreatorAt ? "signed" : isRejected ? "declined" : "pending",
+          signedAt: agr.signedCreatorAt ? fmtDateTime(agr.signedCreatorAt) : null,
+          signatureUrl: agr.signatureCreatorUrl,
+        },
+      ],
+    }),
+    [agr, country, isRejected],
+  );
+  const [pdf, setPdf] = useState<{ blob: Blob | null; error: string | null }>({ blob: null, error: null });
+  useEffect(() => {
+    let cancelled = false;
+    buildAgreementPdf(pdfData)
+      .then((blob) => !cancelled && setPdf({ blob, error: null }))
+      .catch(() => !cancelled && setPdf({ blob: null, error: "Couldn't build the agreement PDF. Refresh to try again." }));
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfData]);
+  const pdfFilename = `Agreement-${agr.contractId}.pdf`;
+  const downloadPdf = () => {
+    if (!pdf.blob) return;
+    const url = URL.createObjectURL(pdf.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = pdfFilename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+  const canRemoveSignature = isBrandViewer && !!agr.signedBrandAt && !agr.sentAt;
+  const hasActions = (awaitingCreatorDecision && !creatorAccepted) || canSign || canRemoveSignature;
 
   return (
     <div>
@@ -154,7 +215,9 @@ export function AgreementDetailView({
               <Icon name="edit" size={13} /> {agr.sentAt ? "Edit & Resend" : "Edit & Send"}
             </button>
           )}
-          <PrintButton docRef={docRef} filename={`Agreement-${agr.contractId}.pdf`} />
+          <button type="button" className="btn btn-secondary btn-sm" onClick={downloadPdf} disabled={!pdf.blob}>
+            <Icon name="download" size={13} /> {pdf.blob ? "Download PDF" : "Preparing PDF…"}
+          </button>
         </div>
       </div>
 
@@ -206,152 +269,30 @@ export function AgreementDetailView({
         </div>
       )}
 
-      <div className="agr-layout">
-        <nav className="agr-nav">
-          <a href="#scope">01 · Scope of Work</a>
-          <a href="#deliverables">02 · Deliverables</a>
-          <a href="#payment">03 · Payment Terms</a>
-          <a href="#usage">04 · Usage Rights</a>
-          {agr.additionalTerms && <a href="#additional">05 · Additional Terms</a>}
-          <a href="#compliance">{agr.additionalTerms ? "06" : "05"} · Compliance</a>
-          <a href="#signatures">{agr.additionalTerms ? "07" : "06"} · Signatures</a>
-          <div className="agr-nav-note">
-            <b>Securely executed</b>
-            Signatures and timestamps are recorded on this agreement&apos;s audit trail.
-          </div>
-        </nav>
+      <div className="agr-layout has-pdf">
+        <div className="agr-doc-col">
+          <PdfViewer blob={pdf.blob} error={pdf.error} filename={pdfFilename} outline={agreementSections(agr)} />
 
-        <div className="card agr-doc" ref={docRef}>
-          <div className="agr-doc-brand">BrandGills · Creator Commerce</div>
-          <div className="agr-doc-title">
-            <div>
-              <h2>Content Collaboration Agreement</h2>
-              <div className="text-sm text-muted">{agr.campaignTitle || "Custom Collaboration"}</div>
-            </div>
-            <div className="agr-doc-ref">
-              Agreement Reference
-              <b>{agr.contractId}</b>
-            </div>
-          </div>
-
-          <div className="agr-section" id="scope">
-            <div className="agr-section-num">01</div>
-            <div className="agr-section-body">
-              <h3>Scope of Work</h3>
-              <p style={{ whiteSpace: "pre-wrap" }}>{agr.scopeOfWork}</p>
-              {agr.campaignDescription && <p>{agr.campaignDescription}</p>}
-            </div>
-          </div>
-
-          <div className="agr-section" id="deliverables">
-            <div className="agr-section-num">02</div>
-            <div className="agr-section-body">
-              <h3>Deliverables</h3>
-              <p>{agr.deliverablesText || "Deliverables to be confirmed between both parties."}</p>
-            </div>
-          </div>
-
-          <div className="agr-section" id="payment">
-            <div className="agr-section-num">03</div>
-            <div className="agr-section-body">
-              <h3>Payment Terms</h3>
-              <p>
-                Total fee: <b>{fmtCurrencyLocalized(agr.amount, country)}</b>, held in BrandGills escrow and released through the platform&apos;s secure
-                payout on approval.
-              </p>
-              {agr.paymentTerms && <p>{agr.paymentTerms}</p>}
-            </div>
-          </div>
-
-          <div className="agr-section" id="usage">
-            <div className="agr-section-num">04</div>
-            <div className="agr-section-body">
-              <h3>Content Usage Rights</h3>
-              <p>{agr.usageRights || "Usage rights to be confirmed between both parties before content goes live."}</p>
-            </div>
-          </div>
-
-          {agr.additionalTerms && (
-            <div className="agr-section" id="additional">
-              <div className="agr-section-num">05</div>
-              <div className="agr-section-body">
-                <h3>Additional Terms &amp; Conditions</h3>
-                <div className="agr-section-tag">Added by {agr.brandName}</div>
-                <p style={{ whiteSpace: "pre-wrap" }}>{agr.additionalTerms}</p>
+          {hasActions && (
+            <div className="card agr-sign-card">
+              <div className="card-header">
+                <h3>{canSign || (awaitingCreatorDecision && !creatorAccepted) ? "Sign this agreement" : "Your signature"}</h3>
               </div>
-            </div>
-          )}
-
-          <div className="agr-section" id="compliance">
-            <div className="agr-section-num">{agr.additionalTerms ? "06" : "05"}</div>
-            <div className="agr-section-body">
-              <h3>Compliance &amp; Cancellation</h3>
-              <div className="agr-section-tag">BrandGills standard terms · fixed for every agreement</div>
-              <p>
-                All sponsored content must carry clear disclosure (e.g. #Ad or Paid Partnership) in line with applicable advertising standards. The
-                Creator retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader
-                license.
-              </p>
-              <p>
-                Either party may cancel before content is delivered with written notice through the platform; funds already escrowed are refunded to
-                the Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the
-                agreed terms are not met, and BrandGills&apos; determination on escrow release is final.
-              </p>
-              <p>This agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.</p>
-            </div>
-          </div>
-
-          <div className="agr-section" id="signatures">
-            <div className="agr-section-num">{agr.additionalTerms ? "07" : "06"}</div>
-            <div className="agr-section-body">
-              <h3>Electronic Signatures</h3>
-              <div className="agr-signers">
-                <div className={`agr-signer${agr.signedBrandAt ? " is-signed" : " is-pending"}`}>
+              {canRemoveSignature && (
+                <div className="agr-signer is-signed">
                   <div className="agr-signer-label">For the Brand</div>
                   <div className="agr-signer-name">{agr.brandName}</div>
-                  {agr.signedBrandAt ? (
-                    <>
-                      {agr.signatureBrandUrl && (
-                        <div className="agr-signature-block">
-                          <Image src={agr.signatureBrandUrl} alt={`${agr.brandName}'s signature`} width={190} height={52} className="agr-signature-image" unoptimized />
-                        </div>
-                      )}
-                      <div className="agr-signer-status signed">
-                        <Icon name="checkCircle" size={11} /> Signed {fmtDateTime(agr.signedBrandAt)}
-                      </div>
-                      {isBrandViewer && !agr.sentAt && <RemoveSignatureForm collaborationId={agr.collaborationId} />}
-                    </>
-                  ) : (
-                    <div className="agr-signer-status pending">
-                      <Icon name="clock" size={12} /> Awaiting signature
+                  {agr.signatureBrandUrl && (
+                    <div className="agr-signature-block">
+                      <Image src={agr.signatureBrandUrl} alt={`${agr.brandName}'s signature`} width={190} height={52} className="agr-signature-image" unoptimized />
                     </div>
                   )}
+                  <div className="agr-signer-status signed">
+                    <Icon name="checkCircle" size={11} /> Signed {fmtDateTime(agr.signedBrandAt!)}
+                  </div>
+                  <RemoveSignatureForm collaborationId={agr.collaborationId} />
                 </div>
-                <div className={`agr-signer${agr.signedCreatorAt ? " is-signed" : isRejected ? " is-declined" : " is-pending"}`}>
-                  <div className="agr-signer-label">For the Creator</div>
-                  <div className="agr-signer-name">{agr.creatorName}</div>
-                  {agr.signedCreatorAt ? (
-                    <>
-                      {agr.signatureCreatorUrl && (
-                        <div className="agr-signature-block">
-                          <Image src={agr.signatureCreatorUrl} alt={`${agr.creatorName}'s signature`} width={190} height={52} className="agr-signature-image" unoptimized />
-                        </div>
-                      )}
-                      <div className="agr-signer-status signed">
-                        <Icon name="checkCircle" size={11} /> Signed {fmtDateTime(agr.signedCreatorAt)}
-                      </div>
-                    </>
-                  ) : isRejected ? (
-                    <div className="agr-signer-status pending">
-                      <Icon name="close" size={12} /> Declined
-                    </div>
-                  ) : (
-                    <div className="agr-signer-status pending">
-                      <Icon name="clock" size={12} /> Awaiting signature
-                    </div>
-                  )}
-                </div>
-              </div>
+              )}
 
               {awaitingCreatorDecision && !creatorAccepted && (
                 <div className="agr-decision-actions">
@@ -364,7 +305,7 @@ export function AgreementDetailView({
 
               {canSign && <SignForm collaborationId={agr.collaborationId} signerName={isBrandViewer ? agr.brandName : agr.creatorName} />}
             </div>
-          </div>
+          )}
         </div>
 
         <div className="agr-sidebar">

@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtDate, initialsOf, truncateWords } from "@/lib/format";
+import { fmtDate, truncateWords } from "@/lib/format";
 import type { AgreementRow, AgreementDisplayStatus } from "@/lib/agreement-data";
 
 // Agreements (Creator + Brand): the shared discover bar, contract cards with
@@ -161,7 +161,7 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
                 </div>
                 <div className="ag-party">
                   <span className="ag-av" style={a.otherPartyAvatarUrl ? { backgroundImage: `url('${a.otherPartyAvatarUrl}')` } : undefined}>
-                    {!a.otherPartyAvatarUrl && initialsOf(a.otherPartyName)}
+                    {!a.otherPartyAvatarUrl && <Icon name="creators" size={16} />}
                   </span>
                   <span>
                     <b>{a.otherPartyName}</b>
@@ -195,7 +195,7 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
           {list.map((a) => (
             <article className="fx-row ag-row" key={a.id}>
               <span className="fx-thumb ag-av lg" style={a.otherPartyAvatarUrl ? { backgroundImage: `url('${a.otherPartyAvatarUrl}')` } : undefined}>
-                {!a.otherPartyAvatarUrl && initialsOf(a.otherPartyName)}
+                {!a.otherPartyAvatarUrl && <Icon name="creators" size={16} />}
               </span>
               <div className="fx-row-main">
                 <div className="fx-row-top">

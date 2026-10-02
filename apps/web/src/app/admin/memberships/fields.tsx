@@ -1,6 +1,7 @@
 import { FormSection } from "@/components/admin/AdminFormPage";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { MembershipPlan } from "@brandgills/shared";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export const AUDIENCE_LABEL: Record<MembershipPlan["audience"], string> = {
   creator: "Creators",
@@ -51,7 +52,7 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
         </div>
         <div className="field">
           <label htmlFor="features">Benefits (one per line)</label>
-          <textarea id="features" name="features" rows={5} defaultValue={plan?.features.join("\n")} placeholder={"Priority listing in discovery\nVerified-badge fast track"} />
+          <AiTextarea id="features" name="features" rows={5} defaultValue={plan?.features.join("\n")} placeholder={"Priority listing in discovery\nVerified-badge fast track"} />
         </div>
       </FormSection>
 

@@ -6,7 +6,7 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
 import { RateCardSection } from "@/components/creator/RateCardSection";
 import { BrandReviewCard } from "@/components/creator/BrandReviewCard";
-import { fmtNumber, initialsOf } from "@/lib/format";
+import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
@@ -68,7 +68,7 @@ export function MediaKitContent({
             {creatorProfile?.avatar_url ? (
               <Image src={creatorProfile.avatar_url} alt={name} fill sizes="116px" />
             ) : (
-              <div className="avatar">{initialsOf(name)}</div>
+              <div className="avatar"><Icon name="creators" size={40} /></div>
             )}
           </div>
           <div>
@@ -241,7 +241,7 @@ export function MediaKitContent({
                   </div>
                 ) : (
                   <div className="img-placeholder" style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}>
-                    {initialsOf(p.brand_name)}
+                    <Icon name="campaigns" size={22} />
                   </div>
                 )}
                 <div className="mt-12 fw-600 text-sm">{p.campaign_name || p.brand_name}</div>

@@ -10,7 +10,7 @@ import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { fmtDate, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
@@ -52,10 +52,10 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
       </div>
 
       {/* ---- Hero ---- */}
-      <div className="camp-detail-hero" style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
+      <div className={`camp-detail-hero${c.cover_url ? " banner-fit" : ""}`} style={c.cover_url ? { ["--banner" as string]: `url('${c.cover_url}')` } : undefined}>
         {!c.cover_url && (
           <span className="camp-detail-hero-fallback">
-            <span className="camp-detail-hero-fallback-badge">{item.brandLocked ? <Icon name="lock" size={22} /> : initialsOf(item.brandName)}</span>
+            <span className="camp-detail-hero-fallback-badge">{item.brandLocked ? <Icon name="lock" size={22} /> : <Icon name="creators" size={26} />}</span>
           </span>
         )}
         <div className="camp-detail-hero-top">
@@ -326,7 +326,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                 ) : item.brandLocked ? (
                   <Icon name="lock" size={16} />
                 ) : (
-                  initialsOf(item.brandName)
+                  <Icon name="creators" size={20} />
                 )}
               </span>
               <div>
@@ -386,7 +386,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
               {similar.map((s) => (
                 <Link href={`/creator/campaigns/${s.id}`} key={s.id} className="cd-similar-row">
                   <span className="cd-similar-cover" style={s.coverUrl ? { backgroundImage: `url('${s.coverUrl}')` } : undefined}>
-                    {!s.coverUrl && (s.brandLocked ? <Icon name="lock" size={13} /> : initialsOf(s.brandName))}
+                    {!s.coverUrl && (s.brandLocked ? <Icon name="lock" size={13} /> : <Icon name="creators" size={16} />)}
                   </span>
                   <span className="cd-similar-text">
                     <b>{s.title}</b>

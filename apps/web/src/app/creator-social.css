@@ -5,10 +5,10 @@
    ========================================================================== */
 .shell-creator,
 .cs-dash {
-  --cs-gold: #e0b35c;
-  --cs-gold-hi: #f6d88f;
-  --cs-grad: linear-gradient(135deg, #fbe3a0 0%, #e0b35c 45%, #b3822f 100%);
-  --cs-ring: conic-gradient(from 210deg, #fbe3a0, #e0b35c, #b3822f, #f3cf83, #fbe3a0);
+  --cs-gold: #D9A856;
+  --cs-gold-hi: #F8CC5C;
+  --cs-grad: #D9A856;
+  --cs-ring: conic-gradient(from 210deg, #F8CC5C, #D9A856, #B8860B, #f3cf83, #F8CC5C);
   --cs-pink: #f08aa9;
   --cs-card-bg: rgba(22, 21, 26, 0.72);
   --cs-line: rgba(233, 196, 120, 0.12);
@@ -24,14 +24,14 @@
 }
 :root[data-theme="light"] .shell-creator,
 :root[data-theme="light"] .cs-dash {
-  --cs-gold: #b8860b;
-  --cs-gold-hi: #a6780a;
-  --cs-grad: linear-gradient(135deg, #e7c66e 0%, #c99a2e 50%, #a5761b 100%);
+  --cs-gold: #D9A856;
+  --cs-gold-hi: #F8CC5C;
+  --cs-grad: #D9A856;
   --cs-card-bg: #ffffff;
   --cs-line: #ece4d0;
   --cs-line-2: #dcc998;
   --cs-3d: 0 1px 2px rgba(60, 45, 10, 0.05), 0 12px 30px -16px rgba(60, 45, 10, 0.18);
-  --cs-glow: 0 20px 40px -20px rgba(184, 134, 11, 0.3);
+  --cs-glow: 0 20px 40px -20px rgba(217, 168, 86, 0.3);
 }
 
 .cs-serif {
@@ -49,7 +49,7 @@
 /* Cards */
 .cs-card {
   position: relative;
-  border-radius: 22px;
+  border-radius: 8px;
   padding: 20px;
   background: var(--cs-card-bg);
   border: 1px solid var(--cs-line);
@@ -109,7 +109,7 @@
 }
 .cs-btn-gold {
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 4px rgba(0, 0, 0, 0.2), 0 12px 26px -10px rgba(224, 179, 92, 0.7);
 }
 .cs-btn-soft {
@@ -146,14 +146,9 @@
   place-items: center;
   border-radius: 50%;
   aspect-ratio: 1;
-  background: linear-gradient(135deg, #3b2c1d, #1b1612) center / cover;
-  color: var(--cs-gold-hi);
+  background: var(--color-surface-alt) center / cover;
+  color: var(--color-muted);
   font-weight: 700;
-}
-:root[data-theme="light"] .cs-ph {
-  background-color: #f4ead2;
-  background-image: linear-gradient(135deg, #f7ecd2, #eadbb5);
-  color: #8a6212;
 }
 .cs-ring.sm {
   width: 24px;
@@ -255,7 +250,7 @@
   width: 160px;
   height: 284px;
   padding: 7px;
-  border-radius: 28px;
+  border-radius: 8px;
   background: linear-gradient(160deg, #2b2620, #0d0c0b);
   box-shadow: inset 0 0 0 1.5px rgba(251, 227, 160, 0.35), 0 40px 60px -20px rgba(0, 0, 0, 0.9), 0 0 50px -10px rgba(224, 179, 92, 0.35);
   transform: rotateY(-18deg) rotateX(8deg) rotateZ(4deg);
@@ -271,9 +266,9 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 8px;
   color: #f8efdd;
-  background: radial-gradient(120px 140px at 60% 35%, rgba(251, 227, 160, 0.55), transparent 70%), linear-gradient(170deg, #5a4125 0%, #2a1d12 45%, #0f0b08 100%);
+  background: linear-gradient(170deg, #5a4125 0%, #2a1d12 45%, #0f0b08 100%);
 }
 .cs-screen-who {
   position: absolute;
@@ -298,8 +293,8 @@
   width: 46px;
   height: 84px;
   margin-left: -23px;
-  border-radius: 10px 10px 14px 14px;
-  background: linear-gradient(90deg, #a67a2f, #fbe3a0 45%, #c89543 60%, #7a5520);
+  border-radius: 6px 6px 8px 8px;
+  background: #D9A856;
   box-shadow: 0 16px 24px rgba(0, 0, 0, 0.6);
 }
 .cs-screen-prop::before {
@@ -353,7 +348,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 14px;
+  border-radius: 8px;
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -378,11 +373,11 @@
 .cs-chip-ic {
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
 }
 .cs-chip-ic.pink {
   background: linear-gradient(135deg, #ffb1c6, #f08aa9);
@@ -467,7 +462,7 @@
   gap: 16px;
   margin-top: auto;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--cs-gold) 7%, transparent);
   border: 1px dashed var(--cs-line-2);
 }
@@ -512,7 +507,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: 8px;
   background: var(--cs-card-bg);
   border: 1px solid var(--cs-line);
   box-shadow: var(--cs-3d);
@@ -568,7 +563,7 @@
   width: 40px;
   height: 40px;
   margin-bottom: 8px;
-  border-radius: 13px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   color: var(--cs-gold-hi);
@@ -632,7 +627,7 @@
   align-items: center;
   gap: 14px;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--color-text) 3%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-text) 5%, transparent);
 }
@@ -676,7 +671,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--color-text) 3%, transparent);
 }
 .cs-date {
@@ -684,7 +679,7 @@
   flex: none;
   padding: 6px 0;
   text-align: center;
-  border-radius: 12px;
+  border-radius: 8px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--cs-gold) 20%, transparent), color-mix(in srgb, var(--cs-gold) 4%, transparent));
   box-shadow: inset 0 0 0 1px var(--cs-line-2);
 }
@@ -743,7 +738,7 @@
 
 /* Social performance (existing component) sits in the same card look */
 .cs-social > .card {
-  border-radius: 22px;
+  border-radius: 8px;
   background: var(--cs-card-bg);
   border-color: var(--cs-line);
   box-shadow: var(--cs-3d);
@@ -777,11 +772,11 @@
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 14px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
 }
 .cs-coach-title {
   display: flex;

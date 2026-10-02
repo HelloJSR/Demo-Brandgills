@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { parseAttachments, type DeliverableAttachment } from "@/lib/deliverables";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { verifiedBrandIds } from "@/lib/verification";
 import type { CollabStage } from "@brandgills/shared";
 
 export interface CollabDetail {
@@ -108,18 +109,47 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
  *  avatarUrl comes from whichever role-specific table the id actually belongs to (creator_profiles.avatar_url
  *  for creators, brand_profiles.logo_url for brands) since profiles itself has no image column of its own. */
 export async function getPublicProfilesByIds(ids: string[]): Promise<
-  Map<string, { id: string; full_name: string | null; business_name: string | null; username: string | null; category: string | null; avatarUrl: string | null }>
+  Map<
+    string,
+    {
+      id: string;
+      full_name: string | null;
+      business_name: string | null;
+      username: string | null;
+      category: string | null;
+      avatarUrl: string | null;
+      /** Blue tick: a creator an admin verified, or a brand whose verification documents an admin approved. */
+      verified: boolean;
+    }
+  >
 > {
   if (ids.length === 0) return new Map();
   const admin = createAdminClient();
   const [{ data }, { data: creatorAvatars }, { data: brandAvatars }] = await Promise.all([
-    admin.from("profiles").select("id, full_name, business_name, username, category").in("id", ids),
-    admin.from("creator_profiles").select("profile_id, avatar_url").in("profile_id", ids),
+    admin.from("profiles").select("id, full_name, business_name, username, category, account_type, status, country").in("id", ids),
+    admin.from("creator_profiles").select("profile_id, avatar_url, verified").in("profile_id", ids),
     admin.from("brand_profiles").select("profile_id, logo_url").in("profile_id", ids),
   ]);
   const creatorAvatarById = new Map((creatorAvatars ?? []).map((c) => [c.profile_id, c.avatar_url]));
   const brandAvatarById = new Map((brandAvatars ?? []).map((b) => [b.profile_id, b.logo_url]));
-  return new Map((data ?? []).map((p) => [p.id, { ...p, avatarUrl: creatorAvatarById.get(p.id) ?? brandAvatarById.get(p.id) ?? null }]));
+  const verifiedCreators = new Set((creatorAvatars ?? []).filter((c) => c.verified).map((c) => c.profile_id));
+  const verifiedBrands = await verifiedBrandIds(
+    (data ?? []).filter((p) => p.account_type === "brand" && p.status === "active").map((p) => ({ id: p.id, country: p.country })),
+  );
+  return new Map(
+    (data ?? []).map((p) => [
+      p.id,
+      {
+        id: p.id,
+        full_name: p.full_name,
+        business_name: p.business_name,
+        username: p.username,
+        category: p.category,
+        avatarUrl: creatorAvatarById.get(p.id) ?? brandAvatarById.get(p.id) ?? null,
+        verified: p.account_type === "creator" ? verifiedCreators.has(p.id) : verifiedBrands.has(p.id),
+      },
+    ]),
+  );
 }
 
 /** Looks up a creator by username for the "invite a creator" flow — bypasses

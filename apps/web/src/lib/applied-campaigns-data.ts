@@ -10,6 +10,8 @@ export interface AppliedCampaignRow {
   campaign: CampaignBrief;
   brandName: string;
   brandLogoUrl: string | null;
+  /** BrandGills-approved brand account. */
+  brandVerified: boolean;
   status: ApplicationStatus;
   displayStatus: AppliedDisplayStatus;
   quote: number | null;
@@ -62,6 +64,7 @@ export async function getAppliedCampaigns(creatorId: string): Promise<AppliedCam
         campaign,
         brandName: brand?.business_name || brand?.full_name || "A brand",
         brandLogoUrl: brand?.avatarUrl ?? null,
+        brandVerified: !!brand?.verified,
         status: a.status as ApplicationStatus,
         displayStatus: deriveDisplayStatus(a.status as ApplicationStatus, collab?.stage ?? null),
         quote: a.quote,

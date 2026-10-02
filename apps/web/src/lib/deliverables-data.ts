@@ -15,6 +15,8 @@ export interface DeliverableGroup {
   otherPartyId: string;
   otherPartyName: string;
   otherPartyAvatarUrl: string | null;
+  /** Blue tick: the other party is verified by BrandGills. */
+  otherPartyVerified: boolean;
   otherPartyCategory: string | null;
   campaignTitle: string;
   coverUrl: string | null;
@@ -95,6 +97,7 @@ export async function getDeliverableGroups(viewerId: string, viewerRole: "creato
       otherPartyId,
       otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "Brand"),
       otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
+      otherPartyVerified: !!otherParty?.verified,
       otherPartyCategory: otherParty?.category ?? null,
       campaignTitle: campaign?.title || "Direct Collaboration",
       coverUrl: campaign?.cover_url ?? null,

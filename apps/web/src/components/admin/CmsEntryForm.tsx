@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/admin/ActionForm";
 import type { CmsEntry, CmsType } from "@brandgills/shared";
 import { saveCmsEntry } from "@/app/admin/content/actions";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 // Shared editor for pages, FAQs and blog posts. Body is plain text with
 // blank-line paragraphs (rendered safely as text on the public pages — no
@@ -38,7 +39,7 @@ export function CmsEntryForm({ type, entry }: { type: CmsType; entry?: CmsEntry 
       )}
       <div className="field">
         <label>{isFaq ? "Answer" : "Content"}</label>
-        <textarea name="body" rows={isFaq ? 5 : 16} defaultValue={entry?.body} />
+        <AiTextarea name="body" rows={isFaq ? 5 : 16} defaultValue={entry?.body} />
         <div className="hint">Plain text. Leave a blank line between paragraphs.</div>
       </div>
       <label className="checkbox-row mb-12">

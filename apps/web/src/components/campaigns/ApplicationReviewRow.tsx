@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { reviewApplication } from "@/lib/actions/applications";
 import { Icon } from "@/components/icons/Icon";
-import { initialsOf } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from "@brandgills/shared";
 
@@ -72,7 +71,7 @@ export function ApplicationReviewRow({
     <div className="application-row">
       <div className="application-row-identity">
         <div className="avatar sz-40">
-          {avatarUrl ? <Image src={avatarUrl} alt={creatorName} fill sizes="40px" /> : initialsOf(creatorName)}
+          {avatarUrl ? <Image src={avatarUrl} alt={creatorName} fill sizes="40px" /> : <Icon name="creators" size={18} />}
           {verified && <span className="avatar-verified-dot" />}
         </div>
         <div style={{ minWidth: 0 }}>

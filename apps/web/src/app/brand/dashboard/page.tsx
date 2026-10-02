@@ -4,7 +4,7 @@ import { getBrandDashboardData } from "./data";
 import { CountrySettingCard } from "@/components/account/CountrySettingCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtDateRange, fmtRelativeTime, initialsOf } from "@/lib/format";
+import { fmtDateRange, fmtRelativeTime } from "@/lib/format";
 
 // Brand home — same portfolio-style layout as the Creator dashboard (hero,
 // overview, studio, work, campaigns, up next) on the charcoal canvas.
@@ -102,7 +102,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
             <span className="db-ring r1" />
             <span className="db-ring r2" />
             <span className="db-photo" style={data.logoUrl ? { backgroundImage: `url('${data.logoUrl}')` } : undefined}>
-              {!data.logoUrl && initialsOf(data.brandName)}
+              {!data.logoUrl && <Icon name="creators" size={80} />}
             </span>
             <span className="db-float f1">
               <Icon name="campaigns" size={13} />
@@ -223,7 +223,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
               <div className="db-card db-project" key={c.id}>
                 <div className="db-project-top">
                   <span className="db-avatar" style={c.creatorAvatarUrl ? { backgroundImage: `url('${c.creatorAvatarUrl}')` } : undefined}>
-                    {!c.creatorAvatarUrl && initialsOf(c.creatorName)}
+                    {!c.creatorAvatarUrl && <Icon name="creators" size={20} />}
                   </span>
                   <div>
                     <b>{c.campaignTitle}</b>

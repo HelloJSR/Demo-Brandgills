@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
-import { initialsOf, fmtNumber } from "@/lib/format";
+import { fmtNumber } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
 export function InviteCreatorsPicker({
@@ -64,7 +64,7 @@ export function InviteCreatorsPicker({
                   <label className={`invite-picker-row${checked ? " checked" : ""}`} key={c.id}>
                     <input type="checkbox" checked={checked} onChange={() => toggle(c.id)} />
                     <div className={`avatar sz-36 disco-avatar${c.verified ? " verified" : ""}`}>
-                      {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="36px" /> : initialsOf(c.full_name || "Creator")}
+                      {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="36px" /> : <Icon name="creators" size={16} />}
                     </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div className="fw-600 text-sm flex items-center gap-6">

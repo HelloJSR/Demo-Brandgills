@@ -8,8 +8,8 @@
 #app.shell-console .cs-dash {
   --cs-gold: var(--color-gold);
   --cs-gold-hi: var(--color-gold-light, var(--color-gold));
-  --cs-grad: linear-gradient(135deg, #f3d27a 0%, var(--color-gold) 55%, #a57b12 100%);
-  --cs-ring: conic-gradient(from 210deg, #f3d27a, var(--color-gold), #a57b12, #f3d27a);
+  --cs-grad: var(--color-gold);
+  --cs-ring: conic-gradient(from 210deg, #D9A856, var(--color-gold), #B8860B, #D9A856);
   --cs-pink: var(--adm-ai-2, #ec5fa4);
   --cs-card-bg: var(--color-surface);
   --cs-line: var(--color-border);
@@ -21,7 +21,7 @@
 /* Cards built on the social skin: flat console cards, no glass blur. */
 #app.shell-console :is(.cs-card, .cd-stat, .isc, .nf-item, .nf-prefs-card, .kit-share, .inv-summary > div) {
   backdrop-filter: none;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
 }
 #app.shell-console .cs-card:hover {
   transform: none;
@@ -78,7 +78,7 @@
   right: 0;
   width: 250px;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
@@ -91,7 +91,7 @@
   width: 100%;
   padding: 9px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;

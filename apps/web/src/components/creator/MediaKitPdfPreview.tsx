@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { payForClientFeature } from "@/lib/actions/features";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtNumber, initialsOf } from "@/lib/format";
+import { fmtNumber } from "@/lib/format";
 import type { CreatorService } from "@brandgills/shared";
 
 export interface MediaKitPdfData {
@@ -57,7 +57,7 @@ export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; o
         return;
       }
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
-      const canvas = await html2canvas(docRef.current, { scale: 2, useCORS: true, backgroundColor: "#0b0b0c" });
+      const canvas = await html2canvas(docRef.current, { scale: 2, useCORS: true, backgroundColor: "#050c14" });
       const imgData = canvas.toDataURL("image/png");
 
       // A single page sized to the document's own height, not fixed A4 pages
@@ -107,7 +107,7 @@ export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; o
             {/* Identity */}
             <div className="pdfkit-doc-head">
               <div className="pdfkit-avatar" style={data.avatarUrl ? { backgroundImage: `url('${data.avatarUrl}')` } : undefined}>
-                {!data.avatarUrl && <span>{initialsOf(data.name)}</span>}
+                {!data.avatarUrl && <Icon name="creators" size={32} />}
               </div>
               <div className="pdfkit-identity">
                 <div className="pdfkit-name-row">

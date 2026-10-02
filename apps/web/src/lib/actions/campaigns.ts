@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { countWords } from "@/lib/format";
+import { imageSize } from "@/lib/image-size";
+import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
@@ -122,6 +124,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   if (coverFile instanceof File && coverFile.size > 0) {
     if (!coverFile.type.startsWith("image/")) return { error: "Cover photo must be an image file." };
     if (coverFile.size > 5 * 1024 * 1024) return { error: "Cover photo must be under 5MB." };
+    // Banners have one fixed size so they show whole on every card and page.
+    const size = imageSize(new Uint8Array(await coverFile.arrayBuffer()));
+    if (!size) return { error: `Couldn't read this image's size — upload a PNG, JPG or WebP banner of ${CAMPAIGN_BANNER_LABEL}.` };
+    const sizeError = bannerSizeError(size.width, size.height);
+    if (sizeError) return { error: sizeError };
     const ext = coverFile.name.split(".").pop() || "jpg";
     const path = `${profile.id}/${Date.now()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from("campaign-media").upload(path, coverFile, { contentType: coverFile.type });

@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { initialsOf, fmtDate } from "@/lib/format";
+import { Icon } from "@/components/icons/Icon";
+import { fmtDate } from "@/lib/format";
 
 export function BrandReviewCard({
   reviewerName,
@@ -19,7 +20,7 @@ export function BrandReviewCard({
       <div className="brand-review-top">
         <div className="brand-review-who">
           <span className="brand-review-badge">
-            {reviewerAvatarUrl ? <Image src={reviewerAvatarUrl} alt={reviewerName} fill sizes="32px" /> : initialsOf(reviewerName)}
+            {reviewerAvatarUrl ? <Image src={reviewerAvatarUrl} alt={reviewerName} fill sizes="32px" /> : <Icon name="creators" size={14} />}
           </span>
           <div>
             <b>{reviewerName}</b>

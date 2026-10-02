@@ -14,7 +14,7 @@ import { ChatFileForm } from "@/components/chat/ChatFileForm";
 import { AudioMessagePlayer } from "@/components/chat/AudioMessagePlayer";
 import { SendAgreementModal } from "@/components/chat/SendAgreementModal";
 import { Icon } from "@/components/icons/Icon";
-import { initialsOf, fmtDate, fmtRelativeTime } from "@/lib/format";
+import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatThreadDetail, ChatMessageRow } from "@/lib/chat-data";
@@ -141,7 +141,7 @@ export function ChatThreadView({
         <div className="chat-thread-header">
           <div className="chat-thread-header-main">
             <div className="avatar sz-36">
-              {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="36px" /> : initialsOf(thread.otherPartyName)}
+              {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="36px" /> : <Icon name="creators" size={16} />}
             </div>
             <div>
               <div className="chat-thread-title">{thread.otherPartyName}</div>
@@ -151,12 +151,6 @@ export function ChatThreadView({
             </div>
           </div>
           <div className="chat-thread-header-actions">
-            <button type="button" className="icon-btn" title="Video call">
-              <Icon name="video" size={15} />
-            </button>
-            <button type="button" className="icon-btn" title="Voice call">
-              <Icon name="phone" size={15} />
-            </button>
             <button type="button" className="icon-btn" title="More">
               <Icon name="moreHoriz" size={15} />
             </button>
@@ -570,7 +564,7 @@ export function ChatThreadView({
         <div className="chat-context-body">
           <div className="chat-context-profile">
             <div className="avatar sz-64">
-              {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="64px" /> : initialsOf(thread.otherPartyName)}
+              {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="64px" /> : <Icon name="creators" size={28} />}
             </div>
             <div className="chat-context-profile-name">
               {thread.otherPartyName} <Icon name="checkCircle" size={13} />
@@ -631,18 +625,6 @@ export function ChatThreadView({
               </a>
             ))
           )}
-
-          <div className="card-header" style={{ padding: 0, marginTop: 18, marginBottom: 6 }}>
-            <h3 style={{ fontSize: 12.5 }}>Quick Actions</h3>
-          </div>
-          <div className="chat-quick-actions-panel">
-            <button type="button" className="btn btn-secondary btn-sm" disabled title="Coming soon">
-              <Icon name="video" size={13} /> Video Call
-            </button>
-            <button type="button" className="btn btn-secondary btn-sm" disabled title="Coming soon">
-              <Icon name="phone" size={13} /> Audio Call
-            </button>
-          </div>
         </div>
       </div>
       ) : (
@@ -655,7 +637,7 @@ export function ChatThreadView({
         >
           <Icon name="chevronLeft" size={14} />
           <div className="avatar sz-28">
-            {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="28px" /> : initialsOf(thread.otherPartyName)}
+            {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="28px" /> : <Icon name="creators" size={13} />}
           </div>
         </button>
       )}

@@ -11,7 +11,7 @@ import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { SalesStatusToggle } from "@/components/admin/SalesStatusToggle";
 import { DrawerRow, DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { fmtDate, fmtAdmin, initialsOf, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
 import { resendSalesInvite, setReferralStatus } from "./actions";
 
@@ -315,7 +315,7 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                     >
                       <td>
                         <div className="sm-member">
-                          <span className="sm-av">{initialsOf(displayName(m))}</span>
+                          <span className="sm-av"><Icon name="creators" size={18} /></span>
                           <div className="sm-id">
                             <Link className="sm-name" href={`/admin/users/${m.id}`}>
                               {displayName(m)}

@@ -3,6 +3,7 @@ import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { postAdminChatNote } from "../../actions";
 import { loadAdminCollab } from "../load";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export default async function MessageBothPartiesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,7 +22,7 @@ export default async function MessageBothPartiesPage({ params }: { params: Promi
         <FormSection title="Message">
           <div className="field">
             <label htmlFor="body">Message</label>
-            <textarea id="body" name="body" rows={5} placeholder="e.g. We're reviewing the dispute and will update you within 24 hours." required />
+            <AiTextarea id="body" name="body" rows={5} placeholder="e.g. We're reviewing the dispute and will update you within 24 hours." required />
           </div>
         </FormSection>
       </ActionForm>

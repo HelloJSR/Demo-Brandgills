@@ -17,7 +17,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   backdrop-filter: blur(12px);
@@ -40,7 +40,7 @@
   gap: 10px;
   height: 46px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   color: var(--color-muted);
@@ -85,7 +85,7 @@
   display: inline-flex;
   gap: 3px;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: 6px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
 }
@@ -148,7 +148,7 @@
   gap: 6px;
   height: 36px;
   padding: 0 11px 0 8px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-secondary);
@@ -243,7 +243,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -272,8 +272,7 @@
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 38%, transparent 50%, rgba(0, 0, 0, 0.72) 100%);
 }
 .fx-cover.empty {
-  background: radial-gradient(160px 110px at 75% 30%, color-mix(in srgb, var(--color-gold) 55%, transparent), transparent 70%),
-    linear-gradient(135deg, #2a2113, #0f0d0a);
+  background: linear-gradient(135deg, #3a2d16, #0b1520);
 }
 .fx-cover > * {
   position: relative;
@@ -349,11 +348,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 11px;
-  color: #20160a;
-  background: #f3d27a;
+  color: var(--color-muted);
+  background: var(--color-surface-alt);
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
-  text-shadow: none;
 }
 .fx-fit {
   display: inline-flex;
@@ -433,7 +430,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--color-surface-alt);
 }
 .fx-money > div {
@@ -484,7 +481,7 @@ b.gold {
   align-items: center;
   gap: 16px;
   padding: 12px 16px 12px 12px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -498,14 +495,14 @@ b.gold {
   height: 72px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   background-size: cover;
   background-position: center;
   font-weight: 800;
-  color: #20160a;
+  color: var(--color-muted);
 }
 .fx-thumb.empty {
-  background: linear-gradient(135deg, #f3d27a, #b8860b);
+  background: var(--color-surface-alt);
 }
 .fx-row-main {
   display: flex;
@@ -569,7 +566,7 @@ b.gold {
   align-items: center;
   gap: 6px;
   padding: 56px 20px;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px dashed var(--color-border-strong);
   text-align: center;
 }
@@ -698,7 +695,7 @@ b.gold {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f3d27a, var(--color-gold));
+  background: var(--color-gold);
 }
 .dv-services {
   display: flex;
@@ -773,10 +770,10 @@ a.deliv-calendar-item:hover {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 800;
-  color: #1b1206;
+  color: #111820;
   background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold)) center / cover;
 }
 .ag-av[style] {
@@ -787,7 +784,7 @@ a.deliv-calendar-item:hover {
 .ag-av.lg {
   width: 72px;
   height: 72px;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 18px;
 }
 .ag-deliv {
@@ -836,7 +833,7 @@ a.deliv-calendar-item:hover {
   justify-content: center;
   width: 46px;
   height: 50px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.92);
   color: #17161a;
   line-height: 1;
@@ -898,9 +895,9 @@ a.deliv-calendar-item:hover {
   align-items: center;
   gap: 24px;
   padding: 28px 32px;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
-  background: radial-gradient(420px 240px at 90% 20%, var(--color-gold-soft), transparent 70%), var(--color-surface);
+  background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
 .wl-hero .db-eyebrow {
@@ -953,7 +950,7 @@ a.deliv-calendar-item:hover {
   align-items: center;
   gap: 6px;
   padding: 16px 10px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   text-align: center;
@@ -1021,7 +1018,7 @@ a.deliv-calendar-item:hover {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   color: var(--color-text);
@@ -1044,26 +1041,15 @@ a.deliv-calendar-item:hover {
   color: var(--color-muted);
 }
 .hs-quick-ic,
-.hs-ticket-ic {
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 11px;
-  color: var(--color-gold);
-  background: var(--color-gold-soft);
-}
 .hs-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
-.hs-tickets,
-.hs-new-card {
+.hs-tickets {
   padding: 20px;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -1076,8 +1062,7 @@ a.deliv-calendar-item:hover {
   gap: 12px;
   margin-bottom: 14px;
 }
-.hs-tickets-head h3,
-.hs-new-card h3 {
+.hs-tickets-head h3 {
   margin: 0;
   font-size: 16px;
 }
@@ -1105,60 +1090,107 @@ a.deliv-calendar-item:hover {
   text-align: center;
   background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
-.hs-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* Ticket table (Help & Support). */
+.hs-tickets .table-wrap {
+  overflow-x: auto;
 }
-.hs-ticket {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  transition: border-color 0.15s;
+.hs-table td {
+  vertical-align: middle;
 }
-.hs-ticket:hover {
-  border-color: var(--color-border-strong);
+.hs-table tr.is-unread td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-gold);
 }
-.hs-ticket.unread {
-  border-color: color-mix(in srgb, var(--color-gold) 50%, transparent);
+.hs-td-subject {
+  max-width: 340px;
 }
-.hs-ticket > svg {
-  color: var(--color-muted);
-}
-.hs-ticket-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.hs-ticket-text b {
-  font-size: 13.5px;
+.hs-subject {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-text);
 }
-.hs-ticket-text small {
-  font-size: 11.5px;
-  color: var(--color-muted);
-  text-transform: capitalize;
+.hs-subject:hover {
+  color: var(--color-gold);
+}
+.hs-td-subject .hs-ticket-preview {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.hs-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.hs-cat svg {
+  color: var(--color-gold);
+}
+.hs-status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.hs-td-num {
+  text-align: center;
+  font-weight: 600;
+}
+.hs-td-date,
+.hs-table .hs-prio,
+.hs-table .hs-ticket-ref {
+  white-space: nowrap;
+}
+.hs-ticket-ref {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.hs-ticket-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.hs-ticket-preview em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.hs-prio {
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+  background: var(--color-neutral-bg);
+  color: var(--color-text-secondary);
+}
+.hs-prio.high {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+.hs-prio.urgent {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 .hs-new {
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
-  color: #1b1206;
+  color: #111820;
   background: var(--color-gold);
 }
-.hs-new-card p {
-  margin: 4px 0 16px;
-  font-size: 12.5px;
-  color: var(--color-muted);
+.hs-tickets-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 @media (max-width: 1000px) {
   .hs-hero,
@@ -1208,7 +1240,7 @@ a.deliv-calendar-item:hover {
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 700;
-  color: var(--color-on-accent, #1a1206);
+  color: var(--color-on-accent, #111820);
   background: var(--color-gold);
 }
 .cmp-tray {
@@ -1222,7 +1254,7 @@ a.deliv-calendar-item:hover {
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid var(--color-gold);
   background: var(--color-surface);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
@@ -1276,7 +1308,7 @@ a.deliv-calendar-item:hover {
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   overflow: hidden;
@@ -1484,7 +1516,7 @@ a.deliv-calendar-item:hover {
   gap: 6px;
   height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   color: var(--color-text);
@@ -1545,4 +1577,20 @@ a.deliv-calendar-item:hover {
   bottom: 84px;
   z-index: 31;
   margin-top: 10px;
+}
+
+/* Find Collaborations uses the same one-line bar: its platform / niche /
+   type controls sit after the tabs, before sort and view. */
+.fx-inline .fx-plat-toggle,
+.fx-inline .fx-niche,
+.fx-inline .fx-seg {
+  order: 1;
+  flex-shrink: 0;
+}
+@media (max-width: 1100px) {
+  .fx-inline .fx-plat-toggle,
+  .fx-inline .fx-niche,
+  .fx-inline .fx-seg {
+    order: 4;
+  }
 }

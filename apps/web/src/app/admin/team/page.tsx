@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { Icon } from "@/components/icons/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { StatusBadge } from "@/components/admin/AdminUi";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { ADMIN_ROLES, ADMIN_ROLE_META, type AdminRole } from "@brandgills/shared";
 import { inviteAdmin, setAdminRole } from "./actions";
 
@@ -56,7 +57,7 @@ export default async function AdminTeamPage() {
             const role = a.admin_role ?? "super";
             return (
               <div className="adm-team-row" key={a.id}>
-                <span className="avatar sz-36">{initialsOf(a.full_name || a.username || "A")}</span>
+                <span className="avatar sz-36"><Icon name="creators" size={16} /></span>
                 <div className="adm-team-meta">
                   <b>
                     {a.full_name || a.username || "Admin"} {a.id === me.id && <small className="text-muted">(you)</small>}

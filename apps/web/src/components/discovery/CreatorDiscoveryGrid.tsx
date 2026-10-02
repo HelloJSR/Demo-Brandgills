@@ -9,7 +9,7 @@ import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { unlockCreator, setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
 import { payForClientFeature } from "@/lib/actions/features";
 import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/CompareCreators";
-import { initialsOf, fmtNumber } from "@/lib/format";
+import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getRecommendations, MATCH_TIER_LABEL, type BrandPrefs, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
 import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
@@ -118,7 +118,7 @@ function RecommendedCard({
         <Icon name="star" size={10} /> {MATCH_TIER_LABEL[c.tier]}
       </div>
       <div className={`avatar sz-44 disco-avatar${c.verified ? " verified" : ""}`}>
-        {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="44px" /> : initialsOf(c.full_name || "Creator")}
+        {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="44px" /> : <Icon name="creators" size={20} />}
       </div>
       <div className="cdc-name">
         {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
@@ -315,7 +315,7 @@ export function CreatorDiscoveryGrid({
               <CompareToggle iconOnly active={compareIds.includes(c.id)} disabled={compareIds.length >= MAX_COMPARE} onToggle={() => toggleCompare(c.id)} />
               <div className="cdc-head">
                 <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
-                  {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
+                  {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : <Icon name="creators" size={28} />}
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div className="cdc-name">
@@ -399,7 +399,7 @@ export function CreatorDiscoveryGrid({
                   <td>
                     <div className="flex items-center gap-10">
                       <div className={`avatar sz-36 disco-avatar${c.verified ? " verified" : ""}`}>
-                        {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="36px" /> : initialsOf(c.full_name || "Creator")}
+                        {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="36px" /> : <Icon name="creators" size={16} />}
                       </div>
                       <div>
                         <div className="fw-600">
@@ -446,7 +446,7 @@ export function CreatorDiscoveryGrid({
         {list.map((c) => (
           <div className="creator-disco-compact" key={c.id}>
             <div className={`avatar sz-64 disco-avatar${c.verified ? " verified" : ""}`}>
-              {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : initialsOf(c.full_name || "Creator")}
+              {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="64px" /> : <Icon name="creators" size={28} />}
             </div>
             <div className="cdc-name">
               {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}

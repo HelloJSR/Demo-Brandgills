@@ -40,7 +40,7 @@
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-sm);
@@ -71,7 +71,7 @@
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 10px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,7 +88,7 @@
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 8px;
   box-shadow: var(--shadow-sm);
 }
 .fm-stats > div {
@@ -140,7 +140,7 @@
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-muted);
 }
@@ -205,7 +205,7 @@
 .fm-module {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 8px;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
@@ -244,7 +244,7 @@
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: 10px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -430,7 +430,7 @@
   width: 100%;
   padding: 3px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--color-surface-alt);
 }
 .fm-seg-btn {
@@ -539,7 +539,7 @@
   margin-top: 16px;
   padding: 12px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   backdrop-filter: blur(10px);
   box-shadow: var(--shadow);
@@ -600,7 +600,7 @@
 .fx-extras {
   margin: 0 0 18px;
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px dashed var(--color-border-strong);
   background: var(--color-surface);
 }
@@ -639,7 +639,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 8px 8px 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
 }

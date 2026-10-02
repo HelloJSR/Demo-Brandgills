@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canManageClients, getActor } from "@/lib/workspace";
+import { Icon } from "@/components/icons/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
@@ -10,7 +11,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { OpenWorkspaceButton } from "@/components/brand/OpenWorkspaceButton";
 import { createClientBrand } from "@/lib/actions/workspace";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 
 interface ClientRow {
   id: string;
@@ -94,7 +95,7 @@ export default async function AgencyClientsPage() {
               label: "Brand",
               render: (r) => (
                 <div className="sm-member">
-                  <span className="sm-av">{initialsOf(r.name)}</span>
+                  <span className="sm-av"><Icon name="creators" size={18} /></span>
                   <div className="sm-id">
                     <b className="sm-name">{r.name}</b>
                     <small>{r.category || "—"}</small>

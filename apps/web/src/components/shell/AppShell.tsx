@@ -202,7 +202,6 @@ function AppShellInner({
     ? NAV_CONFIG[role].map((s) => ({ ...s, items: s.items.filter((i) => adminCanAccess(adminRole, i.href)) })).filter((s) => s.items.length > 0)
     : NAV_CONFIG[role];
   const pageTitle = getPageTitle(sections, pathname);
-  const initials = initialsOf(name);
   const unreadCount = notifications.filter((n) => n.unread).length;
   const notifCategories = Array.from(new Set(notifications.map((n) => n.category)));
   const notifCounts = notifications.reduce<Record<string, number>>((acc, n) => {
@@ -294,7 +293,7 @@ function AppShellInner({
               <span className="cs-ring md">
                 <span className="cs-ring-in">
                   <span className="cs-ph" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
-                    {!avatarUrl && initials}
+                    {!avatarUrl && <Icon name="creators" size={16} />}
                   </span>
                 </span>
               </span>
@@ -386,7 +385,7 @@ function AppShellInner({
         {consoleChrome && (
           <div className="admin-sidebar-user">
             <div className="avatar sz-28" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
-              {!avatarUrl && initials}
+              {!avatarUrl && <Icon name="creators" size={16} />}
             </div>
             <div className="admin-sidebar-user-meta">
               <b>{name}</b>
@@ -571,7 +570,7 @@ function AppShellInner({
                 onClick={() => setOpenPanel((p) => (p === "profile" ? null : "profile"))}
               >
                 <div className="avatar sz-28" style={avatarUrl ? { backgroundImage: `url('${avatarUrl}')` } : undefined}>
-                  {!avatarUrl && initials}
+                  {!avatarUrl && <Icon name="creators" size={16} />}
                 </div>
                 <div className="profile-meta hide-mobile">
                   <div className="pname">{name}</div>

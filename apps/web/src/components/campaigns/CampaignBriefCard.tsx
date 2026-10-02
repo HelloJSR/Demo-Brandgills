@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { PlatformBadgesRow } from "@/components/campaigns/PlatformBadgesRow";
-import { initialsOf } from "@/lib/format";
 
 export interface CampaignBriefCardEligibility {
   languages?: string | null;
@@ -84,7 +83,7 @@ export function CampaignBriefCard({
 
       <div className="cbc-brand-row">
         <div className="avatar sz-40 cbc-brand-avatar">
-          {brandLogoUrl ? <Image src={brandLogoUrl} alt={brandName} fill sizes="40px" /> : initialsOf(brandName)}
+          {brandLogoUrl ? <Image src={brandLogoUrl} alt={brandName} fill sizes="40px" /> : <Icon name="creators" size={18} />}
         </div>
         <div className="cbc-brand-identity">
           <div className="cbc-brand-name">{brandName}</div>

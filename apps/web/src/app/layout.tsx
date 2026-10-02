@@ -20,6 +20,10 @@ import "./creator-dashboard.css";
 import "./console-unify.css";
 import "./creator-theme.css";
 import "./auth-light.css";
+import "./ai-assist.css";
+import "./pdf-viewer.css";
+import "./collab-card.css";
+import "./navy-theme.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
 // @import (a render-blocking cross-origin request to fonts.googleapis.com

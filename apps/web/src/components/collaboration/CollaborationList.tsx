@@ -25,8 +25,19 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
   const [otherById, { data: campaignRows }] = await Promise.all([
     getPublicProfilesByIds(otherIds),
     campaignIds.length
-      ? supabase.from("campaigns").select("id, title, cover_url").in("id", campaignIds)
-      : Promise.resolve({ data: [] as { id: string; title: string; cover_url: string | null }[] }),
+      ? supabase.from("campaigns").select("id, title, cover_url, description, category, campaign_type, platforms, deliverables").in("id", campaignIds)
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            title: string;
+            cover_url: string | null;
+            description: string | null;
+            category: string | null;
+            campaign_type: string | null;
+            platforms: string[] | null;
+            deliverables: string[] | null;
+          }[],
+        }),
   ]);
   const campaignById = new Map((campaignRows ?? []).map((c) => [c.id, c]));
 
@@ -38,7 +49,12 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
       id: c.id,
       otherPartyName: otherName || "Unknown",
       otherPartyAvatarUrl: other?.avatarUrl ?? null,
+      otherPartyVerified: !!other?.verified,
       campaignTitle: campaign?.title ?? null,
+      description: campaign?.description ?? null,
+      category: campaign?.category ?? null,
+      campaignType: campaign?.campaign_type ?? null,
+      tags: [...(campaign?.deliverables ?? []), ...(campaign?.platforms?.length ? campaign.platforms : c.platform ? [c.platform] : [])],
       coverUrl: campaign?.cover_url ?? null,
       platform: c.platform,
       amount: c.amount,

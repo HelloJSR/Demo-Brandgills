@@ -7,8 +7,8 @@
    ========================================================================== */
 .shell-creator {
   --font: var(--font-jakarta), system-ui, sans-serif;
-  --radius: 14px;
-  --radius-lg: 22px;
+  --radius: 6px;
+  --radius-lg: 8px;
 }
 
 /* ---------- Glass cards: one depth language for every card-like block ---------- */
@@ -29,7 +29,7 @@
     .escrow-strip,
     .collab-row
   ) {
-  border-radius: 20px;
+  border-radius: 8px;
   background: var(--cs-card-bg);
   border: 1px solid var(--cs-line);
   box-shadow: var(--cs-3d);
@@ -42,27 +42,23 @@
   box-shadow: var(--cs-3d), var(--cs-glow);
 }
 .shell-creator .deliv-kanban-col {
-  border-radius: 20px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--color-text) 2.5%, transparent);
   border: 1px solid var(--cs-line);
 }
 
 /* Media areas on cards: warm gold wash instead of flat grey */
 .shell-creator :is(.camp-card-media, .event-card-media, .event-grid-media, .deliv-kanban-card-media, .camp-detail-hero) {
-  border-radius: 18px 18px 0 0;
+  border-radius: 8px 8px 0 0;
   overflow: hidden;
 }
 .shell-creator :is(.camp-media-fallback, .deliv-kanban-card-media-fallback, .camp-detail-hero-fallback) {
-  background: radial-gradient(140px 100px at 70% 35%, color-mix(in srgb, var(--cs-gold) 45%, transparent), transparent 70%),
-    linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 26%, #1a130c), #0f0b08);
-}
-:root[data-theme="light"] .shell-creator :is(.camp-media-fallback, .deliv-kanban-card-media-fallback, .camp-detail-hero-fallback) {
-  background: radial-gradient(140px 100px at 70% 35%, rgba(231, 198, 110, 0.55), transparent 70%), linear-gradient(135deg, #f6ecd4, #ead9b0);
+  background: var(--color-surface-alt);
 }
 .shell-creator :is(.camp-media-fallback-badge, .camp-detail-hero-fallback-badge) {
   border-radius: 50%;
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-background) 80%, transparent), 0 10px 26px -8px rgba(224, 179, 92, 0.7);
 }
 
@@ -103,7 +99,7 @@
 .shell-creator .camp-match-badge {
   border-radius: 999px;
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
   font-weight: 700;
 }
 
@@ -128,7 +124,7 @@
 .shell-creator .profile-tab-bar button.active {
   background: var(--cs-grad);
   border-color: transparent;
-  color: #20160a;
+  color: #111820;
   box-shadow: 0 10px 22px -10px rgba(224, 179, 92, 0.7);
 }
 .shell-creator .view-toggle {
@@ -142,7 +138,7 @@
 }
 .shell-creator .view-toggle button.active {
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
 }
 .shell-creator :is(.discovery-search-box, .app-filter-search, .toolbar-search) {
   border-radius: 999px;
@@ -170,12 +166,12 @@
 }
 .shell-creator .tab-item.active {
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
 }
 
 /* ---------- Forms ---------- */
 .shell-creator :is(input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], input[type="date"], input[type="url"], input:not([type]), select, textarea) {
-  border-radius: 12px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--color-text) 4%, var(--cs-card-bg));
   border-color: var(--cs-line);
 }
@@ -225,12 +221,12 @@
 
 /* ---------- Chat ---------- */
 .shell-creator .chat-bubble {
-  border-radius: 18px 18px 18px 6px;
+  border-radius: 8px 8px 8px 6px;
   background: var(--cs-card-bg);
   border-color: var(--cs-line);
 }
 .shell-creator .chat-bubble-row.mine .chat-bubble {
-  border-radius: 18px 18px 6px 18px;
+  border-radius: 8px 8px 6px 8px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 30%, var(--cs-card-bg)), color-mix(in srgb, var(--cs-gold) 14%, var(--cs-card-bg)));
   border-color: var(--cs-line-2);
 }
@@ -261,7 +257,7 @@
   color: var(--cs-gold);
 }
 .shell-creator :is(.mk-proof-strip, .profile-insight-strip) {
-  border-radius: 18px;
+  border-radius: 8px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--cs-gold) 12%, var(--cs-card-bg)), var(--cs-card-bg));
   border: 1px solid var(--cs-line-2);
 }
@@ -288,7 +284,7 @@
 .shell-creator .credit-pkg-tag {
   border-radius: 999px;
   background: var(--cs-grad);
-  color: #20160a;
+  color: #111820;
 }
 
 /* ---------- Notifications list ---------- */

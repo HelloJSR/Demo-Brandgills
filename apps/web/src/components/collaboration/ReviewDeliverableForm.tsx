@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons/Icon";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
 import { DeliverableAttachments } from "./DeliverableAttachments";
 import type { DeliverableAttachment } from "@/lib/deliverables";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 interface Deliverable {
   id: string;
@@ -71,7 +72,7 @@ export function ReviewDeliverableForm({ deliverable }: { deliverable: Deliverabl
 
       {canReview && (
         <div className="deliverable-box-form">
-          <textarea
+          <AiTextarea
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
             placeholder="Feedback (required if requesting revisions)"

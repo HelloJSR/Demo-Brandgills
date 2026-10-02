@@ -27,7 +27,13 @@ export async function getAiAllowance(profile: Profile, settings: PlatformSetting
   const admin = createAdminClient();
   const activeMember = !!profile.membership_plan && !!profile.membership_expires_at && new Date(profile.membership_expires_at).getTime() > Date.now();
   const [{ count }, plan] = await Promise.all([
-    admin.from("ai_usage_logs").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).in("status", ["success", "pending"]).gte("created_at", monthStartIso()),
+    admin
+      .from("ai_usage_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profile.id)
+      .in("status", ["success", "pending"])
+      .not("tool", "like", "writing_assist.%") // inline AiTextarea help is free, see lib/actions/ai-assist.ts
+      .gte("created_at", monthStartIso()),
     activeMember
       ? admin.from("membership_plans").select("ai_monthly_limit").eq("name", profile.membership_plan!).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -79,6 +85,7 @@ export async function getAiHistory(profileId: string): Promise<AiHistoryItem[]> 
     .select("id, tool, prompt, output, credits_used, status, created_at")
     .eq("profile_id", profileId)
     .in("status", ["success", "pending"])
+    .not("tool", "like", "writing_assist.%")
     .order("created_at", { ascending: false })
     .limit(60);
   if (error) return [];

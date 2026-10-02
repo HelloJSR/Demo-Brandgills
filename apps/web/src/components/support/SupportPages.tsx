@@ -4,9 +4,10 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { NewTicketForm, TicketReplyForm, type TicketPreset } from "./SupportForms";
+import { NewTicketButton, TicketReplyForm, type TicketPreset } from "./SupportForms";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
-import { fmtDateTime, fmtRelativeTime } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtRelativeTime } from "@/lib/format";
+import { SUPPORT_CATEGORY_LABEL, SUPPORT_PRIORITY_LABEL, ticketRef } from "@/lib/support-meta";
 import { SUPPORT_CATEGORIES, type SupportCategory, type SupportMessage, type SupportTicket } from "@brandgills/shared";
 
 const STATUS_TONE: Record<string, string> = { open: "warning", in_progress: "info", resolved: "success", closed: "neutral" };
@@ -56,6 +57,34 @@ export async function SupportListPage({ searchParams }: { searchParams?: Promise
   const tickets = (data ?? []) as SupportTicket[];
   const base = `/${profile.account_type}/support`;
 
+  // Per-ticket thread summary (message count + latest message) and the
+  // collaboration a ticket is linked to, for the detailed rows below.
+  const ticketIds = tickets.map((t) => t.id);
+  const collabIds = Array.from(new Set(tickets.map((t) => t.collaboration_id).filter((id): id is string => !!id)));
+  const [{ data: msgRows }, { data: collabRows }] = await Promise.all([
+    ticketIds.length
+      ? supabase.from("support_messages").select("ticket_id, is_staff, body, created_at").in("ticket_id", ticketIds).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as Pick<SupportMessage, "ticket_id" | "is_staff" | "body" | "created_at">[] }),
+    collabIds.length
+      ? supabase.from("collaborations").select("id, brand_id, creator_id, campaign_id").in("id", collabIds)
+      : Promise.resolve({ data: [] as { id: string; brand_id: string; creator_id: string; campaign_id: string | null }[] }),
+  ]);
+  const thread = new Map<string, { count: number; last: Pick<SupportMessage, "is_staff" | "body" | "created_at"> | null }>();
+  for (const m of msgRows ?? []) {
+    const t = thread.get(m.ticket_id) ?? { count: 0, last: null };
+    t.count++;
+    t.last ??= m; // rows arrive newest first
+    thread.set(m.ticket_id, t);
+  }
+  const partnerIds = (collabRows ?? []).map((c) => (c.brand_id === profile.id ? c.creator_id : c.brand_id));
+  const partners = await getPublicProfilesByIds(Array.from(new Set(partnerIds)));
+  const collabLabel = new Map(
+    (collabRows ?? []).map((c) => {
+      const p = partners.get(c.brand_id === profile.id ? c.creator_id : c.brand_id);
+      return [c.id, `Collaboration with ${p?.business_name || p?.full_name || "your partner"}`];
+    }),
+  );
+
   const status: StatusFilter = sp.status === "open" || sp.status === "resolved" ? sp.status : "all";
   const isOpen = (t: SupportTicket) => t.status === "open" || t.status === "in_progress";
   const shown = tickets.filter((t) => (status === "all" ? true : status === "open" ? isOpen(t) : !isOpen(t)));
@@ -90,12 +119,15 @@ export async function SupportListPage({ searchParams }: { searchParams?: Promise
         <section className="hs-tickets">
           <div className="hs-tickets-head">
             <h3>Your tickets</h3>
-            <div className="fx-tabs" role="tablist">
-              {(["all", "open", "resolved"] as StatusFilter[]).map((k) => (
-                <Link key={k} href={k === "all" ? base : `${base}?status=${k}`} role="tab" aria-selected={status === k} className={status === k ? "active" : ""}>
-                  {k === "all" ? "All" : k === "open" ? "Open" : "Resolved"} <span>{counts[k]}</span>
-                </Link>
-              ))}
+            <div className="hs-tickets-actions">
+              <div className="fx-tabs" role="tablist">
+                {(["all", "open", "resolved"] as StatusFilter[]).map((k) => (
+                  <Link key={k} href={k === "all" ? base : `${base}?status=${k}`} role="tab" aria-selected={status === k} className={status === k ? "active" : ""}>
+                    {k === "all" ? "All" : k === "open" ? "Open" : "Resolved"} <span>{counts[k]}</span>
+                  </Link>
+                ))}
+              </div>
+              <NewTicketButton preset={preset} />
             </div>
           </div>
           {shown.length === 0 ? (
@@ -107,34 +139,75 @@ export async function SupportListPage({ searchParams }: { searchParams?: Promise
               <p>{tickets.length === 0 ? "Open a ticket and the BrandGills team will reply here." : "Try another tab."}</p>
             </div>
           ) : (
-            <div className="hs-list">
-              {shown.map((t) => {
-                const newReply = t.last_reply_by_staff && t.status !== "closed";
-                return (
-                  <Link href={`${base}/${t.id}`} className={`hs-ticket${newReply ? " unread" : ""}`} key={t.id}>
-                    <span className="hs-ticket-ic">
-                      <Icon name={CATEGORY_ICON[t.category] ?? "info"} size={15} />
-                    </span>
-                    <span className="hs-ticket-text">
-                      <b>{t.subject}</b>
-                      <small>
-                        {t.category.replace(/_/g, " ")} · updated {fmtRelativeTime(t.updated_at)}
-                      </small>
-                    </span>
-                    {newReply && <span className="hs-new">New reply</span>}
-                    <span className={`badge badge-${STATUS_TONE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
-                    <Icon name="chevronRight" size={14} />
-                  </Link>
-                );
-              })}
+            <div className="table-wrap">
+              <table className="dtable hs-table">
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>Subject</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Messages</th>
+                    <th>Linked to</th>
+                    <th>Opened</th>
+                    <th>Updated</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((t) => {
+                    const newReply = t.last_reply_by_staff && t.status !== "closed";
+                    const th = thread.get(t.id);
+                    const linked = t.collaboration_id ? collabLabel.get(t.collaboration_id) : null;
+                    const href = `${base}/${t.id}`;
+                    return (
+                      <tr key={t.id} className={newReply ? "is-unread" : undefined}>
+                        <td>
+                          <span className="hs-ticket-ref">{ticketRef(t.id)}</span>
+                        </td>
+                        <td className="hs-td-subject">
+                          <Link href={href} className="hs-subject">
+                            {t.subject}
+                          </Link>
+                          {th?.last && (
+                            <span className="hs-ticket-preview">
+                              <em>{th.last.is_staff ? "BrandGills Support" : "You"}:</em> {th.last.body}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <span className="hs-cat">
+                            <Icon name={CATEGORY_ICON[t.category] ?? "info"} size={13} />
+                            {SUPPORT_CATEGORY_LABEL[t.category] ?? t.category}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`hs-prio ${t.priority}`}>{SUPPORT_PRIORITY_LABEL[t.priority] ?? t.priority}</span>
+                        </td>
+                        <td>
+                          <span className="hs-status">
+                            <span className={`badge badge-${STATUS_TONE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
+                            {newReply && <span className="hs-new">New reply</span>}
+                          </span>
+                        </td>
+                        <td className="hs-td-num">{th?.count ?? 0}</td>
+                        <td>{linked ?? <span className="text-muted">—</span>}</td>
+                        <td className="hs-td-date">{fmtDate(t.created_at)}</td>
+                        <td className="hs-td-date">{fmtRelativeTime(t.updated_at)}</td>
+                        <td>
+                          <Link href={href} className="btn btn-secondary btn-sm">
+                            View <Icon name="chevronRight" size={12} />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
-        <aside className="hs-new-card">
-          <h3>Open a new ticket</h3>
-          <p>Tell us what happened — include links or amounts if it&apos;s about a payment.</p>
-          <NewTicketForm key={preset?.collaborationId ?? preset?.category ?? "new"} preset={preset} />
-        </aside>
       </div>
     </div>
   );
@@ -159,7 +232,12 @@ export async function SupportTicketPage({ ticketId }: { ticketId: string }) {
       />
       <div className="card">
         <div className="card-header">
-          <h3>{ticket.subject}</h3>
+          <div>
+            <h3>{ticket.subject}</h3>
+            <div className="text-xs text-muted">
+              {ticketRef(ticket.id)} · {SUPPORT_CATEGORY_LABEL[ticket.category] ?? ticket.category} · Opened {fmtDateTime(ticket.created_at)}
+            </div>
+          </div>
           <span className={`badge badge-${STATUS_TONE[ticket.status]}`}>{STATUS_LABEL[ticket.status]}</span>
         </div>
         <div className="admin-chat-log">

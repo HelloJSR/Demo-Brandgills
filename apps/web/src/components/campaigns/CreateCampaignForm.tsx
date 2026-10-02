@@ -5,6 +5,7 @@ import { createCampaign, type ActionState } from "@/lib/actions/campaigns";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { PhotoField } from "@/components/ui/PhotoField";
+import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
 import { InviteCreatorsPicker } from "@/components/campaigns/InviteCreatorsPicker";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
@@ -29,6 +30,7 @@ import {
   CAMPAIGN_DESCRIPTION_MAX_WORDS,
   type CampaignBriefType,
 } from "@brandgills/shared";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
@@ -325,7 +327,8 @@ export function CreateCampaignForm({
           <div className="field">
             <PhotoField
               label="Campaign Cover / Product Photo"
-              hint="Shown on the brief card creators see — product shot or campaign banner, up to 5MB."
+              hint={`Banner must be exactly ${CAMPAIGN_BANNER_LABEL} (2:1) — PNG, JPG or WebP, up to 5MB. Shown whole on the brief cards creators see.`}
+              validateSize={bannerSizeError}
               name="cover_photo"
               currentUrl={prefill?.coverUrl ?? null}
               removeName={prefill?.coverUrl ? "remove_cover" : undefined}
@@ -345,7 +348,7 @@ export function CreateCampaignForm({
               <label htmlFor="description">
                 Campaign Brief / Description <span className="req">*</span>
               </label>
-              <textarea
+              <AiTextarea
                 id="description"
                 name="description"
                 placeholder={`What are you looking for from creators? (${CAMPAIGN_DESCRIPTION_MIN_WORDS}-${CAMPAIGN_DESCRIPTION_MAX_WORDS} words)`}

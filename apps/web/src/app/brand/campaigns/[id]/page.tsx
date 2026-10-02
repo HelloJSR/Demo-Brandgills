@@ -73,8 +73,8 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
       <CampaignManageActions campaignId={c.id} archived={!!c.archived_at} canArchive={["draft", "completed", "cancelled"].includes(c.status)} />
 
       <div
-        className={`campaign-detail-cover mb-16${c.cover_url ? "" : " cbc-cover-empty"}`}
-        style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}
+        className={`campaign-detail-cover mb-16${c.cover_url ? " banner-fit" : " cbc-cover-empty"}`}
+        style={c.cover_url ? { ["--banner" as string]: `url('${c.cover_url}')` } : undefined}
       />
 
       <div className="flex items-center gap-8 mb-16" style={{ flexWrap: "wrap" }}>

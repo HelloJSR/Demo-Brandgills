@@ -9,7 +9,7 @@ export const LAST_PORTAL_PATH_KEY = "bg-last-portal-path";
 
 // Top bar of the full-screen pages (Chat, AI Studio — like Teams / WhatsApp Web): the portal's
 // sidebar and topbar are hidden on these routes, so this is the way back.
-export function ChatFocusBar({ portal, title, sub, icon = "chat", className }: { portal: "creator" | "brand"; title: string; sub: string; icon?: IconName; className?: string }) {
+export function ChatFocusBar({ portal, title, sub, icon = "chatDouble", className }: { portal: "creator" | "brand"; title: string; sub: string; icon?: IconName; className?: string }) {
   const router = useRouter();
 
   function goBack() {

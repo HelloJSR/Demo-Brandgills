@@ -12,10 +12,10 @@
   --db-text: #f3f3f5;
   --db-sub: #a7a7b1;
   --db-muted: #75757f;
-  --db-accent: #f3a33a;
-  --db-accent-2: #ffbe5c;
-  --db-accent-soft: rgba(243, 163, 58, 0.12);
-  --db-glow: 0 0 40px -6px rgba(243, 163, 58, 0.45);
+  --db-accent: #D9A856;
+  --db-accent-2: #F8CC5C;
+  --db-accent-soft: rgba(217, 168, 86, 0.12);
+  --db-glow: 0 0 40px -6px rgba(217, 168, 86, 0.45);
   display: flex;
   flex-direction: column;
   gap: 26px;
@@ -30,14 +30,14 @@
   --db-text: #17161a;
   --db-sub: #56555e;
   --db-muted: #8c8b93;
-  --db-accent: #d9820f;
-  --db-accent-2: #f0a236;
-  --db-accent-soft: rgba(217, 130, 15, 0.1);
-  --db-glow: 0 0 36px -8px rgba(217, 130, 15, 0.35);
+  --db-accent: #D9A856;
+  --db-accent-2: #F8CC5C;
+  --db-accent-soft: rgba(217, 168, 86, 0.1);
+  --db-glow: 0 0 36px -8px rgba(217, 168, 86, 0.35);
 }
 /* The canvas behind the dashboard: charcoal, not black. */
 #app .content:has(.db) {
-  background: #15161a;
+  background: #050c14;
 }
 :root[data-theme="light"] #app .content:has(.db) {
   background: #f4f3f0;
@@ -45,7 +45,7 @@
 
 /* ---- Shared pieces ---- */
 .db-card {
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid var(--db-line);
   background: var(--db-card);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 30px -20px rgba(0, 0, 0, 0.6);
@@ -132,13 +132,14 @@
   font-size: 12.5px;
 }
 .db-btn.primary {
-  color: #1b1206;
-  background: linear-gradient(135deg, var(--db-accent-2), var(--db-accent));
-  box-shadow: 0 10px 26px -10px rgba(243, 163, 58, 0.8);
+  color: #111820;
+  background: #D9A856;
+  box-shadow: 0 6px 16px -10px rgba(179, 130, 47, 0.6);
 }
 .db-btn.primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 14px 32px -10px rgba(243, 163, 58, 0.9);
+  background: #e0a81a;
+  box-shadow: 0 8px 20px -10px rgba(179, 130, 47, 0.7);
 }
 .db-btn.ghost {
   color: var(--db-text);
@@ -168,7 +169,7 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--db-accent), var(--db-accent-2));
-  box-shadow: 0 0 10px rgba(243, 163, 58, 0.5);
+  box-shadow: 0 0 10px rgba(217, 168, 86, 0.5);
 }
 .db-avatar {
   width: 44px;
@@ -176,11 +177,11 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 14px;
   font-weight: 800;
-  color: #1b1206;
-  background: linear-gradient(135deg, var(--db-accent-2), var(--db-accent)) center / cover;
+  color: var(--db-muted);
+  background: var(--db-card-2) center / cover;
 }
 .db-avatar[style] {
   color: transparent;
@@ -198,7 +199,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px dashed var(--db-line-2);
   font-size: 13.5px;
   color: var(--db-sub);
@@ -215,10 +216,9 @@
   align-items: center;
   gap: 24px;
   padding: 34px 38px;
-  border-radius: 22px;
+  border-radius: 8px;
   border: 1px solid var(--db-line);
-  background: radial-gradient(520px 320px at 78% 45%, rgba(243, 163, 58, 0.14), transparent 70%),
-    linear-gradient(180deg, var(--db-card), color-mix(in srgb, var(--db-card) 70%, var(--db-bg)));
+  background: linear-gradient(180deg, var(--db-card), color-mix(in srgb, var(--db-card) 70%, var(--db-bg)));
   overflow: hidden;
 }
 .db-hero::before {
@@ -290,7 +290,7 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--db-line-2);
   background: var(--db-card-2);
   transition: border-color 0.15s, transform 0.15s;
@@ -320,12 +320,11 @@
 .db-ring {
   position: absolute;
   border-radius: 50%;
-  border: 1.5px solid rgba(243, 163, 58, 0.55);
-  box-shadow: var(--db-glow);
+  border: 1.5px solid rgba(217, 168, 86, 0.55);
 }
 .db-ring.r1 {
   inset: 0;
-  border-color: rgba(243, 163, 58, 0.18);
+  border-color: rgba(217, 168, 86, 0.18);
   border-style: dashed;
   box-shadow: none;
   animation: db-spin 40s linear infinite;
@@ -334,7 +333,7 @@
   inset: 26px;
   border-top-color: var(--db-accent);
   border-right-color: transparent;
-  border-bottom-color: rgba(243, 163, 58, 0.25);
+  border-bottom-color: rgba(217, 168, 86, 0.25);
   animation: db-spin 14s linear infinite reverse;
 }
 @keyframes db-spin {
@@ -348,10 +347,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 54px;
-  font-weight: 800;
-  color: #1b1206;
-  background: linear-gradient(135deg, var(--db-accent-2), var(--db-accent)) center / cover;
+  color: var(--db-muted);
+  background: var(--db-card-2) center / cover;
   box-shadow: 0 0 0 6px var(--db-card), 0 20px 50px -18px rgba(0, 0, 0, 0.8);
 }
 .db-photo[style] {
@@ -365,7 +362,7 @@
   align-items: center;
   gap: 7px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--db-line-2);
   background: color-mix(in srgb, var(--db-card-2) 88%, transparent);
   backdrop-filter: blur(10px);
@@ -424,7 +421,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--db-line);
   background: var(--db-card);
 }
@@ -447,19 +444,36 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 .db-info li {
-  display: grid;
-  grid-template-columns: 22px 100px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--db-line);
   font-size: 13px;
 }
-.db-info li svg {
+.db-info li:last-child {
+  border-bottom: 0;
+}
+.db-info li .ic {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--db-sub);
+}
+.db-info li .ic.ic-gold {
   color: var(--db-accent);
 }
+.db-info li .ic.ic-on {
+  color: var(--color-success);
+}
 .db-info li span {
+  flex: 1;
+  min-width: 80px;
   color: var(--db-muted);
 }
 .db-info li b {
@@ -467,6 +481,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.db-info-dot {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-top: -2px;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+}
+.db-info-dot.off {
+  background: var(--db-muted);
+  box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.12);
 }
 .db-info .db-bar {
   margin-bottom: 12px;
@@ -496,25 +525,9 @@
   overflow: hidden;
   transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
-.db-service::after {
-  content: "";
-  position: absolute;
-  right: -40px;
-  bottom: -40px;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(243, 163, 58, 0.16), transparent 70%);
-  opacity: 0;
-  transition: opacity 0.25s;
-}
 .db-service:hover {
   transform: translateY(-4px);
-  border-color: rgba(243, 163, 58, 0.45);
-  box-shadow: 0 18px 40px -22px rgba(243, 163, 58, 0.5);
-}
-.db-service:hover::after {
-  opacity: 1;
+  border-color: rgba(217, 168, 86, 0.45);
 }
 .db-service-ic {
   width: 52px;
@@ -522,9 +535,9 @@
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  border-radius: 14px;
+  border-radius: 8px;
   color: var(--db-accent);
-  border: 1.5px solid rgba(243, 163, 58, 0.5);
+  border: 1.5px solid rgba(217, 168, 86, 0.5);
   background: var(--db-accent-soft);
 }
 .db-service b {
@@ -611,7 +624,7 @@
 /* Influencer score card on this canvas */
 .db .isc {
   border-color: var(--db-line);
-  background: radial-gradient(420px 220px at 0% 0%, rgba(243, 163, 58, 0.12), transparent 70%), var(--db-card);
+  background: var(--db-card);
   box-shadow: none;
 }
 
@@ -658,7 +671,7 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid var(--db-line-2);
   color: var(--db-sub);
 }
@@ -683,7 +696,7 @@
 .db-tag.gold,
 .db-tag.warning {
   color: var(--db-accent);
-  border-color: rgba(243, 163, 58, 0.35);
+  border-color: rgba(217, 168, 86, 0.35);
 }
 .db-tag.success {
   color: #22c55e;
@@ -774,7 +787,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--db-card-2);
 }
 .db-sched li > span:last-child,
@@ -807,7 +820,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 8px;
   color: var(--db-accent);
   background: var(--db-accent-soft);
 }
@@ -826,7 +839,7 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--db-accent);
   background: var(--db-accent-soft);
 }

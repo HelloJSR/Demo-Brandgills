@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons/Icon";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
 import { DeliverableAttachments } from "./DeliverableAttachments";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, MAX_DELIVERABLE_FILE_BYTES, type DeliverableAttachment } from "@/lib/deliverables";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export interface ExistingDeliverable {
   status: string;
@@ -236,7 +237,7 @@ export function DeliverableSubmitBox({
             </ul>
           )}
 
-          <textarea name="notes" placeholder="Note for the brand — caption used, posting time, anything they should know (optional)" rows={2} disabled={busy} />
+          <AiTextarea name="notes" placeholder="Note for the brand — caption used, posting time, anything they should know (optional)" rows={2} disabled={busy} />
           <div className="dl-actions">
             {uploading && (
               <span className="dl-progress">

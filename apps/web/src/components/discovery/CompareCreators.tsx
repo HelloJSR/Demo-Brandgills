@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
-import { initialsOf, fmtNumber } from "@/lib/format";
+import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
@@ -18,7 +18,7 @@ export function CompareTray({ creators, onRemove, onClear, onOpen }: { creators:
       <div className="cmp-tray-list">
         {creators.map((c) => (
           <span className="cmp-chip" key={c.id}>
-            <span className="avatar sz-28 disco-avatar">{c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="28px" /> : initialsOf(c.full_name || "Creator")}</span>
+            <span className="avatar sz-28 disco-avatar">{c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="28px" /> : <Icon name="creators" size={13} />}</span>
             <b>{c.full_name || "Creator"}</b>
             <button type="button" onClick={() => onRemove(c.id)} aria-label={`Remove ${c.full_name ?? "creator"}`}>
               <Icon name="close" size={11} />
@@ -96,7 +96,7 @@ export function CompareModal({ creators, country, onClose }: { creators: Discove
                 {creators.map((c) => (
                   <th key={c.id}>
                     <span className={`avatar sz-48 disco-avatar${c.verified ? " verified" : ""}`}>
-                      {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="48px" /> : initialsOf(c.full_name || "Creator")}
+                      {c.avatar_url ? <Image src={c.avatar_url} alt="" fill sizes="48px" /> : <Icon name="creators" size={22} />}
                     </span>
                     <b>{c.full_name || "Creator"}</b>
                     <small>{c.unlocked && c.username ? `@${c.username.replace(/^@+/, "")}` : "Locked"}</small>

@@ -10,9 +10,9 @@
   --gx-panel-2: rgba(34, 28, 20, 0.55);
   --gx-line: rgba(233, 196, 120, 0.16);
   --gx-line-2: rgba(233, 196, 120, 0.34);
-  --gx-gold: #e0b35c;
-  --gx-gold-hi: #f6d88f;
-  --gx-grad: linear-gradient(120deg, #fbe3a0 0%, #e0b35c 50%, #b3822f 100%);
+  --gx-gold: #D9A856;
+  --gx-gold-hi: #F8CC5C;
+  --gx-grad: #D9A856;
   --gx-glow: 0 0 0 1px rgba(233, 196, 120, 0.25), 0 18px 50px -18px rgba(224, 179, 92, 0.55);
   --color-text: #f5efe3;
   --color-text-secondary: #d9cdb4;
@@ -30,9 +30,7 @@
   position: relative;
   isolation: isolate;
   color: var(--color-text);
-  background: radial-gradient(900px 600px at 80% -10%, rgba(224, 179, 92, 0.28), transparent 60%),
-    radial-gradient(800px 520px at -10% 110%, rgba(246, 216, 143, 0.16), transparent 60%),
-    radial-gradient(600px 420px at 55% 60%, rgba(240, 138, 169, 0.1), transparent 65%), var(--gx-bg);
+  background: radial-gradient(600px 420px at 55% 60%, rgba(240, 138, 169, 0.1), transparent 65%), var(--gx-bg);
   overflow: hidden;
 }
 /* Star field: two drifting layers of tiny dots */
@@ -67,7 +65,7 @@
 }
 .gx-page .chat-focus-mark {
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
   box-shadow: 0 8px 22px -6px rgba(224, 179, 92, 0.7);
 }
 .gx-page .chat-focus-live {
@@ -99,7 +97,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 24px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 30%), var(--gx-panel);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
@@ -123,17 +121,17 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  color: #20160a;
-  background: linear-gradient(140deg, #f6d88f, #c9973f);
+  border-radius: 6px;
+  color: #111820;
+  background: #D9A856;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -8px rgba(224, 179, 92, 0.9);
 }
 .gx-tool-ic.kind-image {
-  background: linear-gradient(140deg, #fff0c7, #e0b35c);
+  background: #D9A856;
 }
 .gx-tool-ic.kind-video {
-  background: linear-gradient(140deg, #e0b35c, #8a5f1f);
-  color: #fff4d2;
+  background: #D9A856;
+  color: #111820;
 }
 .gx-tool-ic.sm {
   width: 26px;
@@ -163,7 +161,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -200,7 +198,7 @@
   flex-shrink: 0;
   padding: 0 12px 0 8px;
   border: 1px solid rgba(246, 216, 143, 0.45);
-  border-radius: 16px;
+  border-radius: 8px;
   background: linear-gradient(120deg, rgba(246, 216, 143, 0.22), rgba(224, 179, 92, 0.06));
   color: var(--color-text);
   font: inherit;
@@ -219,9 +217,9 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
 }
 .gx-new kbd {
   margin-left: auto;
@@ -240,7 +238,7 @@
   height: 38px;
   flex-shrink: 0;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line);
   background: rgba(0, 0, 0, 0.25);
   color: var(--color-muted);
@@ -280,7 +278,7 @@
 }
 .gx-filters button.active {
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
 }
 .gx-hist {
   flex: 1;
@@ -306,7 +304,7 @@
   width: 100%;
   padding: 8px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 8px;
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -372,7 +370,7 @@
   flex-shrink: 0;
   gap: 10px;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line);
   background: linear-gradient(135deg, rgba(224, 179, 92, 0.18), rgba(246, 216, 143, 0.04));
 }
@@ -397,7 +395,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
   box-shadow: 0 0 16px rgba(224, 179, 92, 0.5);
 }
 .gx-meter {
@@ -428,7 +426,7 @@
   height: 34px;
   place-items: center;
   border: 1px solid var(--gx-line-2);
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
   color: var(--color-text);
   cursor: pointer;
@@ -477,10 +475,7 @@
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  background: linear-gradient(100deg, #fff 25%, #fbe3a0 60%, #e0b35c);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #D9A856;
 }
 .gx-hero p {
   margin: 0 0 14px;
@@ -530,12 +525,12 @@
 }
 .gx-mark .orbit {
   fill: none;
-  stroke: #e0b35c;
+  stroke: #D9A856;
   stroke-width: 1.4;
   opacity: 0.8;
 }
 .gx-mark .gem {
-  fill: #e0b35c;
+  fill: #D9A856;
   filter: drop-shadow(0 0 6px rgba(246, 216, 143, 0.7));
 }
 .gx-mark .facet {
@@ -564,11 +559,11 @@
   display: none;
 }
 .gx-mark.sm .gem {
-  fill: #20160a;
+  fill: #111820;
   filter: none;
 }
 .gx-mark.sm .orbit {
-  stroke: #20160a;
+  stroke: #111820;
   stroke-width: 2.4;
 }
 
@@ -676,10 +671,10 @@
 }
 .gx-msg.me .gx-bubble {
   max-width: 78%;
-  border-radius: 20px 20px 6px 20px;
+  border-radius: 8px 8px 6px 8px;
   background: var(--gx-grad);
   border-color: transparent;
-  color: #20160a;
+  color: #111820;
   font-weight: 500;
 }
 .gx-bubble-tag {
@@ -696,11 +691,11 @@
 .gx-msg.ai .gx-bubble {
   flex: 1;
   min-width: 0;
-  border-radius: 6px 20px 20px 20px;
+  border-radius: 6px 8px 8px 8px;
 }
 .gx-bubble {
   padding: 14px 18px;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line);
   background: var(--gx-panel-2);
   font-size: 14px;
@@ -726,7 +721,7 @@
   width: 100%;
   max-width: 520px;
   margin: 4px 0 8px;
-  border-radius: 16px;
+  border-radius: 8px;
   box-shadow: var(--gx-glow);
 }
 .gx-media.video {
@@ -818,7 +813,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 12px 10px 18px;
-  border-radius: 26px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line-2);
   background: rgba(14, 11, 8, 0.78);
   box-shadow: 0 0 0 1px rgba(224, 179, 92, 0.05), 0 24px 60px -24px rgba(224, 179, 92, 0.55);
@@ -872,7 +867,7 @@
 }
 .gx-pill.tool {
   padding: 0 11px;
-  color: #20160a;
+  color: #111820;
   border-color: transparent;
   background: var(--gx-grad);
   box-shadow: 0 8px 18px -10px rgba(224, 179, 92, 0.9);
@@ -905,7 +900,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
   cursor: pointer;
   text-decoration: none;
   font-weight: 700;
@@ -953,7 +948,7 @@
   max-height: min(460px, 60vh);
   overflow-y: auto;
   padding: 6px 8px 8px;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line-2);
   background: rgba(20, 16, 11, 0.96);
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), 0 0 40px -10px rgba(224, 179, 92, 0.35);
@@ -967,7 +962,7 @@
   width: 100%;
   padding: 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -1074,8 +1069,8 @@
   --gx-panel: rgba(28, 29, 34, 0.88);
   --gx-panel-2: rgba(38, 39, 46, 0.9);
   --gx-line: rgba(255, 255, 255, 0.09);
-  --gx-line-2: rgba(243, 163, 58, 0.4);
-  background: radial-gradient(900px 560px at 85% -10%, rgba(243, 163, 58, 0.12), transparent 60%), #141519;
+  --gx-line-2: rgba(217, 168, 86, 0.4);
+  background: #050c14;
 }
 .gx-page::before {
   opacity: 0.28;
@@ -1148,7 +1143,7 @@
 }
 .gx-group-tabs button.active {
   background: var(--gx-grad);
-  color: #20160a;
+  color: #111820;
 }
 .gx-tool-grid {
   display: grid;
@@ -1163,7 +1158,7 @@
   gap: 12px;
   height: auto;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line);
   background: var(--gx-panel-2);
   color: var(--color-text);
@@ -1190,12 +1185,12 @@
 }
 .gx-tcard:hover {
   border-color: var(--gx-line-2);
-  background: rgba(243, 163, 58, 0.06);
+  background: rgba(217, 168, 86, 0.06);
 }
 .gx-tcard.active {
   border-color: var(--gx-line-2);
-  background: rgba(243, 163, 58, 0.1);
-  box-shadow: 0 0 0 1px rgba(243, 163, 58, 0.25), 0 14px 32px -20px rgba(243, 163, 58, 0.6);
+  background: rgba(217, 168, 86, 0.1);
+  box-shadow: 0 0 0 1px rgba(217, 168, 86, 0.25), 0 14px 32px -20px rgba(217, 168, 86, 0.6);
 }
 
 /* Ideas as cards */
@@ -1216,7 +1211,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--gx-line);
   background: rgba(0, 0, 0, 0.22);
   text-align: left;
@@ -1368,9 +1363,9 @@
   --gx-panel-2: rgba(250, 247, 240, 0.92);
   --gx-line: rgba(160, 118, 40, 0.18);
   --gx-line-2: rgba(160, 118, 40, 0.34);
-  --gx-gold: #b9851f;
-  --gx-gold-hi: #9a6a12;
-  --gx-grad: linear-gradient(120deg, #f3c867 0%, #d99a2b 55%, #b9851f 100%);
+  --gx-gold: #D9A856;
+  --gx-gold-hi: #F8CC5C;
+  --gx-grad: #D9A856;
   --gx-glow: 0 0 0 1px rgba(185, 133, 31, 0.22), 0 18px 40px -20px rgba(185, 133, 31, 0.45);
   --color-text: #1d1a15;
   --color-text-secondary: #4f4636;
@@ -1378,8 +1373,7 @@
   --color-surface: #ffffff;
   --color-surface-alt: #faf7f0;
   --cs-3d: 0 1px 2px rgba(60, 40, 10, 0.06), 0 16px 36px -22px rgba(60, 40, 10, 0.28);
-  background: radial-gradient(900px 600px at 80% -10%, rgba(243, 200, 103, 0.28), transparent 60%),
-    radial-gradient(800px 520px at -10% 110%, rgba(217, 154, 43, 0.12), transparent 60%), var(--gx-bg);
+  background: var(--gx-bg);
 }
 :root[data-theme="light"] .gx-page::before,
 :root[data-theme="light"] .gx-page::after {

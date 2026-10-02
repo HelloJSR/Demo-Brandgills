@@ -19,7 +19,7 @@
   --sidebar-bg: #0c0c11;
   --sidebar-border: #1e1e27;
   --sidebar-hover-bg: rgba(255, 255, 255, 0.05);
-  --sidebar-active-bg: rgba(201, 162, 39, 0.12);
+  --sidebar-active-bg: rgba(217, 168, 86, 0.12);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
@@ -29,7 +29,7 @@
   --adm-ai-2: #ec5fa4;
   --adm-teal: #22c3a6;
   --adm-ai-grad: linear-gradient(135deg, #8b6cff 0%, #ec5fa4 52%, #f2b33d 100%);
-  --adm-radius: 14px;
+  --adm-radius: 8px;
 
   background: var(--color-background);
   color: var(--color-text);
@@ -52,7 +52,7 @@
   --sidebar-text-dim: #8a889d;
   --sidebar-text-faint: #9e9cb0;
   --sidebar-hover-bg: #f4f3f9;
-  --sidebar-active-bg: rgba(184, 134, 11, 0.09);
+  --sidebar-active-bg: rgba(217, 168, 86, 0.09);
 
   --shadow-sm: 0 1px 2px rgba(22, 20, 45, 0.05), 0 1px 1px rgba(22, 20, 45, 0.03);
   --shadow: 0 10px 30px rgba(22, 20, 45, 0.08);
@@ -74,7 +74,7 @@
 .shell-console .sidebar-brand .mark {
   background: var(--adm-ai-grad);
   color: #fff;
-  border-radius: 10px;
+  border-radius: 6px;
   box-shadow: 0 6px 18px rgba(139, 108, 255, 0.35);
   font-size: 13px;
   letter-spacing: 0.02em;
@@ -95,7 +95,7 @@
   margin: 12px 12px 4px;
   padding: 10px 12px;
   border: 1px solid var(--sidebar-border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--color-surface-alt);
 }
 .admin-workspace-icon {
@@ -160,7 +160,7 @@
 .shell-console .nav-item {
   gap: 11px;
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: 6px;
   font-size: 13px;
   margin-bottom: 1px;
 }
@@ -228,7 +228,7 @@
 }
 .shell-console .sidebar-collapse-btn {
   margin: 8px 12px 14px;
-  border-radius: 9px;
+  border-radius: 6px;
 }
 .shell-console .sidebar.collapsed .admin-workspace-text,
 .shell-console .sidebar.collapsed .admin-workspace-live,
@@ -292,7 +292,7 @@
   padding: 0 10px 0 12px;
   height: 36px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--color-surface-alt);
   color: var(--color-muted);
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
@@ -355,7 +355,7 @@
   background: currentColor;
 }
 .shell-console .icon-btn {
-  border-radius: 10px;
+  border-radius: 6px;
 }
 @media (max-width: 1100px) {
   .admin-topbar-search {
@@ -402,7 +402,7 @@
 .shell-console .metric-card .m-icon-badge {
   background: var(--color-gold-soft);
   border-color: transparent;
-  border-radius: 9px;
+  border-radius: 6px;
 }
 .shell-console .metric-card .m-value {
   font-size: 24px;
@@ -435,7 +435,7 @@
   width: 260px;
   height: 34px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: 6px;
   background: var(--color-surface-alt);
 }
 .shell-console .toolbar-search:focus-within {
@@ -446,14 +446,14 @@
 .shell-console .admin-filter-date {
   height: 34px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: 6px;
   font-size: 12.5px;
 }
 .shell-console .tabs {
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--color-surface-alt);
   width: fit-content;
   max-width: 100%;
@@ -461,7 +461,7 @@
 }
 .shell-console .tab-item {
   border: 0;
-  border-radius: 9px;
+  border-radius: 6px;
   padding: 7px 14px;
   font-size: 12.5px;
   font-weight: 600;
@@ -478,7 +478,7 @@
   letter-spacing: 0.01em;
 }
 .shell-console .btn {
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 /* ------------------------------- Dashboard -------------------------------- */
@@ -517,8 +517,7 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(520px 200px at 100% 0%, color-mix(in srgb, var(--adm-ai-1) 16%, transparent), transparent 70%),
-    radial-gradient(420px 180px at 72% 120%, color-mix(in srgb, var(--adm-ai-2) 12%, transparent), transparent 70%),
-    radial-gradient(360px 160px at 0% 0%, color-mix(in srgb, var(--color-gold) 10%, transparent), transparent 70%);
+    radial-gradient(420px 180px at 72% 120%, color-mix(in srgb, var(--adm-ai-2) 12%, transparent), transparent 70%);
 }
 .adm-hero::after {
   content: "";
@@ -588,7 +587,7 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -906,7 +905,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--color-text);
   transition: background 0.12s;
 }
@@ -1086,7 +1085,7 @@
   align-items: center;
   gap: 12px;
   padding: 9px 8px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--color-text);
   transition: background 0.12s;
 }
@@ -1349,7 +1348,7 @@
   gap: 10px;
   padding: 5px 8px 5px 6px;
   min-height: 36px;
-  border-radius: 10px;
+  border-radius: 6px;
   font-size: 13px;
   color: var(--sidebar-text-mid);
 }
@@ -1455,7 +1454,7 @@
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 12px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1487,7 +1486,7 @@
 .adm-form-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 8px;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
@@ -1540,7 +1539,7 @@
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--color-surface-alt);
   font-size: 13px;
   cursor: pointer;
@@ -1637,7 +1636,7 @@
   width: 34px;
   height: 34px;
   flex: none;
-  border-radius: 10px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1770,7 +1769,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 8px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: var(--color-text);
   transition: background 0.12s;
 }
@@ -1785,7 +1784,7 @@
   width: 30px;
   height: 30px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1832,7 +1831,7 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
   overflow: hidden;
@@ -1840,7 +1839,7 @@
 .brand-asset-preview.sm {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 .brand-asset-preview img {
   width: 100%;
@@ -1920,9 +1919,9 @@
   gap: 10px;
   align-self: flex-start;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px dashed var(--color-gold);
-  background: var(--color-gold-soft, rgba(201, 162, 39, 0.1));
+  background: var(--color-gold-soft, rgba(217, 168, 86, 0.1));
 }
 .sp-ref-code b {
   font-size: 20px;
@@ -1946,7 +1945,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 6px 6px 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-alt);
 }
@@ -1977,7 +1976,7 @@
 .sp-ref-qr-ph {
   width: 180px;
   height: 180px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #fff;
   padding: 8px;
   border: 1px solid var(--color-border);
@@ -2044,7 +2043,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-gold);
@@ -2117,7 +2116,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -2138,11 +2137,9 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 14px;
-  color: #fff;
-  background: var(--adm-ai-grad);
+  border-radius: 8px;
+  color: var(--color-muted);
+  background: var(--color-surface-alt);
 }
 .sm-id {
   flex: 1;
@@ -2171,7 +2168,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px dashed color-mix(in srgb, var(--color-gold) 55%, transparent);
   background: color-mix(in srgb, var(--color-gold) 7%, transparent);
 }
@@ -2210,7 +2207,7 @@
 }
 .sm-stats > div {
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
 }
@@ -2288,7 +2285,7 @@
   gap: 8px;
   padding: 40px 20px;
   text-align: center;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
   border: 1px dashed var(--color-border-strong);
   background: var(--color-surface);
 }
@@ -2297,7 +2294,7 @@
   height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 8px;
   color: var(--color-gold);
   background: color-mix(in srgb, var(--color-gold) 12%, transparent);
 }
@@ -2334,7 +2331,7 @@
 .sm-table .sm-av {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 6px;
   font-size: 12.5px;
 }
 .sm-table .sm-name {
@@ -2449,7 +2446,7 @@
   flex-wrap: wrap;
   gap: 0;
   padding: 14px 18px;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -2478,7 +2475,7 @@
   place-items: center;
   border-radius: 50%;
   font-size: 12px;
-  color: var(--color-on-accent, #1a1206);
+  color: var(--color-on-accent, #111820);
   background: var(--color-gold);
 }
 .sp-step b {
@@ -2506,7 +2503,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 10px;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -2525,7 +2522,7 @@
   gap: 8px;
   padding: 9px 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 6px;
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -2611,7 +2608,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
 }
 .vd-review-row {
@@ -2684,7 +2681,7 @@
   gap: 10px;
   margin-top: 18px;
   padding: 12px 16px;
-  border-radius: var(--adm-radius, 14px);
+  border-radius: var(--adm-radius, 8px);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 94%, transparent);
   backdrop-filter: blur(8px);

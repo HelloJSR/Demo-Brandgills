@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
-import { initialsOf } from "@/lib/format";
 import { WORKSPACE_ROLE_META, type WorkspaceRole } from "@brandgills/shared";
 
 export interface SwitcherOption {
@@ -18,7 +17,7 @@ export interface SwitcherOption {
 function Logo({ o, size = 30 }: { o: SwitcherOption; size?: number }) {
   return (
     <span className="ws-logo" style={{ width: size, height: size, ...(o.logoUrl ? { backgroundImage: `url('${o.logoUrl}')` } : {}) }}>
-      {!o.logoUrl && initialsOf(o.name)}
+      {!o.logoUrl && <Icon name="building" size={Math.round(size * 0.5)} />}
     </span>
   );
 }

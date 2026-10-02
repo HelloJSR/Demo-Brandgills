@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { inviteTeamMember, revokeTeamInvite, type ActionState } from "@/app/brand/profile/actions";
 import { Icon } from "@/components/icons/Icon";
 import { BRAND_TEAM_ROLES, type BrandTeamInvite } from "@brandgills/shared";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 
 const STATUS_TONE: Record<BrandTeamInvite["status"], string> = {
   pending: "warning",
@@ -50,7 +50,7 @@ export function TeamPanel({ invites }: { invites: BrandTeamInvite[] }) {
         <div className="mb-16">
           {invites.map((inv) => (
             <div className="brand-team-row" key={inv.id}>
-              <div className="avatar sz-36">{initialsOf(inv.email)}</div>
+              <div className="avatar sz-36"><Icon name="creators" size={16} /></div>
               <div className="brand-team-meta">
                 <div className="fw-600 text-sm">{inv.email}</div>
                 <div className="text-xs text-muted">Invited {fmtDate(inv.invited_at)}</div>

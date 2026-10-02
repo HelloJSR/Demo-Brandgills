@@ -10,7 +10,7 @@ import { DocumentsPanel } from "@/components/brand-profile/DocumentsPanel";
 import { BrandVerificationCard } from "@/components/verification/BrandVerificationCard";
 import { ProfileTabs } from "@/components/brand-profile/ProfileTabs";
 import type { BrandProfile, BrandDocument } from "@brandgills/shared";
-import { initialsOf, fmtDate } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { COUNTRY_OPTIONS, fmtCurrencyLocalized } from "@/lib/currency";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
@@ -123,7 +123,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                 {brandProfile?.logo_url ? (
                   <Image src={brandProfile.logo_url} alt={name} fill sizes="132px" />
                 ) : (
-                  <div className="avatar">{initialsOf(name)}</div>
+                  <div className="avatar"><Icon name="creators" size={40} /></div>
                 )}
                 {!isPreview && (
                   <Link href="/brand/profile/edit#brand-identity" className="brand-photo-edit-badge" aria-label="Change logo">

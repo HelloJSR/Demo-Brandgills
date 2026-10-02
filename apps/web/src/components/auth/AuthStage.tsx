@@ -44,9 +44,6 @@ export function AuthStage() {
   return (
     <div className="auth-stage" aria-hidden="true" ref={stageRef}>
       <div className="auth-stage-canvas" style={canvasStyle}>
-        <span className="stage-ring r1" />
-        <span className="stage-ring r2" />
-
         {PLATFORM_TILES.map((p) => (
           <span key={p.key} className={`stage-tile t-${p.key}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -55,11 +52,7 @@ export function AuthStage() {
         ))}
         <span className="stage-tile t-x">𝕏</span>
         <span className="stage-tile t-linkedin">in</span>
-        <span className="stage-tile t-snapchat">👻</span>
-
-        <span className="stage-emoji e1">✨</span>
-        <span className="stage-emoji e2">🎉</span>
-        <span className="stage-emoji e3">💛</span>
+        <span className="stage-tile t-snapchat">S</span>
 
         <div className="ahc ahc-invite">
           <span className="ahc-icon">

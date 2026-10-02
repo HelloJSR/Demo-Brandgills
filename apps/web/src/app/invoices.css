@@ -16,7 +16,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 18px 20px;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--cs-line, var(--color-border));
   background: var(--cs-card-bg, var(--color-surface));
 }
@@ -58,7 +58,7 @@
   max-width: 820px;
   margin: 0 auto;
   padding: 48px 52px;
-  border-radius: 18px;
+  border-radius: 8px;
   background: #fff;
   color: #1c1812;
   box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.6);
@@ -77,7 +77,7 @@
   letter-spacing: -0.02em;
 }
 .inv-logo span {
-  color: #c9973f;
+  color: #B8860B;
 }
 .inv-doc-head small {
   color: #7a6f5c;
@@ -93,7 +93,7 @@
   font-size: 30px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #b3822f;
+  color: #B8860B;
 }
 .inv-doc-meta div {
   display: flex;

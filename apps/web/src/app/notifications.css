@@ -69,7 +69,7 @@
 }
 .nf-tabs button.active {
   background: var(--cs-grad, var(--color-gold));
-  color: #20160a;
+  color: #111820;
 }
 .nf-cats button {
   height: 30px;
@@ -101,7 +101,7 @@
   gap: 14px;
   width: 100%;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px solid var(--nf-line);
   background: var(--nf-card);
   color: var(--color-text);
@@ -129,7 +129,7 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   color: var(--nf-gold);
   background: color-mix(in srgb, var(--nf-gold) 12%, transparent);
 }
@@ -173,7 +173,7 @@
   align-items: center;
   gap: 6px;
   padding: 56px 20px;
-  border-radius: 22px;
+  border-radius: 8px;
   border: 1px dashed var(--nf-line-2);
   text-align: center;
 }
@@ -202,7 +202,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: 8px;
   border: 1px solid var(--nf-line);
   background: var(--nf-card);
   box-shadow: var(--cs-3d, var(--shadow-sm));

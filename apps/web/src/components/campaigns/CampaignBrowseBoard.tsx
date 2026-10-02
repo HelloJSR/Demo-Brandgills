@@ -7,22 +7,24 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
-import { initialsOf, fmtDate, fmtDateRange } from "@/lib/format";
+import { fmtDate, fmtDateRange } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
+import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
 
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
 
-type Tab = "all" | CampaignBoardStatus;
+type Tab = "all" | CampaignBoardStatus | "saved";
 const TABS: { key: Tab; label: string }[] = [
   { key: "all", label: "All" },
   { key: "open", label: "Open to apply" },
   { key: "active", label: "Active" },
   { key: "completed", label: "Completed" },
+  { key: "saved", label: "Saved" },
 ];
 
 const SORT_OPTIONS = [
@@ -95,56 +97,35 @@ function Deadline({ item }: { item: CampaignBoardItem }) {
   );
 }
 
-function Card({ item, country }: { item: CampaignBoardItem; country: string | null }) {
+const BADGE_TONE: Record<string, string> = { open: "gold", info: "blue", muted: "muted", done: "green", active: "gold" };
+
+function Card({ item, country, saved, onToggleSave }: { item: CampaignBoardItem; country: string | null; saved: boolean; onToggleSave: () => void }) {
   const c = item.campaign;
   const pill = statusPill(item);
   const payout = payoutOf(item);
+  const open = item.status === "open";
   return (
-    <article className="fx-card">
-      <Link href={`/creator/campaigns/${c.id}`} className={`fx-cover${c.cover_url ? "" : " empty"}`} style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
-        <span className="fx-cover-top">{c.category && <span className="fx-chip">{c.category}</span>}</span>
-        <span className="fx-cover-bottom">
-          <span className="fx-brand">
-            <span className="fx-brand-av">{item.brandLocked ? <Icon name="lock" size={11} /> : initialsOf(item.brandName)}</span>
-            <span className={item.brandLocked ? "locked" : ""}>{item.brandName}</span>
+    <CollabCard
+      href={`/creator/campaigns/${c.id}`}
+      coverUrl={c.cover_url}
+      brand={{ name: item.brandName, logoUrl: item.brandLogoUrl, verified: item.brandVerified, locked: item.brandLocked }}
+      chips={[c.category, typeLabel(c.campaign_type)]}
+      title={c.title}
+      description={c.description}
+      money={payout ? fmtCurrencyLocalized(payout, country) : null}
+      deadline={open ? c.application_deadline : null}
+      timeText={open && !c.application_deadline ? "Rolling" : null}
+      tags={[...c.deliverables, ...c.platforms].map((label) => ({ label }))}
+      coverStart={open ? null : <span className={`cc-badge ${BADGE_TONE[pill.tone] ?? "muted"}`}>{pill.label}</span>}
+      coverEnd={
+        item.fitScore !== null ? (
+          <span className="cc-badge gold" title="How well your stats match this brief">
+            <Icon name="ai" size={11} /> {item.fitScore}% fit
           </span>
-          <FitPill score={item.fitScore} />
-        </span>
-      </Link>
-      <div className="fx-body">
-        <h3 className="fx-title">
-          <Link href={`/creator/campaigns/${c.id}`}>{c.title}</Link>
-        </h3>
-        <div className="fx-meta">
-          <span className={`fx-status ${pill.tone}`}>{pill.label}</span>
-          <span className="fx-type">{typeLabel(c.campaign_type)}</span>
-          <span className="fx-plats">
-            {c.platforms.slice(0, 4).map((p) => (
-              <span key={p} title={p}>
-                <PlatformBadge name={p} iconOnly />
-              </span>
-            ))}
-            {c.platforms.length > 4 && <small>+{c.platforms.length - 4}</small>}
-          </span>
-          <span className="fx-applicants">
-            <Icon name="users" size={11} /> {item.applicantCount}
-          </span>
-        </div>
-        <div className="fx-money">
-          <div>
-            <small>Payout</small>
-            <b className="gold">{payout ? fmtCurrencyLocalized(payout, country) : typeLabel(c.campaign_type)}</b>
-            {payout ? <span>per creator</span> : null}
-          </div>
-          <div>
-            <small>{item.status === "open" ? "Apply by" : "Timeline"}</small>
-            <Deadline item={item} />
-            <span>{item.status === "open" && c.application_deadline ? fmtDate(c.application_deadline) : " "}</span>
-          </div>
-        </div>
-        <Actions item={item} />
-      </div>
-    </article>
+        ) : null
+      }
+      aside={<SaveHeart on={saved} onToggle={onToggleSave} label={c.title} />}
+    />
   );
 }
 
@@ -155,7 +136,7 @@ function Row({ item, country }: { item: CampaignBoardItem; country: string | nul
   return (
     <article className="fx-row">
       <Link href={`/creator/campaigns/${c.id}`} className={`fx-thumb${c.cover_url ? "" : " empty"}`} style={c.cover_url ? { backgroundImage: `url('${c.cover_url}')` } : undefined}>
-        {!c.cover_url && (item.brandLocked ? <Icon name="lock" size={14} /> : initialsOf(item.brandName))}
+        {!c.cover_url && (item.brandLocked ? <Icon name="lock" size={14} /> : <Icon name="creators" size={16} />)}
       </Link>
       <div className="fx-row-main">
         <div className="fx-row-top">
@@ -199,6 +180,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
   const [type, setType] = useState("");
   const [sort, setSort] = useState("newest");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const { saved, toggle: toggleSaved } = useSavedCollabs();
 
   const platformOptions = useMemo(() => Array.from(new Set(items.flatMap((i) => i.campaign.platforms))).sort(), [items]);
   const categoryOptions = useMemo(() => Array.from(new Set(items.map((i) => i.campaign.category).filter((c): c is string => !!c))).sort(), [items]);
@@ -212,8 +194,9 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
     if (q && !`${i.campaign.title} ${i.brandName} ${i.campaign.category ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  const countFor = (t: Tab) => (t === "all" ? base.length : base.filter((i) => i.status === t).length);
-  const filtered = base.filter((i) => tab === "all" || i.status === tab);
+  const inTab = (i: CampaignBoardItem, t: Tab) => t === "all" || (t === "saved" ? saved.has(i.campaign.id) : i.status === t);
+  const countFor = (t: Tab) => base.filter((i) => inTab(i, t)).length;
+  const filtered = base.filter((i) => inTab(i, tab));
 
   const sorted = [...filtered].sort((a, b) => {
     if (sort === "fit") return (b.fitScore ?? -1) - (a.fitScore ?? -1);
@@ -241,7 +224,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
 
   return (
     <div className="fx">
-      <div className="fx-bar">
+      <div className="fx-bar fx-inline">
         <div className="fx-bar-row">
           <label className="fx-search">
             <Icon name="search" size={16} />
@@ -356,7 +339,7 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
       ) : view === "grid" ? (
         <div className="fx-grid">
           {sorted.map((i) => (
-            <Card item={i} country={country} key={i.campaign.id} />
+            <Card item={i} country={country} key={i.campaign.id} saved={saved.has(i.campaign.id)} onToggleSave={() => toggleSaved(i.campaign.id)} />
           ))}
         </div>
       ) : (

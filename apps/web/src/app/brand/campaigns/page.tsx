@@ -6,26 +6,24 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
-import { CampaignBriefCard, type CampaignBriefCardEligibility } from "@/components/campaigns/CampaignBriefCard";
+import { CollabCard, SavedHeart } from "@/components/campaigns/CollabCard";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { truncateWords, fmtDateRange } from "@/lib/format";
-import { FOLLOWER_TIERS, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
+import { verifiedBrandIds } from "@/lib/verification";
+import { CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
 
-const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
-const CARD_DESCRIPTION_MAX_WORDS = 22;
-
-const STATUS_TONE: Record<string, "muted" | "success" | "warning" | "gold" | "danger" | "info" | "neutral"> = {
-  draft: "neutral",
-  published: "info",
-  applications_open: "success",
-  creator_selection: "warning",
-  negotiation: "warning",
-  agreement_pending: "warning",
-  in_progress: "warning",
-  content_review: "warning",
-  completed: "gold",
-  cancelled: "danger",
-  archived: "neutral",
+// Status badge colour on the card cover.
+const STATUS_TONE: Record<string, "muted" | "green" | "gold" | "red" | "blue"> = {
+  draft: "muted",
+  published: "blue",
+  applications_open: "green",
+  creator_selection: "gold",
+  negotiation: "gold",
+  agreement_pending: "gold",
+  in_progress: "gold",
+  content_review: "gold",
+  completed: "green",
+  cancelled: "red",
+  archived: "muted",
 };
 
 export default async function BrandCampaignsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -35,14 +33,14 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
   const supabase = await createClient();
   const [allCampaigns, { data: brandProfile }] = await Promise.all([
     getBrandCampaigns(profile.id),
-    supabase.from("brand_profiles").select("website, logo_url").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("brand_profiles").select("logo_url").eq("profile_id", profile.id).maybeSingle(),
   ]);
   const archivedCount = allCampaigns.filter((c) => c.archived_at).length;
   const campaigns = allCampaigns.filter((c) => (showArchived ? !!c.archived_at : !c.archived_at));
   const metrics = summarizeCampaigns(allCampaigns.filter((c) => !c.archived_at));
   const brandName = profile.business_name || profile.full_name || "Your Brand";
-  const brandWebsite = brandProfile?.website ?? null;
   const brandLogoUrl = brandProfile?.logo_url ?? null;
+  const brandVerified = (await verifiedBrandIds([{ id: profile.id, country: profile.country }])).has(profile.id);
 
   return (
     <div>
@@ -87,52 +85,24 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
           }
         />
       ) : (
-        <div className="card-grid-auto cbc-grid-5">
+        <div className="fx-grid">
           {campaigns.map((c) => {
             const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
-            const eligibility: CampaignBriefCardEligibility = {
-              languages: c.eligibility.languages?.length ? c.eligibility.languages.join(", ") : undefined,
-              minEngagement: c.eligibility.min_engagement != null ? `${c.eligibility.min_engagement}%` : undefined,
-              audience:
-                [
-                  c.eligibility.audience_min_female_pct != null ? `${c.eligibility.audience_min_female_pct}%+ female` : null,
-                  c.eligibility.audience_age_bands?.length ? c.eligibility.audience_age_bands.join("/") : null,
-                  c.eligibility.audience_locations?.length ? c.eligibility.audience_locations.join(", ") : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || undefined,
-            };
-
             return (
-              <CampaignBriefCard
+              <CollabCard
                 key={c.id}
-                variant="compact"
-                hideCover
+                href={`/brand/campaigns/${c.id}`}
                 coverUrl={c.cover_url}
-                brandName={brandName}
-                brandWebsite={brandWebsite}
-                brandLogoUrl={brandLogoUrl}
-                typeLabel={CAMPAIGN_TYPE_META[c.campaign_type].label}
-                visibilityLabel={c.visibility !== "public" ? CAMPAIGN_VISIBILITY_META[c.visibility].label : undefined}
+                brand={{ name: brandName, logoUrl: brandLogoUrl, verified: brandVerified }}
+                chips={[c.category, CAMPAIGN_TYPE_META[c.campaign_type].label.replace(/ Campaign$/, "")]}
                 title={c.title}
-                location={c.location}
-                description={c.description ? truncateWords(c.description, CARD_DESCRIPTION_MAX_WORDS) : undefined}
-                deliverablesLabel={c.deliverables.length ? c.deliverables.join(", ") : "—"}
-                creatorRequirementLabel={
-                  c.eligibility.min_followers || c.eligibility.max_followers
-                    ? `${c.eligibility.min_followers?.toLocaleString() ?? "0"} – ${c.eligibility.max_followers?.toLocaleString() ?? "∞"}`
-                    : c.follower_tier
-                      ? FOLLOWER_LABEL[c.follower_tier]
-                      : "Any"
-                }
-                payoutLabel={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : "—"}
-                timelineLabel={c.start_date || c.application_deadline ? fmtDateRange(c.start_date, c.application_deadline) : "—"}
-                platforms={c.platforms}
-                eligibility={eligibility}
-                slotsLabel={`${c.creator_slots} of ${c.creator_slots} slots remaining`}
-                statusLabel={c.status.replace(/_/g, " ")}
-                statusTone={STATUS_TONE[c.status] ?? "neutral"}
-                cta={{ href: `/brand/campaigns/${c.id}`, label: "View Campaign" }}
+                description={c.description}
+                money={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : null}
+                deadline={c.application_deadline}
+                tags={[...c.deliverables, ...c.platforms].map((label) => ({ label }))}
+                coverStart={<span className={`cc-badge ${STATUS_TONE[c.status] ?? "muted"}`}>{c.status.replace(/_/g, " ").replace(/^./, (m) => m.toUpperCase())}</span>}
+                coverEnd={c.visibility !== "public" ? <span className="cc-badge muted">{CAMPAIGN_VISIBILITY_META[c.visibility].label}</span> : null}
+                aside={<SavedHeart id={c.id} label={c.title} />}
               />
             );
           })}

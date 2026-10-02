@@ -17,6 +17,7 @@ import {
   type AnnouncementLocationMode,
   type AnnouncementScheduleMode,
 } from "@brandgills/shared";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const KIND_ICON: Record<AnnouncementKind, IconName> = {
   announcement: "marketing",
@@ -142,7 +143,7 @@ export function AnnouncementForm({ announcement }: { announcement?: Announcement
         </div>
         <div className="field">
           <label>Message</label>
-          <textarea name="body" value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} placeholder="What should creators and brands know?" required />
+          <AiTextarea name="body" value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} placeholder="What should creators and brands know?" required />
           <div className="hint">{body.length}/2000</div>
         </div>
 

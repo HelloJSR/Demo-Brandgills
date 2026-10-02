@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { updateBrandProfile, type ActionState } from "./actions";
 import { PhotoField } from "@/components/ui/PhotoField";
 import type { BrandProfile, Profile } from "@brandgills/shared";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const BRAND_INDUSTRIES = ["Beauty & Personal Care", "Apparel", "F&B", "Electronics", "FinTech"];
 const SOCIAL_FIELDS = [
@@ -70,7 +71,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
         </div>
         <div className="field">
           <label htmlFor="description">Description</label>
-          <textarea
+          <AiTextarea
             id="description"
             name="description"
             defaultValue={brandProfile?.description ?? ""}
@@ -187,11 +188,11 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
         <div className="input-row">
           <div className="field">
             <label htmlFor="brand_dos">Do&apos;s</label>
-            <textarea id="brand_dos" name="brand_dos" defaultValue={brandProfile?.brand_dos ?? ""} placeholder="Use natural lighting, tag @luxeva.cosmetics" />
+            <AiTextarea id="brand_dos" name="brand_dos" defaultValue={brandProfile?.brand_dos ?? ""} placeholder="Use natural lighting, tag @luxeva.cosmetics" />
           </div>
           <div className="field">
             <label htmlFor="brand_donts">Don&apos;ts</label>
-            <textarea id="brand_donts" name="brand_donts" defaultValue={brandProfile?.brand_donts ?? ""} placeholder="No competitor products in frame" />
+            <AiTextarea id="brand_donts" name="brand_donts" defaultValue={brandProfile?.brand_donts ?? ""} placeholder="No competitor products in frame" />
           </div>
         </div>
         <div className="field">

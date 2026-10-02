@@ -15,6 +15,10 @@ export interface CampaignBoardItem {
   brandName: string;
   /** Access Control: brand identity hidden until the creator unlocks it. */
   brandLocked: boolean;
+  /** Brand logo — null while the brand is locked. */
+  brandLogoUrl: string | null;
+  /** BrandGills-approved brand account (never shown while locked). */
+  brandVerified: boolean;
   /** Credits to unlock the brand (0 = free one-click reveal). */
   brandUnlockCost: number;
   status: CampaignBoardStatus;
@@ -144,6 +148,8 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
       campaign: c,
       brandName: lock.locked ? maskName(brand?.business_name || brand?.full_name) : brand?.business_name || brand?.full_name || "A brand",
       brandLocked: lock.locked,
+      brandLogoUrl: lock.locked ? null : (brand?.avatarUrl ?? null),
+      brandVerified: !lock.locked && !!brand?.verified,
       brandUnlockCost: lock.cost,
       status,
       applicationId: app?.id ?? null,
@@ -208,6 +214,8 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
     campaign: c,
     brandName: lock.locked ? maskName(brand?.business_name || brand?.full_name) : brand?.business_name || brand?.full_name || "A brand",
     brandLocked: lock.locked,
+    brandLogoUrl: lock.locked ? null : (brand?.avatarUrl ?? null),
+    brandVerified: !lock.locked && !!brand?.verified,
     brandUnlockCost: lock.cost,
     brandCategory: brand?.category ?? null,
     status,

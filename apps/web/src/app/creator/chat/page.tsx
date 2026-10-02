@@ -5,7 +5,7 @@ export default function CreatorChatIndexPage() {
     <div className="chat-empty">
       <div className="empty-state">
         <div className="es-icon">
-          <Icon name="chat" size={26} />
+          <Icon name="chatDouble" size={26} />
         </div>
         <h3>Select a conversation</h3>
         <p>Pick a collaboration on the left to see the full chat and collaboration context.</p>

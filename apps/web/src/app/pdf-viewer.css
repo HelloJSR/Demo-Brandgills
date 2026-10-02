@@ -1,0 +1,367 @@
+/* ============================================================================
+   PdfViewer (components/agreements/PdfViewer.tsx) — tool rail + page column.
+   Pages are always white paper; the chrome follows the theme tokens.
+   ========================================================================== */
+.pdfv {
+  display: flex;
+  width: 100%;
+  height: min(82vh, 1100px);
+  min-height: 520px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.pdfv-rail {
+  flex-shrink: 0;
+  width: 64px;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.pdfv-tool {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.pdfv-tool:hover:not(:disabled),
+.pdfv-tool.on {
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}
+.pdfv-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pdfv-tool:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+/* Hover label, like the "Advanced Find" tip in desktop readers. */
+.pdfv-tool[data-tip]:hover:not(:disabled)::after {
+  content: attr(data-tip);
+  position: fixed;
+  transform: translate(48px, 0);
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--color-black-soft);
+  color: var(--color-white);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
+  box-shadow: var(--shadow);
+}
+.pdfv-sep {
+  width: 36px;
+  height: 1px;
+  margin: 4px 0;
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+.pdfv-rail .pdfv-page {
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-surface);
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+.pdfv-total,
+.pdfv-zoom {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pdfv-zoom {
+  font-size: 10.5px;
+  min-height: 14px;
+}
+
+.pdfv-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.pdfv-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  background: #e9e8e4;
+  outline: none;
+}
+:root:not([data-theme="light"]) .pdfv-scroll {
+  background: #2a2a2e;
+}
+
+.pdfv-sheet {
+  position: relative;
+  flex-shrink: 0;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.pdfv-sheet canvas {
+  display: block;
+}
+.pdfv-sheet .textLayer ::selection {
+  background: rgba(217, 168, 86, 0.35);
+}
+.pdfv-hit {
+  color: transparent;
+  background: rgba(217, 168, 86, 0.45);
+  border-radius: 2px;
+}
+.pdfv-hit.is-current {
+  background: rgba(226, 104, 92, 0.5);
+  outline: 1.5px solid #e2685c;
+}
+
+.pdfv-state {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.pdfv-state.is-error {
+  color: var(--color-danger);
+}
+.pdfv-spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-gold);
+  border-right-color: transparent;
+  animation: pdfv-spin 0.7s linear infinite;
+}
+@keyframes pdfv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pdfv-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+.pdfv-find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 12px;
+  width: min(420px, calc(100% - 24px));
+  color: var(--color-muted);
+}
+
+.pdfv-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 6px 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pdfv-find input:focus {
+  box-shadow: none;
+}
+.pdfv-count {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pdfv-find button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.pdfv-find button:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+}
+.pdfv-find button:disabled {
+  opacity: 0.35;
+}
+
+.pdfv-outline {
+  width: min(300px, calc(100% - 24px));
+  padding: 8px;
+  display: grid;
+  gap: 2px;
+}
+.pdfv-outline-head {
+  padding: 4px 8px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.pdfv-outline button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.pdfv-outline button:hover:not(:disabled) {
+  background: var(--color-gold-soft);
+}
+.pdfv-outline-num {
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--color-gold);
+}
+.pdfv-outline-title {
+  flex: 1;
+}
+.pdfv-outline-page {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* Narrow screens: tool rail becomes a top bar. */
+@media (max-width: 700px) {
+  .pdfv {
+    flex-direction: column;
+    height: 78vh;
+  }
+  .pdfv-rail {
+    width: auto;
+    flex-direction: row;
+    padding: 6px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+  }
+  .pdfv-sep {
+    width: 1px;
+    height: 28px;
+    margin: 0 2px;
+  }
+  .pdfv-tool[data-tip]:hover::after {
+    display: none;
+  }
+  .pdfv-scroll {
+    padding: 12px;
+  }
+}
+
+/* ---- pdf.js text layer (trimmed from pdfjs-dist/web/pdf_viewer.css) ---- */
+.textLayer {
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.textLayer.selecting .endOfContent {
+  top: 0;
+}
+.textLayer mark.pdfv-hit {
+  position: static;
+}
+
+/* Agreement page: PDF reader + sign card on the left, status sidebar right. */
+.agr-layout.has-pdf {
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+.agr-doc-col {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.agr-sign-card .agr-signer {
+  max-width: 360px;
+}
+@media (max-width: 1100px) {
+  .agr-layout.has-pdf {
+    grid-template-columns: 1fr;
+  }
+}

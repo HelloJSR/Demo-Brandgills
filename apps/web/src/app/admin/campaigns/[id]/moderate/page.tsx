@@ -7,6 +7,7 @@ import { humanize, isUuid } from "@/lib/admin/data";
 import { CAMPAIGN_STATUS_TONE } from "@/lib/admin/status";
 import { fmtAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { setCampaignStatus } from "../../actions";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export default async function ModerateCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -54,7 +55,7 @@ export default async function ModerateCampaignPage({ params }: { params: Promise
         <FormSection title="Reason" hint="Sent to the brand. Required when cancelling or unpublishing.">
           <div className="field">
             <label htmlFor="reason">Reason</label>
-            <textarea id="reason" name="reason" rows={4} placeholder="e.g. The brief breaks the content guidelines (§3)." />
+            <AiTextarea id="reason" name="reason" rows={4} placeholder="e.g. The brief breaks the content guidelines (§3)." />
           </div>
         </FormSection>
         <FormSection title="Refund" hint={`Optional — up to the campaign budget (${fmtAdmin(Number(campaign.budget ?? 0))}).`}>

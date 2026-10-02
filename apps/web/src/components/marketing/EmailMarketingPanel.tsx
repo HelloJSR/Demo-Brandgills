@@ -7,6 +7,7 @@ import { ThemeCheckbox } from "@/components/ui/ThemeCheckbox";
 import { fmtDateTime } from "@/lib/format";
 import { CAMPAIGN_CATEGORIES, FOLLOWER_TIERS } from "@brandgills/shared";
 import type { MarketingCampaignRow } from "@/lib/marketing-data";
+import { AiTextarea } from "@/components/ai/AiTextarea";
 
 const TEMPLATES = [
   {
@@ -176,7 +177,7 @@ export function EmailMarketingPanel({
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="email_message">Message</label>
-            <textarea
+            <AiTextarea
               id="email_message"
               name="body"
               rows={5}

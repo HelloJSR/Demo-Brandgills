@@ -7,8 +7,10 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtDate, initialsOf } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import type { MyCollabGroup, MyCollabItem } from "@/lib/my-collaborations-data";
+import { CAMPAIGN_TYPE_META } from "@brandgills/shared";
+import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
 
 // Creator → My Collaborations: invites, applications, active deals,
 // completed and declined — same discover bar and cards as Find Collaborations.
@@ -39,60 +41,27 @@ function Due({ item }: { item: MyCollabItem }) {
   );
 }
 
-function Avatar({ item, className }: { item: MyCollabItem; className: string }) {
-  return (
-    <span className={className} style={item.brandAvatarUrl ? { backgroundImage: `url('${item.brandAvatarUrl}')`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-      {!item.brandAvatarUrl && initialsOf(item.brandName)}
-    </span>
-  );
-}
+const BADGE_TONE: Record<MyCollabGroup, string> = { invites: "gold", applied: "blue", active: "gold", completed: "green", declined: "muted" };
+const typeLabel = (t: string | null) => (t ? (CAMPAIGN_TYPE_META[t as keyof typeof CAMPAIGN_TYPE_META]?.label.replace(/ Campaign$/, "") ?? t) : null);
 
-function Card({ item, country }: { item: MyCollabItem; country: string | null }) {
-  const dueLabel = item.group === "applied" ? "Closes" : "Due";
+function Card({ item, country, saved, onToggleSave }: { item: MyCollabItem; country: string | null; saved: boolean; onToggleSave: () => void }) {
+  const live = item.group === "invites" || item.group === "applied" || item.group === "active";
   return (
-    <article className={`fx-card${item.group === "invites" ? " highlight" : ""}`}>
-      <Link href={item.href} className={`fx-cover${item.coverUrl ? "" : " empty"}`} style={item.coverUrl ? { backgroundImage: `url('${item.coverUrl}')` } : undefined}>
-        <span className="fx-cover-top">{item.category && <span className="fx-chip">{item.category}</span>}</span>
-        <span className="fx-cover-bottom">
-          <span className="fx-brand">
-            <Avatar item={item} className="fx-brand-av" />
-            <span>{item.brandName}</span>
-          </span>
-          {item.platform && (
-            <span className="fx-chip" title={item.platform}>
-              <PlatformBadge name={item.platform} iconOnly />
-            </span>
-          )}
-        </span>
-      </Link>
-      <div className="fx-body">
-        <h3 className="fx-title">
-          <Link href={item.href}>{item.title}</Link>
-        </h3>
-        <div className="fx-meta">
-          <span className={`fx-status ${TONE[item.group]}`}>{item.statusLabel}</span>
-          <span>
-            {item.group === "applied" ? "Applied" : "Started"} {fmtDate(item.date)}
-          </span>
-        </div>
-        <div className="fx-money">
-          <div>
-            <small>{item.amountLabel}</small>
-            <b className="gold">{item.amount ? fmtCurrencyLocalized(item.amount, country) : "—"}</b>
-          </div>
-          <div>
-            <small>{dueLabel}</small>
-            <Due item={item} />
-            <span>{item.deadline && item.group !== "completed" && item.group !== "declined" ? fmtDate(item.deadline) : " "}</span>
-          </div>
-        </div>
-        <div className="fx-actions">
-          <Link href={item.href} className={`btn btn-sm ${item.group === "invites" || item.group === "active" ? "btn-gold" : "btn-secondary"}`}>
-            {item.cta} <Icon name="chevronRight" size={12} />
-          </Link>
-        </div>
-      </div>
-    </article>
+    <CollabCard
+      href={item.href}
+      coverUrl={item.coverUrl}
+      brand={{ name: item.brandName, logoUrl: item.brandAvatarUrl, verified: item.brandVerified }}
+      chips={[item.category, typeLabel(item.campaignType)]}
+      title={item.title}
+      description={item.description}
+      money={item.amount ? fmtCurrencyLocalized(item.amount, country) : null}
+      deadline={live ? item.deadline : null}
+      timeText={live ? null : item.deadline ? fmtDate(item.deadline) : null}
+      tags={[...item.deliverables, ...item.platforms].map((label) => ({ label }))}
+      coverStart={<span className={`cc-badge ${BADGE_TONE[item.group]}`}>{item.statusLabel}</span>}
+      highlight={item.group === "invites"}
+      aside={<SaveHeart on={saved} onToggle={onToggleSave} label={item.title} />}
+    />
   );
 }
 
@@ -100,7 +69,7 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
   return (
     <article className="fx-row">
       <Link href={item.href} className={`fx-thumb${item.coverUrl ? "" : " empty"}`} style={item.coverUrl ? { backgroundImage: `url('${item.coverUrl}')` } : undefined}>
-        {!item.coverUrl && initialsOf(item.brandName)}
+        {!item.coverUrl && <Icon name="campaigns" size={22} />}
       </Link>
       <div className="fx-row-main">
         <div className="fx-row-top">
@@ -147,6 +116,7 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("latest");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const { saved, toggle: toggleSaved } = useSavedCollabs();
 
   const platformOptions = useMemo(() => Array.from(new Set(items.map((i) => i.platform).filter((p): p is string => !!p))).sort(), [items]);
   const categoryOptions = useMemo(() => Array.from(new Set(items.map((i) => i.category).filter((c): c is string => !!c))).sort(), [items]);
@@ -281,7 +251,7 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
       ) : view === "grid" ? (
         <div className="fx-grid">
           {list.map((i) => (
-            <Card item={i} country={country} key={i.key} />
+            <Card item={i} country={country} key={i.key} saved={saved.has(i.key)} onToggleSave={() => toggleSaved(i.key)} />
           ))}
         </div>
       ) : (

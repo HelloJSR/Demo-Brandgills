@@ -7,10 +7,11 @@ import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "@/components/collaboration/StageBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
-import { initialsOf, fmtDate } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { COLLAB_STAGE_LABEL } from "@brandgills/shared";
 import type { DeliverableGroup } from "@/lib/deliverables-data";
+import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
 
 // Deliverables (Creator + Brand): the same discover bar and cards as
 // Find / My Collaborations, plus Table and Calendar views.
@@ -69,23 +70,37 @@ function Progress({ done, total }: { done: number; total: number }) {
   );
 }
 
-function PrimaryAction({ g, basePath, viewerRole, needsAction }: { g: DeliverableGroup; basePath: string; viewerRole: "creator" | "brand"; needsAction: number }) {
+function PrimaryAction({
+  g,
+  basePath,
+  viewerRole,
+  needsAction,
+  className = "btn btn-gold btn-sm",
+}: {
+  g: DeliverableGroup;
+  basePath: string;
+  viewerRole: "creator" | "brand";
+  needsAction: number;
+  className?: string;
+}) {
   if (viewerRole === "creator" && CREATOR_CAN_SUBMIT.has(g.stage)) {
     return (
-      <Link href={`${basePath}/${g.collaborationId}/submit`} className="btn btn-gold btn-sm">
+      <Link href={`${basePath}/${g.collaborationId}/submit`} className={className}>
         <Icon name="upload" size={13} /> {needsAction > 0 ? "Revise" : "Submit"}
       </Link>
     );
   }
   if (viewerRole === "brand" && needsAction > 0) {
     return (
-      <Link href={`${basePath}/${g.collaborationId}/review`} className="btn btn-gold btn-sm">
+      <Link href={`${basePath}/${g.collaborationId}/review`} className={className}>
         <Icon name="eye" size={13} /> Review
       </Link>
     );
   }
   return null;
 }
+
+const BADGE_TONE: Record<string, string> = { done: "green", muted: "muted", active: "gold", info: "blue", open: "gold" };
 
 function Card({
   g,
@@ -94,6 +109,8 @@ function Card({
   viewerRole,
   needsAction,
   actionLabel,
+  saved,
+  onToggleSave,
 }: {
   g: DeliverableGroup;
   country: string | null;
@@ -101,63 +118,45 @@ function Card({
   viewerRole: "creator" | "brand";
   needsAction: number;
   actionLabel: string;
+  saved: boolean;
+  onToggleSave: () => void;
 }) {
+  const href = `${basePath}/${g.collaborationId}`;
+  const hasAction = (viewerRole === "creator" && CREATOR_CAN_SUBMIT.has(g.stage)) || (viewerRole === "brand" && needsAction > 0);
+  const pct = g.totalRequired > 0 ? Math.round((g.totalDone / g.totalRequired) * 100) : 0;
   return (
-    <article className={`fx-card${needsAction > 0 ? " highlight" : ""}`}>
-      <Link href={`${basePath}/${g.collaborationId}`} className={`fx-cover dv-cover${g.coverUrl ? "" : " empty"}`} style={g.coverUrl ? { backgroundImage: `url('${g.coverUrl}')` } : undefined}>
-        <span className="fx-cover-top">
-          {g.otherPartyCategory && <span className="fx-chip">{g.otherPartyCategory}</span>}
-          {needsAction > 0 && (
-            <span className="dv-alert">
-              <Icon name="warning" size={11} /> {needsAction} {actionLabel}
-            </span>
-          )}
-        </span>
-        <span className="fx-cover-bottom">
-          <span className="fx-brand">
-            <span className="fx-brand-av dv-av">
-              {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt="" fill sizes="28px" /> : initialsOf(g.otherPartyName)}
-            </span>
-            <span>{g.otherPartyName}</span>
+    <CollabCard
+      href={href}
+      coverUrl={g.coverUrl}
+      brand={{ name: g.otherPartyName, logoUrl: g.otherPartyAvatarUrl, verified: g.otherPartyVerified }}
+      chips={[g.otherPartyCategory, g.contractId]}
+      title={g.campaignTitle}
+      highlight={needsAction > 0}
+      money={fmtCurrencyLocalized(g.payout, country)}
+      deadline={CLOSED.has(g.stage) ? null : g.deadline}
+      timeText={g.deadline ? (CLOSED.has(g.stage) ? fmtDate(g.deadline) : null) : "No deadline"}
+      tags={g.requiredServices.map((label, i) => ({ label, done: i < g.totalDone }))}
+      coverStart={<span className={`cc-badge ${BADGE_TONE[stageTone(g.stage)] ?? "gold"}`}>{COLLAB_STAGE_LABEL[g.stage] ?? g.stage}</span>}
+      coverEnd={
+        needsAction > 0 ? (
+          <span className="cc-badge red">
+            <Icon name="warning" size={11} /> {needsAction} {actionLabel}
           </span>
-        </span>
-      </Link>
-      <div className="fx-body">
-        <h3 className="fx-title">
-          <Link href={`${basePath}/${g.collaborationId}`}>{g.campaignTitle}</Link>
-        </h3>
-        <div className="fx-meta">
-          <span className={`fx-status ${stageTone(g.stage)}`}>{COLLAB_STAGE_LABEL[g.stage] ?? g.stage}</span>
-          <span className="dv-contract">{g.contractId}</span>
-        </div>
-        <Progress done={g.totalDone} total={g.totalRequired} />
-        {g.requiredServices.length > 0 && (
-          <div className="dv-services">
-            {g.requiredServices.map((s, i) => (
-              <span className={i < g.totalDone ? "done" : ""} key={s + i}>
-                <Icon name={i < g.totalDone ? "check" : "clock"} size={10} /> {s}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="fx-money">
-          <div>
-            <small>Payout</small>
-            <b className="gold">{fmtCurrencyLocalized(g.payout, country)}</b>
-          </div>
-          <div>
-            <small>Due</small>
-            <Due g={g} />
+        ) : null
+      }
+      extra={
+        <div className="cc-progress">
+          <div className="cc-progress-top">
+            <span>
+              <b>{g.totalDone}</b> of {g.totalRequired} delivered
+            </span>
+            <span>{pct}%</span>
           </div>
         </div>
-        <div className="fx-actions">
-          <PrimaryAction g={g} basePath={basePath} viewerRole={viewerRole} needsAction={needsAction} />
-          <Link href={`${basePath}/${g.collaborationId}`} className="btn btn-secondary btn-sm">
-            Details
-          </Link>
-        </div>
-      </div>
-    </article>
+      }
+      action={hasAction ? <PrimaryAction g={g} basePath={basePath} viewerRole={viewerRole} needsAction={needsAction} className="cc-btn" /> : undefined}
+      aside={<SaveHeart on={saved} onToggle={onToggleSave} label={g.campaignTitle} />}
+    />
   );
 }
 
@@ -175,6 +174,7 @@ export function DeliverablesBoard({
   viewerRole: "creator" | "brand";
 }) {
   const [view, setView] = useState<ViewMode>("grid");
+  const { saved, toggle: toggleSaved } = useSavedCollabs();
   const [filter, setFilter] = useState<FilterMode>("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("due");
@@ -301,7 +301,7 @@ export function DeliverablesBoard({
       ) : view === "grid" ? (
         <div className="fx-grid">
           {filtered.map((g) => (
-            <Card g={g} country={country} basePath={basePath} viewerRole={viewerRole} needsAction={needs(g)} actionLabel={actionLabel} key={g.collaborationId} />
+            <Card g={g} country={country} basePath={basePath} viewerRole={viewerRole} needsAction={needs(g)} actionLabel={actionLabel} key={g.collaborationId} saved={saved.has(g.collaborationId)} onToggleSave={() => toggleSaved(g.collaborationId)} />
           ))}
         </div>
       ) : view === "table" ? (
@@ -324,7 +324,7 @@ export function DeliverablesBoard({
                   <td>
                     <div className="flex items-center gap-10">
                       <div className="avatar sz-36 disco-avatar">
-                        {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt={g.otherPartyName} fill sizes="36px" /> : initialsOf(g.otherPartyName)}
+                        {g.otherPartyAvatarUrl ? <Image src={g.otherPartyAvatarUrl} alt={g.otherPartyName} fill sizes="36px" /> : <Icon name="creators" size={16} />}
                       </div>
                       <b>{g.otherPartyName}</b>
                     </div>

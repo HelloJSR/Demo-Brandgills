@@ -30,7 +30,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "campaigns", label: "Find Collaborations", icon: "campaigns", href: "/creator/campaigns" },
         { id: "collaborations", label: "My Collaborations", icon: "collab", href: "/creator/collaborations" },
-        { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/creator/chat" },
+        { id: "chat", label: "Chat & Negotiation", icon: "chatDouble", href: "/creator/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/creator/agreements" },
         { id: "deliverables", label: "Deliverables", icon: "upload", href: "/creator/deliverables" },
         { id: "calendar", label: "Events", icon: "calendar", href: "/creator/calendar" },
@@ -97,7 +97,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/brand/collaborations" },
         { id: "inviteCreator", label: "Invite a Creator", icon: "plus", href: "/brand/collaborations/new" },
-        { id: "chat", label: "Chat & Negotiation", icon: "chat", href: "/brand/chat" },
+        { id: "chat", label: "Chat & Negotiation", icon: "chatDouble", href: "/brand/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/brand/agreements" },
         { id: "deliverables", label: "Deliverables", icon: "upload", href: "/brand/deliverables" },
         { id: "calendar", label: "Events", icon: "calendar", href: "/brand/calendar" },

@@ -11,6 +11,7 @@ export function PhotoField({
   currentUrl,
   previewClassName,
   onPreviewChange,
+  validateSize,
 }: {
   label: string;
   hint: string;
@@ -19,8 +20,11 @@ export function PhotoField({
   currentUrl?: string | null;
   previewClassName: string;
   onPreviewChange?: (url: string | null) => void;
+  /** Pixel-size check for a picked image; return an error to reject it. */
+  validateSize?: (width: number, height: number) => string | null;
 }) {
   const [preview, setPreviewState] = useState<string | null>(currentUrl ?? null);
+  const [error, setError] = useState<string | null>(null);
   function setPreview(url: string | null) {
     setPreviewState(url);
     onPreviewChange?.(url);
@@ -54,15 +58,46 @@ export function PhotoField({
           accept="image/*"
           className="visually-hidden"
           onChange={(e) => {
-            const file = e.target.files?.[0];
+            const input = e.currentTarget;
+            const file = input.files?.[0];
             if (!file) return;
-            setRemove(false);
             const reader = new FileReader();
-            reader.onload = () => setPreview(reader.result as string);
+            reader.onload = () => {
+              const url = reader.result as string;
+              if (!validateSize) {
+                setError(null);
+                setRemove(false);
+                setPreview(url);
+                return;
+              }
+              const img = new Image();
+              img.onload = () => {
+                const problem = validateSize(img.naturalWidth, img.naturalHeight);
+                if (problem) {
+                  // Reject: clear the picked file so it can't be submitted; keep the old preview.
+                  input.value = "";
+                  setError(problem);
+                  return;
+                }
+                setError(null);
+                setRemove(false);
+                setPreview(url);
+              };
+              img.onerror = () => {
+                input.value = "";
+                setError("That file couldn't be read as an image. Try a PNG, JPG or WebP.");
+              };
+              img.src = url;
+            };
             reader.readAsDataURL(file);
           }}
         />
       </label>
+      {error && (
+        <div className="photo-field-error" role="alert">
+          <Icon name="warning" size={13} /> {error}
+        </div>
+      )}
       <div className="hint">{hint}</div>
       {removeName && currentUrl && (
         <label className="checkbox-row">
