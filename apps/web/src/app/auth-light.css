@@ -220,68 +220,191 @@
   height: 100%;
   object-fit: contain;
 }
-.stage-tile.t-instagram {
-  width: 68px;
-  height: 68px;
-  left: 440px;
-  top: 6px;
-  rotate: 8deg;
-}
-.stage-tile.t-youtube {
-  width: 58px;
-  height: 58px;
-  left: 488px;
-  top: 130px;
-  rotate: -6deg;
-}
-.stage-tile.t-tiktok {
-  width: 54px;
-  height: 54px;
-  left: 28px;
-  top: 250px;
-  rotate: -8deg;
-}
-.stage-tile.t-facebook {
-  width: 50px;
-  height: 50px;
-  left: 40px;
-  top: 108px;
-  rotate: 6deg;
-}
+/* Layout: invite card top-left → creator card centre → payout card
+   bottom-right, one diagonal read. Platform tiles are one size, level with
+   the cards beside them: three in a row to the right of the invite card,
+   two flanking the creator card, two to the left of the payout card. */
+.stage-tile.t-instagram,
+.stage-tile.t-youtube,
+.stage-tile.t-tiktok,
+.stage-tile.t-facebook,
 .stage-tile.t-x,
 .stage-tile.t-linkedin,
 .stage-tile.t-snapchat {
-  width: 46px;
-  height: 46px;
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+}
+.stage-tile.t-instagram {
+  left: 270px;
+  top: 16px;
+}
+.stage-tile.t-linkedin {
+  left: 344px;
+  top: 16px;
+}
+.stage-tile.t-x {
+  left: 418px;
+  top: 16px;
+}
+.stage-tile.t-facebook {
+  left: 44px;
+  top: 150px;
+}
+.stage-tile.t-youtube {
+  left: 462px;
+  top: 150px;
+}
+.stage-tile.t-tiktok {
+  left: 170px;
+  top: 270px;
+}
+.stage-tile.t-snapchat {
+  left: 244px;
+  top: 270px;
+}
+.stage-tile.t-x,
+.stage-tile.t-linkedin {
   padding: 0;
   font-weight: 800;
   border: 0;
 }
 .stage-tile.t-x {
-  left: 250px;
-  top: 286px;
   background: #0f0f0f;
   color: #ffffff;
-  font-size: 22px;
-  rotate: 5deg;
+  font-size: 24px;
 }
 .stage-tile.t-linkedin {
-  left: 300px;
-  top: 28px;
   background: #0a66c2;
   color: #ffffff;
-  font-size: 22px;
+  font-size: 24px;
   font-family: Arial, sans-serif;
-  rotate: -5deg;
 }
 .stage-tile.t-snapchat {
-  left: 104px;
-  top: 190px;
   background: #fffc00;
-  color: #0f0f0f;
-  font-size: 20px;
-  font-family: Arial, sans-serif;
-  rotate: -4deg;
+  border: 0;
+  padding: 10px;
+}
+
+/* Flow lines linking the three cards, with a slow travelling dash. */
+.stage-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.stage-links path {
+  stroke: var(--color-gold);
+  stroke-opacity: 0.6;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 3 7;
+  animation: stage-flow 2.2s linear infinite;
+}
+.stage-links circle {
+  fill: var(--color-gold);
+}
+@keyframes stage-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* Soft glow behind the creator card. */
+.auth-stage-canvas::before {
+  content: "";
+  position: absolute;
+  left: 110px;
+  top: 86px;
+  width: 340px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-gold-soft), transparent);
+  filter: blur(14px);
+  opacity: 0.9;
+}
+
+/* Tiles drift gently, each on its own beat. */
+.stage-tile {
+  animation: stage-float 6.5s ease-in-out infinite;
+}
+.stage-tile.t-instagram {
+  animation-delay: 0.3s;
+}
+.stage-tile.t-linkedin {
+  animation-delay: 1.1s;
+  animation-duration: 7.4s;
+}
+.stage-tile.t-x {
+  animation-delay: 2s;
+}
+.stage-tile.t-facebook {
+  animation-delay: 0.8s;
+  animation-duration: 7s;
+}
+.stage-tile.t-youtube {
+  animation-delay: 1.7s;
+  animation-duration: 7.8s;
+}
+.stage-tile.t-tiktok {
+  animation-delay: 2.4s;
+}
+.stage-tile.t-snapchat {
+  animation-delay: 0.6s;
+  animation-duration: 7.2s;
+}
+
+/* Creator card: reach-growth mini chart. */
+.ahc-spark {
+  align-self: flex-end;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin-left: 6px;
+  padding-left: 14px;
+  height: 28px;
+}
+.ahc-spark i {
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to top, var(--color-gold), var(--color-gold-light));
+  opacity: 0.9;
+}
+
+/* Invite card "NEW" pill + payout card "live" pulse. */
+.ahc-new {
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #111820;
+}
+.ahc-live {
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--color-success);
+  animation: stage-pulse 1.8s ease-out infinite;
+}
+@keyframes stage-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 9px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-tile,
+  .stage-links path,
+  .ahc-live {
+    animation: none;
+  }
 }
 
 /* Mini product cards */
@@ -330,15 +453,14 @@
 }
 .ahc-invite {
   left: 0;
-  top: 18px;
-  rotate: -2deg;
+  top: 17px;
 }
 .ahc-profile {
-  left: 175px;
+  left: 140px;
   top: 122px;
   align-items: flex-start;
-  padding: 14px 16px;
-  border-radius: 6px;
+  padding: 14px 18px;
+  border-radius: 10px;
   animation-delay: 1.4s;
 }
 .ahc-avatar {
@@ -379,9 +501,8 @@
   object-fit: contain;
 }
 .ahc-payout {
-  left: 352px;
-  top: 262px;
-  rotate: 2deg;
+  left: 326px;
+  top: 270px;
   animation-delay: 2.6s;
 }
 @keyframes stage-float {
@@ -436,17 +557,19 @@
 /* Compact split-page brand panel so login / register fit one screen
    without scrolling (both themes). */
 .auth-wrap.full-bleed .auth-brand-panel {
-  padding: 40px 56px 28px;
+  padding: 40px clamp(40px, 4.5vw, 96px) 28px;
 }
 .auth-wrap.full-bleed .auth-brand-logo {
-  margin-bottom: 28px;
+  margin-bottom: clamp(28px, 4vh, 56px);
 }
 .auth-wrap.full-bleed .auth-brand-headline,
 :root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-headline {
-  font-size: clamp(24px, 2vw, 30px);
-  margin-bottom: 10px;
+  font-size: clamp(28px, 2.7vw, 50px);
+  margin-bottom: 14px;
 }
 .auth-wrap.full-bleed .auth-brand-sub {
+  font-size: clamp(14px, 1.05vw, 18px);
+  max-width: min(520px, 100%);
   margin-bottom: 14px;
 }
 .auth-wrap.full-bleed .auth-brand-footer {
@@ -713,4 +836,65 @@
    nothing — focus, scrollIntoView — can ever scroll the wrapper sideways. */
 .auth-wrap.full-bleed {
   overflow: clip;
+}
+
+/* Login / register: the form sits straight on the page — no separate card
+   box (border, shadow, gold top line) around the fields, in either theme. */
+:root .auth-wrap.full-bleed .auth-form-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  max-width: 420px;
+  overflow: visible;
+}
+:root .auth-wrap.full-bleed .auth-form-card.reg-card {
+  max-width: 520px;
+}
+:root .auth-wrap.full-bleed .auth-form-card::before {
+  display: none;
+}
+
+/* Login / register: exact 50 / 50, with the two halves told apart — brand
+   side tinted, form side clean — so the form reads as its own surface. */
+.auth-wrap.full-bleed .auth-split-card {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.auth-wrap.full-bleed .auth-form-panel {
+  position: relative;
+  z-index: 1;
+}
+/* The brand side is a rounded panel set in from the page edge, so its
+   corners are visible against the form side's background. */
+.auth-wrap.full-bleed .auth-split-card {
+  padding: 14px;
+  box-sizing: border-box;
+}
+.auth-wrap.full-bleed .auth-brand-panel {
+  border-radius: 28px;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-split-card {
+  background: #ffffff;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel {
+  background: linear-gradient(155deg, #fff3d1 0%, #fbe6ad 58%, #f6d985 100%);
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-form-panel {
+  background: transparent;
+  box-shadow: none;
+}
+/* Gold on a gold tint needs a deeper gold to stay readable. */
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-headline em {
+  color: #a9741a;
+}
+:root:not([data-theme="light"]) .auth-wrap.full-bleed .auth-brand-panel {
+  background: linear-gradient(160deg, #0a121c 0%, #0d1925 100%);
+}
+:root:not([data-theme="light"]) .auth-wrap.full-bleed .auth-split-card {
+  background: #131f2d;
+}
+:root:not([data-theme="light"]) .auth-wrap.full-bleed .auth-form-panel {
+  background: transparent;
+  box-shadow: none;
 }

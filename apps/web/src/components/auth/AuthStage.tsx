@@ -19,7 +19,11 @@ const PLATFORM_TILES = [
   { key: "youtube", img: "/icons/youtube.png", label: "YouTube" },
   { key: "tiktok", img: "/icons/tiktok.png", label: "TikTok" },
   { key: "facebook", img: "/icons/facebook.png", label: "Facebook" },
+  { key: "snapchat", img: "/icons/snapchat.svg", label: "Snapchat" },
 ] as const;
+
+// Reach bars for the creator card's mini growth chart (relative heights, px).
+const SPARK_BARS = [8, 12, 10, 16, 14, 22, 26];
 
 export function AuthStage() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -44,6 +48,13 @@ export function AuthStage() {
   return (
     <div className="auth-stage" aria-hidden="true" ref={stageRef}>
       <div className="auth-stage-canvas" style={canvasStyle}>
+        {/* Flow lines: invite → creator → payout, drawn first so cards sit on top. */}
+        <svg className="stage-links" viewBox="0 0 560 340" fill="none">
+          <path d="M70 68 C 70 104, 118 112, 172 124" />
+          <path d="M322 228 C 322 256, 392 246, 408 272" />
+          <circle cx="70" cy="68" r="3.5" />
+          <circle cx="408" cy="272" r="3.5" />
+        </svg>
         {PLATFORM_TILES.map((p) => (
           <span key={p.key} className={`stage-tile t-${p.key}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -52,14 +63,15 @@ export function AuthStage() {
         ))}
         <span className="stage-tile t-x">𝕏</span>
         <span className="stage-tile t-linkedin">in</span>
-        <span className="stage-tile t-snapchat">S</span>
 
         <div className="ahc ahc-invite">
           <span className="ahc-icon">
             <Icon name="collab" size={14} />
           </span>
           <div>
-            <b>New collaboration</b>
+            <b>
+              New collaboration <em className="ahc-new">NEW</em>
+            </b>
             <span>A beauty brand invited you</span>
           </div>
         </div>
@@ -83,6 +95,11 @@ export function AuthStage() {
               <img src="/icons/youtube.png" alt="" />
             </div>
           </div>
+          <div className="ahc-spark" title="Reach growth">
+            {SPARK_BARS.map((h, i) => (
+              <i key={i} style={{ height: h }} />
+            ))}
+          </div>
         </div>
 
         <div className="ahc ahc-payout">
@@ -90,7 +107,9 @@ export function AuthStage() {
             <Icon name="wallet" size={14} />
           </span>
           <div>
-            <b>Payment released</b>
+            <b>
+              Payment released <i className="ahc-live" />
+            </b>
             <span>AED 1,250 · escrow</span>
           </div>
         </div>
