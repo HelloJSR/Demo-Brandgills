@@ -317,19 +317,44 @@
 .cd-countdown {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 14px 0 4px;
-  padding: 14px;
-  border-radius: 8px;
-  border: 1px solid var(--cd-line-2);
-  background: color-mix(in srgb, var(--cd-gold) 7%, transparent);
+  gap: 10px;
+  margin: 16px 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 .cd-countdown > span {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+.cd-countdown .countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.cd-countdown .countdown-cell {
+  min-width: 0;
+  padding: 8px 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+}
+.cd-countdown .countdown-cell b {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+.cd-countdown .countdown-cell small {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .countdown {
   display: inline-flex;
@@ -365,11 +390,6 @@
 }
 .countdown.compact {
   font-variant-numeric: tabular-nums;
-}
-.cd-share {
-  display: flex;
-  justify-content: center;
-  margin-top: 12px;
 }
 .cd-brand-head {
   display: flex;

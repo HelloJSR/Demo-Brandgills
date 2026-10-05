@@ -5,9 +5,13 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { PlatformFilterDropdown } from "@/components/ui/PlatformFilterDropdown";
+import { ALL_LOCATIONS, CountryStateFilter, locationLabel, type LocationValue } from "@/components/ui/CountryStateFilter";
+import { matchesRegion, parseLocation } from "@/lib/geo-regions";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
+import { CAMPAIGN_PLATFORMS } from "@brandgills/shared";
 import type { MyCollabGroup, MyCollabItem } from "@/lib/my-collaborations-data";
 import { CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
@@ -30,6 +34,11 @@ const SORT_OPTIONS = [
   { label: "Due soonest", value: "due" },
   { label: "Highest value", value: "value" },
 ];
+
+function platformsOf(item: MyCollabItem): string[] {
+  const all = item.platform ? [...item.platforms, item.platform] : item.platforms;
+  return Array.from(new Set(all.flatMap((p) => p.split(",")).map((p) => p.trim()).filter(Boolean)));
+}
 
 function Due({ item }: { item: MyCollabItem }) {
   if (!item.deadline) return <b>—</b>;
@@ -81,11 +90,11 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
           {item.title}
         </Link>
         <span className="fx-plats">
-          {item.platform && (
-            <span title={item.platform}>
-              <PlatformBadge name={item.platform} iconOnly />
+          {platformsOf(item).map((p) => (
+            <span key={p} title={p}>
+              <PlatformBadge name={p} iconOnly />
             </span>
-          )}
+          ))}
           <span className="fx-type">
             {item.group === "applied" ? "Applied" : "Started"} {fmtDate(item.date)}
           </span>
@@ -113,19 +122,22 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
   const [tab, setTab] = useState<MyCollabGroup>(initialTab);
   const [q, setQ] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
+  const [region, setRegion] = useState<LocationValue>(ALL_LOCATIONS);
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("latest");
   const [view, setView] = useState<"grid" | "list">("grid");
   const { saved, toggle: toggleSaved } = useSavedCollabs();
 
-  const platformOptions = useMemo(() => Array.from(new Set(items.map((i) => i.platform).filter((p): p is string => !!p))).sort(), [items]);
+  const platformOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_PLATFORMS, ...items.flatMap(platformsOf)])), [items]);
+  const regions = useMemo(() => new Map(items.map((i) => [i, parseLocation(i.location)])), [items]);
   const categoryOptions = useMemo(() => Array.from(new Set(items.map((i) => i.category).filter((c): c is string => !!c))).sort(), [items]);
 
   const query = q.trim().toLowerCase();
   const base = items.filter((i) => {
-    if (platforms.length && (!i.platform || !platforms.includes(i.platform))) return false;
+    if (platforms.length && !platformsOf(i).some((p) => platforms.includes(p))) return false;
+    if (!matchesRegion(i.location, regions.get(i)!, region)) return false;
     if (category && i.category !== category) return false;
-    if (query && !`${i.title} ${i.brandName} ${i.platform ?? ""} ${i.category ?? ""}`.toLowerCase().includes(query)) return false;
+    if (query && !`${i.title} ${i.brandName} ${platformsOf(i).join(" ")} ${i.category ?? ""}`.toLowerCase().includes(query)) return false;
     return true;
   });
   const countFor = (g: MyCollabGroup) => base.filter((i) => i.group === g).length;
@@ -141,11 +153,13 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
   const activeFilters: { key: string; label: string; clear: () => void }[] = [
     ...(query ? [{ key: "q", label: `“${q.trim()}”`, clear: () => setQ("") }] : []),
     ...platforms.map((p) => ({ key: `p-${p}`, label: p, clear: () => setPlatforms((xs) => xs.filter((x) => x !== p)) })),
+    ...(region.country ? [{ key: "location", label: locationLabel(region), clear: () => setRegion(ALL_LOCATIONS) }] : []),
     ...(category ? [{ key: "cat", label: category, clear: () => setCategory("") }] : []),
   ];
   const clearAll = () => {
     setQ("");
     setPlatforms([]);
+    setRegion(ALL_LOCATIONS);
     setCategory("");
   };
 
@@ -187,19 +201,8 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
               );
             })}
           </div>
-          {platformOptions.length > 1 && (
-            <div className="fx-plat-toggle" role="group" aria-label="Platforms">
-              {platformOptions.map((p) => {
-                const on = platforms.includes(p);
-                return (
-                  <button type="button" key={p} className={on ? "on" : ""} aria-pressed={on} title={p} onClick={() => setPlatforms((xs) => (on ? xs.filter((x) => x !== p) : [...xs, p]))}>
-                    <PlatformBadge name={p} iconOnly />
-                    <span>{p}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {platformOptions.length > 0 && <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />}
+          <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
           {categoryOptions.length > 1 && (
             <div className="fx-niche">
               <CustomSelect

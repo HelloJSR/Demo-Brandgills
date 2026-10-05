@@ -5,11 +5,14 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { PlatformFilterDropdown } from "@/components/ui/PlatformFilterDropdown";
+import { ALL_LOCATIONS, CountryStateFilter, locationLabel, type LocationValue } from "@/components/ui/CountryStateFilter";
+import { matchesRegion, parseLocation, type Region } from "@/lib/geo-regions";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtDate, fmtDateRange } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META } from "@brandgills/shared";
+import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META, CAMPAIGN_PLATFORMS } from "@brandgills/shared";
 import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
@@ -18,12 +21,11 @@ import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/C
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
 
-type Tab = "all" | CampaignBoardStatus | "saved";
+type Tab = "open" | "applied" | "rejected" | "saved";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "open", label: "Open to apply" },
-  { key: "active", label: "Active" },
-  { key: "completed", label: "Completed" },
+  { key: "open", label: "New Campaigns" },
+  { key: "applied", label: "Applied" },
+  { key: "rejected", label: "Rejected" },
   { key: "saved", label: "Saved" },
 ];
 
@@ -40,6 +42,10 @@ export function StatusBadge({ status, stage }: { status: CampaignBoardStatus; st
   if (status === "rejected") return <span className="badge badge-neutral">Not Selected</span>;
   if (status === "completed") return <span className="badge badge-success">Completed</span>;
   return <span className="badge badge-warning">{stage ? COLLAB_STAGE_LABEL[stage as keyof typeof COLLAB_STAGE_LABEL] : "Active"}</span>;
+}
+
+function splitPlatforms(platforms: string[]): string[] {
+  return Array.from(new Set(platforms.flatMap((p) => p.split(",")).map((p) => p.trim()).filter(Boolean)));
 }
 
 function statusPill(item: CampaignBoardItem): { label: string; tone: string } {
@@ -172,29 +178,41 @@ function Row({ item, country }: { item: CampaignBoardItem; country: string | nul
   );
 }
 
-export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardItem[]; country: string | null }) {
+export function CampaignBrowseBoard({
+  items,
+  country,
+  defaultRegion,
+}: {
+  items: CampaignBoardItem[];
+  country: string | null;
+  /** The creator's own country/state — the starting filter, which they can clear or change. */
+  defaultRegion?: Region;
+}) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
-  const [tab, setTab] = useState<Tab>("all");
+  const [tab, setTab] = useState<Tab>("open");
   const [platforms, setPlatforms] = useState<string[]>([]);
+  const [region, setRegion] = useState<LocationValue>({ country: defaultRegion?.country ?? "", state: defaultRegion?.state ?? "", city: defaultRegion?.city ?? "" });
   const [category, setCategory] = useState("");
   const [type, setType] = useState("");
   const [sort, setSort] = useState("newest");
   const [view, setView] = useState<"grid" | "list">("grid");
   const { saved, toggle: toggleSaved } = useSavedCollabs();
 
-  const platformOptions = useMemo(() => Array.from(new Set(items.flatMap((i) => i.campaign.platforms))).sort(), [items]);
+  const platformOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_PLATFORMS, ...items.flatMap((i) => splitPlatforms(i.campaign.platforms))])), [items]);
+  const regions = useMemo(() => new Map(items.map((i) => [i, parseLocation(i.campaign.location)])), [items]);
   const categoryOptions = useMemo(() => Array.from(new Set(items.map((i) => i.campaign.category).filter((c): c is string => !!c))).sort(), [items]);
   const typeOptions = useMemo(() => Array.from(new Set(items.map((i) => i.campaign.campaign_type))), [items]);
 
   const q = search.trim().toLowerCase();
   const base = items.filter((i) => {
-    if (platforms.length && !platforms.some((p) => i.campaign.platforms.includes(p))) return false;
+    if (platforms.length && !platforms.some((p) => splitPlatforms(i.campaign.platforms).includes(p))) return false;
+    if (!matchesRegion(i.campaign.location, regions.get(i)!, region)) return false;
     if (category && i.campaign.category !== category) return false;
     if (type && i.campaign.campaign_type !== type) return false;
     if (q && !`${i.campaign.title} ${i.brandName} ${i.campaign.category ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  const inTab = (i: CampaignBoardItem, t: Tab) => t === "all" || (t === "saved" ? saved.has(i.campaign.id) : i.status === t);
+  const inTab = (i: CampaignBoardItem, t: Tab) => (t === "saved" ? saved.has(i.campaign.id) : i.status === t);
   const countFor = (t: Tab) => base.filter((i) => inTab(i, t)).length;
   const filtered = base.filter((i) => inTab(i, tab));
 
@@ -212,12 +230,14 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
   const activeFilters: { key: string; label: string; clear: () => void }[] = [
     ...(q ? [{ key: "q", label: `“${search.trim()}”`, clear: () => setSearch("") }] : []),
     ...platforms.map((p) => ({ key: `p-${p}`, label: p, clear: () => setPlatforms((xs) => xs.filter((x) => x !== p)) })),
+    ...(region.country ? [{ key: "location", label: locationLabel(region), clear: () => setRegion(ALL_LOCATIONS) }] : []),
     ...(category ? [{ key: "cat", label: category, clear: () => setCategory("") }] : []),
     ...(type ? [{ key: "type", label: typeLabel(type), clear: () => setType("") }] : []),
   ];
   const clearAll = () => {
     setSearch("");
     setPlatforms([]);
+    setRegion(ALL_LOCATIONS);
     setCategory("");
     setType("");
   };
@@ -253,7 +273,6 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
           <div className="fx-tabs" role="tablist">
             {TABS.map((t) => {
               const n = countFor(t.key);
-              if (t.key !== "all" && n === 0 && tab !== t.key) return null;
               return (
                 <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
                   {t.label} <span>{n}</span>
@@ -261,27 +280,9 @@ export function CampaignBrowseBoard({ items, country }: { items: CampaignBoardIt
               );
             })}
           </div>
-          {platformOptions.length > 1 && (
-            <div className="fx-plat-toggle" role="group" aria-label="Platforms">
-              {platformOptions.map((p) => {
-                const on = platforms.includes(p);
-                return (
-                  <button
-                    type="button"
-                    key={p}
-                    className={on ? "on" : ""}
-                    aria-pressed={on}
-                    title={p}
-                    onClick={() => setPlatforms((xs) => (on ? xs.filter((x) => x !== p) : [...xs, p]))}
-                  >
-                    <PlatformBadge name={p} iconOnly />
-                    <span>{p}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {categoryOptions.length > 1 && (
+          <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />
+          <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
+          {categoryOptions.length > 0 && (
             <div className="fx-niche">
               <CustomSelect
                 ariaLabel="Niche"

@@ -6,7 +6,6 @@ import { getBrandTrust, getCampaignFit, getSimilarCampaigns, type FitState } fro
 import { StatusBadge } from "@/components/campaigns/CampaignBrowseBoard";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
-import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -310,9 +309,6 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             )}
             {item.status === "applied" && <div className="badge badge-info camp-sidebar-status">Application submitted</div>}
             {item.status === "rejected" && <div className="badge badge-neutral camp-sidebar-status">Not selected</div>}
-            <div className="cd-share">
-              <CopyLinkButton path={`/creator/campaigns/${c.id}`} label="Copy link" />
-            </div>
           </div>
 
           {/* Brand */}

@@ -23,6 +23,8 @@ export interface MyCollabItem {
   platform: string | null;
   /** The brief's niche, when it came from a campaign. */
   category: string | null;
+  /** The brief's location, when it came from a campaign. */
+  location: string | null;
   /** From the campaign brief, when there is one. */
   description: string | null;
   campaignType: string | null;
@@ -73,13 +75,14 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
   const [brandById, { data: campaignRows }] = await Promise.all([
     getPublicProfilesByIds(Array.from(new Set(rows.map((r) => r.brand_id)))),
     campaignIds.length
-      ? supabase.from("campaigns").select("id, title, cover_url, category, description, campaign_type, platforms, deliverables").in("id", campaignIds)
+      ? supabase.from("campaigns").select("id, title, cover_url, category, location, description, campaign_type, platforms, deliverables").in("id", campaignIds)
       : Promise.resolve({
           data: [] as {
             id: string;
             title: string;
             cover_url: string | null;
             category: string | null;
+            location: string | null;
             description: string | null;
             campaign_type: string | null;
             platforms: string[] | null;
@@ -103,6 +106,7 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
       coverUrl: campaign?.cover_url ?? null,
       platform: c.platform,
       category: campaign?.category ?? null,
+      location: campaign?.location ?? null,
       description: campaign?.description ?? null,
       campaignType: campaign?.campaign_type ?? null,
       platforms: campaign?.platforms?.length ? campaign.platforms : c.platform ? [c.platform] : [],
@@ -132,6 +136,7 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
       coverUrl: a.campaign.cover_url,
       platform: a.campaign.platforms?.[0] ?? null,
       category: a.campaign.category ?? null,
+      location: a.campaign.location ?? null,
       description: a.campaign.description,
       campaignType: a.campaign.campaign_type,
       platforms: a.campaign.platforms ?? [],

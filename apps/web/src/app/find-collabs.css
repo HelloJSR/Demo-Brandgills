@@ -1460,7 +1460,7 @@ a.deliv-calendar-item:hover {
 }
 .fx-inline .fx-search {
   order: 0;
-  flex: 0 1 260px;
+  flex: 0 1 420px;
   height: 40px;
 }
 .fx-inline .fx-search input,
@@ -1593,4 +1593,240 @@ a.deliv-calendar-item:hover {
   .fx-inline .fx-seg {
     order: 4;
   }
+}
+
+.plat-filter {
+  min-width: 170px;
+}
+.plat-filter .platform-icon {
+  width: 16px;
+  height: 16px;
+}
+.plat-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plat-filter-option span {
+  flex: 1;
+  text-align: left;
+}
+.plat-filter-option svg {
+  color: var(--color-gold);
+}
+.plat-filter-clear {
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  color: var(--color-muted);
+}
+
+.plat-filter .custom-select-trigger,
+.plat-filter .custom-select-trigger span {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.plat-filter .custom-select-option,
+.plat-filter .custom-select-option span {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.plat-filter .custom-select-option.selected,
+.plat-filter .custom-select-option.selected span {
+  font-weight: 700;
+}
+
+.plat-filter-option .plat-filter-tick {
+  margin-left: auto;
+}
+
+.plat-filter .custom-select-trigger,
+.plat-filter .custom-select-trigger span,
+.plat-filter .custom-select-option {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.plat-filter .custom-select-option.selected {
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+.plat-filter .custom-select-option.plat-filter-clear {
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.fx-niche .custom-select-trigger,
+.fx-niche .custom-select-trigger span,
+.fx-niche .custom-select-option {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.fx-niche .custom-select-option.selected {
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+.loc-filter {
+  min-width: 170px;
+}
+.loc-filter .custom-select-trigger,
+.loc-filter .custom-select-trigger span,
+.loc-filter .custom-select-option {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.loc-filter .custom-select-trigger.has-value {
+  border-color: var(--color-gold);
+}
+.loc-filter-count {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+}
+.loc-filter-popover {
+  min-width: 270px;
+  max-height: none;
+  overflow: visible;
+  padding: 8px;
+}
+.loc-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+}
+.loc-filter-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12.5px;
+  color: var(--color-text);
+}
+.loc-filter-list {
+  max-height: 230px;
+  overflow-y: auto;
+}
+.loc-filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.loc-filter-head small {
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-gold);
+}
+.loc-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.loc-filter-option svg {
+  color: var(--color-muted);
+}
+.loc-filter-option em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.loc-filter-option .loc-filter-tick {
+  margin-left: 0;
+  color: inherit;
+}
+.loc-filter-option.selected,
+.loc-filter-option.selected svg,
+.loc-filter-option.selected em {
+  color: var(--color-on-accent);
+}
+.loc-filter-empty {
+  padding: 14px 10px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.loc-filter-list {
+  max-height: 260px;
+  margin-right: -4px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+.loc-filter-list::-webkit-scrollbar {
+  width: 6px;
+}
+.loc-filter-list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--color-border-strong);
+}
+.loc-filter-list::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gold);
+}
+.loc-filter-option.empty {
+  opacity: 0.55;
+}
+.loc-filter-search:focus-within {
+  border-color: var(--color-gold);
+}
+
+.loc-filter-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px 8px;
+  margin-bottom: 6px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.loc-filter-back svg {
+  color: var(--color-muted);
+}
+.loc-filter-back:hover svg {
+  color: var(--color-gold);
+}
+.loc-filter-head.static {
+  cursor: default;
 }
