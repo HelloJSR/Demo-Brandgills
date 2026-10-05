@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { ChatFileForm } from "./ChatFileForm";
 import { EmojiPickerButton } from "./EmojiPickerButton";
 import { VoiceRecorderButton } from "./VoiceRecorderButton";
+import { ChatAiButton } from "./ChatAiButton";
 import type { ReplyTarget, OptimisticChatMessageRow } from "./ChatThreadView";
 
 export function ChatComposer({
@@ -14,12 +15,17 @@ export function ChatComposer({
   onClearReply,
   viewerId,
   addOptimisticMessage,
+  partnerName,
+  conversation,
 }: {
   collaborationId: string;
   replyTarget: ReplyTarget | null;
   onClearReply: () => void;
   viewerId: string;
   addOptimisticMessage: (message: OptimisticChatMessageRow) => void;
+  /** For the AI button: who the message goes to, and the recent messages as "Name: text" lines. */
+  partnerName: string;
+  conversation: string;
 }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +81,7 @@ export function ChatComposer({
           <ChatFileForm collaborationId={collaborationId} iconOnly />
           <EmojiPickerButton onPick={(emoji) => setMessage((m) => m + emoji)} />
           <VoiceRecorderButton collaborationId={collaborationId} />
+          <ChatAiButton message={message} onUse={setMessage} partnerName={partnerName} conversation={conversation} />
         </div>
         <form action={handleSubmit} style={{ display: "contents" }} onSubmit={() => setMessage("")}>
           <input type="hidden" name="collaboration_id" value={collaborationId} />

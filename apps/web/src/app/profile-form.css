@@ -1,0 +1,582 @@
+/* ============================================================================
+   Profile editors (creator + brand): live profile header, section icons,
+   counters, tips. components/ui/ProfileFormParts.tsx. Token-based, so it
+   follows the gold/white light theme and the dark theme alike.
+   ========================================================================== */
+
+/* Section titles with an icon */
+.fs-head h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fs-ico {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}
+
+/* ---- Live profile header ---- */
+.ph {
+  position: relative;
+  margin-bottom: 8px;
+}
+.ph-cover {
+  position: relative;
+  height: clamp(150px, 18vw, 240px);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-neutral-bg) center / cover no-repeat;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.ph-cover.is-empty {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  border-width: 1.5px;
+  border-color: var(--color-border-strong);
+  background-image: linear-gradient(135deg, var(--color-gold-soft), transparent 70%);
+}
+.ph-cover.is-drag,
+.ph-photo.is-drag {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-gold-soft);
+}
+.ph-cover-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+}
+.ph-recommend {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: rgba(5, 12, 20, 0.62);
+  color: #f5f5f2;
+  font-size: 11.5px;
+}
+.ph-change {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #15141c;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s;
+}
+.ph-change:hover {
+  transform: translateY(-1px);
+}
+.ph-change:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.ph-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 0 4px 4px 22px;
+}
+.ph-photo {
+  position: relative;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  margin-top: -48px;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--color-surface);
+  border-radius: 8px;
+  background: var(--color-neutral-bg) center / cover no-repeat;
+  box-shadow: var(--shadow);
+  color: var(--color-gold);
+  font-size: 30px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ph-photo.is-round {
+  border-radius: 50%;
+}
+.ph-photo.is-empty {
+  background-image: linear-gradient(135deg, var(--color-gold-soft), var(--color-neutral-bg));
+}
+.ph-cam {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+}
+.ph-photo:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.ph-id {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+}
+.ph-id b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.ph-id span {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.ph-id small {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.ph-remove {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 14px;
+  padding-top: 12px;
+}
+.ph-remove button,
+.ph-note button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ph-remove button:hover {
+  color: var(--color-danger);
+}
+.ph-note {
+  margin: 8px 0 0 4px;
+  font-size: 12.5px;
+  color: var(--color-warning);
+}
+.ph-note button {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+.ph-error {
+  margin: 8px 0 0 4px;
+  font-size: 12.5px;
+  color: var(--color-danger);
+}
+@media (max-width: 640px) {
+  .ph-row {
+    flex-wrap: wrap;
+    padding-left: 12px;
+  }
+  .ph-remove {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* ---- Field label row: label + counter ---- */
+.field > label.fl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fc {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fc.is-over {
+  color: var(--color-warning);
+}
+.fl-opt {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+/* ---- Tips chips ---- */
+.tc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tc span {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--color-neutral-bg);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.tc span.is-ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* Bigger "About" style boxes in the profile editors */
+.form-page-centered .field.is-bio textarea {
+  min-height: 150px;
+}
+
+/* The header always takes the full row, even inside the two-column sections. */
+.form-section > .ph {
+  grid-column: 1 / -1;
+}
+
+/* ============================================================================
+   Profile fields: chips, availability buttons, switch, price prefix, audience
+   (components/ui/ProfileFormFields.tsx)
+   ========================================================================== */
+
+/* ---- Chips ---- */
+.cf-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: text;
+}
+.cf-box:focus-within {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgba(217, 168, 86, 0.15);
+}
+.cf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 6px;
+  background: var(--color-gold-soft);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cf-chip button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+.cf-chip button:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+/* the typing box inside the chip field has no frame of its own */
+.cf-box input[type="text"] {
+  flex: 1;
+  min-width: 120px;
+  min-height: 34px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cf-box input[type="text"]:focus {
+  box-shadow: none;
+}
+.cf-sug {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cf-sug small {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  margin-right: 2px;
+}
+.cf-sug button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cf-sug button:hover {
+  border-color: var(--color-gold);
+  color: var(--color-text);
+}
+.cf-note {
+  color: var(--color-warning);
+}
+
+/* ---- Availability buttons ---- */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.seg-opt {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.seg-opt:hover {
+  border-color: var(--color-gold);
+}
+.seg-opt.is-on {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.seg-opt.is-on.is-ok {
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.seg-opt:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+
+/* ---- Switch ---- */
+.sw-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--color-neutral-bg);
+  cursor: pointer;
+}
+.sw-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--color-border-strong);
+  transition: background 0.15s;
+}
+.sw-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.sw-input:checked + .sw-track {
+  background: var(--color-gold);
+}
+.sw-input:checked + .sw-track::after {
+  transform: translateX(18px);
+}
+.sw-input:focus-visible + .sw-track {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.sw-text {
+  display: grid;
+  gap: 2px;
+}
+.sw-text b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.sw-text small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* ---- Price with a currency box ---- */
+.price-input {
+  display: flex;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.price-input span {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  border-right: 1px solid var(--color-border-strong);
+  background: var(--color-neutral-bg);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.price-input input {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.price-input:focus-within {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgba(217, 168, 86, 0.15);
+}
+
+/* ---- Audience ---- */
+.gb {
+  display: flex;
+  height: 12px;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.gb i:first-child {
+  background: var(--color-gold);
+}
+.gb i:last-child {
+  background: var(--color-border-strong);
+}
+.ab {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ab-box {
+  padding: 8px 12px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.ab-box.is-top {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.ab-box small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.ab-tag {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.ab-box input {
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 20px;
+  font-weight: 600;
+}
+.ab-box input:focus {
+  box-shadow: none;
+}
+.as {
+  display: flex;
+  height: 12px;
+  margin-top: 12px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--color-neutral-bg);
+}
+.as-note {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.as-note.is-ok {
+  color: var(--color-success);
+}
+.as-note.is-warn {
+  color: var(--color-warning);
+}
+@media (min-width: 1100px) {
+  .form-page-centered .form-section > .field.as-wide,
+  .form-page-centered .form-section > .sw-row {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .ab {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seg {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* labels inside .field inherit small bold label styling — keep the choice buttons readable */
+.field .seg .seg-opt {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+.field .seg .seg-opt.is-on {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.field .seg .seg-opt.is-on.is-ok {
+  color: var(--color-success);
+}

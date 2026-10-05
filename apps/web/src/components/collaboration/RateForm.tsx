@@ -10,7 +10,7 @@ export function RateForm({ collaborationId, otherPartyName }: { collaborationId:
   const [rating, setRating] = useState(5);
 
   return (
-    <form action={formAction} className="card" style={{ maxWidth: 560 }}>
+    <form action={formAction} className="card">
       <input type="hidden" name="collaboration_id" value={collaborationId} />
       <input type="hidden" name="rating" value={rating} />
       {state?.error && <div className="auth-error">{state.error}</div>}

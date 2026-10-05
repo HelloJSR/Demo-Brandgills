@@ -23,6 +23,10 @@ import "./auth-light.css";
 import "./ai-assist.css";
 import "./pdf-viewer.css";
 import "./collab-card.css";
+import "./apply-pitch.css";
+import "./chat-lock.css";
+import "./form-fullscreen.css";
+import "./profile-form.css";
 import "./navy-theme.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css

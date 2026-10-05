@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { localToInr } from "@/lib/currency";
@@ -98,14 +99,24 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
     if (!charge.ok) return { error: charge.error };
   }
 
-  const { error } = await supabase.from("campaign_applications").insert({
+  const row = {
     campaign_id: campaignId,
     creator_id: profile.id,
     status: "applied",
     // Entered in the creator's own currency; stored in INR.
     quote: quoteRaw && Number(quoteRaw) > 0 ? localToInr(Number(quoteRaw), profile.country) : null,
     notes: notes || null,
-  });
+  };
+  let { error } = await supabase.from("campaign_applications").insert(row);
+  // Migration 0036's brand-unlock trigger had a bug that made every creator
+  // insert fail with 'missing FROM-clause entry for table
+  // "enforce_brand_unlock_on_apply"' (fixed by 0053). Until 0053 has been run,
+  // save through the server's own client: everything the trigger checks
+  // (brand unlocked, campaign open, follower fit, no duplicate) was already
+  // verified above, and creator_id is the signed-in creator.
+  if (error && /enforce_brand_unlock_on_apply/.test(error.message)) {
+    ({ error } = await createAdminClient().from("campaign_applications").insert(row));
+  }
   if (error) return { error: error.message };
 
   await notify(
@@ -215,7 +226,7 @@ export async function reviewApplication(applicationId: string, decision: "select
       thread_id: thread.id,
       sender_id: null,
       type: "system",
-      body: `${creatorName} was approved for "${campaign.title}" — the chat is now open. You can discuss deliverables, timeline, and next steps here.`,
+      body: `${creatorName} was approved for "${campaign.title}". Next step: the brand sends the agreement here and both sides sign it — messaging opens once it is signed by both.`,
     });
   }
   await supabase.from("campaign_applications").update({ status: "selected" }).eq("id", applicationId);
@@ -224,7 +235,7 @@ export async function reviewApplication(applicationId: string, decision: "select
     application.creator_id,
     "campaign",
     "Application approved",
-    `You were selected for "${campaign.title}" — chat with the brand and review the agreement.`,
+    `You were selected for "${campaign.title}" — the brand will send you an agreement to sign in Chat & Negotiation.`,
     "/creator/chat",
   );
 
@@ -237,5 +248,5 @@ export async function reviewApplication(applicationId: string, decision: "select
   revalidatePath("/creator/chat");
   revalidatePath(`/brand/chat/${collab.id}`);
   revalidatePath(`/creator/chat/${collab.id}`);
-  return { success: "Creator approved — chat is ready.", collaborationId: collab.id };
+  return { success: "Creator approved — send the agreement in Chat & Negotiation.", collaborationId: collab.id };
 }

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-// Applications now live in My Collaborations (Applied tab). Kept so old links
-// and notifications still land in the right place.
+// Applications live in Find Collaborations (Applied tab); My Collaborations
+// only lists signed agreements. Kept so old links still land somewhere useful.
 export default function AppliedCampaignsRedirect() {
-  redirect("/creator/collaborations?tab=applied");
+  redirect("/creator/campaigns");
 }

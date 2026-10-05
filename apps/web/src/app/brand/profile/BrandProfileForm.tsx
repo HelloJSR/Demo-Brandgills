@@ -1,10 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateBrandProfile, type ActionState } from "./actions";
-import { PhotoField } from "@/components/ui/PhotoField";
+import { FieldCount, FormSectionTitle, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
 import type { BrandProfile, Profile } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+
+const BRAND_TIPS = [
+  { label: "Says what you sell", test: /\b(sell|make|offer|brand|products?|services?|platform|collection|range|app|store)/i },
+  { label: "Names your audience", test: /\b(audience|customers?|women|men|kids|teens?|youth|gen\s?z|millennials?|families|professionals?|students?)/i },
+  { label: "Describes campaign style", test: /\b(campaigns?|creators?|reels?|content|collaborations?|influencers?|ugc|authentic|storytelling)/i },
+  { label: "Says why creators should work with you", test: /\b(pay|payment|on[- ]time|support|long[- ]term|repeat|freedom|brief|partnership|growing|trusted|award)/i },
+];
 
 const BRAND_INDUSTRIES = ["Beauty & Personal Care", "Apparel", "F&B", "Electronics", "FinTech"];
 const SOCIAL_FIELDS = [
@@ -18,6 +25,8 @@ const SOCIAL_FIELDS = [
 const HIGHLIGHT_ICONS = ["shield", "star", "checkCircle", "target", "flag", "sun"] as const;
 
 export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; brandProfile: BrandProfile | null }) {
+  const [tagline, setTagline] = useState(brandProfile?.tagline ?? "");
+  const [description, setDescription] = useState(brandProfile?.description ?? "");
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateBrandProfile, undefined);
   const social = brandProfile?.social_links ?? {};
   const highlights = brandProfile?.highlights ?? [];
@@ -32,51 +41,47 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
       )}
 
       <div className="form-section" id="brand-identity">
-        <div className="form-section-title">
-          <span className="section-kicker">Brand Identity</span>
-          <h4>Logo &amp; cover banner</h4>
-        </div>
-        <div className="photo-upload-grid">
-          <PhotoField
-            label="Logo"
-            hint="Square logo, up to 5MB."
-            name="logo_photo"
-            removeName="remove_logo"
-            currentUrl={brandProfile?.logo_url}
-            previewClassName="avatar-preview"
-          />
-          <PhotoField
-            label="Cover Photo"
-            hint="Wide banner shown behind your header, up to 5MB."
-            name="cover_photo"
-            removeName="remove_cover"
-            currentUrl={brandProfile?.cover_url}
-            previewClassName="cover-preview"
-          />
-        </div>
+        <FormSectionTitle icon="image" kicker={"Brand Identity"} title={"Logo & cover banner"} />
+        <ProfileHeaderPhotos
+          coverName="cover_photo"
+          photoName="logo_photo"
+          removeCoverName="remove_cover"
+          removePhotoName="remove_logo"
+          coverUrl={brandProfile?.cover_url}
+          photoUrl={brandProfile?.logo_url}
+          displayName={profile.business_name || profile.full_name || ""}
+          subtitle={brandProfile?.tagline ?? undefined}
+          photoLabel="Logo"
+          round={false}
+        />
       </div>
 
       <div className="form-section" id="company-details">
-        <div className="form-section-title">
-          <span className="section-kicker">Company Details</span>
-          <h4>What creators see when they view your brand</h4>
-        </div>
+        <FormSectionTitle icon="building" kicker={"Company Details"} title={"What creators see when they view your brand"} />
         <div className="field">
           <label htmlFor="business_name">Business / Brand Name</label>
           <input id="business_name" name="business_name" type="text" defaultValue={profile.business_name ?? ""} placeholder="Your company name" />
         </div>
         <div className="field">
-          <label htmlFor="tagline">Tagline</label>
-          <input id="tagline" name="tagline" type="text" defaultValue={brandProfile?.tagline ?? ""} placeholder="One line about your brand" />
+          <label className="fl" htmlFor="tagline">
+            Tagline <FieldCount value={tagline} max={80} />
+          </label>
+          <input id="tagline" name="tagline" type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="One line about your brand" />
+          <div className="hint">Shown under your brand name.</div>
         </div>
-        <div className="field">
-          <label htmlFor="description">Description</label>
+        <div className="field is-bio">
+          <label className="fl" htmlFor="description">
+            Description <FieldCount value={description} max={800} aim={300} />
+          </label>
           <AiTextarea
             id="description"
             name="description"
-            defaultValue={brandProfile?.description ?? ""}
+            rows={6}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
             placeholder="Tell creators about your company, products and campaign style"
           />
+          <TipChips text={description} checks={BRAND_TIPS} />
         </div>
         <div className="field">
           <label htmlFor="attributes">Brand Attributes</label>
@@ -115,10 +120,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
       </div>
 
       <div className="form-section" id="contact-details">
-        <div className="form-section-title">
-          <span className="section-kicker">Contact Details</span>
-          <h4>How creators &amp; support can reach you</h4>
-        </div>
+        <FormSectionTitle icon="mail" kicker={"Contact Details"} title={"How creators & support can reach you"} />
         <div className="field">
           <label htmlFor="mobile">Contact Phone</label>
           <input id="mobile" name="mobile" type="tel" defaultValue={profile.mobile ?? ""} placeholder="+91 98765 43210" />
@@ -126,10 +128,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
       </div>
 
       <div className="form-section" id="social-links">
-        <div className="form-section-title">
-          <span className="section-kicker">Social Links</span>
-          <h4>Connect your brand&apos;s channels</h4>
-        </div>
+        <FormSectionTitle icon="link" kicker={"Social Links"} title={"Connect your brand's channels"} />
         <div className="input-row" style={{ flexWrap: "wrap" }}>
           {SOCIAL_FIELDS.map(({ key, label }) => (
             <div className="field" key={key} style={{ flex: "1 1 220px" }}>
@@ -147,10 +146,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
       </div>
 
       <div className="form-section" id="brand-guidelines">
-        <div className="form-section-title">
-          <span className="section-kicker">Brand Highlights</span>
-          <h4>Up to 4 short highlight cards shown on your About tab</h4>
-        </div>
+        <FormSectionTitle icon="star" kicker={"Brand Highlights"} title={"Up to 4 short highlight cards shown on your About tab"} />
         {[1, 2, 3, 4].map((i) => {
           const h = highlights[i - 1];
           return (
@@ -177,10 +173,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
           );
         })}
 
-        <div className="form-section-title mt-16">
-          <span className="section-kicker">Brand Guidelines</span>
-          <h4>Voice, tone and visual identity notes</h4>
-        </div>
+        <FormSectionTitle className="mt-16" icon="shield" kicker="Brand Guidelines" title="Voice, tone and visual identity notes" />
         <div className="field">
           <label htmlFor="brand_voice">Brand Voice</label>
           <input id="brand_voice" name="brand_voice" type="text" defaultValue={brandProfile?.brand_voice ?? ""} placeholder="Warm, confident, inclusive" />

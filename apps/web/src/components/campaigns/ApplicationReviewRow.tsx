@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { reviewApplication } from "@/lib/actions/applications";
 import { Icon } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -48,6 +49,7 @@ export function ApplicationReviewRow({
   tags: string[];
   country: string | null;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // The parent page only gets the fresh collaboration_id after its own
@@ -63,7 +65,11 @@ export function ApplicationReviewRow({
     startTransition(async () => {
       const result = await reviewApplication(applicationId, decision);
       if (result?.error) setError(result.error);
-      else if (decision === "select" && result?.collaborationId) setJustApprovedChatId(result.collaborationId);
+      else if (decision === "select" && result?.collaborationId) {
+        setJustApprovedChatId(result.collaborationId);
+        // Straight into Chat & Negotiation, where the brand sends the agreement.
+        router.push(`/brand/chat/${result.collaborationId}`);
+      }
     });
   }
 
@@ -121,7 +127,7 @@ export function ApplicationReviewRow({
           <div className="alert-banner success application-approved-banner">
             <Icon name="checkCircle" size={16} />
             <div>
-              <div className="ab-title">Creator approved — chat is ready</div>
+              <div className="ab-title">Creator approved — opening Chat &amp; Negotiation…</div>
               A conversation with {creatorName} has been created automatically.
               <div className="ab-actions">
                 <Link href={`/brand/chat/${justApprovedChatId}`} className="btn btn-gold btn-sm">

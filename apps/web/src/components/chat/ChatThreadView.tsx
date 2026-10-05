@@ -8,9 +8,8 @@ import { useRouter } from "next/navigation";
 import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot } from "@/lib/actions/collaboration";
 import { createClient } from "@/lib/supabase/client";
 import { StageBadge } from "@/components/collaboration/StageBadge";
+import { ChatLockedComposer } from "@/components/chat/ChatLockedComposer";
 import { ChatComposer } from "@/components/chat/ChatComposer";
-import { ChatOfferForm } from "@/components/chat/ChatOfferForm";
-import { ChatFileForm } from "@/components/chat/ChatFileForm";
 import { AudioMessagePlayer } from "@/components/chat/AudioMessagePlayer";
 import { SendAgreementModal } from "@/components/chat/SendAgreementModal";
 import { Icon } from "@/components/icons/Icon";
@@ -81,7 +80,6 @@ export function ChatThreadView({
   viewerName,
   viewerRole,
   country,
-  currencySymbol,
   contactLock,
 }: {
   thread: ChatThreadDetail;
@@ -94,6 +92,11 @@ export function ChatThreadView({
   contactLock?: ChatContactState;
 }) {
   const collabBasePath = viewerRole === "brand" ? "/brand/collaborations" : "/creator/collaborations";
+  // Messages open only once the agreement carries both signatures; until then
+  // the brand sends the agreement and both sides sign it (also enforced on the server).
+  const agreementSigned = !!(thread.agreement?.signedBrandAt && thread.agreement?.signedCreatorAt);
+  const iSigned = viewerRole === "brand" ? !!thread.agreement?.signedBrandAt : !!thread.agreement?.signedCreatorAt;
+  const agreementSent = !!thread.agreement?.sentAt;
   const campaignHref = thread.campaignId ? (viewerRole === "brand" ? "/brand/campaigns" : `/creator/campaigns/${thread.campaignId}`) : null;
   const isClosed = CLOSED_STAGES.has(thread.stage);
   const router = useRouter();
@@ -502,16 +505,7 @@ export function ChatThreadView({
               </div>
             )}
             <div className="chat-quick-actions-row">
-              <ChatOfferForm
-                collaborationId={thread.collaborationId}
-                currencySymbol={currencySymbol}
-                campaignBrief={thread.campaignBrief}
-                suggestedAmount={thread.amount}
-                suggestedDeadline={thread.deadline}
-                country={country}
-              />
-              <ChatFileForm collaborationId={thread.collaborationId} />
-              {thread.campaignBrief && (
+              {agreementSigned && thread.campaignBrief && (
                 <form action={shareCampaignSnapshot.bind(null, thread.collaborationId)}>
                   <button type="submit" className="btn btn-secondary btn-sm">
                     <Icon name="campaigns" size={13} /> Share Campaign Details
@@ -519,19 +513,48 @@ export function ChatThreadView({
                 </form>
               )}
               {viewerRole === "brand" && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowSendAgreement(true)}>
-                  <Icon name="agreement" size={13} /> Send Agreement
+                <button type="button" className={`btn btn-sm ${agreementSigned ? "btn-secondary" : "btn-gold"}`} onClick={() => setShowSendAgreement(true)}>
+                  <Icon name="agreement" size={13} /> {agreementSent && !agreementSigned ? "Edit & Resend Agreement" : "Send Agreement"}
                 </button>
               )}
             </div>
 
-            <ChatComposer
-              collaborationId={thread.collaborationId}
-              replyTarget={replyTarget}
-              onClearReply={() => setReplyTarget(null)}
-              viewerId={viewerId}
-              addOptimisticMessage={addOptimisticMessage}
-            />
+            {!agreementSigned ? (
+              <ChatLockedComposer
+                viewerRole={viewerRole}
+                partnerName={thread.otherPartyName}
+                status={
+                  viewerRole === "brand"
+                    ? !agreementSent
+                      ? "You haven't sent the agreement yet — send it to get started."
+                      : iSigned
+                        ? "You've signed — waiting for the creator to sign."
+                        : "The agreement has been sent — sign it too. Chat opens once you both have signed."
+                    : !agreementSent
+                      ? "The brand hasn't sent the agreement yet. You'll be able to sign it as soon as they do."
+                      : iSigned
+                        ? "You've signed — waiting for the brand to sign."
+                        : "The brand has sent you the agreement — review and sign it to open the chat."
+                }
+                agreementHref={agreementSent && !iSigned && thread.agreement ? `/${viewerRole}/agreements/${thread.agreement.id}` : null}
+                onSendAgreement={viewerRole === "brand" ? () => setShowSendAgreement(true) : undefined}
+                sendLabel={agreementSent ? "Edit & Resend Agreement" : "Send Agreement"}
+              />
+            ) : (
+              <ChatComposer
+                collaborationId={thread.collaborationId}
+                replyTarget={replyTarget}
+                onClearReply={() => setReplyTarget(null)}
+                viewerId={viewerId}
+                addOptimisticMessage={addOptimisticMessage}
+                partnerName={thread.otherPartyName}
+                conversation={messages
+                  .filter((m) => !m.pending)
+                  .slice(-8)
+                  .map((m) => `${m.sender_id === viewerId ? "You" : thread.otherPartyName}: ${snippetForRow(m, m.sender_id === viewerId).slice(0, 300)}`)
+                  .join("\n")}
+              />
+            )}
           </>
         )}
       </div>

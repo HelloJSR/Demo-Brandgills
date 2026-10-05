@@ -1,0 +1,287 @@
+/* ============================================================================
+   Creator → Apply to a campaign (components/campaigns/ApplyCampaignForm.tsx):
+   brief strip, quote chips, AI pitch draft, starter lines, pitch-strength
+   meter and the brand-view preview. Token-based for both themes.
+   ========================================================================== */
+.ap-form {
+  display: grid;
+  gap: 4px;
+}
+
+/* Brief at a glance */
+.ap-context {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 35%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--color-gold-soft);
+}
+.ap-logo,
+.ap-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--color-gold);
+  background: var(--color-surface) center / cover no-repeat;
+  color: var(--color-gold);
+  font-weight: 700;
+}
+.ap-context-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ap-context-text b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.ap-context-text b svg {
+  color: var(--color-info);
+}
+.ap-context-text small {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+/* Chips (quote presets, starter lines) */
+.ap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ap-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.ap-chips button span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.ap-chips button:hover {
+  border-color: var(--color-gold);
+}
+.ap-chips button.is-on {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.ap-starters {
+  margin: 0 0 8px;
+}
+.ap-starters button {
+  border-style: dashed;
+  color: var(--color-text-secondary);
+}
+
+/* Pitch label row */
+.ap-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ap-label span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* AI draft strip */
+.ap-ai {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius);
+  background: var(--color-gold-soft);
+  color: var(--color-text);
+  font-size: 13px;
+}
+.ap-ai > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ap-ai > span svg {
+  color: var(--color-gold);
+}
+.ap-ai button {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ap-ai button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.ap-ai-error {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--color-danger);
+}
+.ap-ai-note {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ap-ai-note button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Pitch strength */
+.ap-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.ap-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-neutral-bg);
+  overflow: hidden;
+}
+.ap-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-danger);
+  transition: width 0.25s var(--ease-premium), background 0.25s;
+}
+.ap-bar.s-2 i {
+  background: var(--color-warning);
+}
+.ap-bar.s-3 i,
+.ap-bar.s-4 i,
+.ap-bar.s-5 i {
+  background: var(--color-success);
+}
+.ap-meter-label {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.ap-meter-label em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.ap-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ap-checks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ap-checks span.is-ok {
+  color: var(--color-success);
+}
+
+/* Brand-view preview */
+.ap-preview-toggle {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ap-preview {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-alt);
+}
+.ap-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ap-preview-head > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ap-preview-head b {
+  font-size: 14px;
+}
+.ap-preview-head small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ap-preview-amount {
+  font-weight: 700;
+  color: var(--color-gold);
+  white-space: nowrap;
+}
+.ap-preview p {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--color-text);
+}
+.ap-preview p.is-empty {
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+@media (max-width: 560px) {
+  .ap-ai {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ap-meter {
+    flex-wrap: wrap;
+  }
+}

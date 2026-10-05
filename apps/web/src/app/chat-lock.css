@@ -1,0 +1,95 @@
+/* ============================================================================
+   Locked chat composer (components/chat/ChatLockedComposer.tsx): a message
+   box that can't be typed in — clicking it opens the "agreement not signed
+   yet" popup.
+   ========================================================================== */
+.chat-composer-locked {
+  cursor: pointer;
+  user-select: none;
+}
+.chat-composer-locked:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+.chat-composer-locked .icon-btn,
+.chat-composer-locked .chat-locked-send {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.chat-locked-input {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-composer-locked:hover .chat-locked-input {
+  border-color: var(--color-gold);
+}
+
+.chat-locked-popup {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.chat-locked-ic {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}
+.chat-locked-lead {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.chat-locked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.chat-locked-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+/* ---- Signature pad: upload tab (components/agreements/SignaturePad.tsx) ---- */
+.sigpad-upload {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}
+.sigpad-upload-btn {
+  cursor: pointer;
+}
+.sigpad-upload-hint {
+  flex: 1;
+  min-width: 180px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.sigpad-upload-error {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: var(--color-danger);
+}

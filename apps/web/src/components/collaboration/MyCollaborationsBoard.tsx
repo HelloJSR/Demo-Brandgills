@@ -16,18 +16,16 @@ import type { MyCollabGroup, MyCollabItem } from "@/lib/my-collaborations-data";
 import { CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
 
-// Creator → My Collaborations: invites, applications, active deals,
-// completed and declined — same discover bar and cards as Find Collaborations.
+// Creator → My Collaborations: signed collaborations — active, completed
+// and cancelled — with the same discover bar and cards as Find Collaborations.
 
 const TABS: { key: MyCollabGroup; label: string; icon: IconName; empty: string }[] = [
-  { key: "invites", label: "Invites", icon: "mail", empty: "No brand invites right now — keep your media kit fresh so brands find you." },
-  { key: "applied", label: "Applied", icon: "send", empty: "You haven't applied to anything that's still waiting on a brand." },
-  { key: "active", label: "Active", icon: "collab", empty: "No collaborations in progress." },
+  { key: "active", label: "Active", icon: "collab", empty: "Collaborations show up here once the agreement is signed by both you and the brand." },
   { key: "completed", label: "Completed", icon: "checkCircle", empty: "Completed collaborations will show up here." },
   { key: "declined", label: "Declined", icon: "close", empty: "Nothing declined or cancelled." },
 ];
 
-const TONE: Record<MyCollabGroup, string> = { invites: "open", applied: "info", active: "active", completed: "done", declined: "muted" };
+const TONE: Record<MyCollabGroup, string> = { active: "active", completed: "done", declined: "muted" };
 
 const SORT_OPTIONS = [
   { label: "Latest first", value: "latest" },
@@ -50,11 +48,11 @@ function Due({ item }: { item: MyCollabItem }) {
   );
 }
 
-const BADGE_TONE: Record<MyCollabGroup, string> = { invites: "gold", applied: "blue", active: "gold", completed: "green", declined: "muted" };
+const BADGE_TONE: Record<MyCollabGroup, string> = { active: "gold", completed: "green", declined: "muted" };
 const typeLabel = (t: string | null) => (t ? (CAMPAIGN_TYPE_META[t as keyof typeof CAMPAIGN_TYPE_META]?.label.replace(/ Campaign$/, "") ?? t) : null);
 
 function Card({ item, country, saved, onToggleSave }: { item: MyCollabItem; country: string | null; saved: boolean; onToggleSave: () => void }) {
-  const live = item.group === "invites" || item.group === "applied" || item.group === "active";
+  const live = item.group === "active";
   return (
     <CollabCard
       href={item.href}
@@ -68,7 +66,6 @@ function Card({ item, country, saved, onToggleSave }: { item: MyCollabItem; coun
       timeText={live ? null : item.deadline ? fmtDate(item.deadline) : null}
       tags={[...item.deliverables, ...item.platforms].map((label) => ({ label }))}
       coverStart={<span className={`cc-badge ${BADGE_TONE[item.group]}`}>{item.statusLabel}</span>}
-      highlight={item.group === "invites"}
       aside={<SaveHeart on={saved} onToggle={onToggleSave} label={item.title} />}
     />
   );
@@ -96,7 +93,7 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
             </span>
           ))}
           <span className="fx-type">
-            {item.group === "applied" ? "Applied" : "Started"} {fmtDate(item.date)}
+            Started {fmtDate(item.date)}
           </span>
         </span>
       </div>
@@ -105,12 +102,12 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
         <b className="gold">{item.amount ? fmtCurrencyLocalized(item.amount, country) : "—"}</b>
       </div>
       <div className="fx-row-stat">
-        <small>{item.group === "applied" ? "Closes" : "Due"}</small>
+        <small>Due</small>
         <Due item={item} />
       </div>
       <div className="fx-row-stat" />
       <div className="fx-actions">
-        <Link href={item.href} className={`btn btn-sm ${item.group === "invites" || item.group === "active" ? "btn-gold" : "btn-secondary"}`}>
+        <Link href={item.href} className={`btn btn-sm ${item.group === "active" ? "btn-gold" : "btn-secondary"}`}>
           {item.cta}
         </Link>
       </div>
@@ -196,7 +193,7 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
               const n = countFor(t.key);
               return (
                 <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-                  <Icon name={t.icon} size={13} /> {t.label} <span className={t.key === "invites" && n > 0 && tab !== t.key ? "hot" : ""}>{n}</span>
+                  <Icon name={t.icon} size={13} /> {t.label} <span>{n}</span>
                 </button>
               );
             })}
@@ -244,7 +241,7 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
               Clear filters
             </button>
           ) : (
-            (tab === "invites" || tab === "applied") && (
+            tab === "active" && (
               <Link href="/creator/campaigns" className="btn btn-gold btn-sm">
                 Find collaborations
               </Link>

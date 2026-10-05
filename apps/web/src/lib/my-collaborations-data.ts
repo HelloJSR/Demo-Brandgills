@@ -1,15 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
-import { getAppliedCampaigns } from "@/lib/applied-campaigns-data";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 
-// One list for the creator's "My Collaborations": brand invitations,
-// applications still waiting on a brand, active deals, completed and
-// declined — from both campaign applications and collaborations. An
-// application that turned into a collaboration shows once (as the
-// collaboration).
+// The creator's "My Collaborations": only collaborations whose agreement
+// both the brand and the creator have signed — active, completed, or
+// cancelled after signing. Invitations and applications still being
+// negotiated live in Find Collaborations, the chat and Agreements.
 
-export type MyCollabGroup = "invites" | "applied" | "active" | "completed" | "declined";
+export type MyCollabGroup = "active" | "completed" | "declined";
 
 export interface MyCollabItem {
   key: string;
@@ -34,7 +32,7 @@ export interface MyCollabItem {
   amount: number | null;
   amountLabel: string;
   statusLabel: string;
-  /** ISO — when it started (invite / application). */
+  /** ISO — when the collaboration started. */
   date: string;
   deadline: string | null;
   href: string;
@@ -45,15 +43,12 @@ const COMPLETED = new Set<CollabStage>(["payment", "completion", "rating"]);
 const CLOSED = new Set<CollabStage>(["declined", "cancelled"]);
 
 function collabGroup(stage: CollabStage): MyCollabGroup {
-  if (stage === "invitation") return "invites";
   if (CLOSED.has(stage)) return "declined";
   if (COMPLETED.has(stage)) return "completed";
   return "active";
 }
 
 const CTA: Record<MyCollabGroup, string> = {
-  invites: "Respond",
-  applied: "View brief",
   active: "Open",
   completed: "View",
   declined: "View",
@@ -61,15 +56,25 @@ const CTA: Record<MyCollabGroup, string> = {
 
 export async function getMyCollaborations(creatorId: string): Promise<MyCollabItem[]> {
   const supabase = await createClient();
-  const [{ data: collabs }, applications] = await Promise.all([
-    supabase
-      .from("collaborations")
-      .select("id, brand_id, campaign_id, stage, amount, deadline, platform, created_at")
-      .eq("creator_id", creatorId)
-      .order("created_at", { ascending: false }),
-    getAppliedCampaigns(creatorId),
-  ]);
-  const rows = collabs ?? [];
+  const { data: collabs } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, campaign_id, stage, amount, deadline, platform, created_at")
+    .eq("creator_id", creatorId)
+    .order("created_at", { ascending: false });
+  const allRows = collabs ?? [];
+
+  // Keep only collaborations whose agreement carries both signatures.
+  const { data: agreements } = allRows.length
+    ? await supabase
+        .from("agreements")
+        .select("collaboration_id, signed_brand_at, signed_creator_at")
+        .in(
+          "collaboration_id",
+          allRows.map((r) => r.id),
+        )
+    : { data: [] as { collaboration_id: string; signed_brand_at: string | null; signed_creator_at: string | null }[] };
+  const fullySigned = new Set((agreements ?? []).filter((a) => a.signed_brand_at && a.signed_creator_at).map((a) => a.collaboration_id));
+  const rows = allRows.filter((r) => fullySigned.has(r.id));
 
   const campaignIds = Array.from(new Set(rows.map((r) => r.campaign_id).filter((id): id is string => !!id)));
   const [brandById, { data: campaignRows }] = await Promise.all([
@@ -112,44 +117,14 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
       platforms: campaign?.platforms?.length ? campaign.platforms : c.platform ? [c.platform] : [],
       deliverables: campaign?.deliverables ?? [],
       amount: c.amount,
-      amountLabel: group === "invites" ? "Offer" : "Deal value",
-      statusLabel: group === "invites" ? "New invite" : (COLLAB_STAGE_LABEL[c.stage as CollabStage] ?? c.stage),
+      amountLabel: "Deal value",
+      statusLabel: COLLAB_STAGE_LABEL[c.stage as CollabStage] ?? c.stage,
       date: c.created_at,
       deadline: c.deadline,
       href: `/creator/collaborations/${c.id}`,
       cta: CTA[group],
     };
   });
-
-  // Applications that haven't become a collaboration (yet).
-  for (const a of applications) {
-    if (a.collaborationId) continue;
-    const group: MyCollabGroup = a.displayStatus === "rejected" ? "declined" : a.displayStatus === "pending" ? "applied" : "active";
-    const perCreator = a.campaign.budget ? Math.round(Number(a.campaign.budget) / Math.max(1, a.campaign.creator_slots)) : null;
-    items.push({
-      key: `a-${a.applicationId}`,
-      group,
-      title: a.campaign.title,
-      brandName: a.brandName,
-      brandAvatarUrl: a.brandLogoUrl,
-      brandVerified: a.brandVerified,
-      coverUrl: a.campaign.cover_url,
-      platform: a.campaign.platforms?.[0] ?? null,
-      category: a.campaign.category ?? null,
-      location: a.campaign.location ?? null,
-      description: a.campaign.description,
-      campaignType: a.campaign.campaign_type,
-      platforms: a.campaign.platforms ?? [],
-      deliverables: a.campaign.deliverables ?? [],
-      amount: a.quote ?? perCreator,
-      amountLabel: a.quote ? "Your quote" : "Payout",
-      statusLabel: group === "declined" ? "Not selected" : a.status === "under_review" ? "Under review" : "Applied",
-      date: a.appliedAt,
-      deadline: a.campaign.application_deadline,
-      href: `/creator/campaigns/${a.campaign.id}`,
-      cta: CTA[group],
-    });
-  }
 
   return items.sort((x, y) => (x.date < y.date ? 1 : -1));
 }

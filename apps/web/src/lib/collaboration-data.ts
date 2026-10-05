@@ -38,7 +38,7 @@ export interface CollabDetail {
     created_at: string;
     updated_at: string;
   }[];
-  messages: { id: string; sender_id: string; body: string | null; created_at: string }[];
+  messages: { id: string; sender_id: string; body: string | null; type: string; created_at: string }[];
   reviews: { reviewer_id: string; rating: number; comment: string | null }[];
 }
 
@@ -88,7 +88,7 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
   if (thread) {
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, sender_id, body, created_at")
+      .select("id, sender_id, body, type, created_at")
       .eq("thread_id", thread.id)
       .order("created_at", { ascending: true });
     messages = data ?? [];

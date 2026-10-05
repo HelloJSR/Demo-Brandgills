@@ -26,10 +26,12 @@ function revalidateCollab(id?: string) {
   revalidatePath("/brand/dashboard");
   revalidatePath("/creator/dashboard");
   revalidatePath("/creator/chat");
+  revalidatePath("/brand/chat");
   if (id) {
     revalidatePath(`/creator/collaborations/${id}`);
     revalidatePath(`/brand/collaborations/${id}`);
     revalidatePath(`/creator/chat/${id}`);
+    revalidatePath(`/brand/chat/${id}`);
   }
 }
 
@@ -242,7 +244,17 @@ export async function signAgreement(_prev: ActionState, formData: FormData): Pro
   const otherPartyRoute = isBrand ? "/creator/agreements" : "/brand/agreements";
   if (bothSigned) {
     await supabase.from("collaborations").update({ stage: "scheduling" }).eq("id", collaborationId);
-    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — next, escrow funding.", otherPartyRoute);
+    // Reminder in the chat itself — messaging opens now that both have signed.
+    const { data: chatThread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+    if (chatThread) {
+      await supabase.from("chat_messages").insert({
+        thread_id: chatThread.id,
+        sender_id: null,
+        type: "system",
+        body: "The agreement is signed by both the brand and the creator — the chat is now open. You can discuss deliverables, timeline and next steps here.",
+      });
+    }
+    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — the chat is now open, and next comes escrow funding.", otherPartyRoute);
   } else {
     await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", otherPartyRoute);
   }
@@ -715,6 +727,16 @@ export async function rateCollaboration(_prev: ActionState, formData: FormData):
   redirect(`${basePath}/${collaborationId}`);
 }
 
+// Chat opens only once the collaboration's agreement carries both signatures —
+// until then the brand sends the agreement and both sides sign it. Applies to
+// every message type (text, files, voice, offers, shared campaign details).
+const CHAT_LOCKED_MESSAGE = "Messaging opens once the agreement is signed by both the brand and the creator.";
+
+async function agreementSignedByBoth(supabase: Awaited<ReturnType<typeof createClient>>, collaborationId: string): Promise<boolean> {
+  const { data } = await supabase.from("agreements").select("signed_brand_at, signed_creator_at").eq("collaboration_id", collaborationId);
+  return (data ?? []).some((a) => a.signed_brand_at && a.signed_creator_at);
+}
+
 // -----------------------------------------------------------------------
 // Either party: send a chat message tied to this collaboration.
 // -----------------------------------------------------------------------
@@ -734,6 +756,7 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
+  if (!(await agreementSignedByBoth(supabase, collaborationId))) return { error: CHAT_LOCKED_MESSAGE };
 
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {
@@ -789,6 +812,7 @@ export async function shareCampaignSnapshot(collaborationId: string): Promise<vo
 
   const { data: collab } = await supabase.from("collaborations").select("id, campaign_id, brand_id, creator_id").eq("id", collaborationId).maybeSingle();
   if (!collab || !collab.campaign_id || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return;
+  if (!(await agreementSignedByBoth(supabase, collaborationId))) return;
 
   const { data: campaign } = await supabase.from("campaigns").select(CAMPAIGN_BRIEF_SELECT).eq("id", collab.campaign_id).maybeSingle();
   if (!campaign) return;
@@ -852,6 +876,7 @@ export async function sendChatFile(_prev: ActionState, formData: FormData): Prom
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
+  if (!(await agreementSignedByBoth(supabase, collaborationId))) return { error: CHAT_LOCKED_MESSAGE };
   if (kind !== "voice") {
     const fileGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.chat_file" : "creator.chat_file");
     if (!fileGate.ok) return { error: fileGate.error };
@@ -924,6 +949,7 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is already closed." };
+  if (!(await agreementSignedByBoth(supabase, collaborationId))) return { error: CHAT_LOCKED_MESSAGE };
   const offerGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.chat_offer" : "creator.chat_offer");
   if (!offerGate.ok) return { error: offerGate.error };
 

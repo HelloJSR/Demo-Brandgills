@@ -293,7 +293,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
         category: "collaboration",
         title: "New campaign invitation",
         sub: `${profile.business_name || profile.full_name || "A brand"} invited you to "${title}".`,
-        link: "/creator/collaborations?tab=invites",
+        link: `/creator/collaborations/${collab.id}`,
       });
     }
   }

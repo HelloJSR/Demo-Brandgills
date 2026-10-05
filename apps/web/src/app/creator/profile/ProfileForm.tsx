@@ -2,17 +2,45 @@
 
 import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
-import { PhotoField } from "@/components/ui/PhotoField";
+import { FieldCount, FormSectionTitle, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
+import { AudienceFields, ChipsField, SegmentedField, SwitchField } from "@/components/ui/ProfileFormFields";
+import { CAMPAIGN_CATEGORIES, CAMPAIGN_LANGUAGES } from "@brandgills/shared";
+import { REGIONS, countryName } from "@/lib/geo-regions";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import type { CreatorProfile } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 
-const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
+const CATEGORY_SUGGESTIONS = CAMPAIGN_CATEGORIES.filter((c) => c !== "Other");
 
-export function ProfileForm({ creatorProfile, country }: { creatorProfile: CreatorProfile | null; country: string | null }) {
+// "City, Country" suggestions for the Location box (and the audience cities).
+const CITY_SUGGESTIONS: string[] = Object.entries(REGIONS).flatMap(([code, states]) =>
+  Object.values(states)
+    .flat()
+    .map((city) => `${city}, ${countryName(code)}`),
+);
+const AUDIENCE_CITY_SUGGESTIONS = ["Dubai", "Abu Dhabi", "Sharjah", "Mumbai", "Delhi", "Bengaluru", "Pune", "Hyderabad", "Chennai"];
+
+const ABOUT_TIPS = [
+  { label: "Mentions your niche", test: /\b(beauty|skincare|fashion|tech|gadget|food|travel|fitness|lifestyle|gaming|finance|education|music|parenting|health|home|creator|niche)/i },
+  { label: "Mentions your audience", test: /\b(audience|followers?|subscribers?|viewers?|community|readers?|\d+\s?k\b|\d+%)/i },
+  { label: "Names past brands", test: /\b(worked with|brands? like|collaborated|partnered|campaigns? for|clients?)\b/i },
+  { label: "Describes your content style", test: /\b(reels?|videos?|shorts?|stories|posts?|reviews?|tutorials?|unboxing|vlogs?|photography|storytelling|authentic|honest)/i },
+];
+
+export function ProfileForm({
+  creatorProfile,
+  country,
+  displayName = "",
+}: {
+  creatorProfile: CreatorProfile | null;
+  country: string | null;
+  /** Shown in the live header at the top of the form. */
+  displayName?: string;
+}) {
+  const [bio, setBio] = useState(creatorProfile?.bio ?? "");
+  const [about, setAbout] = useState(creatorProfile?.about ?? "");
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
-  const ageBandValue = (label: string) => creatorProfile?.age_bands?.find((b) => b.k === label)?.v ?? "";
   const [selectedCountry, setSelectedCountry] = useState(country ?? "AE");
 
   return (
@@ -25,45 +53,33 @@ export function ProfileForm({ creatorProfile, country }: { creatorProfile: Creat
       )}
 
       <div className="form-section">
-        <div className="form-section-title">
-          <span className="section-kicker">Photos</span>
-          <h4>Profile photo &amp; cover banner</h4>
-        </div>
-        <div className="photo-upload-grid">
-          <PhotoField
-            label="Profile Photo"
-            hint="Square photo, up to 5MB."
-            name="avatar_photo"
-            removeName="remove_avatar"
-            currentUrl={creatorProfile?.avatar_url}
-            previewClassName="avatar-preview"
-          />
-          <PhotoField
-            label="Cover Photo"
-            hint="Wide banner shown behind your header, up to 5MB."
-            name="cover_photo"
-            removeName="remove_cover"
-            currentUrl={creatorProfile?.cover_url}
-            previewClassName="cover-preview"
-          />
-        </div>
+        <FormSectionTitle icon="image" kicker={"Photos"} title={"Profile photo & cover banner"} />
+        <ProfileHeaderPhotos
+          coverName="cover_photo"
+          photoName="avatar_photo"
+          removeCoverName="remove_cover"
+          removePhotoName="remove_avatar"
+          coverUrl={creatorProfile?.cover_url}
+          photoUrl={creatorProfile?.avatar_url}
+          displayName={displayName}
+          subtitle={[creatorProfile?.categories?.[0], creatorProfile?.location].filter(Boolean).join(" · ") || undefined}
+          photoLabel="Profile photo"
+        />
       </div>
 
       <div className="form-section">
-        <div className="form-section-title">
-          <span className="section-kicker">About You</span>
-          <h4>Bio &amp; story</h4>
+        <FormSectionTitle icon="creators" kicker={"About You"} title={"Bio & story"} />
+        <div className="field">
+          <label className="fl" htmlFor="bio">
+            Short Bio <FieldCount value={bio} max={80} />
+          </label>
+          <input id="bio" name="bio" type="text" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="One line about you" />
+          <div className="hint">One line shown under your name.</div>
         </div>
         <div className="field">
-          <label htmlFor="bio">Short Bio</label>
-          <input id="bio" name="bio" type="text" defaultValue={creatorProfile?.bio ?? ""} placeholder="One line about you" />
-        </div>
-        <div className="field">
-          <label htmlFor="about">About</label>
-          <AiTextarea id="about" name="about" defaultValue={creatorProfile?.about ?? ""} placeholder="Tell brands about your content, audience and style" />
-        </div>
-        <div className="field">
-          <label htmlFor="trust_line">Trust Line</label>
+          <label className="fl" htmlFor="trust_line">
+            Trust Line <span className="fl-opt">optional</span>
+          </label>
           <input
             id="trust_line"
             name="trust_line"
@@ -71,127 +87,114 @@ export function ProfileForm({ creatorProfile, country }: { creatorProfile: Creat
             defaultValue={creatorProfile?.trust_line ?? ""}
             placeholder="Trusted by 18+ premium brands"
           />
+          <div className="hint">Social proof brands see first.</div>
         </div>
-      </div>
-
-      <div className="form-section">
-        <div className="form-section-title">
-          <span className="section-kicker">Categories &amp; Reach</span>
-          <h4>Niche, languages &amp; location</h4>
-        </div>
-        <div className="input-row">
-          <div className="field">
-            <label htmlFor="categories">Categories</label>
-            <input
-              id="categories"
-              name="categories"
-              type="text"
-              defaultValue={(creatorProfile?.categories ?? []).join(", ")}
-              placeholder="Beauty, Technology, Food"
-            />
-            <div className="hint">Comma-separated.</div>
-          </div>
-          <div className="field">
-            <label htmlFor="languages">Languages</label>
-            <input
-              id="languages"
-              name="languages"
-              type="text"
-              defaultValue={(creatorProfile?.languages ?? []).join(", ")}
-              placeholder="English, Hindi"
-            />
-            <div className="hint">Comma-separated.</div>
-          </div>
-        </div>
-        <div className="input-row">
-          <div className="field">
-            <label htmlFor="location">Location</label>
-            <input id="location" name="location" type="text" defaultValue={creatorProfile?.location ?? ""} placeholder="Mumbai, India" />
-          </div>
-          <div className="field">
-            <label htmlFor="country">Country</label>
-            <CountrySelect id="country" name="country" value={selectedCountry} onChange={setSelectedCountry} />
-            <div className="hint">Sets which currency amounts are shown in.</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="form-section">
-        <div className="form-section-title">
-          <span className="section-kicker">Pricing &amp; Availability</span>
-          <h4>What brands see when they reach out</h4>
-        </div>
-        <div className="input-row">
-          <div className="field">
-            <label htmlFor="price_from">Starting Price ({currencyForCountry(country).code})</label>
-            <input id="price_from" name="price_from" type="number" min="0" step="0.01" defaultValue={creatorProfile?.price_from ? inrToLocal(creatorProfile.price_from, country) : ""} placeholder="5000" />
-          </div>
-          <div className="field">
-            <label htmlFor="availability">Availability</label>
-            <select id="availability" name="availability" defaultValue={creatorProfile?.availability ?? "Available"}>
-              <option value="Available">Available</option>
-              <option value="Busy">Busy</option>
-              <option value="Not Available">Not Available</option>
-            </select>
-          </div>
-        </div>
-        <label className="checkbox-row">
-          <input type="checkbox" name="is_public" defaultChecked={creatorProfile?.is_public ?? true} />
-          Make my profile publicly searchable
-        </label>
-      </div>
-
-      <div className="form-section">
-        <div className="form-section-title">
-          <span className="section-kicker">Audience Insights (optional)</span>
-          <h4>Helps brands see who you reach</h4>
-        </div>
-        <div className="field">
-          <label htmlFor="top_cities">Top Audience Cities</label>
-          <input
-            id="top_cities"
-            name="top_cities"
-            type="text"
-            defaultValue={(creatorProfile?.top_cities ?? []).join(", ")}
-            placeholder="Mumbai, Pune, Delhi, Bengaluru"
+        <div className="field is-bio">
+          <label className="fl" htmlFor="about">
+            About <FieldCount value={about} max={600} aim={300} />
+          </label>
+          <AiTextarea
+            id="about"
+            name="about"
+            rows={6}
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+            placeholder="Tell brands about your content, audience and style"
           />
-          <div className="hint">Comma-separated.</div>
+          <TipChips text={about} checks={ABOUT_TIPS} />
         </div>
+      </div>
+
+      <div className="form-section">
+        <FormSectionTitle icon="target" kicker="Categories & Reach" title="Niche, languages & location" />
+        <ChipsField
+          id="categories"
+          name="categories"
+          label="Categories"
+          initial={creatorProfile?.categories ?? []}
+          suggestions={CATEGORY_SUGGESTIONS}
+          max={5}
+          placeholder="Beauty, Technology, Food"
+          hint="Type and press Enter, or tap a suggestion. Brands filter creators by these."
+        />
+        <ChipsField
+          id="languages"
+          name="languages"
+          label="Languages"
+          initial={creatorProfile?.languages ?? []}
+          suggestions={CAMPAIGN_LANGUAGES}
+          suggestionsLabel="Add:"
+          placeholder="English, Hindi"
+        />
         <div className="field">
-          <label htmlFor="gender_female_pct">Female Audience %</label>
-          <input
-            id="gender_female_pct"
-            name="gender_female_pct"
-            type="number"
-            min="0"
-            max="100"
-            defaultValue={creatorProfile?.gender_female_pct ?? ""}
-            placeholder="78"
-            style={{ maxWidth: 160 }}
-          />
-          <div className="hint">From your platform insights (Instagram/YouTube analytics).</div>
-        </div>
-        <div className="field">
-          <label>Age Band Split (%)</label>
-          <div className="input-row" style={{ flexWrap: "wrap" }}>
-            {AGE_BAND_LABELS.map((label) => (
-              <div key={label} style={{ flex: "1 1 100px" }}>
-                <input
-                  name={`age_band_${label}`}
-                  type="number"
-                  min="0"
-                  max="100"
-                  defaultValue={ageBandValue(label)}
-                  placeholder={label}
-                  aria-label={`Age ${label}`}
-                />
-                <div className="hint" style={{ textAlign: "center" }}>
-                  {label}
-                </div>
-              </div>
+          <label htmlFor="location">Location</label>
+          <input id="location" name="location" type="text" list="location-suggestions" defaultValue={creatorProfile?.location ?? ""} placeholder="Mumbai, India" autoComplete="off" />
+          <datalist id="location-suggestions">
+            {CITY_SUGGESTIONS.map((c) => (
+              <option key={c} value={c} />
             ))}
-          </div>
+          </datalist>
+          <div className="hint">Start typing a city — suggestions appear as you type.</div>
         </div>
+        <div className="field">
+          <label htmlFor="country">Country</label>
+          <CountrySelect id="country" name="country" value={selectedCountry} onChange={setSelectedCountry} />
+          <div className="hint">Sets which currency amounts are shown in — {currencyForCountry(selectedCountry).code}.</div>
+        </div>
+      </div>
+
+      <div className="form-section">
+        <FormSectionTitle icon="wallet" kicker="Pricing & Availability" title="What brands see when they reach out" />
+        <div className="field">
+          <label className="fl" htmlFor="price_from">
+            Starting Price <em className="fc">per post</em>
+          </label>
+          <div className="price-input">
+            <span>{currencyForCountry(country).code}</span>
+            <input
+              id="price_from"
+              name="price_from"
+              type="number"
+              min="0"
+              step="0.01"
+              defaultValue={creatorProfile?.price_from ? inrToLocal(creatorProfile.price_from, country) : ""}
+              placeholder="5000"
+            />
+          </div>
+          <div className="hint">The lowest price a brand will see on your card.</div>
+        </div>
+        <SegmentedField
+          name="availability"
+          label="Availability"
+          defaultValue={creatorProfile?.availability ?? "Available"}
+          options={[
+            { value: "Available", label: "Available" },
+            { value: "Busy", label: "Busy" },
+            { value: "Not Available", label: "Not Available" },
+          ]}
+          hint="Shown as a badge on your profile."
+        />
+        <SwitchField
+          name="is_public"
+          title="Make my profile publicly searchable"
+          hint="Your profile appears in Discovery and AI recommendations. Turn off to hide it."
+          defaultChecked={creatorProfile?.is_public ?? true}
+        />
+      </div>
+
+      <div className="form-section">
+        <FormSectionTitle icon="users" kicker="Audience Insights (optional)" title="Helps brands see who you reach" />
+        <ChipsField
+          id="top_cities"
+          name="top_cities"
+          label="Top Audience Cities"
+          initial={creatorProfile?.top_cities ?? []}
+          suggestions={AUDIENCE_CITY_SUGGESTIONS}
+          suggestionsLabel="Add:"
+          max={5}
+          placeholder="Mumbai, Pune, Delhi, Bengaluru"
+        />
+        <AudienceFields femalePct={creatorProfile?.gender_female_pct ?? null} ageBands={creatorProfile?.age_bands ?? null} />
       </div>
 
       <button className="btn btn-gold mt-16" type="submit" disabled={pending}>

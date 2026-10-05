@@ -6,7 +6,9 @@ import { getAccessRule } from "@/lib/access";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
 import { ApplyCampaignForm } from "@/components/campaigns/ApplyCampaignForm";
-import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
+import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
+import { createClient } from "@/lib/supabase/server";
+import { fmtNumber } from "@/lib/format";
 import { accessCost } from "@brandgills/shared";
 
 export default async function ApplyCampaignPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +24,24 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
   const payoutPerCreator = campaign.budget ? Math.round(Number(campaign.budget) / Math.max(1, campaign.creator_slots)) : null;
   const currency = currencyForCountry(profile.country);
   const applyFee = accessCost(await getAccessRule("campaign_apply"));
+
+  // The creator's own profile, so the AI pitch can speak to their niche and audience.
+  const supabase = await createClient();
+  const [{ data: creatorProfile }, { data: socials }] = await Promise.all([
+    supabase.from("creator_profiles").select("categories, location, about, avatar_url").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("social_accounts").select("platform, followers, engagement").eq("creator_id", profile.id),
+  ]);
+  const totalFollowers = (socials ?? []).reduce((sum, a) => sum + (a.followers ?? 0), 0);
+  const creatorSummary =
+    [
+      creatorProfile?.categories?.length ? `niche: ${creatorProfile.categories.join(", ")}` : null,
+      creatorProfile?.location ? `based in ${creatorProfile.location}` : null,
+      totalFollowers ? `${fmtNumber(totalFollowers)} total followers` : null,
+      socials?.length ? `on ${socials.map((a) => `${a.platform} (${fmtNumber(a.followers ?? 0)}, ${a.engagement ?? 0}% engagement)`).join(", ")}` : null,
+      creatorProfile?.about ? `about: ${String(creatorProfile.about).slice(0, 300)}` : null,
+    ]
+      .filter(Boolean)
+      .join("; ") || "no profile details yet";
 
   return (
     <div className="form-page-centered">
@@ -49,7 +69,26 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
           </span>
         </div>
       )}
-      <ApplyCampaignForm campaignId={campaign.id} currencySymbol={currency.symbol} />
+      <ApplyCampaignForm
+        campaignId={campaign.id}
+        currencySymbol={currency.symbol}
+        context={{
+          campaignTitle: campaign.title,
+          brandName: item.brandName,
+          brandLogoUrl: item.brandLogoUrl,
+          brandVerified: item.brandVerified,
+          deliverables: campaign.deliverables ?? [],
+          platforms: campaign.platforms ?? [],
+          category: campaign.category,
+          brief: campaign.description,
+          deadline: campaign.application_deadline,
+          payoutLocal: payoutPerCreator ? inrToLocal(payoutPerCreator, profile.country) : null,
+          payoutLabel: payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : null,
+          creatorName: profile.full_name || profile.username || "You",
+          creatorAvatarUrl: (creatorProfile?.avatar_url as string | null | undefined) ?? null,
+          creatorSummary,
+        }}
+      />
     </div>
   );
 }

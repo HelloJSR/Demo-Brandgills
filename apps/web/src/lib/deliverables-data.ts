@@ -68,9 +68,13 @@ export async function getDeliverableGroups(viewerId: string, viewerRole: "creato
       ? supabase.from("campaigns").select("id, title, deliverables, cover_url").in("id", campaignIds)
       : Promise.resolve({ data: [] as { id: string; title: string; deliverables: string[]; cover_url: string | null }[] }),
     getPublicProfilesByIds(otherPartyIds),
-    supabase.from("agreements").select("collaboration_id, deliverables_text").in("collaboration_id", collabIds),
+    supabase.from("agreements").select("collaboration_id, deliverables_text, signed_brand_at, signed_creator_at").in("collaboration_id", collabIds),
   ]);
   const campaigns = campaignsResult.data ?? [];
+
+  // A collaboration only appears here once its agreement is signed — by the
+  // creator, and so by the brand too (the brand signs before sending it).
+  const signedIds = new Set((agreements ?? []).filter((a) => a.signed_brand_at && a.signed_creator_at).map((a) => a.collaboration_id));
 
   const campaignById = new Map(campaigns.map((c) => [c.id, c]));
   const agreementByCollab = new Map((agreements ?? []).map((a) => [a.collaboration_id, a.deliverables_text]));
@@ -81,34 +85,36 @@ export async function getDeliverableGroups(viewerId: string, viewerRole: "creato
     deliverablesByCollab.set(d.collaboration_id, arr);
   }
 
-  return collabs.map((c) => {
-    const otherPartyId = isBrand ? c.creator_id : c.brand_id;
-    const otherParty = otherPartyById.get(otherPartyId);
-    const campaign = c.campaign_id ? campaignById.get(c.campaign_id) : undefined;
-    const ds = deliverablesByCollab.get(c.id) ?? [];
-    const requiredServices = campaign?.deliverables?.length
-      ? campaign.deliverables
-      : agreementByCollab.get(c.id)
-        ? [agreementByCollab.get(c.id) as string]
-        : [];
+  return collabs
+    .filter((c) => signedIds.has(c.id))
+    .map((c) => {
+      const otherPartyId = isBrand ? c.creator_id : c.brand_id;
+      const otherParty = otherPartyById.get(otherPartyId);
+      const campaign = c.campaign_id ? campaignById.get(c.campaign_id) : undefined;
+      const ds = deliverablesByCollab.get(c.id) ?? [];
+      const requiredServices = campaign?.deliverables?.length
+        ? campaign.deliverables
+        : agreementByCollab.get(c.id)
+          ? [agreementByCollab.get(c.id) as string]
+          : [];
 
-    return {
-      collaborationId: c.id,
-      otherPartyId,
-      otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "Brand"),
-      otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
-      otherPartyVerified: !!otherParty?.verified,
-      otherPartyCategory: otherParty?.category ?? null,
-      campaignTitle: campaign?.title || "Direct Collaboration",
-      coverUrl: campaign?.cover_url ?? null,
-      contractId: contractIdFor(c.id, c.created_at),
-      stage: c.stage as CollabStage,
-      deliverables: ds,
-      requiredServices,
-      totalRequired: Math.max(requiredServices.length, ds.length, 1),
-      totalDone: ds.filter((d) => d.status === "approved").length,
-      payout: Number(c.amount ?? 0),
-      deadline: c.deadline,
-    };
-  });
+      return {
+        collaborationId: c.id,
+        otherPartyId,
+        otherPartyName: otherParty?.business_name || otherParty?.full_name || (isBrand ? "Creator" : "Brand"),
+        otherPartyAvatarUrl: otherParty?.avatarUrl ?? null,
+        otherPartyVerified: !!otherParty?.verified,
+        otherPartyCategory: otherParty?.category ?? null,
+        campaignTitle: campaign?.title || "Direct Collaboration",
+        coverUrl: campaign?.cover_url ?? null,
+        contractId: contractIdFor(c.id, c.created_at),
+        stage: c.stage as CollabStage,
+        deliverables: ds,
+        requiredServices,
+        totalRequired: Math.max(requiredServices.length, ds.length, 1),
+        totalDone: ds.filter((d) => d.status === "approved").length,
+        payout: Number(c.amount ?? 0),
+        deadline: c.deadline,
+      };
+    });
 }

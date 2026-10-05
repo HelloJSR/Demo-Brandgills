@@ -38,7 +38,7 @@ export default async function EditCreatorProfilePage() {
         }
       />
       <div className="card">
-        <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} />
+        <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} displayName={profile.full_name || profile.username || ""} />
       </div>
       <CertificationsEditor initial={creatorProfile?.certifications ?? []} />
       <ChangePasswordCard />
