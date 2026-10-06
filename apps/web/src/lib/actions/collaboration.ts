@@ -254,7 +254,7 @@ export async function signAgreement(_prev: ActionState, formData: FormData): Pro
         body: "The agreement is signed by both the brand and the creator — the chat is now open. You can discuss deliverables, timeline and next steps here.",
       });
     }
-    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — the chat is now open, and next comes escrow funding.", otherPartyRoute);
+    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — the chat is now open, and next comes securing the funds.", otherPartyRoute);
   } else {
     await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", otherPartyRoute);
   }
@@ -335,6 +335,91 @@ export async function rejectAgreement(_prev: ActionState, formData: FormData): P
   await notify(collab.brand_id, "collaboration", "Agreement declined", reason || "The creator declined the agreement — revise and resend.", "/brand/agreements");
   revalidateCollab(collaborationId);
   return { success: "Agreement declined." };
+}
+
+// -----------------------------------------------------------------------
+// Creator: close a finalized deal before the content is approved. If the
+// brand had already secured the funds for it, they go straight back to the
+// brand's wallet (the same "escrow_refund" ledger entry an admin cancel
+// writes). Not available once the content is approved — from there the
+// brand releases the payout — or after the deal is paid out.
+// -----------------------------------------------------------------------
+const CREATOR_CLOSABLE_STAGES = ["scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision"];
+
+export async function closeDealByCreator(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!reason) return { error: "Tell the brand why you're closing this deal." };
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, stage, amount")
+    .eq("id", collaborationId)
+    .eq("creator_id", profile.id)
+    .maybeSingle();
+  if (!collab) return { error: "Collaboration not found." };
+  if (!CREATOR_CLOSABLE_STAGES.includes(collab.stage)) {
+    return { error: "This deal can't be closed at this stage — once the content is approved the brand releases the payout." };
+  }
+
+  // The conditional update is the lock: only one request can move the deal
+  // out of this stage, so the refund below can't be issued twice.
+  const { data: moved } = await supabase
+    .from("collaborations")
+    .update({ stage: "cancelled" })
+    .eq("id", collaborationId)
+    .eq("stage", collab.stage)
+    .select("id");
+  if (!moved?.length) return { error: "This deal was just updated — refresh and try again." };
+
+  // Refund what the brand actually had secured for this deal.
+  let refunded = 0;
+  const admin = createAdminClient();
+  const { data: ledger } = await admin
+    .from("wallet_transactions")
+    .select("type, amount")
+    .eq("collaboration_id", collaborationId)
+    .eq("profile_id", collab.brand_id)
+    .in("type", ["escrow_hold", "escrow_refund"]);
+  const held = (ledger ?? []).filter((t) => t.type === "escrow_hold").reduce((s, t) => s + Number(t.amount), 0);
+  const alreadyRefunded = (ledger ?? []).filter((t) => t.type === "escrow_refund").reduce((s, t) => s + Number(t.amount), 0);
+  const toRefund = held - alreadyRefunded;
+  if (toRefund > 0) {
+    const { error: refundError } = await admin.from("wallet_transactions").insert({
+      profile_id: collab.brand_id,
+      type: "escrow_refund",
+      description: `Secured funds refunded — the creator closed this deal (${reason})`,
+      amount: toRefund,
+      direction: "credit",
+      collaboration_id: collaborationId,
+    });
+    if (refundError) {
+      // Put the deal back so nothing is closed without the refund going out.
+      await supabase.from("collaborations").update({ stage: collab.stage }).eq("id", collaborationId);
+      return { error: "We couldn't return the brand's funds, so the deal was left open. Please try again." };
+    }
+    refunded = toRefund;
+  }
+
+  const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (thread) {
+    await supabase.from("chat_messages").insert({
+      thread_id: thread.id,
+      sender_id: null,
+      type: "system",
+      body: `The creator closed this deal: "${reason}"${refunded > 0 ? " The secured funds were refunded to the brand." : ""}`,
+    });
+  }
+
+  const brandSub = refunded > 0
+    ? `${reason} — ${await fmtForProfile(collab.brand_id, refunded)} was refunded to your wallet.`
+    : reason;
+  await notify(collab.brand_id, "collaboration", "The creator closed a deal", brandSub, `/brand/collaborations/${collaborationId}`);
+  revalidateCollab(collaborationId);
+  return { success: refunded > 0 ? "Deal closed — the brand's funds were refunded." : "Deal closed." };
 }
 
 // -----------------------------------------------------------------------
@@ -468,7 +553,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
     .eq("brand_id", profile.id)
     .single();
   if (!collab) return { error: "Collaboration not found." };
-  if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for escrow funding yet." };
+  if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for securing funds yet." };
 
   const amount = Number(collab.amount ?? 0);
   if ((profile.wallet_balance ?? 0) < amount) {
@@ -481,7 +566,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   const { error: txError } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: profile.id,
     type: "escrow_hold",
-    description: "Escrow funded for collaboration",
+    description: "Funds secured for collaboration",
     amount,
     direction: "debit",
     collaboration_id: collaborationId,
@@ -489,9 +574,9 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   if (txError) return { error: txError.message };
 
   await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
-  await notify(collab.creator_id, "payment", "Escrow funded", "The brand funded escrow — you can start creating content.", "/creator/collaborations");
+  await notify(collab.creator_id, "payment", "Funds secured", "The brand secured the funds — you can start creating content.", "/creator/collaborations");
   revalidateCollab(collaborationId);
-  return { success: "Escrow funded." };
+  return { success: "Funds secured." };
 }
 
 // -----------------------------------------------------------------------

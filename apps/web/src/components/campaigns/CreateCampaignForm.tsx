@@ -455,7 +455,7 @@ export function CreateCampaignForm({
                 required
               />
               <div className="hint">
-                {campaignType === "paid" ? "Locked in escrow from your wallet balance when you post this brief." : "Estimated value of the barter offer."}
+                {campaignType === "paid" ? "Secured from your wallet balance when you post this brief." : "Estimated value of the barter offer."}
               </div>
             </div>
             <div className="field">

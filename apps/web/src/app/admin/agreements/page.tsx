@@ -6,10 +6,11 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { amountParam, collabIdsForProfiles, matchProfileIds } from "@/lib/admin/filters";
 import { AGREEMENT_STATUS_TONE } from "@/lib/admin/status";
 import { contractIdFor, fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 
-type Search = { status?: string; from?: string; to?: string; page?: string };
+type Search = { q?: string; status?: string; signature?: string; min_amount?: string; max_amount?: string; from?: string; to?: string; page?: string };
 
 const STATUSES = ["draft", "pending_review", "pending_signature", "signed", "rejected", "cancelled", "expired"];
 
@@ -39,6 +40,15 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.status && STATUSES.includes(params.status)) query = query.eq("status", params.status);
+  const minAmount = amountParam(params.min_amount);
+  const maxAmount = amountParam(params.max_amount);
+  if (minAmount != null) query = query.gte("amount", minAmount);
+  if (maxAmount != null) query = query.lte("amount", maxAmount);
+  if (params.signature === "brand_pending") query = query.is("signed_brand_at", null);
+  if (params.signature === "creator_pending") query = query.not("signed_brand_at", "is", null).is("signed_creator_at", null);
+  if (params.signature === "both") query = query.not("signed_brand_at", "is", null).not("signed_creator_at", "is", null);
+  const partyIds = await matchProfileIds(params.q);
+  if (partyIds) query = query.in("collaboration_id", await collabIdsForProfiles(partyIds));
   if (fromIso) query = query.gte("created_at", fromIso);
   if (toIso) query = query.lte("created_at", toIso);
 
@@ -63,7 +73,23 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
           basePath="/admin/agreements"
           values={params}
           dates
-          selects={[{ name: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: humanize(s) })) }]}
+          search={{ placeholder: "Brand or creator name" }}
+          texts={[
+            { name: "min_amount", placeholder: `Min amount (${ADMIN_CURRENCY_CODE})`, type: "number" },
+            { name: "max_amount", placeholder: `Max amount (${ADMIN_CURRENCY_CODE})`, type: "number" },
+          ]}
+          selects={[
+            { name: "status", label: "Status", options: STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
+            {
+              name: "signature",
+              label: "Signatures",
+              options: [
+                { value: "brand_pending", label: "Brand hasn't signed" },
+                { value: "creator_pending", label: "Awaiting creator" },
+                { value: "both", label: "Signed by both" },
+              ],
+            },
+          ]}
           right={
             <ExportCsvButton
               filename="brandgills-agreements.csv"

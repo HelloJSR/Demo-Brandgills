@@ -7,19 +7,56 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { Icon } from "@/components/icons/Icon";
 import { fmtAdmin as fmtCurrency, fmtDate } from "@/lib/format";
 import { markWithdrawalPaid, rejectWithdrawal } from "./actions";
+import { FilterBar } from "@/components/admin/AdminUi";
+import { dateRange } from "@/lib/admin/data";
+import { getLocationScope, intersectIds } from "@/lib/admin/location";
+import { amountParam, matchProfileIds } from "@/lib/admin/filters";
+import { ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { WithdrawalRequest } from "@brandgills/shared";
 
-export default async function AdminWithdrawalsPage() {
+type Search = { q?: string; status?: string; method?: string; min_amount?: string; from?: string; to?: string };
+
+export default async function AdminWithdrawalsPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireRole("admin");
+  const params = await searchParams;
   const supabase = await createClient();
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  const geo = await getLocationScope();
+  const creatorIds = intersectIds(await matchProfileIds(params.q), geo.ids);
+  /** Adds the creator's country to the select list when a location is picked in the top bar. */
+  const sel = (cols: string) => (geo.country ? `${cols}, profiles!inner(country)` : cols);
+  const minAmount = amountParam(params.min_amount);
+  const filtered = <T extends { eq: (c: string, v: string) => T; in: (c: string, v: string[]) => T; gte: (c: string, v: string | number) => T; lte: (c: string, v: string) => T }>(q: T): T => {
+    let out = q;
+    if (params.status && ["pending", "paid", "rejected"].includes(params.status)) out = out.eq("status", params.status);
+    if (params.method && ["upi", "bank", "iban"].includes(params.method)) out = out.eq("payout_method", params.method);
+    if (creatorIds) out = out.in("creator_id", creatorIds);
+    if (geo.country) out = out.eq("profiles.country", geo.country);
+    if (minAmount != null) out = out.gte("amount", minAmount);
+    if (fromIso) out = out.gte("requested_at", fromIso);
+    if (toIso) out = out.lte("requested_at", toIso);
+    return out;
+  };
 
-  const { data: requests } = await supabase
-    .from("withdrawal_requests")
-    .select("id, creator_id, amount, payout_method, payout_details, status, admin_note, requested_at, processed_at")
-    .order("requested_at", { ascending: false })
-    .limit(100);
+  // platform_fee / net_amount arrive with migration 0057; read without them until it has run.
+  const full = await filtered(
+    supabase
+      .from("withdrawal_requests")
+      .select(sel("id, creator_id, amount, payout_method, payout_details, status, admin_note, requested_at, processed_at, platform_fee, net_amount"))
+      .order("requested_at", { ascending: false })
+      .limit(100),
+  );
+  const { data: requests } = full.error
+    ? await filtered(
+        supabase
+          .from("withdrawal_requests")
+          .select(sel("id, creator_id, amount, payout_method, payout_details, status, admin_note, requested_at, processed_at"))
+          .order("requested_at", { ascending: false })
+          .limit(100),
+      )
+    : full;
 
-  const rows = (requests ?? []) as WithdrawalRequest[];
+  const rows = (requests ?? []) as unknown as WithdrawalRequest[];
   const profileById = await getPublicProfilesByIds(rows.map((r) => r.creator_id));
   const pending = rows.filter((r) => r.status === "pending");
   const processed = rows.filter((r) => r.status !== "pending");
@@ -28,12 +65,42 @@ export default async function AdminWithdrawalsPage() {
     <div>
       <PageHeader
         title="Withdrawal Requests"
-        sub="No payout API is connected yet — send the money manually via your own banking/UPI app, then mark the request paid here."
+        sub="Review each request. On approval the platform fee is deducted — send the creator the net amount, then mark it paid here."
       />
+
+      <div className="table-wrap mb-16">
+        <FilterBar
+          basePath="/admin/withdrawals"
+          values={params}
+          search={{ placeholder: "Creator name, username or mobile" }}
+          dates
+          texts={[{ name: "min_amount", placeholder: `Min amount (${ADMIN_CURRENCY_CODE})`, type: "number" }]}
+          selects={[
+            {
+              name: "status",
+              label: "Status",
+              options: [
+                { value: "pending", label: "Pending" },
+                { value: "paid", label: "Paid" },
+                { value: "rejected", label: "Rejected" },
+              ],
+            },
+            {
+              name: "method",
+              label: "Method",
+              options: [
+                { value: "upi", label: "UPI" },
+                { value: "bank", label: "Bank (India)" },
+                { value: "iban", label: "International (IBAN)" },
+              ],
+            },
+          ]}
+        />
+      </div>
 
       <div className="grid grid-3 mb-16">
         <MetricCard label="Pending Requests" value={pending.length} icon="clock" />
-        <MetricCard label="Pending Amount" value={fmtCurrency(pending.reduce((s, r) => s + Number(r.amount), 0))} icon="wallet" />
+        <MetricCard label="Pending Amount" value={fmtCurrency(pending.reduce((s, r) => s + Number(r.amount), 0))} icon="wallet" note={`${fmtCurrency(pending.reduce((s, r) => s + Number(r.net_amount ?? r.amount), 0))} to send after fees`} />
         <MetricCard
           label="Paid (last 100)"
           value={fmtCurrency(processed.filter((r) => r.status === "paid").reduce((s, r) => s + Number(r.amount), 0))}
@@ -62,6 +129,9 @@ export default async function AdminWithdrawalsPage() {
                     {name} <span className="pr-value" style={{ marginLeft: 8 }}>{fmtCurrency(r.amount)}</span>
                   </div>
                   <div className="text-xs text-muted mt-8">Requested {fmtDate(r.requested_at)}</div>
+                  <div className="text-xs mt-8">
+                    Platform fee <b>{fmtCurrency(Number(r.platform_fee ?? 0))}</b> · send <b>{fmtCurrency(Number(r.net_amount ?? r.amount))}</b>
+                  </div>
                   <div className="text-xs mt-8">
                     {r.payout_method === "upi" ? (
                       <>UPI: <b>{r.payout_details.upi_id}</b></>
@@ -108,6 +178,7 @@ export default async function AdminWithdrawalsPage() {
                 <div style={{ minWidth: 0 }}>
                   <div className="pr-name">
                     {name} <span className="pr-value" style={{ marginLeft: 8 }}>{fmtCurrency(r.amount)}</span>
+                    {Number(r.platform_fee) > 0 && <span className="text-xs text-muted" style={{ marginLeft: 8 }}>fee {fmtCurrency(Number(r.platform_fee))}</span>}
                   </div>
                   <div className="text-xs text-muted mt-8">
                     {r.processed_at ? fmtDate(r.processed_at) : fmtDate(r.requested_at)}

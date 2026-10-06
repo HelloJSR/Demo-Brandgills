@@ -159,6 +159,11 @@ export interface WithdrawalRequest {
   admin_note: string | null;
   requested_at: string;
   processed_at: string | null;
+  /** Platform fee fixed when the request was made (migration 0057; missing on older requests). */
+  platform_fee?: number | null;
+  /** What the creator actually receives: amount − platform_fee. */
+  net_amount?: number | null;
+  wallet_transaction_id?: string | null;
 }
 
 export const COLLAB_STAGES = [
@@ -199,7 +204,7 @@ export const COLLAB_STAGE_LABEL: Record<CollabStage, string> = {
   negotiation: "Negotiating",
   agreement: "Agreement Pending",
   scheduling: "Scheduling",
-  escrow_funded: "Escrow Funded",
+  escrow_funded: "Funds Secured",
   content_creation: "Content Creation",
   content_submission: "Content Submitted",
   review: "In Review",
@@ -749,6 +754,10 @@ export interface PlatformSettings {
   };
   payouts: {
     min_withdrawal_inr: number;
+    /** Platform fee taken from a withdrawal, as a % of the amount withdrawn (0 = none). */
+    withdrawal_fee_pct: number;
+    /** Flat platform fee per withdrawal, stored in INR (0 = none). */
+    withdrawal_fee_flat_inr: number;
   };
   credits: {
     unlock_creator: number;
@@ -1171,7 +1180,7 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       title: "Dashboard & Profile",
       icon: "dashboard",
       items: [
-        { key: "brand.dashboard", title: "View dashboard", description: "Campaign stats, escrow and pending approvals.", kind: "core" },
+        { key: "brand.dashboard", title: "View dashboard", description: "Campaign stats, secured funds and pending approvals.", kind: "core" },
         { key: "brand.profile", title: "Brand profile", description: "Company details and verification documents.", kind: "core" },
       ],
     },
@@ -1202,7 +1211,7 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
         { key: "brand.chat_offer", title: "Send an offer in chat", description: "Propose budget, deliverables and deadline.", kind: "action" },
         { key: "brand.chat_file", title: "Share files in chat", description: "Attach briefs, product sheets and references.", kind: "action" },
         { key: "rule.chat_contact", title: "Contact details in chat", description: "Phone numbers, e-mails and links are hidden until unlocked. Shared with the Creator portal.", kind: "rule", rule: "chat_contact" },
-        { key: "brand.agreements", title: "Agreements, escrow & approvals", description: "Send agreements, fund escrow and approve deliverables.", kind: "core" },
+        { key: "brand.agreements", title: "Agreements, secured funds & approvals", description: "Send agreements, secure funds and approve deliverables.", kind: "core" },
         { key: "brand.calendar", title: "Events", description: "Networking events published by BrandGills.", kind: "page", href: "/brand/calendar" },
       ],
     },
@@ -1230,7 +1239,7 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       title: "Finance & Reports",
       icon: "wallet",
       items: [
-        { key: "brand.wallet", title: "Wallet, credits & payments", description: "Escrow top-ups, credits, memberships and payments.", kind: "core" },
+        { key: "brand.wallet", title: "Wallet, credits & payments", description: "Wallet top-ups, credits, memberships and payments.", kind: "core" },
         { key: "brand.reports", title: "Reports", description: "Campaign performance and spend reports.", kind: "page", href: "/brand/reports" },
         { key: "brand.support", title: "Help & support", description: "Raise and follow support tickets.", kind: "core" },
       ],
@@ -1308,7 +1317,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
   verification: DEFAULT_VERIFICATION_DOCS,
   commission: { default_pct: PLATFORM_FEE_PCT, by_campaign_type: {} },
-  payouts: { min_withdrawal_inr: 0 },
+  payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0 },
   credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0, validity_days: 0 },
   ai: {
     provider: "gemini",

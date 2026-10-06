@@ -39,7 +39,7 @@ export default function LoginPage() {
               <Icon name="ai" size={13} /> AI content studio
             </span>
             <span>
-              <Icon name="shield" size={13} /> Escrow payments
+              <Icon name="shield" size={13} /> Secure payments
             </span>
             <span>
               <Icon name="agreement" size={13} /> E-signed agreements

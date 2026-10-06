@@ -15,7 +15,7 @@ export default async function ReleasePayoutPage({ params }: { params: Promise<{ 
       backHref={x.back}
       backLabel="Collaboration"
       title="Release payout (dispute)"
-      description="Pays the creator from escrow and marks the collaboration complete. This can't be undone."
+      description="Pays the creator from the secured funds and marks the collaboration complete. This can't be undone."
       icon="wallet"
       meta={<span>{x.title}</span>}
     >
@@ -29,7 +29,7 @@ export default async function ReleasePayoutPage({ params }: { params: Promise<{ 
         <FormSection title="Payout">
           <div className="adm-summary-rows">
             <div>
-              <span>Escrow held</span>
+              <span>Funds secured</span>
               <b>{fmtAdmin(x.amount)}</b>
             </div>
             <div>

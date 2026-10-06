@@ -1,6 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Icon } from "@/components/icons/Icon";
+import { Fragment, type ReactNode } from "react";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { DateRangeFilter } from "@/components/admin/DateRangeFilter";
+import { FilterSelect } from "@/components/admin/FilterSelect";
 
 // Server-rendered building blocks shared by every Admin Portal list page.
 // Filters are a plain GET <form>, so filtering/pagination work without any
@@ -21,16 +23,22 @@ export function FilterBar({
   values,
   search,
   selects = [],
+  texts = [],
   dates,
   right,
+  rightBefore,
   hidden = {},
 }: {
   basePath: string;
   values: Record<string, string | undefined>;
   search?: { placeholder: string };
   selects?: FilterSelect[];
+  /** Extra free-text filters beside the main search (e.g. a city). */
+  texts?: { name: string; placeholder: string; type?: "text" | "number" }[];
   dates?: boolean;
   right?: ReactNode;
+  /** Sits just left of `right` (e.g. a grid / list toggle before Export). */
+  rightBefore?: ReactNode;
   /** Params that aren't filters but must survive a filter submit (e.g. the active tab). */
   hidden?: Record<string, string>;
 }) {
@@ -49,21 +57,12 @@ export function FilterBar({
           </div>
         )}
         {selects.map((s) => (
-          <select key={s.name} name={s.name} defaultValue={values[s.name] ?? ""} aria-label={s.label} className="admin-filter-select">
-            <option value="">{s.label}: All</option>
-            {s.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <FilterSelect key={s.name} name={s.name} label={s.label} options={s.options} value={values[s.name]} />
         ))}
-        {dates && (
-          <>
-            <input type="date" name="from" defaultValue={values.from ?? ""} aria-label="From date" className="admin-filter-date" />
-            <input type="date" name="to" defaultValue={values.to ?? ""} aria-label="To date" className="admin-filter-date" />
-          </>
-        )}
+        {texts.map((t) => (
+          <input key={t.name} type={t.type ?? "text"} min={t.type === "number" ? 0 : undefined} step={t.type === "number" ? "any" : undefined} name={t.name} defaultValue={values[t.name] ?? ""} placeholder={t.placeholder} aria-label={t.placeholder} className="admin-filter-text" />
+        ))}
+        {dates && <DateRangeFilter key={`${values.from ?? ""}|${values.to ?? ""}|${values.range ?? ""}`} from={values.from} to={values.to} range={values.range} />}
         <button type="submit" className="btn btn-secondary btn-sm">
           <Icon name="filter" size={13} /> Apply
         </button>
@@ -73,7 +72,12 @@ export function FilterBar({
           </Link>
         )}
       </form>
-      {right && <div className="admin-filter-right">{right}</div>}
+      {(right || rightBefore) && (
+        <div className="admin-filter-right">
+          {rightBefore}
+          {right}
+        </div>
+      )}
     </div>
   );
 }
@@ -153,5 +157,30 @@ export function SectionCard({ title, actions, children, flush }: { title: string
       </div>
       {children}
     </div>
+  );
+}
+
+/** A details table: grouped Field | Value rows, with a header row per group. Empty values show a dash. */
+export function DetailsTable({ groups }: { groups: { title: string; icon?: IconName; rows: { label: string; value: ReactNode }[] }[] }) {
+  return (
+    <table className="dtable dtl">
+      <tbody>
+        {groups.map((g) => (
+          <Fragment key={g.title}>
+            <tr className="dtl-group">
+              <th colSpan={2}>
+                {g.icon && <Icon name={g.icon} size={14} />} {g.title}
+              </th>
+            </tr>
+            {g.rows.map((r) => (
+              <tr key={r.label}>
+                <td className="dtl-label">{r.label}</td>
+                <td className="dtl-value">{r.value === null || r.value === undefined || r.value === "" ? <span className="text-muted">—</span> : r.value}</td>
+              </tr>
+            ))}
+          </Fragment>
+        ))}
+      </tbody>
+    </table>
   );
 }

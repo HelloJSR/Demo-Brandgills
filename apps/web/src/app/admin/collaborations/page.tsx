@@ -6,11 +6,14 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, pageFrom } from "@/lib/admin/data";
+import { amountParam, matchProfileIds } from "@/lib/admin/filters";
+import { getLocationScope, intersectIds } from "@/lib/admin/location";
+import { CAMPAIGN_PLATFORMS } from "@brandgills/shared";
 import { COLLAB_STAGE_TONE } from "@/lib/admin/status";
 import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { COLLAB_STAGES, COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 
-type Search = { stage?: string; from?: string; to?: string; page?: string };
+type Search = { q?: string; stage?: string; platform?: string; min_amount?: string; max_amount?: string; from?: string; to?: string; page?: string };
 
 interface CollabRow {
   id: string;
@@ -31,17 +34,28 @@ export default async function AdminCollaborationsPage({ searchParams }: { search
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
 
+  const geo = await getLocationScope();
   let query = supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id, campaign_id, stage, amount, platform, deadline, created_at, updated_at", { count: "exact" })
+    .select(`id, brand_id, creator_id, campaign_id, stage, amount, platform, deadline, created_at, updated_at${geo.country ? ", brand:profiles!brand_id!inner(country)" : ""}`, { count: "exact" })
     .order("updated_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.stage && (COLLAB_STAGES as readonly string[]).includes(params.stage)) query = query.eq("stage", params.stage);
+  if (params.platform && (CAMPAIGN_PLATFORMS as readonly string[]).includes(params.platform)) query = query.eq("platform", params.platform);
+  const minAmount = amountParam(params.min_amount);
+  const maxAmount = amountParam(params.max_amount);
+  if (minAmount != null) query = query.gte("amount", minAmount);
+  if (maxAmount != null) query = query.lte("amount", maxAmount);
+  // Collaborations follow the brand's location.
+  if (geo.country) query = query.eq("brand.country", geo.country);
+  if (geo.ids) query = query.in("brand_id", geo.ids);
+  const partyIds = await matchProfileIds(params.q);
+  if (partyIds) query = query.or(`brand_id.in.(${partyIds.join(",")}),creator_id.in.(${partyIds.join(",")})`);
   if (fromIso) query = query.gte("created_at", fromIso);
   if (toIso) query = query.lte("created_at", toIso);
 
   const [{ data, count }, { data: stageRows }] = await Promise.all([query, supabase.from("collaborations").select("stage, amount").limit(10000)]);
-  const rows = (data ?? []) as CollabRow[];
+  const rows = (data ?? []) as unknown as CollabRow[];
   const people = await getProfilesMap(rows.flatMap((r) => [r.brand_id, r.creator_id]));
 
   const all = (stageRows ?? []) as { stage: string; amount: number | null }[];
@@ -55,7 +69,7 @@ export default async function AdminCollaborationsPage({ searchParams }: { search
       <PageHeader title="Collaborations" />
       <div className="grid grid-4 mb-16">
         <MetricCard label="All Collaborations" value={all.length} icon="collab" />
-        <MetricCard label="Escrow Held" value={fmtAdmin(inEscrow.reduce((s, c) => s + Number(c.amount ?? 0), 0))} icon="lock" note={`${inEscrow.length} in progress`} />
+        <MetricCard label="Funds Secured" value={fmtAdmin(inEscrow.reduce((s, c) => s + Number(c.amount ?? 0), 0))} icon="lock" note={`${inEscrow.length} in progress`} />
         <MetricCard label="Completed" value={done.length} icon="checkCircle" note={fmtAdmin(done.reduce((s, c) => s + Number(c.amount ?? 0), 0))} />
         <MetricCard label="In Revision" value={disputedLike} icon="warning" note="Watch for disputes" />
       </div>
@@ -65,7 +79,15 @@ export default async function AdminCollaborationsPage({ searchParams }: { search
           basePath="/admin/collaborations"
           values={params}
           dates
-          selects={[{ name: "stage", label: "Stage", options: COLLAB_STAGES.map((s) => ({ value: s, label: COLLAB_STAGE_LABEL[s] })) }]}
+          search={{ placeholder: "Brand or creator name" }}
+          texts={[
+            { name: "min_amount", placeholder: `Min amount (${ADMIN_CURRENCY_CODE})`, type: "number" },
+            { name: "max_amount", placeholder: `Max amount (${ADMIN_CURRENCY_CODE})`, type: "number" },
+          ]}
+          selects={[
+            { name: "stage", label: "Stage", options: COLLAB_STAGES.map((s) => ({ value: s, label: COLLAB_STAGE_LABEL[s] })) },
+            { name: "platform", label: "Platform", options: CAMPAIGN_PLATFORMS.map((p) => ({ value: p, label: p })) },
+          ]}
           right={
             <ExportCsvButton
               filename="brandgills-collaborations.csv"

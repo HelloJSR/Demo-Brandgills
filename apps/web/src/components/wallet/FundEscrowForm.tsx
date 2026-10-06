@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { PayWithRazorpay } from "@/components/wallet/PayWithRazorpay";
 import { fundEscrow, type ActionState } from "@/lib/actions/wallet";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 
@@ -14,18 +15,19 @@ function tidy(n: number): number {
   return Math.round(n / step) * step;
 }
 
-export function FundEscrowForm({ country }: { country: string | null }) {
+export function FundEscrowForm({ country, razorpay }: { country: string | null; razorpay?: { enabled: boolean; test: boolean } }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(fundEscrow, undefined);
+  const [amount, setAmount] = useState("");
   const currency = currencyForCountry(country);
   const quickAmounts = QUICK_AMOUNTS_INR.map((inr) => tidy(inrToLocal(inr, country)));
 
   return (
     <div className="card mb-16">
       <div className="card-header">
-        <h3>Fund Escrow Wallet</h3>
+        <h3>Top Up Wallet</h3>
       </div>
       <p className="text-sm text-muted mb-16">
-        Top up your wallet before posting a paid campaign — the full budget is locked into escrow the moment a brief goes live.
+        Top up your wallet before posting a paid campaign — the full budget is secured the moment a brief goes live.
       </p>
 
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
@@ -38,7 +40,7 @@ export function FundEscrowForm({ country }: { country: string | null }) {
       <form action={formAction}>
         <div className="field">
           <label htmlFor="fund_amount">Amount ({currency.code})</label>
-          <input id="fund_amount" name="amount" type="number" min="0.01" step="0.01" placeholder="Enter amount" required />
+          <input id="fund_amount" name="amount" type="number" min="0.01" step="0.01" placeholder="Enter amount" required value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="flex gap-8 mb-16" style={{ flexWrap: "wrap" }}>
           {quickAmounts.map((amt) => (
@@ -46,21 +48,22 @@ export function FundEscrowForm({ country }: { country: string | null }) {
               key={amt}
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => {
-                const input = document.getElementById("fund_amount") as HTMLInputElement | null;
-                if (input) input.value = String(amt);
-              }}
+              onClick={() => setAmount(String(amt))}
             >
               +{currency.symbol}{amt.toLocaleString(currency.locale)}
             </button>
           ))}
         </div>
-        <button className="btn btn-gold btn-sm" type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add to Escrow Wallet"}
-        </button>
+        {razorpay?.enabled ? (
+          <PayWithRazorpay purpose="wallet_topup" amountLocal={Number(amount)} disabled={!(Number(amount) > 0)} test={razorpay.test} label={`Pay ${Number(amount) > 0 ? `${currency.symbol}${Number(amount).toLocaleString(currency.locale)}` : ""} & add to wallet`.replace("  ", " ")} />
+        ) : (
+          <button className="btn btn-gold btn-sm" type="submit" disabled={pending}>
+            {pending ? "Adding…" : "Add to Wallet"}
+          </button>
+        )}
       </form>
 
-      <div className="text-xs text-muted mt-16">Demo top-up — no payment gateway is connected yet, so funds are added immediately.</div>
+      {!razorpay?.enabled && <div className="text-xs text-muted mt-16">Demo top-up — no payment gateway is connected yet, so funds are added immediately.</div>}
     </div>
   );
 }

@@ -39,7 +39,8 @@ const SORT_OPTIONS = [
   { label: "Closing soonest", value: "deadline_soon" },
 ];
 
-export function StatusBadge({ status, stage }: { status: CampaignBoardStatus; stage: string | null }) {
+export function StatusBadge({ status, stage, awaitingAgreement }: { status: CampaignBoardStatus; stage: string | null; awaitingAgreement?: boolean }) {
+  if (awaitingAgreement) return <span className="badge badge-warning">Agreement pending</span>;
   if (status === "open") return <span className="badge badge-gold">Open to Apply</span>;
   if (status === "applied") return <span className="badge badge-info">Applied</span>;
   if (status === "rejected") return <span className="badge badge-neutral">Not Selected</span>;
@@ -52,6 +53,7 @@ function splitPlatforms(platforms: string[]): string[] {
 }
 
 function statusPill(item: CampaignBoardItem): { label: string; tone: string } {
+  if (item.awaitingAgreement) return { label: "Agreement pending", tone: "active" };
   if (item.status === "open") return { label: "Open", tone: "open" };
   if (item.status === "applied") return { label: "Applied", tone: "info" };
   if (item.status === "rejected") return { label: "Not selected", tone: "muted" };

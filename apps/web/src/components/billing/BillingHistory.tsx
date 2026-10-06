@@ -14,7 +14,7 @@ type Filter = "all" | "purchases" | "wallet" | "payouts" | "refunds";
 const FILTERS: { key: Filter; label: string; kinds: BillingKind[] }[] = [
   { key: "all", label: "All", kinds: [] },
   { key: "purchases", label: "Plans & credits", kinds: ["membership", "credits"] },
-  { key: "wallet", label: "Wallet & escrow", kinds: ["wallet", "escrow", "other"] },
+  { key: "wallet", label: "Wallet & secured funds", kinds: ["wallet", "escrow", "other"] },
   { key: "payouts", label: "Payouts & withdrawals", kinds: ["payout", "withdrawal"] },
   { key: "refunds", label: "Refunds", kinds: ["refund"] },
 ];

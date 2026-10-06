@@ -203,7 +203,7 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
 
         <Section title="Payment Terms">
           <Text style={st.p}>
-            Total fee: <Text style={st.b}>{pdfText(data.amount)}</Text>, held in BrandGills escrow and released through the platform&apos;s secure payout on
+            Total fee: <Text style={st.b}>{pdfText(data.amount)}</Text>, secured by BrandGills and released through the platform&apos;s secure payout on
             approval.
           </Text>
           {paras(data.paymentTerms).map((p, i) => (
@@ -229,9 +229,9 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
             retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader license.
           </P>
           <P>
-            Either party may cancel before content is delivered with written notice through the platform; funds already escrowed are refunded to the
+            Either party may cancel before content is delivered with written notice through the platform; funds already secured are refunded to the
             Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the agreed terms are
-            not met, and BrandGills&apos; determination on escrow release is final.
+            not met, and BrandGills&apos; determination on the release of secured funds is final.
           </P>
           <P>This agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.</P>
         </FlowSection>

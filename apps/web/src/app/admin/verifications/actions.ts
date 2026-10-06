@@ -123,7 +123,8 @@ export async function saveVerificationDocs(audience: VerificationAudience, _prev
   if (error) return { error: error.message };
   invalidatePlatformSettings();
   await logAdminAction(admin.id, `settings.verification_${audience}`, { entityType: "platform_settings", entityId: "verification", metadata: { countries: Object.keys(map) } });
-  revalidatePath("/admin/verifications/requirements");
+  revalidatePath("/admin/verifications/requirements/creators");
+  revalidatePath("/admin/verifications/requirements/brands");
   return { success: "Saved — the new lists show up for everyone right away." };
 }
 

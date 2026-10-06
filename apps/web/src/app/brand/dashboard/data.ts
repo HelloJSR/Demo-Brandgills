@@ -56,7 +56,7 @@ const TERMINAL_STAGES = new Set(["declined", "cancelled"]);
 // where the brand, not the creator, is the one holding things up.
 const ACTION_STAGE_META: Partial<Record<CollabStage, { badgeLabel: string; ctaLabel: string; ctaSuffix: string }>> = {
   agreement: { badgeLabel: "Agreement Pending", ctaLabel: "Review Agreement", ctaSuffix: "" },
-  scheduling: { badgeLabel: "Escrow Pending", ctaLabel: "Fund Escrow", ctaSuffix: "" },
+  scheduling: { badgeLabel: "Funds Pending", ctaLabel: "Secure Funds", ctaSuffix: "" },
   content_submission: { badgeLabel: "Review Needed", ctaLabel: "Review Submission", ctaSuffix: "/review" },
   review: { badgeLabel: "Review Needed", ctaLabel: "Review Submission", ctaSuffix: "/review" },
   approval: { badgeLabel: "Ready for Payout", ctaLabel: "Release Payout", ctaSuffix: "" },

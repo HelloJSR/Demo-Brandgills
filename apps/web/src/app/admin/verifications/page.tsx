@@ -7,10 +7,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { StatusBadge } from "@/components/admin/AdminUi";
+import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { Icon } from "@/components/icons/Icon";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
+import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { approveVerificationAction, rejectVerificationAction, setVerificationDocStatus } from "./actions";
 
 interface Row {
@@ -26,7 +27,10 @@ interface Row {
 
 const DOC_TONE: Record<UploadedDoc["status"], string> = { submitted: "info", approved: "success", rejected: "danger" };
 
-export default async function AdminVerificationsPage() {
+export default async function AdminVerificationsPage({ searchParams }: { searchParams: Promise<{ q?: string; country?: string; docs?: string }> }) {
+  const params = await searchParams;
+  const geo = await getLocationScope();
+  const countryFilter = geo.country ?? params.country;
   await requireRole("admin");
   const supabase = await createClient();
 
@@ -43,7 +47,7 @@ export default async function AdminVerificationsPage() {
   ]);
   const countryOf = new Map(((countries ?? []) as { id: string; country: string | null }[]).map((c) => [c.id, c.country]));
 
-  const rows: Row[] = await Promise.all(
+  const allRows: Row[] = await Promise.all(
     list.map(async (r) => {
       const country = countryOf.get(r.profile_id) ?? null;
       const [docs, reqs] = await Promise.all([uploadedDocs(r.profile_id, "creator"), requirementsFor("creator", country)]);
@@ -66,6 +70,15 @@ export default async function AdminVerificationsPage() {
       };
     }),
   );
+  const needle = (params.q ?? "").trim().toLowerCase();
+  const rows = allRows.filter(
+    (r) =>
+      (!needle || r.name.toLowerCase().includes(needle)) &&
+      (!countryFilter || r.country === countryFilter) &&
+      (!geo.ids || geo.ids.includes(r.profileId)) &&
+      (params.docs !== "complete" || r.missing.length === 0) &&
+      (params.docs !== "missing" || r.missing.length > 0),
+  );
   const countryName = (c: string | null) => COUNTRY_OPTIONS.find((x) => x.code === c)?.label ?? "—";
 
   return (
@@ -79,6 +92,24 @@ export default async function AdminVerificationsPage() {
           </Link>
         }
       />
+      <div className="table-wrap mb-16">
+        <FilterBar
+          basePath="/admin/verifications"
+          values={params}
+          search={{ placeholder: "Creator name" }}
+          selects={[
+            ...(geo.country ? [] : [{ name: "country", label: "Country", options: COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label })) }]),
+            {
+              name: "docs",
+              label: "Documents",
+              options: [
+                { value: "complete", label: "All required uploaded" },
+                { value: "missing", label: "Something missing" },
+              ],
+            },
+          ]}
+        />
+      </div>
       <div className="card">
         <DataTable<Row>
           rows={rows}

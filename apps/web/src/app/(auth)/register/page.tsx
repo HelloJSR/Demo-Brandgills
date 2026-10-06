@@ -108,7 +108,7 @@ function RegisterForm() {
                 <Icon name="lock" size={16} />
               </span>
               <div>
-                <b>Escrow Protected</b>
+                <b>Payment Protected</b>
                 <span>Safe payments &amp; agreements</span>
               </div>
             </div>

@@ -5,7 +5,7 @@ import { BrandVerificationCard } from "@/components/verification/BrandVerificati
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 
 export default async function PendingApprovalPage() {
-  // If an admin asked for more information (Admin → Account Approvals →
+  // If an admin asked for more information (Admin → Brand Verification →
   // Request info), show exactly what they need.
   const supabase = await createClient();
   const {

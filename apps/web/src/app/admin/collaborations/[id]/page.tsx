@@ -3,33 +3,58 @@ import { AgreementVersions } from "@/components/agreements/AgreementVersions";
 import type { AgreementVersion } from "@/lib/agreement-data";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
-import { Icon } from "@/components/icons/Icon";
+import { MetricCard } from "@/components/dashboard/MetricCard";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { KeyValueList, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
+import { DetailsTable, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data";
 import { AGREEMENT_STATUS_TONE, COLLAB_STAGE_TONE, DELIVERABLE_STATUS_TONE } from "@/lib/admin/status";
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 import { setChatLock } from "../actions";
+import { getCurrentProfile } from "@/lib/auth/require-role";
+import { getDealChat } from "@/lib/admin/chats";
+import { logAdminAction } from "@/lib/admin/audit";
+import { DealChatViewer } from "@/components/admin/DealChatViewer";
 
 import { CLOSED_STAGES, ESCROW_HELD_STAGES } from "./load";
 
-interface ChatMessageRow {
+type TabKey = "overview" | "agreements" | "deliverables" | "payments" | "chat" | "actions";
+
+interface AgreementRow {
   id: string;
-  sender_id: string | null;
+  status: string;
+  amount: number;
+  created_at: string;
+  sent_at: string | null;
+  signed_brand_at: string | null;
+  signed_creator_at: string | null;
+}
+interface DeliverableRow {
+  id: string;
   type: string;
-  body: string | null;
-  file: { name?: string } | null;
-  offer: { amount?: number } | null;
-  deleted_at: string | null;
+  status: string;
+  due_date: string | null;
+  submission_url: string | null;
+  feedback: string | null;
+  updated_at: string;
+}
+interface PaymentRow {
+  id: string;
+  profile_id: string;
+  type: string;
+  description: string;
+  amount: number;
+  direction: string;
+  platform_fee: number | null;
   created_at: string;
 }
 
-export default async function AdminCollaborationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminCollaborationDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const { tab: tabParam } = await searchParams;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
 
@@ -53,65 +78,47 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
     campaigns: { title: string; campaign_type: string } | null;
   };
 
-  const [{ data: agreements }, { data: deliverables }, { data: payments }, { data: thread }, settings] = await Promise.all([
-    supabase.from("agreements").select("id, status, amount, created_at, sent_at, signed_brand_at, signed_creator_at").eq("collaboration_id", id).order("created_at", { ascending: false }),
-    supabase.from("deliverables").select("id, type, status, due_date, submission_url, feedback, updated_at").eq("collaboration_id", id).order("created_at"),
-    supabase.from("wallet_transactions").select("id, profile_id, type, description, amount, direction, platform_fee, created_at").eq("collaboration_id", id).order("created_at"),
+  // Always needed: the chat thread, the fee rules, and the counts for the tab badges.
+  const [{ data: thread }, settings, { count: agreementCount }, { count: deliverableCount }, { count: paymentCount }] = await Promise.all([
     supabase.from("chat_threads").select("id, locked").eq("collaboration_id", id).maybeSingle(),
     getPlatformSettings(),
+    supabase.from("agreements").select("id", { count: "exact", head: true }).eq("collaboration_id", id),
+    supabase.from("deliverables").select("id", { count: "exact", head: true }).eq("collaboration_id", id),
+    supabase.from("wallet_transactions").select("id", { count: "exact", head: true }).eq("collaboration_id", id),
   ]);
-  // Version history (migration 0043) — empty if the table isn't there yet.
-  type VersionRow = { version: number; amount: number; scope_of_work: string | null; deliverables_text: string | null; payment_terms: string | null; usage_rights: string | null; additional_terms: string | null; created_at: string };
-  const latestAgreementId = (agreements ?? [])[0]?.id as string | undefined;
-  const { data: versionRows } = latestAgreementId
-    ? await supabase.from("agreement_versions").select("version, amount, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, created_at").eq("agreement_id", latestAgreementId)
-    : { data: null };
-  const versions: AgreementVersion[] = ((versionRows ?? []) as VersionRow[])
-    .map((v) => ({
-      version: v.version,
-      amount: Number(v.amount),
-      scopeOfWork: v.scope_of_work,
-      deliverablesText: v.deliverables_text,
-      paymentTerms: v.payment_terms,
-      usageRights: v.usage_rights,
-      additionalTerms: v.additional_terms,
-      createdAt: v.created_at,
-    }))
-    .sort((a, b) => a.version - b.version);
-
-  const { data: messages } = thread
-    ? await supabase
-        .from("chat_messages")
-        .select("id, sender_id, type, body, file, offer, deleted_at, created_at")
-        .eq("thread_id", thread.id)
-        .order("created_at", { ascending: false })
-        .limit(100)
-    : { data: [] };
-  const chat = ((messages ?? []) as ChatMessageRow[]).reverse();
-  const people = await getProfilesMap([c.brand_id, c.creator_id, ...chat.map((m) => m.sender_id)]);
+  const { count: messageCount } = thread ? await supabase.from("chat_messages").select("id", { count: "exact", head: true }).eq("thread_id", thread.id) : { count: 0 };
 
   const amount = Number(c.amount ?? 0);
   const pct = commissionPctFor(settings, c.campaigns?.campaign_type);
   const fee = platformFeeFor(amount, pct);
   const escrowHeld = ESCROW_HELD_STAGES.includes(c.stage);
   const closed = CLOSED_STAGES.includes(c.stage);
+  const base = `/admin/collaborations/${id}`;
 
-  return (
-    <div>
-      <PageHeader
-        title="Collaboration"
-        actions={
-          <Link href="/admin/collaborations" className="btn btn-secondary btn-sm">
-            <Icon name="chevronLeft" size={13} /> All collaborations
-          </Link>
-        }
-      />
+  const tabs: { key: TabKey; label: string; icon: IconName; count?: number }[] = [
+    { key: "overview", label: "Overview", icon: "dashboard" },
+    { key: "agreements", label: "Agreements", icon: "agreement", count: agreementCount ?? 0 },
+    { key: "deliverables", label: "Deliverables", icon: "upload", count: deliverableCount ?? 0 },
+    { key: "payments", label: "Payments", icon: "wallet", count: paymentCount ?? 0 },
+    { key: "chat", label: "Chat", icon: "chatDouble", count: messageCount ?? 0 },
+    { key: "actions", label: "Admin actions", icon: "settings" },
+  ];
+  const tab: TabKey = tabs.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "overview";
+  const tabHref = (t: TabKey) => (t === "overview" ? base : `${base}?tab=${t}`);
 
-      <div className="admin-two-col">
-        <div>
-          <SectionCard title="Overview" actions={<StatusBadge tone={COLLAB_STAGE_TONE[c.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[c.stage] ?? c.stage}</StatusBadge>}>
-            <KeyValueList
-              items={[
+  // ---- the open tab's data ----
+  let body: React.ReactNode = null;
+
+  if (tab === "overview") {
+    const people = await getProfilesMap([c.brand_id, c.creator_id]);
+    body = (
+      <SectionCard title="Overview" flush>
+        <DetailsTable
+          groups={[
+            {
+              title: "Parties",
+              icon: "users",
+              rows: [
                 {
                   label: "Brand",
                   value: (
@@ -138,175 +145,291 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
                     "Direct invite"
                   ),
                 },
+              ],
+            },
+            {
+              title: "Money",
+              icon: "wallet",
+              rows: [
                 { label: "Agreed amount", value: fmtAdmin(amount) },
                 { label: `Platform fee (${pct}%)`, value: fmtAdmin(fee) },
                 { label: "Creator receives", value: fmtAdmin(amount - fee) },
+                { label: "Funds", value: <StatusBadge tone={escrowHeld ? "warning" : "neutral"}>{escrowHeld ? "Secured" : "Not secured"}</StatusBadge> },
+              ],
+            },
+            {
+              title: "Timeline",
+              icon: "clock",
+              rows: [
+                { label: "Stage", value: <StatusBadge tone={COLLAB_STAGE_TONE[c.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[c.stage] ?? c.stage}</StatusBadge> },
                 { label: "Platform", value: c.platform },
                 { label: "Deadline", value: c.deadline ? fmtDate(c.deadline) : null },
                 { label: "Started", value: fmtDateTime(c.created_at) },
                 { label: "Last update", value: fmtDateTime(c.updated_at) },
-              ]}
-            />
-          </SectionCard>
+              ],
+            },
+          ]}
+        />
+      </SectionCard>
+    );
+  }
 
-          <SectionCard title="Agreements" flush>
-            <DataTable
-              rows={(agreements ?? []) as { id: string; status: string; amount: number; created_at: string; sent_at: string | null; signed_brand_at: string | null; signed_creator_at: string | null }[]}
-              emptyTitle="No agreement generated yet"
-              columns={[
-                { label: "Created", render: (a) => fmtDate(a.created_at) },
-                { label: "Amount", render: (a) => fmtAdmin(Number(a.amount)) },
-                { label: "Status", render: (a) => <StatusBadge tone={AGREEMENT_STATUS_TONE[a.status] ?? "neutral"}>{humanize(a.status)}</StatusBadge> },
-                { label: "Brand signed", render: (a) => (a.signed_brand_at ? fmtDate(a.signed_brand_at) : "—") },
-                { label: "Creator signed", render: (a) => (a.signed_creator_at ? fmtDate(a.signed_creator_at) : "—") },
-              ]}
-            />
-          </SectionCard>
+  if (tab === "agreements") {
+    const { data: agreements } = await supabase
+      .from("agreements")
+      .select("id, status, amount, created_at, sent_at, signed_brand_at, signed_creator_at")
+      .eq("collaboration_id", id)
+      .order("created_at", { ascending: false });
+    // Version history (migration 0043) — empty if the table isn't there yet.
+    type VersionRow = { version: number; amount: number; scope_of_work: string | null; deliverables_text: string | null; payment_terms: string | null; usage_rights: string | null; additional_terms: string | null; created_at: string };
+    const latestAgreementId = (agreements ?? [])[0]?.id as string | undefined;
+    const { data: versionRows } = latestAgreementId
+      ? await supabase.from("agreement_versions").select("version, amount, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, created_at").eq("agreement_id", latestAgreementId)
+      : { data: null };
+    const versions: AgreementVersion[] = ((versionRows ?? []) as VersionRow[])
+      .map((v) => ({
+        version: v.version,
+        amount: Number(v.amount),
+        scopeOfWork: v.scope_of_work,
+        deliverablesText: v.deliverables_text,
+        paymentTerms: v.payment_terms,
+        usageRights: v.usage_rights,
+        additionalTerms: v.additional_terms,
+        createdAt: v.created_at,
+      }))
+      .sort((a, b) => a.version - b.version);
+    body = (
+      <>
+        <SectionCard title="Agreements" flush>
+          <DataTable<AgreementRow>
+            rows={(agreements ?? []) as AgreementRow[]}
+            emptyTitle="No agreement generated yet"
+            columns={[
+              { label: "Created", render: (a) => fmtDate(a.created_at) },
+              { label: "Amount", render: (a) => fmtAdmin(Number(a.amount)) },
+              { label: "Status", render: (a) => <StatusBadge tone={AGREEMENT_STATUS_TONE[a.status] ?? "neutral"}>{humanize(a.status)}</StatusBadge> },
+              { label: "Sent", render: (a) => (a.sent_at ? fmtDate(a.sent_at) : "—") },
+              { label: "Brand signed", render: (a) => (a.signed_brand_at ? fmtDate(a.signed_brand_at) : "—") },
+              { label: "Creator signed", render: (a) => (a.signed_creator_at ? fmtDate(a.signed_creator_at) : "—") },
+            ]}
+          />
+        </SectionCard>
+        {versions.length > 0 && <AgreementVersions versions={versions} country="AE" />}
+      </>
+    );
+  }
 
-          {versions.length > 0 && <AgreementVersions versions={versions} country="AE" />}
-
-          <SectionCard title="Deliverables" flush>
-            <DataTable
-              rows={(deliverables ?? []) as { id: string; type: string; status: string; due_date: string | null; submission_url: string | null; feedback: string | null; updated_at: string }[]}
-              emptyTitle="No deliverables yet"
-              columns={[
-                { label: "Type", render: (d) => d.type },
-                { label: "Status", render: (d) => <StatusBadge tone={DELIVERABLE_STATUS_TONE[d.status] ?? "neutral"}>{humanize(d.status)}</StatusBadge> },
-                { label: "Due", render: (d) => (d.due_date ? fmtDate(d.due_date) : "—") },
-                {
-                  label: "Submission",
-                  render: (d) =>
-                    d.submission_url ? (
-                      <a className="link" href={d.submission_url} target="_blank" rel="noreferrer">
-                        Open
-                      </a>
-                    ) : (
-                      "—"
-                    ),
-                },
-                { label: "Feedback", render: (d) => d.feedback || "—" },
-              ]}
-            />
-          </SectionCard>
-
-          <SectionCard title="Payments" flush>
-            <DataTable
-              rows={(payments ?? []) as { id: string; profile_id: string; type: string; description: string; amount: number; direction: string; platform_fee: number | null; created_at: string }[]}
-              emptyTitle="No payments recorded"
-              columns={[
-                { label: "Date", render: (p) => fmtDate(p.created_at) },
-                { label: "Account", render: (p) => displayName(people.get(p.profile_id)) },
-                { label: "Type", render: (p) => humanize(p.type) },
-                {
-                  label: "Amount",
-                  render: (p) => (
-                    <span className={p.direction === "credit" ? "admin-amount-in" : "admin-amount-out"}>
-                      {p.direction === "credit" ? "+" : "−"}
-                      {fmtAdmin(Number(p.amount))}
-                    </span>
-                  ),
-                },
-                { label: "Fee", render: (p) => (p.platform_fee != null ? fmtAdmin(Number(p.platform_fee)) : "—") },
-              ]}
-            />
-          </SectionCard>
-
-          <SectionCard title={`Chat Transcript${thread?.locked ? " (locked)" : ""}`}>
-            {thread && (
-              <Link href={`/admin/chats/${thread.id}`} className="btn btn-secondary btn-sm mb-12">
-                <Icon name="chatDouble" size={13} /> Open full chat — every message, file and deleted message
-              </Link>
-            )}
-            {!thread ? (
-              <div className="text-sm text-muted">No chat thread yet.</div>
-            ) : chat.length === 0 ? (
-              <div className="text-sm text-muted">No messages yet.</div>
-            ) : (
-              <div className="admin-chat-log">
-                {chat.map((m) => {
-                  const who = m.sender_id ? displayName(people.get(m.sender_id)) : "System";
-                  const side = m.sender_id === c.brand_id ? "brand" : m.sender_id === c.creator_id ? "creator" : "system";
-                  const text = m.deleted_at
-                    ? "(message deleted)"
-                    : m.type === "file"
-                      ? `📎 ${m.file?.name ?? "File"}`
-                      : m.type === "offer"
-                        ? `Offer${m.offer?.amount ? `: ${fmtAdmin(Number(m.offer.amount))}` : ""}${m.body ? ` — ${m.body}` : ""}`
-                        : m.type === "agreement"
-                          ? "📄 Agreement shared"
-                          : m.type === "campaign_details"
-                            ? "Campaign details shared"
-                            : m.body ?? "";
-                  return (
-                    <div className={`admin-chat-msg ${side}`} key={m.id}>
-                      <div className="admin-chat-meta">
-                        <b>{who}</b> · {fmtDateTime(m.created_at)}
-                      </div>
-                      <div className="admin-chat-body">{text}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </SectionCard>
-        </div>
-
-        <div>
-          <SectionCard title="Admin actions">
-            <p className="text-xs text-muted mb-12">Each action opens its own page; both parties are notified.</p>
-            {thread && (
-              <div className="adm-manage-primary">
-                {thread.locked ? (
-                  <ActionForm action={setChatLock.bind(null, id, false)} submitLabel="Unlock chat" submitClassName="btn btn-secondary btn-sm" inline />
+  if (tab === "deliverables") {
+    const { data } = await supabase.from("deliverables").select("id, type, status, due_date, submission_url, feedback, updated_at").eq("collaboration_id", id).order("created_at");
+    body = (
+      <SectionCard title="Deliverables" flush>
+        <DataTable<DeliverableRow>
+          rows={(data ?? []) as DeliverableRow[]}
+          emptyTitle="No deliverables yet"
+          columns={[
+            { label: "Type", render: (d) => <b>{d.type}</b> },
+            { label: "Status", render: (d) => <StatusBadge tone={DELIVERABLE_STATUS_TONE[d.status] ?? "neutral"}>{humanize(d.status)}</StatusBadge> },
+            { label: "Due", render: (d) => (d.due_date ? fmtDate(d.due_date) : "—") },
+            {
+              label: "Submission",
+              render: (d) =>
+                d.submission_url ? (
+                  <a className="link" href={d.submission_url} target="_blank" rel="noreferrer">
+                    Open
+                  </a>
                 ) : (
-                  <ActionForm action={setChatLock.bind(null, id, true)} submitLabel="Lock chat" submitClassName="btn btn-secondary btn-sm" inline />
-                )}
-              </div>
-            )}
-            <div className="adm-manage-list">
-              {thread && (
-                <Link href={`/admin/collaborations/${id}/message`} className="adm-manage-link">
-                  <span className="adm-manage-icon">
-                    <Icon name="chat" size={14} />
-                  </span>
-                  <span className="adm-manage-text">
-                    <b>Message both parties</b>
-                    <span>Post a note into their chat</span>
-                  </span>
-                  <Icon name="chevronRight" size={13} />
-                </Link>
-              )}
-              {escrowHeld && (
-                <Link href={`/admin/collaborations/${id}/release`} className="adm-manage-link">
-                  <span className="adm-manage-icon">
-                    <Icon name="wallet" size={14} />
-                  </span>
-                  <span className="adm-manage-text">
-                    <b>Release payout (dispute)</b>
-                    <span>
-                      {fmtAdmin(amount - fee)} to the creator after {pct}% fee
+                  "—"
+                ),
+            },
+            { label: "Feedback", render: (d) => d.feedback || "—" },
+            { label: "Updated", render: (d) => fmtDateTime(d.updated_at) },
+          ]}
+        />
+      </SectionCard>
+    );
+  }
+
+  if (tab === "payments") {
+    const { data } = await supabase.from("wallet_transactions").select("id, profile_id, type, description, amount, direction, platform_fee, created_at").eq("collaboration_id", id).order("created_at");
+    const rows = (data ?? []) as PaymentRow[];
+    const people = await getProfilesMap(rows.map((p) => p.profile_id));
+    body = (
+      <SectionCard title="Payments" flush>
+        <DataTable<PaymentRow>
+          rows={rows}
+          emptyTitle="No payments recorded"
+          columns={[
+            { label: "Date", render: (p) => fmtDateTime(p.created_at) },
+            { label: "Account", render: (p) => displayName(people.get(p.profile_id)) },
+            { label: "Type", render: (p) => <StatusBadge tone={p.direction === "credit" ? "success" : "neutral"}>{humanize(p.type)}</StatusBadge> },
+            { label: "Description", render: (p) => p.description },
+            {
+              label: "Amount",
+              render: (p) => (
+                <span className={p.direction === "credit" ? "admin-amount-in" : "admin-amount-out"}>
+                  {p.direction === "credit" ? "+" : "−"}
+                  {fmtAdmin(Number(p.amount))}
+                </span>
+              ),
+            },
+            { label: "Fee", render: (p) => (p.platform_fee != null && Number(p.platform_fee) > 0 ? fmtAdmin(Number(p.platform_fee)) : "—") },
+          ]}
+        />
+      </SectionCard>
+    );
+  }
+
+  if (tab === "chat") {
+    const chat = thread ? await getDealChat(thread.id) : null;
+    if (chat) {
+      // Opening a private conversation is recorded, so reviews stay accountable.
+      const me = await getCurrentProfile();
+      await logAdminAction(me.id, "chat.viewed", { entityType: "chat_thread", entityId: chat.threadId, metadata: { collaboration_id: id } });
+    }
+    body = !thread || !chat ? (
+      <SectionCard title="Chat">
+        <div className="text-sm text-muted">No chat thread yet.</div>
+      </SectionCard>
+    ) : (
+      <div className="dch">
+        <div className="dct-stats">
+          <div>
+            <b>{chat.messages.length}</b>
+            <small>Messages</small>
+          </div>
+          <div>
+            <b>{chat.messages.filter((m) => m.type === "file").length}</b>
+            <small>Files</small>
+          </div>
+          <div>
+            <b>{chat.messages.filter((m) => m.deletedAt).length}</b>
+            <small>Deleted (kept for review)</small>
+          </div>
+          <div>
+            <b>{chat.brandLastReadAt ? fmtDateTime(chat.brandLastReadAt) : "—"}</b>
+            <small>Brand last read</small>
+          </div>
+          <div>
+            <b>{chat.creatorLastReadAt ? fmtDateTime(chat.creatorLastReadAt) : "—"}</b>
+            <small>Creator last read</small>
+          </div>
+        </div>
+        <DealChatViewer messages={chat.messages} title={c.campaigns?.title ?? "Direct collaboration"} brandName={displayName(chat.brand)} creatorName={displayName(chat.creator)} />
+        <p className="dch-note">
+          <Icon name="shield" size={12} /> Only admins can see this. Your visit was recorded in the audit log.
+        </p>
+      </div>
+    );
+  }
+
+  if (tab === "actions") {
+    const actions: { href: string; label: string; desc: string; icon: IconName; danger?: boolean }[] = [
+      ...(thread ? [{ href: `${base}/message`, label: "Message both parties", desc: "Post a note into their chat", icon: "chat" as IconName }] : []),
+      ...(escrowHeld ? [{ href: `${base}/release`, label: "Release payout (dispute)", desc: `${fmtAdmin(amount - fee)} to the creator after ${pct}% fee`, icon: "wallet" as IconName }] : []),
+      ...(!closed ? [{ href: `${base}/cancel`, label: "Cancel collaboration", desc: escrowHeld ? `Optionally refund ${fmtAdmin(amount)} of secured funds` : "Notify both parties and lock chat", icon: "close" as IconName, danger: true }] : []),
+    ];
+    body = (
+      <SectionCard title="Admin actions" flush actions={<span className="text-xs text-muted">Each action opens its own page; both parties are notified.</span>}>
+        <DataTable
+          rows={[
+            ...(thread ? [{ kind: "lock" as const }] : []),
+            ...actions.map((a) => ({ kind: "link" as const, ...a })),
+          ]}
+          emptyTitle="No actions available"
+          emptyDesc="This collaboration is closed and has no chat."
+          columns={[
+            {
+              label: "Action",
+              render: (r) =>
+                r.kind === "lock" ? (
+                  <div className="dtl-action">
+                    <span className="dtl-action-ic">
+                      <Icon name="lock" size={15} />
                     </span>
-                  </span>
-                  <Icon name="chevronRight" size={13} />
-                </Link>
-              )}
-              {!closed && (
-                <Link href={`/admin/collaborations/${id}/cancel`} className="adm-manage-link danger">
-                  <span className="adm-manage-icon">
-                    <Icon name="close" size={14} />
-                  </span>
-                  <span className="adm-manage-text">
-                    <b>Cancel collaboration</b>
-                    <span>{escrowHeld ? `Optionally refund ${fmtAdmin(amount)} escrow` : "Notify both parties and lock chat"}</span>
-                  </span>
-                  <Icon name="chevronRight" size={13} />
-                </Link>
-              )}
-              {!thread && !escrowHeld && closed && <div className="text-sm text-muted">No actions available — this collaboration is closed.</div>}
-            </div>
-          </SectionCard>
+                    <b>{thread?.locked ? "Unlock chat" : "Lock chat"}</b>
+                  </div>
+                ) : (
+                  <div className="dtl-action">
+                    <span className={`dtl-action-ic${r.danger ? " danger" : ""}`}>
+                      <Icon name={r.icon} size={15} />
+                    </span>
+                    <b>{r.label}</b>
+                  </div>
+                ),
+            },
+            { label: "What it does", render: (r) => <span className="text-muted">{r.kind === "lock" ? (thread?.locked ? "Let both parties write again" : "Stop both parties from sending new messages") : r.desc}</span> },
+            {
+              label: "",
+              render: (r) =>
+                r.kind === "lock" ? (
+                  <ActionForm action={setChatLock.bind(null, id, !thread?.locked)} submitLabel={thread?.locked ? "Unlock chat" : "Lock chat"} submitClassName="btn btn-secondary btn-sm" inline />
+                ) : (
+                  <Link href={r.href} className={`btn btn-sm ${r.danger ? "btn-outline-danger" : "btn-secondary"}`}>
+                    Open <Icon name="chevronRight" size={12} />
+                  </Link>
+                ),
+            },
+          ]}
+        />
+      </SectionCard>
+    );
+  }
+
+  const people = await getProfilesMap([c.brand_id, c.creator_id]);
+
+  return (
+    <div className="aud">
+      <div className="breadcrumb">
+        <Link className="bc-link" href="/admin/collaborations">
+          Collaborations
+        </Link>
+        <Icon name="chevronRight" size={11} />
+        <span>
+          {displayName(people.get(c.brand_id))} → {displayName(people.get(c.creator_id))}
+        </span>
+      </div>
+
+      <div className="card mb-16 admin-user-hero">
+        <div className="avatar sz-64">
+          <Icon name="collab" size={26} />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="admin-user-hero-name">
+            {c.campaigns?.title ?? "Direct collaboration"}
+            <StatusBadge tone={COLLAB_STAGE_TONE[c.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[c.stage] ?? c.stage}</StatusBadge>
+            {thread?.locked && <StatusBadge tone="neutral">Chat locked</StatusBadge>}
+          </div>
+          <div className="aud-meta">
+            <Link className="link" href={`/admin/users/${c.brand_id}`}>
+              <Icon name="building" size={12} /> {displayName(people.get(c.brand_id))}
+            </Link>
+            <Link className="link" href={`/admin/users/${c.creator_id}`}>
+              <Icon name="creators" size={12} /> {displayName(people.get(c.creator_id))}
+            </Link>
+            {c.platform && <span>{c.platform}</span>}
+            <span>Started {fmtDate(c.created_at)}</span>
+          </div>
         </div>
       </div>
+
+      <div className="grid grid-4 mb-16">
+        <MetricCard label="Agreed Amount" value={fmtAdmin(amount)} icon="wallet" note={escrowHeld ? "Funds secured" : "Funds not secured yet"} />
+        <MetricCard label={`Platform Fee (${pct}%)`} value={fmtAdmin(fee)} icon="target" />
+        <MetricCard label="Creator Receives" value={fmtAdmin(amount - fee)} icon="dirham" />
+        <MetricCard label="Deadline" value={c.deadline ? fmtDate(c.deadline) : "Not set"} icon="clock" note={`Updated ${fmtDate(c.updated_at)}`} />
+      </div>
+
+      <div className="aud-tabs" role="tablist">
+        {tabs.map((t) => (
+          <Link key={t.key} href={tabHref(t.key)} role="tab" aria-selected={t.key === tab} className={`aud-tab${t.key === tab ? " active" : ""}`} scroll={false}>
+            <Icon name={t.icon} size={14} />
+            {t.label}
+            {t.count !== undefined && <span className="aud-count">{t.count}</span>}
+          </Link>
+        ))}
+      </div>
+
+      <div className="aud-body">{body}</div>
     </div>
   );
 }

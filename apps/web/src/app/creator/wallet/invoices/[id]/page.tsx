@@ -31,7 +31,7 @@ export default async function CreatorInvoicePage({ params }: { params: Promise<{
             <div className="inv-logo">
               BrandGills<span>.</span>
             </div>
-            <small>Issued through the BrandGills escrow</small>
+            <small>Issued through BrandGills secure payments</small>
           </div>
           <div className="inv-doc-meta">
             <h1>Invoice</h1>
@@ -95,7 +95,7 @@ export default async function CreatorInvoicePage({ params }: { params: Promise<{
 
         <footer className="inv-foot">
           <p>
-            Payment was held in escrow by BrandGills and released to the creator&apos;s wallet after the brand approved the content. Reference:
+            Payment was secured by BrandGills and released to the creator&apos;s wallet after the brand approved the content. Reference:
             collaboration {inv.collaborationId.slice(0, 8).toUpperCase()}.
           </p>
           <p>Amounts are shown in {currency.code}. This invoice was generated automatically and does not need a signature.</p>

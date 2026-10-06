@@ -30,7 +30,7 @@ export function getIntegrations(): Integration[] {
     {
       key: "payments",
       name: "Payment gateway — Razorpay / Cashfree",
-      impact: "Credits, memberships and escrow top-ups are credited without a real charge",
+      impact: "Credits, memberships and wallet top-ups are credited without a real charge",
       icon: "wallet",
       ok: !!env.RAZORPAY_KEY_ID || !!env.CASHFREE_APP_ID,
       core: true,

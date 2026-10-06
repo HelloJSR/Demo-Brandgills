@@ -329,7 +329,7 @@ export interface ChatThreadDetail {
 const PROGRESS_LABELS: Partial<Record<CollabStage, string>> = {
   invitation: "Invitation sent",
   agreement: "Agreement signed",
-  escrow_funded: "Escrow funded",
+  escrow_funded: "Funds secured",
   content_submission: "Content submitted",
   approval: "Content approved",
   payment: "Final payment",

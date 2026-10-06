@@ -10,7 +10,7 @@ export default async function BrandPaymentsPage() {
   const profile = await getCurrentProfile();
   const payments = await getBrandPayments(profile.id);
 
-  const escrowLocked = payments.filter((p) => p.paymentStatus === "Escrow Funded").reduce((s, p) => s + p.amount, 0);
+  const escrowLocked = payments.filter((p) => p.paymentStatus === "Funds Secured").reduce((s, p) => s + p.amount, 0);
   const released = payments.filter((p) => p.paymentStatus === "Released").reduce((s, p) => s + (p.releasedAmount ?? 0), 0);
   const pendingCount = payments.filter((p) => p.paymentStatus === "Pending").length;
 
@@ -27,9 +27,9 @@ export default async function BrandPaymentsPage() {
       />
 
       <div className="grid grid-3 mb-16">
-        <MetricCard label="Escrow Currently Locked" value={fmtCurrencyLocalized(escrowLocked, profile.country)} icon="lock" />
+        <MetricCard label="Funds Currently Secured" value={fmtCurrencyLocalized(escrowLocked, profile.country)} icon="lock" />
         <MetricCard label="Total Released to Creators" value={fmtCurrencyLocalized(released, profile.country)} icon="wallet" />
-        <MetricCard label="Awaiting Escrow Funding" value={pendingCount} icon="clock" />
+        <MetricCard label="Awaiting Funding" value={pendingCount} icon="clock" />
       </div>
 
       <div className="card">

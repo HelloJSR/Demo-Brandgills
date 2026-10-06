@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminDashboardData } from "@/lib/admin/dashboard-data";
-import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, displayName, getAdminPendingCounts, getProfilesMap, humanize } from "@/lib/admin/data";
+import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, dateRange, displayName, getAdminPendingCounts, getProfilesMap, humanize } from "@/lib/admin/data";
+import { DateRangeFilter } from "@/components/admin/DateRangeFilter";
 import { getIntegrations, integrationSummary } from "@/lib/admin/integrations";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { AreaChart, Donut, Sparkline } from "@/components/admin/AdminCharts";
@@ -15,6 +16,8 @@ const ROLE_COLORS: Record<string, string> = {
   brand: "var(--adm-accent)",
   agency: "var(--adm-ai-2)",
   sales: "var(--adm-teal)",
+  admin: "#64748b",
+  other: "#94a3b8",
 };
 
 function pctChange(now: number, before: number): { label: string; up: boolean } | null {
@@ -23,12 +26,13 @@ function pctChange(now: number, before: number): { label: string; up: boolean } 
   return { label: `${pct > 0 ? "+" : ""}${pct}%`, up: pct >= 0 };
 }
 
-export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
-  const { denied } = await searchParams;
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; from?: string; to?: string; range?: string }> }) {
+  const { denied, from, to, range } = await searchParams;
+  const { fromIso, toIso } = dateRange(from, to);
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const [data, pending, { data: auditRows }] = await Promise.all([
-    getAdminDashboardData(),
+    getAdminDashboardData({ fromIso, toIso }),
     getAdminPendingCounts(),
     supabase.from("admin_audit_log").select("id, admin_id, action, target_user_id, created_at").order("created_at", { ascending: false }).limit(6),
   ]);
@@ -48,7 +52,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const openTasks = tasks.reduce((s, t) => s + t.count, 0);
 
   const signups14 = data.signupsByDay.reduce((s, d) => s + d.count, 0);
-  const signupTrend = pctChange(signups14, data.signupsPrev14);
+  const signupTrend = pctChange(signups14, data.signupsPrev);
+  const periodWord = data.period.ranged ? "in this period" : "in the last 14 days";
   const firstName = (profile.full_name || "Admin").split(" ")[0];
   const today = fmtDate(new Date(nowMs()));
 
@@ -58,10 +63,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     insights.push({
       icon: signupTrend.up ? "trendUp" : "trendDown",
       tone: signupTrend.up ? "success" : "danger",
-      text: `${signups14} sign-ups in the last 14 days (${signupTrend.label} vs the 14 days before).`,
+      text: `${signups14} sign-ups ${periodWord} (${signupTrend.label} vs the period before).`,
     });
   } else {
-    insights.push({ icon: "users", tone: "neutral", text: "No sign-ups in the last 4 weeks yet — share referral links to get started." });
+    insights.push({ icon: "users", tone: "neutral", text: `No sign-ups ${periodWord} — share referral links to get started.` });
   }
   insights.push(
     openTasks > 0
@@ -79,26 +84,31 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     });
   }
 
+  const roles = data.users.byRole;
+  const totalUsers = data.users.total;
+  const share = (n: number) => (totalUsers ? Math.round((n / totalUsers) * 100) : 0);
+  const brandSide = (roles.brand ?? 0) + (roles.agency ?? 0);
+  // The cards below always add up to Total Users: Creators + Brands & Agencies + Sales Team + Admins (+ Other, if any).
+  const peopleCards: { label: string; value: number; icon: IconName; tone: string; href: string; note: string; spark?: number[]; trend?: { label: string; up: boolean } | null }[] = [
+    { label: "Total Users", value: totalUsers, icon: "users", tone: "gold", href: "/admin/users", note: data.period.ranged ? "Joined in this period" : `+${data.users.newInPeriod} in 30 days`, spark: data.signupsByDay.map((d) => d.count), trend: signupTrend },
+    { label: "Creators", value: roles.creator ?? 0, icon: "creators", tone: "violet", href: "/admin/users/creators", note: `${share(roles.creator ?? 0)}% of all users` },
+    { label: "Brands & Agencies", value: brandSide, icon: "building", tone: "blue", href: "/admin/users/brands", note: `${roles.brand ?? 0} brands · ${roles.agency ?? 0} agencies` },
+    { label: "Sales Team", value: roles.sales ?? 0, icon: "sales", tone: "green", href: "/admin/users/sales", note: `${share(roles.sales ?? 0)}% of all users` },
+    { label: "Admins & Staff", value: (roles.admin ?? 0) + (roles.other ?? 0), icon: "shield", tone: "slate", href: "/admin/team", note: `${share((roles.admin ?? 0) + (roles.other ?? 0))}% of all users` },
+  ];
+
   const kpis = [
-    {
-      label: "Total Users",
-      value: data.users.total.toLocaleString("en-IN"),
-      icon: "users" as IconName,
-      note: `+${data.users.newLast30} in 30 days`,
-      trend: signupTrend,
-      spark: data.signupsByDay.map((d) => d.count),
-    },
     { label: "Live Campaigns", value: data.campaigns.live.toLocaleString("en-IN"), icon: "campaigns" as IconName, note: `${data.campaigns.total} total · ${data.campaigns.completed} completed` },
     { label: "Active Collaborations", value: data.collaborations.active.toLocaleString("en-IN"), icon: "collab" as IconName, note: `${data.collaborations.completed} completed` },
     { label: "Platform Revenue", value: fmtAdmin(data.finance.commission), icon: "dirham" as IconName, note: "Commission on payouts" },
+    { label: data.memberships.sold ? "Memberships Sold" : "Active Memberships", value: data.memberships.count.toLocaleString("en-IN"), icon: "loyalty" as IconName, note: data.memberships.sold ? "Bought in this period" : "Plans running right now" },
   ];
 
   const stats = [
     { label: "Completed GMV", value: fmtAdmin(data.collaborations.gmv), icon: "trendUp" as IconName },
-    { label: "Escrow Deposits", value: fmtAdmin(data.finance.escrowDeposits), icon: "lock" as IconName },
+    { label: "Secured Deposits", value: fmtAdmin(data.finance.escrowDeposits), icon: "lock" as IconName },
     { label: "Paid to Creators", value: fmtAdmin(data.finance.payoutsReleased), icon: "wallet" as IconName },
-    { label: "Active Memberships", value: data.memberships.active.toLocaleString("en-IN"), icon: "loyalty" as IconName },
-    { label: "AI Generations (30d)", value: data.ai.callsLast30.toLocaleString("en-IN"), icon: "ai" as IconName },
+    { label: data.period.ranged ? "AI Generations" : "AI Generations (30d)", value: data.ai.calls.toLocaleString("en-IN"), icon: "ai" as IconName },
   ];
 
   return (
@@ -107,7 +117,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <section className="adm-hero">
         <div className="adm-hero-main">
           <div className="adm-hero-eyebrow">
-            <span className="adm-live-dot" /> Platform overview · {today}
+            <span className="adm-live-dot" /> Platform overview · {data.period.ranged ? data.period.label : today}
           </div>
           <h2>Welcome back, {firstName}</h2>
           <p>
@@ -119,10 +129,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               <>All review queues are clear</>
             )}
             {" · "}
-            <b>{data.users.newLast30}</b> new user{data.users.newLast30 === 1 ? "" : "s"} this month
+            <b>{data.users.newInPeriod}</b> new user{data.users.newInPeriod === 1 ? "" : "s"} {data.period.ranged ? "in this period" : "this month"}
           </p>
         </div>
         <div className="adm-hero-actions">
+          {/* One date range for the whole dashboard. */}
+          <form method="get" action="/admin/dashboard" className="adm-hero-date">
+            <DateRangeFilter key={`${from ?? ""}|${to ?? ""}|${range ?? ""}`} from={from} to={to} range={range} />
+          </form>
           <Link href="/admin/reports" className="btn btn-secondary">
             <Icon name="reports" size={15} /> Reports
           </Link>
@@ -133,91 +147,60 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       </section>
 
 
-      <div className="adm-audience">
-        {[
-          {
-            key: "creators",
-            title: "Active Creators",
-            icon: "creators" as IconName,
-            a: data.audience.creators,
-            sub: `of ${data.audience.creators.total.toLocaleString("en-IN")} creator accounts`,
-            split: null as string | null,
-            href: "/admin/users?role=creator&status=active",
-          },
-          {
-            key: "brands",
-            title: "Active Brands & Agencies",
-            icon: "building" as IconName,
-            a: data.audience.brands,
-            sub: `of ${data.audience.brands.total.toLocaleString("en-IN")} brand & agency accounts`,
-            split: `${(data.audience.brands.active - data.audience.brands.agencies).toLocaleString("en-IN")} brands · ${data.audience.brands.agencies.toLocaleString("en-IN")} agencies`,
-            href: "/admin/users?role=brand&status=active",
-          },
-        ].map((c) => {
-          const share = c.a.total ? Math.round((c.a.active / c.a.total) * 100) : 0;
-          return (
-            <Link href={c.href} className={`adm-aud-card is-${c.key}`} key={c.key}>
-              <div className="adm-aud-top">
-                <span className="adm-aud-icon">
-                  <Icon name={c.icon} size={18} />
+      <div className="adm-people">
+        {peopleCards.map((p, i) => (
+          <Link href={p.href} className={`adm-person tone-${p.tone}${i === 0 ? " is-total" : ""}`} key={p.label}>
+            <div className="adm-person-top">
+              <span className="adm-person-ic">
+                <Icon name={p.icon} size={17} />
+              </span>
+              <span className="adm-person-label">{p.label}</span>
+              {p.trend && (
+                <span className={`adm-trend ${p.trend.up ? "up" : "down"}`}>
+                  <Icon name={p.trend.up ? "trendUp" : "trendDown"} size={11} />
+                  {p.trend.label}
                 </span>
-                <span className="adm-aud-title">{c.title}</span>
-                <span className="adm-aud-go">
-                  View <Icon name="chevronRight" size={11} />
-                </span>
+              )}
+            </div>
+            <div className="adm-person-value">{p.value.toLocaleString("en-IN")}</div>
+            <div className="adm-person-foot">
+              <span>{p.note}</span>
+              {p.spark && <Sparkline values={p.spark} id={`ppl${i}`} />}
+            </div>
+            {i > 0 && (
+              <div className="adm-person-bar" aria-hidden>
+                <i style={{ width: `${share(p.value)}%` }} />
               </div>
-              <div className="adm-aud-main">
-                <div>
-                  <div className="adm-aud-value">{c.a.active.toLocaleString("en-IN")}</div>
-                  <div className="adm-aud-sub">{c.sub}</div>
-                </div>
-                <Sparkline values={c.a.signupsByDay} id={`aud-${c.key}`} />
-              </div>
-              <div className="adm-aud-bar" aria-hidden>
-                <i style={{ width: `${share}%` }} />
-              </div>
-              <div className="adm-aud-foot">
-                <span>
-                  <b>{share}%</b> active
-                </span>
-                <span>
-                  <b>+{c.a.newLast30.toLocaleString("en-IN")}</b> new in 30 days
-                </span>
-                <span>
-                  <b>{c.a.pending.toLocaleString("en-IN")}</b> pending
-                </span>
-                {c.split && <span className="adm-aud-split">{c.split}</span>}
-              </div>
-            </Link>
-          );
-        })}
+            )}
+          </Link>
+        ))}
       </div>
+      <p className="adm-people-sum">
+        {peopleCards
+          .slice(1)
+          .map((p) => `${p.value.toLocaleString("en-IN")} ${p.label.toLowerCase()}`)
+          .join(" + ")}{" "}
+        = <b>{totalUsers.toLocaleString("en-IN")}</b> total users
+      </p>
 
       <div className="adm-kpis">
-        {kpis.map((k, i) => (
+        {kpis.map((k) => (
           <div className="adm-kpi" key={k.label}>
             <div className="adm-kpi-top">
               <span className="adm-kpi-icon">
                 <Icon name={k.icon} size={16} />
               </span>
               <span className="adm-kpi-label">{k.label}</span>
-              {k.trend && (
-                <span className={`adm-trend ${k.trend.up ? "up" : "down"}`}>
-                  <Icon name={k.trend.up ? "trendUp" : "trendDown"} size={11} />
-                  {k.trend.label}
-                </span>
-              )}
             </div>
             <div className="adm-kpi-value">{k.value}</div>
             <div className="adm-kpi-foot">
               <span>{k.note}</span>
-              {k.spark && <Sparkline values={k.spark} id={`k${i}`} />}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="adm-stat-strip">
+      <div className="adm-stat-strip adm-stat-strip-4">
         {stats.map((s) => (
           <div className="adm-stat" key={s.label}>
             <span className="adm-stat-icon">
@@ -236,21 +219,21 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           <div className="adm-panel-head">
             <div>
               <h3>User growth</h3>
-              <p>Daily sign-ups · last 14 days</p>
+              <p>{data.signupGrain === "day" ? "Daily" : data.signupGrain === "week" ? "Weekly" : "Monthly"} sign-ups · {data.period.ranged ? data.period.label : "last 14 days"}</p>
             </div>
             <div className="adm-panel-kpi">
               <b>{signups14}</b>
               {signupTrend && <span className={`adm-trend ${signupTrend.up ? "up" : "down"}`}>{signupTrend.label}</span>}
             </div>
           </div>
-          <AreaChart data={data.signupsByDay} label="Daily sign-ups over the last 14 days" />
+          <AreaChart data={data.signupsByDay} label="Sign-ups over time" />
         </div>
 
         <div className="adm-panel">
           <div className="adm-panel-head">
             <div>
               <h3>Users by role</h3>
-              <p>All accounts on the platform</p>
+              <p>{data.period.ranged ? "Accounts that joined in this period" : "All accounts on the platform"}</p>
             </div>
             <Link href="/admin/users" className="adm-link">
               Manage <Icon name="chevronRight" size={12} />

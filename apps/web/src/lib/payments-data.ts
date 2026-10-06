@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import type { CollabStage } from "@brandgills/shared";
 
-export type PaymentStatus = "Pending" | "Escrow Funded" | "Released" | "Cancelled";
+export type PaymentStatus = "Pending" | "Funds Secured" | "Released" | "Cancelled";
 
 export interface PaymentRow {
   collaborationId: string;
@@ -75,7 +75,7 @@ export async function getBrandPayments(brandId: string): Promise<PaymentRow[]> {
     let paymentStatus: PaymentStatus = "Pending";
     if (CANCELLED_STAGES.has(c.stage)) paymentStatus = "Cancelled";
     else if (payoutTx) paymentStatus = "Released";
-    else if (escrowTx) paymentStatus = "Escrow Funded";
+    else if (escrowTx) paymentStatus = "Funds Secured";
 
     return {
       collaborationId: c.id,

@@ -123,7 +123,7 @@ export default async function AdminPricingPage() {
           </div>
           <div className="adm-summary-rows">
             <div>
-              <span>Escrow release</span>
+              <span>Secured-funds release</span>
               <b>On brand approval</b>
             </div>
             <div>

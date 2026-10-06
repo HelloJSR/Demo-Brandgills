@@ -20,7 +20,7 @@ const STUDIO: { href: string; title: string; text: string; icon: IconName; cta: 
   { href: "/brand/campaigns/new", title: "Post a campaign brief", text: "Describe the collaboration, set the budget and let creators apply.", icon: "campaigns", cta: "Post" },
   { href: "/brand/discovery", title: "Discover creators", text: "Search by niche, reach, engagement and audience — then invite.", icon: "discovery", cta: "Search" },
   { href: "/brand/ai-studio", title: "AI Content Studio", text: "Ad copy, captions, blogs, posters and short videos in seconds.", icon: "ai", cta: "Create" },
-  { href: "/brand/wallet", title: "Wallet & escrow", text: "Top up, fund escrow and track every payout to creators.", icon: "wallet", cta: "Open" },
+  { href: "/brand/wallet", title: "Wallet & secured funds", text: "Top up, secure funds and track every payout to creators.", icon: "wallet", cta: "Open" },
 ];
 
 function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; title: string; accent?: string; action?: React.ReactNode }) {
@@ -55,8 +55,8 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
   const heroSub =
     data.tagline ||
     (live > 0
-      ? `${live} campaign${live === 1 ? "" : "s"} live with ${money(data.campaignMetrics.escrowLocked)} secured in escrow.`
-      : "Post a brief or invite a creator directly — payments stay safe in escrow until you approve the content.");
+      ? `${live} campaign${live === 1 ? "" : "s"} live with ${money(data.campaignMetrics.escrowLocked)} secured.`
+      : "Post a brief or invite a creator directly — payments stay secured until you approve the content.");
 
   const stats = [
     { value: String(data.active), label: "Active collabs" },
@@ -110,7 +110,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
             </span>
             <span className="db-float f2">
               <Icon name="lock" size={13} />
-              <b>{money(data.campaignMetrics.escrowLocked)}</b> in escrow
+              <b>{money(data.campaignMetrics.escrowLocked)}</b> secured
             </span>
             <span className="db-float f3">
               <Icon name="mail" size={13} />

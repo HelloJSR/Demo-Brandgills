@@ -16,7 +16,7 @@ export interface NotifCategoryMeta {
 export const NOTIF_CATEGORIES: NotifCategoryMeta[] = [
   { key: "collaboration", label: "Collaborations", description: "Invites, applications, agreements, deliverables and approvals." },
   { key: "message", label: "Messages", description: "New chat messages, offers and shared files." },
-  { key: "payment", label: "Payments", description: "Escrow funded, payouts released, withdrawals.", inappLocked: true },
+  { key: "payment", label: "Payments", description: "Funds secured, payouts released, withdrawals.", inappLocked: true },
   { key: "campaign", label: "Campaigns", description: "New briefs that match you and updates to ones you applied to." },
   { key: "announcement", label: "Announcements", description: "Product news and platform updates from BrandGills." },
   { key: "support", label: "Support", description: "Replies to your support tickets." },

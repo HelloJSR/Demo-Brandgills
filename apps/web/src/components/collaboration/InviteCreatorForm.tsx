@@ -6,7 +6,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { CAMPAIGN_PLATFORMS, CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 
-const PAYMENT_TERMS_PRESETS = ["100% on approval, held in escrow", "50% upfront, 50% on approval", "Net 15 after content approval", "Custom"];
+const PAYMENT_TERMS_PRESETS = ["100% on approval, secured by BrandGills", "50% upfront, 50% on approval", "Net 15 after content approval", "Custom"];
 const USAGE_RIGHTS_PRESETS = ["Organic use only, 6 months", "Organic + paid ads (whitelisting), 6 months", "Exclusive usage rights, 12 months", "Custom"];
 
 export function InviteCreatorForm({
@@ -135,7 +135,7 @@ export function InviteCreatorForm({
               Offer Amount ({currencyCode}) <span className="req">*</span>
             </label>
             <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder={currencyCode === "INR" ? "15000" : "1000"} required />
-            <div className="hint">Locked in escrow once the creator accepts and both sides sign.</div>
+            <div className="hint">Secured once the creator accepts and both sides sign.</div>
           </div>
           <div className="field">
             <label htmlFor="deadline">

@@ -27,7 +27,7 @@ const STUDIO: { href: string; title: string; text: string; icon: IconName; cta: 
   { href: "/creator/campaigns", title: "Find collaborations", text: "Open brand briefs that match your niche, reach and platforms.", icon: "discovery", cta: "Browse" },
   { href: "/creator/ai-studio", title: "AI Content Studio", text: "Captions, hashtags, scripts, images and short videos in seconds.", icon: "ai", cta: "Coming soon" },
   { href: "/creator/media-kit", title: "Media kit", text: "A public, shareable page with your reach, audience and rate card.", icon: "mediakit", cta: "Share" },
-  { href: "/creator/wallet", title: "Wallet & payouts", text: "Escrow-protected earnings, withdrawals and invoices.", icon: "wallet", cta: "Open" },
+  { href: "/creator/wallet", title: "Wallet & payouts", text: "Protected earnings, withdrawals and invoices.", icon: "wallet", cta: "Open" },
 ];
 
 function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; title: string; accent?: string; action?: React.ReactNode }) {

@@ -10757,7 +10757,7 @@ small,
   background: color-mix(in srgb, var(--color-text) 7%, transparent);
 }
 
-/* Row details panel (slides in from the left) */
+/* Row details panel (slides in from the right) */
 .dtable-drawer tbody tr.drw-row,
 tr.drw-row {
   cursor: pointer;
@@ -10783,14 +10783,14 @@ tr.drw-row:focus-visible {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  right: 0;
   width: min(480px, 100%);
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
   color: var(--color-text);
-  border-right: 1px solid var(--color-border);
-  box-shadow: 24px 0 60px rgba(0, 0, 0, 0.3);
+  border-left: 1px solid var(--color-border);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.3);
   animation: drw-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .drw-head {
@@ -10876,7 +10876,7 @@ tr.drw-row:focus-visible {
 }
 @keyframes drw-in {
   from {
-    transform: translateX(-100%);
+    transform: translateX(100%);
   }
 }
 .drw-steps {
@@ -11072,5 +11072,153 @@ tr.drw-row:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .other-detail {
     animation: none;
+  }
+}
+
+/* ======== Details panel: wider, with a header badge, card-style details and a pinned decision bar ======== */
+.drw-panel {
+  width: min(680px, 100%);
+}
+.drw-head {
+  align-items: center;
+  gap: 14px;
+  padding: 22px 26px 18px;
+  background: linear-gradient(135deg, var(--color-gold-soft), var(--color-surface) 75%);
+}
+.drw-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.drw-head h3 {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.drw-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.drw-body {
+  padding: 22px 26px 28px;
+}
+.drw-section h4 {
+  margin-bottom: 10px;
+}
+.drw-section + .drw-section {
+  margin-top: 24px;
+}
+.drw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.drw-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  font-size: 12.5px;
+}
+.drw-chips span.bad {
+  border-color: color-mix(in srgb, var(--color-danger, #e5484d) 40%, transparent);
+  color: var(--color-danger, #e5484d);
+}
+.drw-chips span.good {
+  color: #22a06b;
+}
+.drw-dl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.drw-dl-grid > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+}
+.drw-dl-grid > div + div {
+  border-top: 1px solid var(--color-border);
+}
+.drw-dl-grid dt {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.drw-dl-grid dd {
+  text-align: left;
+  font-size: 13.5px;
+}
+.drw-body .vd-review-row {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.drw-foot {
+  padding: 16px 26px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+}
+.drw-decision {
+  display: grid;
+  gap: 10px;
+}
+.drw-decision-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.drw-decision .admin-inline-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.drw-decision .admin-inline-form input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+}
+.drw-decision .admin-inline-actions {
+  flex: 0 0 auto;
+}
+.drw-decision .admin-inline-actions .btn {
+  height: 38px;
+}
+.drw-decision .admin-inline-form:first-of-type .admin-inline-actions {
+  flex: 1;
+}
+.drw-decision .admin-inline-form:first-of-type .btn {
+  width: 100%;
+}
+@media (max-width: 560px) {
+  .drw-dl-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

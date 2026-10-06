@@ -4,28 +4,37 @@ import type { AccountStatus, AccountType } from "@brandgills/shared";
 // Platform-wide KPIs for the Admin Dashboard (proposal §4.18: "platform
 // statistics, active users, campaigns, revenue, memberships, AI usage,
 // pending approvals and operational KPIs").
+//
+// With no date range the numbers are "all time" (and the sign-up chart shows
+// the last 14 days). With a range, every figure that has a date — people who
+// joined, campaigns created, collaborations started, money moved, memberships
+// sold, AI used — is counted inside that range only.
 
 const DONE_STAGES = ["payment", "completion", "rating"];
 const CLOSED_STAGES = [...DONE_STAGES, "declined", "cancelled"];
 const LIVE_CAMPAIGN_STATUSES = ["published", "applications_open", "creator_selection", "negotiation", "agreement_pending", "in_progress", "content_review"];
 
 export interface AdminDashboardData {
-  users: { total: number; active: number; newLast30: number; byRole: Record<string, number> };
-  /** Active (status = active) accounts per side of the marketplace. */
-  audience: {
-    creators: { active: number; total: number; newLast30: number; pending: number; signupsByDay: number[] };
-    /** Brand + Agency accounts (agencies / agents are brand accounts with a label). */
-    brands: { active: number; total: number; agencies: number; newLast30: number; pending: number; signupsByDay: number[] };
+  period: { ranged: boolean; label: string; from: string | null; to: string | null };
+  users: {
+    total: number;
+    active: number;
+    newInPeriod: number;
+    /** creator, brand, agency, sales, admin — these always add up to `total`. */
+    byRole: Record<string, number>;
   };
   campaigns: { total: number; live: number; completed: number };
   collaborations: { active: number; completed: number; gmv: number };
   finance: { commission: number; escrowDeposits: number; payoutsReleased: number; withdrawalsPaid: number };
-  memberships: { active: number };
-  ai: { callsLast30: number; creditsLast30: number };
+  /** Active plans right now — or, with a range, plans sold in it. */
+  memberships: { count: number; sold: boolean };
+  ai: { calls: number; credits: number };
   attention: { unsignedAgreements: number; overdueDeliverables: number; draftCampaigns: number };
   signupsByDay: { label: string; count: number }[];
-  /** Sign-ups in the 14 days before the charted window (for the trend). */
-  signupsPrev14: number;
+  /** How the chart is grouped ("day" / "week" / "month"). */
+  signupGrain: "day" | "week" | "month";
+  /** Sign-ups in the equally long period before the charted one (for the trend). */
+  signupsPrev: number;
   recentSignups: { id: string; account_type: AccountType; status: AccountStatus; full_name: string | null; business_name: string | null; username: string | null; created_at: string }[];
 }
 
@@ -33,24 +42,55 @@ function sum(rows: { amount?: number | null; platform_fee?: number | null }[] | 
   return (rows ?? []).reduce((s, r) => s + Number(r[key] ?? 0), 0);
 }
 
-export async function getAdminDashboardData(): Promise<AdminDashboardData> {
+const p2 = (n: number) => String(n).padStart(2, "0");
+const dayKey = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const mondayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+
+export async function getAdminDashboardData(range?: { fromIso: string | null; toIso: string | null }): Promise<AdminDashboardData> {
   const supabase = await createClient();
   const now = new Date();
-  const since30 = new Date(now.getTime() - 30 * 86_400_000).toISOString();
-  const since14 = new Date(now.getTime() - 13 * 86_400_000);
-  since14.setHours(0, 0, 0, 0);
+  const fromIso = range?.fromIso ?? null;
+  const toIso = range?.toIso ?? null;
+  const ranged = !!(fromIso || toIso);
   const today = now.toISOString().slice(0, 10);
 
+  // The charted window: the chosen range, or the last 14 days.
+  const periodEnd = toIso ? new Date(toIso) : now;
+  const periodStart = fromIso ? new Date(fromIso) : new Date(new Date(periodEnd.getFullYear(), periodEnd.getMonth(), periodEnd.getDate() - 13));
+  periodStart.setHours(0, 0, 0, 0);
+  const spanDays = Math.max(1, Math.round((periodEnd.getTime() - periodStart.getTime()) / 86_400_000));
+  const grain: "day" | "week" | "month" = spanDays <= 31 ? "day" : spanDays <= 180 ? "week" : "month";
+  const prevEnd = new Date(periodStart.getTime() - 1);
+  const prevStart = new Date(periodStart.getTime() - (periodEnd.getTime() - periodStart.getTime()));
+
+  const fmtShort = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const label = ranged ? `${fromIso ? fmtShort(periodStart) : "Start"} – ${toIso ? fmtShort(periodEnd) : fmtShort(now)}` : "All time";
+
+  /** Restrict a query to the chosen dates on `column` (no-op when no range). */
+  const inRange = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T, column = "created_at"): T => {
+    let out = q;
+    if (fromIso) out = out.gte(column, fromIso);
+    if (toIso) out = out.lte(column, toIso);
+    return out;
+  };
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
+  const profilesIn = (type?: string) => {
+    let q = supabase.from("profiles").select("id", { count: "exact", head: true });
+    if (type) q = q.eq("account_type", type);
+    return inRange(q);
+  };
+  const campaignsIn = () => inRange(supabase.from("campaigns").select("id", { count: "exact", head: true }));
+  const since30 = new Date(now.getTime() - 30 * 86_400_000).toISOString();
 
   const [
     total,
     active,
-    newLast30,
+    newInPeriod,
     creators,
     brands,
     agencies,
     sales,
+    admins,
     campaignsTotal,
     campaignsLive,
     campaignsCompleted,
@@ -59,96 +99,76 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     { data: payouts },
     { data: escrow },
     { data: withdrawals },
-    membershipsActive,
+    membershipsCount,
     { data: aiRows },
     unsignedAgreements,
     overdueDeliverables,
     draftCampaigns,
     { data: recentSignups },
     { data: signupRows },
-    signupsPrev14,
-    activeCreators,
-    activeBrands,
-    activeAgencies,
-    newCreators30,
-    newBrands30,
-    pendingCreators,
-    pendingBrands,
+    signupsPrev,
   ] = await Promise.all([
-    count(supabase.from("profiles").select("id", { count: "exact", head: true })),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "active")),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since30)),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator")),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "brand")),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "agency")),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "sales")),
-    count(supabase.from("campaigns").select("id", { count: "exact", head: true })),
-    count(supabase.from("campaigns").select("id", { count: "exact", head: true }).in("status", LIVE_CAMPAIGN_STATUSES)),
-    count(supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("status", "completed")),
-    count(supabase.from("collaborations").select("id", { count: "exact", head: true }).not("stage", "in", `(${CLOSED_STAGES.join(",")})`)),
-    supabase.from("collaborations").select("amount").in("stage", DONE_STAGES).limit(5000),
-    supabase.from("wallet_transactions").select("amount, platform_fee").eq("type", "collaboration_payout").limit(5000),
-    supabase.from("wallet_transactions").select("amount").eq("type", "escrow_deposit").limit(5000),
-    supabase.from("withdrawal_requests").select("amount").eq("status", "paid").limit(5000),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).gt("membership_expires_at", now.toISOString())),
-    supabase.from("ai_usage_logs").select("credits_used").gte("created_at", since30).limit(10000),
+    count(profilesIn()),
+    count(profilesIn().eq("status", "active")),
+    // "New" = joined in the chosen range, or in the last 30 days when there is none.
+    count(ranged ? profilesIn() : supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since30)),
+    count(profilesIn("creator")),
+    count(profilesIn("brand")),
+    count(profilesIn("agency")),
+    count(profilesIn("sales")),
+    count(profilesIn("admin")),
+    count(campaignsIn()),
+    count(campaignsIn().in("status", LIVE_CAMPAIGN_STATUSES)),
+    count(campaignsIn().eq("status", "completed")),
+    count(inRange(supabase.from("collaborations").select("id", { count: "exact", head: true })).not("stage", "in", `(${CLOSED_STAGES.join(",")})`)),
+    inRange(supabase.from("collaborations").select("amount").in("stage", DONE_STAGES)).limit(5000),
+    inRange(supabase.from("wallet_transactions").select("amount, platform_fee").eq("type", "collaboration_payout")).limit(5000),
+    inRange(supabase.from("wallet_transactions").select("amount").eq("type", "escrow_deposit")).limit(5000),
+    inRange(supabase.from("withdrawal_requests").select("amount").eq("status", "paid"), "processed_at").limit(5000),
+    ranged
+      ? count(inRange(supabase.from("membership_subscriptions").select("id", { count: "exact", head: true })))
+      : count(supabase.from("profiles").select("id", { count: "exact", head: true }).gt("membership_expires_at", now.toISOString())),
+    (ranged ? inRange(supabase.from("ai_usage_logs").select("credits_used")) : supabase.from("ai_usage_logs").select("credits_used").gte("created_at", since30)).limit(10000),
     count(supabase.from("agreements").select("id", { count: "exact", head: true }).eq("status", "pending_signature")),
     count(supabase.from("deliverables").select("id", { count: "exact", head: true }).lt("due_date", today).in("status", ["pending", "revision_requested"])),
     count(supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("status", "draft")),
-    supabase
-      .from("profiles")
-      .select("id, account_type, status, full_name, business_name, username, created_at")
+    inRange(supabase.from("profiles").select("id, account_type, status, full_name, business_name, username, created_at"))
       .order("created_at", { ascending: false })
       .limit(8),
-    supabase.from("profiles").select("created_at, account_type").gte("created_at", since14.toISOString()).limit(5000),
-    count(
-      supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", new Date(since14.getTime() - 14 * 86_400_000).toISOString())
-        .lt("created_at", since14.toISOString()),
-    ),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator").eq("status", "active")),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", ["brand", "agency"]).eq("status", "active")),
-    count(
-      supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .in("account_type", ["brand", "agency"])
-        .eq("status", "active")
-        .or("account_type.eq.agency,metadata->>business_type.eq.agency,metadata->>business_type.eq.agent"),
-    ),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator").gte("created_at", since30)),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", ["brand", "agency"]).gte("created_at", since30)),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator").in("status", ["pending_verification", "pending_approval"])),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", ["brand", "agency"]).in("status", ["pending_verification", "pending_approval"])),
+    supabase.from("profiles").select("created_at").gte("created_at", periodStart.toISOString()).lte("created_at", periodEnd.toISOString()).limit(20000),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", prevStart.toISOString()).lte("created_at", prevEnd.toISOString())),
   ]);
 
-  const signupsByDay: { label: string; count: number }[] = [];
-  const perDay = new Map<string, number>();
-  const creatorDay = new Map<string, number>();
-  const brandDay = new Map<string, number>();
-  for (const r of (signupRows ?? []) as { created_at: string; account_type: string }[]) {
-    const key = new Date(r.created_at).toLocaleDateString("en-CA");
-    perDay.set(key, (perDay.get(key) ?? 0) + 1);
-    if (r.account_type === "creator") creatorDay.set(key, (creatorDay.get(key) ?? 0) + 1);
-    else if (r.account_type === "brand" || r.account_type === "agency") brandDay.set(key, (brandDay.get(key) ?? 0) + 1);
+  // ---- sign-up chart: one point per day / week / month of the window ----
+  const keyOf = (d: Date) => (grain === "day" ? dayKey(d) : grain === "week" ? dayKey(mondayOf(d)) : `${d.getFullYear()}-${p2(d.getMonth() + 1)}`);
+  const perBucket = new Map<string, number>();
+  for (const r of (signupRows ?? []) as { created_at: string }[]) {
+    const k = keyOf(new Date(r.created_at));
+    perBucket.set(k, (perBucket.get(k) ?? 0) + 1);
   }
-  const days = Array.from({ length: 14 }, (_, i) => new Date(since14.getTime() + i * 86_400_000).toLocaleDateString("en-CA"));
-  for (let i = 0; i < 14; i++) {
-    const d = new Date(since14.getTime() + i * 86_400_000);
-    signupsByDay.push({
-      label: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
-      count: perDay.get(d.toLocaleDateString("en-CA")) ?? 0,
-    });
+  const signupsByDay: { label: string; count: number }[] = [];
+  if (grain === "day") {
+    for (let d = new Date(periodStart); d <= periodEnd; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      signupsByDay.push({ label: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }), count: perBucket.get(dayKey(d)) ?? 0 });
+    }
+  } else if (grain === "week") {
+    for (let d = mondayOf(periodStart); d <= periodEnd; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) {
+      signupsByDay.push({ label: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }), count: perBucket.get(dayKey(d)) ?? 0 });
+    }
+  } else {
+    for (let d = new Date(periodStart.getFullYear(), periodStart.getMonth(), 1); d <= periodEnd; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      signupsByDay.push({ label: d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }), count: perBucket.get(keyOf(d)) ?? 0 });
+    }
   }
 
+  const byRole: Record<string, number> = { creator: creators, brand: brands, agency: agencies, sales, admin: admins };
+  // Anything that isn't one of the five roles shows up as "Other", so the split always adds up to the total.
+  const other = total - (creators + brands + agencies + sales + admins);
+  if (other > 0) byRole.other = other;
+
   return {
-    users: { total, active, newLast30, byRole: { creator: creators, brand: brands, agency: agencies, sales } },
-    audience: {
-      creators: { active: activeCreators, total: creators, newLast30: newCreators30, pending: pendingCreators, signupsByDay: days.map((d) => creatorDay.get(d) ?? 0) },
-      brands: { active: activeBrands, total: brands + agencies, agencies: activeAgencies, newLast30: newBrands30, pending: pendingBrands, signupsByDay: days.map((d) => brandDay.get(d) ?? 0) },
-    },
+    period: { ranged, label, from: fromIso, to: toIso },
+    users: { total, active, newInPeriod, byRole },
     campaigns: { total: campaignsTotal, live: campaignsLive, completed: campaignsCompleted },
     collaborations: { active: collabsActive, completed: (doneCollabs ?? []).length, gmv: sum(doneCollabs) },
     finance: {
@@ -157,14 +177,15 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       payoutsReleased: sum(payouts),
       withdrawalsPaid: sum(withdrawals),
     },
-    memberships: { active: membershipsActive },
+    memberships: { count: membershipsCount, sold: ranged },
     ai: {
-      callsLast30: (aiRows ?? []).length,
-      creditsLast30: ((aiRows ?? []) as { credits_used: number }[]).reduce((s, r) => s + (r.credits_used ?? 0), 0),
+      calls: (aiRows ?? []).length,
+      credits: ((aiRows ?? []) as { credits_used: number }[]).reduce((s, r) => s + (r.credits_used ?? 0), 0),
     },
     attention: { unsignedAgreements, overdueDeliverables, draftCampaigns },
     signupsByDay,
-    signupsPrev14,
+    signupGrain: grain,
+    signupsPrev,
     recentSignups: (recentSignups ?? []) as AdminDashboardData["recentSignups"],
   };
 }

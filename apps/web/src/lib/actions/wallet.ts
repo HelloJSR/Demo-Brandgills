@@ -5,9 +5,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/platform-settings";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
-import { recordSaleWithOverrides } from "@/lib/sales-commission";
+import { razorpayConfigured } from "@/lib/razorpay";
+import { activateMembership } from "@/lib/membership";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -28,6 +29,8 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   // ones can be bought.
   const pkg = (await getCreditPackages()).find((p) => p.id === packageId);
   if (!pkg) return { error: "Select a credit package." };
+  // With Razorpay connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
+  if (razorpayConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
 
   const { error } = await supabase.from("credit_transactions").insert({
     profile_id: profile.id,
@@ -53,7 +56,7 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
 export async function fundEscrow(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   if (profile.account_type !== "brand" && profile.account_type !== "agency") {
-    return { error: "Only brand accounts can fund escrow." };
+    return { error: "Only brand accounts can top up the wallet." };
   }
 
   // Entered in the brand's own currency; stored in INR.
@@ -61,11 +64,13 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
   const localAmount = Number(amountRaw);
   if (!amountRaw || !(localAmount > 0)) return { error: "Enter a valid amount." };
   const amount = localToInr(localAmount, profile.country);
+  // With Razorpay connected, money only enters the wallet after a verified payment.
+  if (razorpayConfigured()) return { error: "Please pay online to top up your wallet." };
 
   const { error } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: profile.id,
     type: "escrow_deposit",
-    description: "Escrow wallet top-up",
+    description: "Wallet top-up",
     amount,
     direction: "credit",
   });
@@ -74,7 +79,7 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
   revalidatePath("/brand/wallet");
   revalidatePath("/brand/campaigns");
   revalidatePath("/brand/dashboard");
-  return { success: `${fmtCurrencyLocalized(amount, profile.country)} added to your escrow wallet.` };
+  return { success: `${fmtCurrencyLocalized(amount, profile.country)} added to your wallet.` };
 }
 
 export async function savePayoutDetails(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -141,8 +146,14 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   if (localAmount > inrToLocal(balance, profile.country)) return { error: "You can't withdraw more than your wallet balance." };
   // Withdrawing the full (rounded) balance shouldn't fail on conversion rounding.
   const amount = Math.min(localToInr(localAmount, profile.country), balance);
-  const minWithdrawal = (await getPlatformSettings()).payouts.min_withdrawal_inr;
+  const settings = await getPlatformSettings();
+  const minWithdrawal = settings.payouts.min_withdrawal_inr;
   if (amount < minWithdrawal) return { error: `The minimum withdrawal is ${fmtCurrencyLocalized(minWithdrawal, profile.country)}.` };
+  // The platform fee is fixed now, so the creator knows exactly what they will
+  // receive; the admin confirms it when approving the request.
+  const fee = withdrawalFeeFor(settings, amount);
+  if (fee >= amount) return { error: "The platform fee is higher than this withdrawal — enter a larger amount." };
+  const net = Math.round((amount - fee) * 100) / 100;
 
   const payoutDetails =
     profile.payout_method === "upi"
@@ -160,25 +171,31 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
           ifsc: profile.payout_bank_ifsc ?? "",
         };
 
-  const { data: request, error: reqError } = await supabase
+  const base = { creator_id: profile.id, amount, payout_method: profile.payout_method, payout_details: payoutDetails };
+  // The fee columns come from migration 0057; until it has run, fall back to
+  // a plain request (the fee is then worked out again when it is approved).
+  let { data: request, error: reqError } = await supabase
     .from("withdrawal_requests")
+    .insert({ ...base, platform_fee: fee, net_amount: net })
+    .select("id")
+    .single();
+  if (reqError && /platform_fee|net_amount|wallet_transaction_id/.test(reqError.message)) {
+    ({ data: request, error: reqError } = await supabase.from("withdrawal_requests").insert(base).select("id").single());
+  }
+  if (reqError || !request) return { error: reqError?.message ?? "Couldn't create the withdrawal request." };
+
+  const { data: tx, error: txError } = await createAdminClient()
+    .from("wallet_transactions")
     .insert({
-      creator_id: profile.id,
+      profile_id: profile.id,
+      type: "withdrawal",
+      description: fee > 0 ? "Withdrawal requested (platform fee applies on approval)" : "Withdrawal requested",
       amount,
-      payout_method: profile.payout_method,
-      payout_details: payoutDetails,
+      direction: "debit",
     })
     .select("id")
     .single();
-  if (reqError) return { error: reqError.message };
-
-  const { error: txError } = await createAdminClient().from("wallet_transactions").insert({
-    profile_id: profile.id,
-    type: "withdrawal",
-    description: "Withdrawal requested",
-    amount,
-    direction: "debit",
-  });
+  if (!txError && tx) await supabase.from("withdrawal_requests").update({ wallet_transaction_id: tx.id }).eq("id", request.id);
   if (txError) {
     // The balance debit failed — don't leave a tracked request with nothing
     // actually reserved behind it.
@@ -187,79 +204,23 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   }
 
   revalidatePath("/creator/wallet");
-  return { success: `Withdrawal of ${fmtCurrencyLocalized(amount, profile.country)} requested — we'll process it and update the status here.` };
+  return {
+    success:
+      fee > 0
+        ? `Withdrawal of ${fmtCurrencyLocalized(amount, profile.country)} requested. Platform fee ${fmtCurrencyLocalized(fee, profile.country)} — you will receive ${fmtCurrencyLocalized(net, profile.country)} once it is approved.`
+        : `Withdrawal of ${fmtCurrencyLocalized(amount, profile.country)} requested — we'll process it and update the status here.`,
+  };
 }
 
 // -----------------------------------------------------------------------
-// Membership plans are admin-defined (Admin → Membership Plans). Same as
-// buyCredits: no payment gateway is connected yet, so subscribing activates
-// the plan directly — swap in a payment-confirmed webhook once Razorpay /
-// Cashfree keys exist. Renewing an active plan extends it from its current
-// expiry. Membership fields are privileged (users can't write them), so the
-// activation goes through the service-role client after the checks below.
+// Free plans activate straight away. With Razorpay connected, a paid plan is
+// only activated after its payment is verified (lib/actions/payments.ts).
 // -----------------------------------------------------------------------
 export async function subscribeMembership(planId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
-  const admin = createAdminClient();
-
-  const { data: plan } = await admin
-    .from("membership_plans")
-    .select("id, name, audience, price_inr, duration_days, credits_included, active")
-    .eq("id", planId)
-    .maybeSingle();
-  if (!plan || !plan.active) return { error: "This plan isn't available." };
-  const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
-  if (!audienceOk) return { error: "This plan isn't available for your account type." };
-
-  const now = Date.now();
-  const currentExpiry = profile.membership_expires_at ? new Date(profile.membership_expires_at).getTime() : 0;
-  const renewing = profile.membership_plan === plan.name && currentExpiry > now;
-  const startsAt = new Date(renewing ? currentExpiry : now);
-  const expiresAt = new Date(startsAt.getTime() + plan.duration_days * 86_400_000);
-
-  const { error } = await admin
-    .from("profiles")
-    .update({ membership_plan: plan.name, membership_expires_at: expiresAt.toISOString() })
-    .eq("id", profile.id);
-  if (error) return { error: error.message };
-
-  await admin.from("membership_subscriptions").insert({
-    profile_id: profile.id,
-    plan_id: plan.id,
-    plan_name: plan.name,
-    price_inr: plan.price_inr,
-    starts_at: startsAt.toISOString(),
-    expires_at: expiresAt.toISOString(),
-    source: "self",
-  });
-
-  if (plan.credits_included > 0) {
-    await admin.from("credit_transactions").insert({
-      profile_id: profile.id,
-      type: "membership_credits",
-      description: `${plan.name} membership — included credits`,
-      amount: plan.credits_included,
-      direction: "credit",
-    });
+  if (razorpayConfigured()) {
+    const { data: plan } = await createAdminClient().from("membership_plans").select("price_inr").eq("id", planId).maybeSingle();
+    if (plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
   }
-
-  // Sales referral attribution (proposal §4.22): a membership bought by a
-  // user who signed up through a sales member's link is credited to them.
-  // The referrer's sponsors up the chain earn their team overrides too.
-  if (profile.referred_by && Number(plan.price_inr) > 0) {
-    const { data: referrer } = await admin.from("profiles").select("account_type").eq("id", profile.referred_by).maybeSingle();
-    if (referrer?.account_type === "sales") {
-      await recordSaleWithOverrides({
-        salesId: profile.referred_by,
-        customerId: profile.id,
-        source: "platform",
-        itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}`,
-        saleAmount: Number(plan.price_inr),
-      });
-    }
-  }
-
-  revalidatePath(`/${profile.account_type}/wallet`);
-  return { success: renewing ? `${plan.name} renewed until ${expiresAt.toLocaleDateString("en-IN")}.` : `${plan.name} is now active.` };
+  return activateMembership(profile, planId);
 }

@@ -1,12 +1,52 @@
 // Lightweight, dependency-free SVG charts for the Admin Dashboard. Pure
 // render functions (no hooks), so they work in Server Components.
 
+/**
+ * A smooth line through the points (monotone cubic — it follows the data and
+ * never dips below the lowest or above the highest value between two points).
+ */
 function pathFor(values: number[], w: number, h: number, pad = 4) {
   const max = Math.max(1, ...values);
   const step = values.length > 1 ? (w - pad * 2) / (values.length - 1) : 0;
   const pts = values.map((v, i) => [pad + i * step, h - pad - (v / max) * (h - pad * 2)] as const);
-  const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`;
+  if (pts.length < 3) {
+    const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+    const area = pts.length ? `${line} L${pts[pts.length - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z` : "";
+    return { line, area, pts };
+  }
+  // Fritsch–Carlson slopes
+  const n = pts.length;
+  const dx = pts.slice(1).map((p, i) => p[0] - pts[i][0]);
+  const dy = pts.slice(1).map((p, i) => p[1] - pts[i][1]);
+  const m = dy.map((d, i) => d / dx[i]);
+  const t: number[] = new Array(n);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const s2 = a * a + b * b;
+    if (s2 > 9) {
+      const k = 3 / Math.sqrt(s2);
+      t[i] = k * a * m[i];
+      t[i + 1] = k * b * m[i];
+    }
+  }
+  let line = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const c1x = pts[i][0] + dx[i] / 3;
+    const c1y = pts[i][1] + (t[i] * dx[i]) / 3;
+    const c2x = pts[i + 1][0] - dx[i] / 3;
+    const c2y = pts[i + 1][1] - (t[i + 1] * dx[i]) / 3;
+    line += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+  }
+  const area = `${line} L${pts[n - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`;
   return { line, area, pts };
 }
 
@@ -135,5 +175,91 @@ export function Donut({
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Grouped vertical bars (one bar per series per label), with a value axis. */
+export function BarChart({
+  data,
+  series,
+  label,
+  format = (n: number) => n.toLocaleString("en-IN"),
+}: {
+  data: { label: string; values: number[] }[];
+  series: { label: string; color: string }[];
+  label: string;
+  format?: (n: number) => string;
+}) {
+  const W = 640;
+  const H = 210;
+  const PAD = { top: 10, bottom: 4 };
+  const max = Math.max(1, ...data.flatMap((d) => d.values));
+  const plotH = H - PAD.top - PAD.bottom;
+  const groupW = W / Math.max(1, data.length);
+  const barW = Math.min(26, (groupW * 0.7) / series.length);
+  const gridSteps = 4;
+  // Show at most ~10 x-axis labels, however many buckets there are.
+  const labelStep = Math.max(1, Math.ceil(data.length / 10));
+
+  return (
+    <div className="adm-bars" role="img" aria-label={label}>
+      <div className="adm-area-y">
+        {Array.from({ length: gridSteps + 1 }, (_, i) => (
+          <span key={i}>{format((max * (gridSteps - i)) / gridSteps)}</span>
+        ))}
+      </div>
+      <div className="adm-area-plot">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+          {Array.from({ length: gridSteps + 1 }, (_, i) => (
+            <line key={i} x1="0" x2={W} y1={PAD.top + (i * plotH) / gridSteps} y2={PAD.top + (i * plotH) / gridSteps} className="adm-gridline" />
+          ))}
+          {data.map((d, gi) =>
+            d.values.map((v, si) => {
+              const h = (v / max) * plotH;
+              const x = gi * groupW + (groupW - barW * series.length) / 2 + si * barW;
+              return (
+                <rect key={`${gi}-${si}`} x={x} y={PAD.top + plotH - h} width={barW - 2} height={Math.max(0, h)} rx="2" fill={series[si].color}>
+                  <title>{`${d.label} · ${series[si].label}: ${format(v)}`}</title>
+                </rect>
+              );
+            }),
+          )}
+        </svg>
+        <div className="adm-area-x">
+          {data.map((d, i) => (
+            <span key={`${d.label}-${i}`}>{i % labelStep === 0 ? d.label : ""}</span>
+          ))}
+        </div>
+      </div>
+      <ul className="adm-bars-legend">
+        {series.map((s) => (
+          <li key={s.label}>
+            <span className="swatch" style={{ background: s.color }} /> {s.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Ranked horizontal bars — "who is biggest", with each bar scaled to the top row. */
+export function HBarList({ rows, format = (n: number) => n.toLocaleString("en-IN") }: { rows: { label: string; value: number; note?: string; href?: string }[]; format?: (n: number) => string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (rows.length === 0) return <div className="text-sm text-muted">Nothing to show yet.</div>;
+  return (
+    <ul className="adm-hbars">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <div className="adm-hbar-top">
+            <span className="lbl">{r.href ? <a href={r.href}>{r.label}</a> : r.label}</span>
+            <b>{format(r.value)}</b>
+          </div>
+          <div className="adm-hbar-track">
+            <span style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
+          </div>
+          {r.note && <div className="text-xs text-muted">{r.note}</div>}
+        </li>
+      ))}
+    </ul>
   );
 }

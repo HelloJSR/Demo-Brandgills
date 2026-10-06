@@ -59,7 +59,7 @@ export async function cancelCollaboration(id: string, _prev: AdminActionState, f
     const { error } = await supabase.from("wallet_transactions").insert({
       profile_id: collab.brand_id,
       type: "escrow_refund",
-      description: `Escrow refunded — collaboration cancelled by BrandGills (${reason})`,
+      description: `Secured funds refunded — collaboration cancelled by BrandGills (${reason})`,
       amount,
       direction: "credit",
       collaboration_id: id,
@@ -78,7 +78,7 @@ export async function cancelCollaboration(id: string, _prev: AdminActionState, f
     notes: reason,
     metadata: { from: collab.stage, escrow_refunded: refundEscrow && escrowHeld ? amount : 0 },
   });
-  const sub = `${reason}${refundEscrow && escrowHeld && amount > 0 ? " Escrow has been returned to the brand's wallet." : ""}`;
+  const sub = `${reason}${refundEscrow && escrowHeld && amount > 0 ? " The secured funds have been returned to the brand's wallet." : ""}`;
   await Promise.all([
     notifyUser(collab.brand_id, { category: "collaboration", title: "A collaboration was cancelled by BrandGills", sub, link: `/brand/collaborations/${id}` }),
     notifyUser(collab.creator_id, { category: "collaboration", title: "A collaboration was cancelled by BrandGills", sub: reason, link: `/creator/collaborations/${id}` }),
@@ -98,7 +98,7 @@ export async function adminReleasePayout(id: string, _prev: AdminActionState, fo
 
   const collab = await loadCollab(id);
   if (!collab) return { error: "Collaboration not found." };
-  if (!ESCROW_HELD_STAGES.includes(collab.stage)) return { error: "Payout can only be released while escrow is held." };
+  if (!ESCROW_HELD_STAGES.includes(collab.stage)) return { error: "Payout can only be released while the funds are secured." };
 
   const settings = await getPlatformSettings();
   const pct = commissionPctFor(settings, collab.campaigns?.campaign_type);

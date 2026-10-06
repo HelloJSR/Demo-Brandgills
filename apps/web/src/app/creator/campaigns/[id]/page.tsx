@@ -37,7 +37,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
   const steps: { icon: IconName; title: string; sub: string }[] = [
     { icon: "send", title: "Apply", sub: c.application_deadline ? `By ${fmtDate(c.application_deadline)}` : "Applications are rolling" },
     { icon: "users", title: "Brand shortlists", sub: `${c.creator_slots} creator${c.creator_slots === 1 ? "" : "s"} will be selected` },
-    { icon: "agreement", title: "Agreement", sub: isPaid ? "Sign digitally — payment is held in escrow" : "Sign digitally with the brand" },
+    { icon: "agreement", title: "Agreement", sub: isPaid ? "Sign digitally — payment is secured by BrandGills" : "Sign digitally with the brand" },
     { icon: "video", title: "Create content", sub: c.start_date ? `From ${fmtDate(c.start_date)}` : "Dates agreed with the brand" },
     { icon: "wallet", title: isPaid ? "Get paid" : "Get rewarded", sub: isPaid ? "Released to your wallet after approval" : (typeMeta?.sub ?? "As agreed") },
   ];
@@ -62,7 +62,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
         <div className="camp-detail-hero-top">
           {c.category && <span className="camp-media-tag">{c.category}</span>}
           <span className="camp-media-tag">{typeMeta?.label ?? c.campaign_type}</span>
-          <StatusBadge status={item.status} stage={item.collabStage} />
+          <StatusBadge status={item.status} stage={item.collabStage} awaitingAgreement={item.awaitingAgreement} />
         </div>
         <div className="camp-detail-hero-bottom">
           <div>
@@ -309,7 +309,12 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                 View collaboration
               </Link>
             )}
-            {item.status === "applied" && <div className="badge badge-info camp-sidebar-status">Application submitted</div>}
+            {item.awaitingAgreement && (
+              <Link href="/creator/agreements" className="btn btn-gold camp-sidebar-cta">
+                Review &amp; sign agreement
+              </Link>
+            )}
+            {item.status === "applied" && !item.awaitingAgreement && <div className="badge badge-info camp-sidebar-status">Application submitted</div>}
             {item.status === "rejected" && <div className="badge badge-neutral camp-sidebar-status">Not selected</div>}
           </div>
 
@@ -334,7 +339,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             </div>
             {trust.escrowFunded && (
               <div className="cd-escrow">
-                <Icon name="shield" size={14} /> Budget secured in escrow
+                <Icon name="shield" size={14} /> Budget secured by BrandGills
               </div>
             )}
             <div className="cd-brand-stats">

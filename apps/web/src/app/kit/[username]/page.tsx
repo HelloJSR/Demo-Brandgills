@@ -86,7 +86,7 @@ export default async function PublicMediaKitPage({ params }: { params: Promise<{
           }
         />
         <p className="public-kit-note">
-          Stats are from {name.split(" ")[0]}&apos;s connected accounts on BrandGills. Brands can invite, agree terms and pay securely through escrow on the
+          Stats are from {name.split(" ")[0]}&apos;s connected accounts on BrandGills. Brands can invite, agree terms and pay securely through the platform on the
           platform.
         </p>
       </div>

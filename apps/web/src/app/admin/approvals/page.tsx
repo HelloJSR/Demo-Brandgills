@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { DataTable } from "@/components/ui/DataTable";
+import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { Icon } from "@/components/icons/Icon";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 import { setVerificationDocStatus } from "../verifications/actions";
-import { StatusBadge } from "@/components/admin/AdminUi";
+import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
+import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { sanitizeSearch } from "@/lib/admin/data";
+import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { accountLabel, displayName, getEmailsMap } from "@/lib/admin/data";
-import { fmtDateTime, fmtRelativeTime } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtRelativeTime } from "@/lib/format";
 import { changeAccountStatus, requestMoreInfo } from "../users/actions";
 import type { AccountType } from "@brandgills/shared";
 
@@ -20,6 +24,7 @@ interface PendingRow {
   username: string | null;
   mobile: string | null;
   category: string | null;
+  country?: string | null;
   status_reason: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
@@ -28,14 +33,23 @@ interface PendingRow {
 // Business verification queue (proposal §4.1 / §4.4): brand and agency
 // accounts land in pending_approval after e-mail OTP and stay locked out
 // until an admin reviews them here.
-export default async function AdminApprovalsPage() {
+export default async function AdminApprovalsPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; country?: string; order?: string }> }) {
+  const params = await searchParams;
+  const q = sanitizeSearch(params.q);
+  const geo = await getLocationScope();
   const supabase = await createClient();
-  const { data } = await supabase
+  let pending = supabase
     .from("profiles")
     .select("id, account_type, full_name, business_name, username, mobile, category, status_reason, metadata, created_at, country")
     .eq("status", "pending_approval")
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: params.order !== "newest" })
     .limit(50);
+  if (params.type === "brand" || params.type === "agency") pending = pending.eq("account_type", params.type);
+  const country = geo.country ?? (COUNTRY_OPTIONS.some((c) => c.code === params.country) ? params.country : undefined);
+  if (country) pending = pending.eq("country", country);
+  if (geo.ids) pending = pending.in("id", geo.ids);
+  if (q) pending = pending.or(`full_name.ilike.%${q}%,business_name.ilike.%${q}%,username.ilike.%${q}%,mobile.ilike.%${q}%`);
+  const { data } = await pending;
 
   const rows = (data ?? []) as PendingRow[];
   const ids = rows.map((r) => r.id);
@@ -66,117 +80,106 @@ export default async function AdminApprovalsPage() {
 
   return (
     <div>
-      <PageHeader title="Account Approvals" />
-      {rows.length === 0 ? (
-        <EmptyState icon="checkCircle" title="Nothing waiting for approval" desc="New brand and agency registrations will appear here after they verify their e-mail." />
-      ) : (
-        <div className="admin-approval-list">
-          {rows.map((r) => {
+      <PageHeader title="Brand Verification" />
+      <div className="table-wrap mb-16">
+        <FilterBar
+          basePath="/admin/approvals"
+          values={params}
+          search={{ placeholder: "Business name, username or mobile" }}
+          selects={[
+            { name: "type", label: "Type", options: [{ value: "brand", label: "Brand" }, { value: "agency", label: "Agency" }] },
+            ...(geo.country ? [] : [{ name: "country", label: "Country", options: COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label })) }]),
+            { name: "order", label: "Order", options: [{ value: "newest", label: "Newest first" }] },
+          ]}
+        />
+      </div>
+      <div className="card">
+        <DataTable<PendingRow>
+          rows={rows}
+          emptyTitle="Nothing waiting for approval"
+          emptyDesc="New brand and agency registrations will appear here after they verify their e-mail."
+          columns={[
+            {
+              label: "Business",
+              render: (r) => (
+                <div className="admin-user-cell">
+                  <Link className="cell-primary link" href={`/admin/users/${r.id}`}>
+                    {displayName(r)}
+                  </Link>
+                  <span className="text-xs text-muted">{r.full_name && r.business_name ? `Contact: ${r.full_name}` : r.category || "No category"}</span>
+                </div>
+              ),
+            },
+            { label: "Type", render: (r) => accountLabel(r) },
+            {
+              label: "Contact",
+              render: (r) => (
+                <div className="admin-user-cell">
+                  <span className="text-sm">{emails.get(r.id) ?? "—"}</span>
+                  <span className="text-xs text-muted">{r.mobile || "—"}</span>
+                </div>
+              ),
+            },
+            { label: "Country", render: (r) => COUNTRY_OPTIONS.find((c) => c.code === r.country)?.label ?? "—" },
+            {
+              label: "Registered",
+              render: (r) => (
+                <div className="admin-user-cell">
+                  <span className="text-sm">{fmtDate(r.created_at)}</span>
+                  <span className="text-xs text-muted">{fmtRelativeTime(r.created_at)}</span>
+                </div>
+              ),
+            },
+            {
+              label: "Documents",
+              render: (r) => {
+                const v = verification.get(r.id);
+                if (!v) return "—";
+                return (
+                  <div className="admin-user-cell">
+                    <span className="text-sm">{v.docs.length} uploaded</span>
+                    {v.missing.length > 0 ? <span className="text-xs text-danger">{v.missing.length} required missing</span> : v.docs.length > 0 ? <span className="text-xs text-muted">All required present</span> : null}
+                  </div>
+                );
+              },
+            },
+            {
+              label: "Status",
+              render: (r) => (
+                <div className="admin-user-cell">
+                  <StatusBadge tone="warning">Pending approval</StatusBadge>
+                  {r.status_reason && <span className="text-xs text-muted">Info requested</span>}
+                </div>
+              ),
+            },
+            {
+              label: "",
+              render: (r) => (
+                <div className="admin-inline-actions">
+                  <ActionForm action={changeAccountStatus.bind(null, r.id, "approve")} submitLabel="Approve" inline confirmMessage={`Approve ${displayName(r)}?`} />
+                </div>
+              ),
+            },
+          ]}
+          drawer={(r) => {
             const docsFor = docsByBrand.get(r.id) ?? [];
             const website = websiteById.get(r.id);
-            return (
-              <div className="card admin-approval-card" key={r.id}>
-                <div className="admin-approval-head">
-                  <div>
-                    <Link href={`/admin/users/${r.id}`} className="pr-name link">
-                      {displayName(r)}
-                    </Link>
-                    <div className="text-xs text-muted mt-8">
-                      {accountLabel(r)} · Registered {fmtRelativeTime(r.created_at)} ({fmtDateTime(r.created_at)})
-                    </div>
-                  </div>
-                  <StatusBadge tone="warning">Pending approval</StatusBadge>
-                </div>
-
-                <div className="admin-approval-facts">
-                  <span>
-                    <Icon name="mail" size={13} /> {emails.get(r.id) ?? "—"}
-                  </span>
-                  <span>
-                    <Icon name="phone" size={13} /> {r.mobile || "—"}
-                  </span>
-                  <span>
-                    <Icon name="building" size={13} /> {r.category || "No category"}
-                  </span>
-                  {r.full_name && (
-                    <span>
-                      <Icon name="creators" size={13} /> Contact: {r.full_name}
-                    </span>
-                  )}
-                  {website && (
-                    <a href={website} target="_blank" rel="noreferrer" className="link">
-                      <Icon name="globe" size={13} /> {website}
-                    </a>
-                  )}
-                </div>
-
-                {(() => {
-                  const v = verification.get(r.id);
-                  if (!v) return null;
-                  return (
-                    <div className="mt-8">
-                      <div className="text-xs mb-8">
-                        <b>Verification documents:</b> {v.docs.length} uploaded
-                        {v.missing.length ? <span className="text-danger"> · missing required: {v.missing.join(", ")}</span> : v.docs.length ? " · all required present" : ""}
-                      </div>
-                      {v.docs.length > 0 && (
-                        <div className="vd-review">
-                          {v.docs.map((d) => (
-                            <div className="vd-review-row" key={d.id}>
-                              <div className="vd-review-main">
-                                <b>{d.label}</b>
-                                <small>{d.number ? `No. ${d.number}` : "No number"}</small>
-                                {d.status === "rejected" && d.reviewNote && <small className="text-danger">{d.reviewNote}</small>}
-                              </div>
-                              <StatusBadge tone={d.status === "approved" ? "success" : d.status === "rejected" ? "danger" : "info"}>{d.status}</StatusBadge>
-                              {d.url && (
-                                <a className="btn btn-secondary btn-sm" href={d.url} target="_blank" rel="noreferrer noopener">
-                                  View
-                                </a>
-                              )}
-                              {d.status !== "approved" && <ActionForm action={setVerificationDocStatus.bind(null, d.id, "approved")} submitLabel="OK" submitClassName="btn btn-ghost btn-sm" inline />}
-                              {d.status !== "rejected" && (
-                                <ActionForm action={setVerificationDocStatus.bind(null, d.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline>
-                                  <input name="note" placeholder="Why?" className="admin-input-sm" />
-                                </ActionForm>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                <div className="text-xs mt-8">
-                  <b>Other documents:</b>{" "}
-                  {docsFor.length === 0
-                    ? "none uploaded"
-                    : docsFor.map((d, i) => (
-                        <span key={d.id}>
-                          {i > 0 && " · "}
-                          {d.url ? (
-                            <a href={d.url} target="_blank" rel="noreferrer" className="link">
-                              {d.name}
-                            </a>
-                          ) : (
-                            d.name
-                          )}
-                        </span>
-                      ))}
-                </div>
-
-                {r.status_reason && (
-                  <div className="alert-banner warning mt-8">
-                    <Icon name="info" size={14} />
-                    <span>Information requested: {r.status_reason}</span>
-                  </div>
-                )}
-
-                <div className="admin-approval-actions">
-                  <ActionForm action={changeAccountStatus.bind(null, r.id, "approve")} submitLabel="Approve" inline />
+            const v = verification.get(r.id);
+            return {
+              title: displayName(r),
+              avatar: displayName(r),
+              badge: <StatusBadge tone="warning">Pending approval</StatusBadge>,
+              sub: (
+                <span>
+                  {accountLabel(r)} · registered {fmtDateTime(r.created_at)}
+                </span>
+              ),
+              footer: (
+                <div className="drw-decision">
+                  <div className="drw-decision-title">Decision</div>
+                  <ActionForm action={changeAccountStatus.bind(null, r.id, "approve")} submitLabel="Approve this account" submitClassName="btn btn-gold" inline />
                   <ActionForm action={requestMoreInfo.bind(null, r.id)} submitLabel="Request info" submitClassName="btn btn-secondary btn-sm" inline>
-                    <input name="note" placeholder="What's missing?" />
+                    <input name="note" placeholder="What's missing? (sent to the brand)" />
                   </ActionForm>
                   <ActionForm
                     action={changeAccountStatus.bind(null, r.id, "reject")}
@@ -185,14 +188,111 @@ export default async function AdminApprovalsPage() {
                     confirmMessage="Reject this registration?"
                     inline
                   >
-                    <input name="reason" placeholder="Reason" />
+                    <input name="reason" placeholder="Reason for rejecting" />
                   </ActionForm>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              ),
+              body: (
+                <>
+                  <div className="drw-chips">
+                    <span>
+                      <Icon name="globe" size={13} /> {COUNTRY_OPTIONS.find((c) => c.code === r.country)?.label ?? "No country"}
+                    </span>
+                    <span>
+                      <Icon name="clock" size={13} /> {fmtRelativeTime(r.created_at)}
+                    </span>
+                    <span className={v && v.missing.length ? "bad" : "good"}>
+                      <Icon name="agreement" size={13} /> {v ? `${v.docs.length} document${v.docs.length === 1 ? "" : "s"} uploaded` : "No documents"}
+                    </span>
+                  </div>
+                  <DetailSection title="Business">
+                    <DetailList
+                      grid
+                      items={[
+                        { label: "Email", value: emails.get(r.id) ?? "—" },
+                        { label: "Phone", value: r.mobile || "—" },
+                        { label: "Industry", value: r.category || "No category" },
+                        { label: "Contact person", value: r.full_name || "—" },
+                        { label: "Country", value: COUNTRY_OPTIONS.find((c) => c.code === r.country)?.label ?? "—" },
+                        {
+                          label: "Website",
+                          value: website ? (
+                            <a href={website} target="_blank" rel="noreferrer" className="link">
+                              {website}
+                            </a>
+                          ) : (
+                            "—"
+                          ),
+                        },
+                      ]}
+                    />
+                  </DetailSection>
+
+                  {r.status_reason && (
+                    <div className="alert-banner warning mb-12">
+                      <Icon name="info" size={14} />
+                      <span>Information requested: {r.status_reason}</span>
+                    </div>
+                  )}
+
+                  <DetailSection title="Verification documents">
+                    {v && v.missing.length > 0 && <div className="auth-error mb-12">Missing required: {v.missing.join(", ")}</div>}
+                    {!v || v.docs.length === 0 ? (
+                      <div className="text-sm text-muted">Nothing uploaded yet.</div>
+                    ) : (
+                      <div className="vd-review">
+                        {v.docs.map((d) => (
+                          <div className="vd-review-row" key={d.id}>
+                            <div className="vd-review-main">
+                              <b>{d.label}</b>
+                              <small>{d.number ? `No. ${d.number}` : "No number"}</small>
+                              {d.status === "rejected" && d.reviewNote && <small className="text-danger">{d.reviewNote}</small>}
+                            </div>
+                            <StatusBadge tone={d.status === "approved" ? "success" : d.status === "rejected" ? "danger" : "info"}>{d.status}</StatusBadge>
+                            {d.url && (
+                              <a className="btn btn-secondary btn-sm" href={d.url} target="_blank" rel="noreferrer noopener">
+                                View
+                              </a>
+                            )}
+                            {d.status !== "approved" && <ActionForm action={setVerificationDocStatus.bind(null, d.id, "approved")} submitLabel="OK" submitClassName="btn btn-ghost btn-sm" inline />}
+                            {d.status !== "rejected" && (
+                              <ActionForm action={setVerificationDocStatus.bind(null, d.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline>
+                                <input name="note" placeholder="Why?" className="admin-input-sm" />
+                              </ActionForm>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </DetailSection>
+
+                  <DetailSection title="Other documents">
+                    {docsFor.length === 0 ? (
+                      <div className="text-sm text-muted">None uploaded.</div>
+                    ) : (
+                      <div className="text-sm">
+                        {docsFor.map((d, i) => (
+                          <span key={d.id}>
+                            {i > 0 && " · "}
+                            {d.url ? (
+                              <a href={d.url} target="_blank" rel="noreferrer" className="link">
+                                {d.name}
+                              </a>
+                            ) : (
+                              d.name
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </DetailSection>
+
+                </>
+              ),
+            };
+          }}
+        />
+      </div>
     </div>
   );
 }

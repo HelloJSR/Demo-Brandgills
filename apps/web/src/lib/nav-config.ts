@@ -15,8 +15,6 @@ export interface NavItem {
   label: string;
   icon: IconName;
   href: string;
-  /** Keep the sub-items listed in the sidebar on every page, not only inside this section. */
-  alwaysOpen?: boolean;
   /** Small tag after the label, e.g. "Soon". */
   tag?: string;
   subItems?: NavSubItem[];
@@ -162,15 +160,15 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
           label: "All Users",
           icon: "users",
           href: "/admin/users",
-          alwaysOpen: true,
           subItems: [
             { id: "usersBrands", label: "Brands / Agencies", icon: "building", href: "/admin/users/brands" },
             { id: "usersCreators", label: "Creators", icon: "creators", href: "/admin/users/creators" },
             { id: "usersSales", label: "Sales", icon: "sales", href: "/admin/users/sales" },
           ],
         },
-        { id: "approvals", label: "Account Approvals", icon: "checkCircle", href: "/admin/approvals" },
+        { id: "approvals", label: "Brand Verification", icon: "checkCircle", href: "/admin/approvals" },
         { id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" },
+        { id: "documentRequirements", label: "Document Requirements", icon: "list", href: "/admin/verifications/requirements" },
         { id: "duplicates", label: "Duplicate Accounts", icon: "copy", href: "/admin/duplicates" },
         { id: "reviews", label: "Ratings & Featured", icon: "star", href: "/admin/reviews" },
       ],
@@ -180,10 +178,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "campaigns", label: "Campaigns", icon: "campaigns", href: "/admin/campaigns" },
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/admin/collaborations" },
-        { id: "dealChats", label: "Deal Chats", icon: "chatDouble", href: "/admin/chats" },
-        { id: "agreements", label: "Agreements", icon: "agreement", href: "/admin/agreements" },
-        { id: "deliverables", label: "Deliverables", icon: "upload", href: "/admin/deliverables" },
-        { id: "social", label: "Social Integrations", icon: "social", href: "/admin/social" },
+        { id: "social", label: "Social Analytics", icon: "social", href: "/admin/social" },
         { id: "googleReviews", label: "Google Reviews", icon: "google", href: "/admin/google-reviews" },
       ],
     },
@@ -209,7 +204,6 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Content & Support",
       items: [
         { id: "announcements", label: "Announcements", icon: "marketing", href: "/admin/announcements" },
-        { id: "content", label: "Website Content", icon: "mediakit", href: "/admin/content" },
         { id: "support", label: "Support Desk", icon: "chat", href: "/admin/support" },
       ],
     },

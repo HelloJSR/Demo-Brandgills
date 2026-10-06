@@ -7,14 +7,21 @@ import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
 import { fmtForProfile } from "@/lib/profile-currency";
+import { getPlatformSettings, withdrawalFeeFor } from "@/lib/platform-settings";
 
 export async function markWithdrawalPaid(id: string, formData: FormData) {
   const admin = await requireRole("admin");
   const supabase = await createClient();
   const reference = String(formData.get("reference") ?? "").trim();
 
-  const { data: request } = await supabase.from("withdrawal_requests").select("creator_id, amount, status").eq("id", id).single();
+  const { data: request } = await supabase.from("withdrawal_requests").select("*").eq("id", id).single();
   if (!request || request.status !== "pending") return;
+
+  // The fee was fixed when the creator requested (so they saw it up front).
+  // Requests made before migration 0057 carry none — work it out now.
+  const stored = request.platform_fee != null && request.net_amount != null;
+  const fee = stored ? Number(request.platform_fee) : withdrawalFeeFor(await getPlatformSettings(), Number(request.amount));
+  const net = stored ? Number(request.net_amount) : Math.round((Number(request.amount) - fee) * 100) / 100;
 
   const { error } = await supabase
     .from("withdrawal_requests")
@@ -22,17 +29,27 @@ export async function markWithdrawalPaid(id: string, formData: FormData) {
     .eq("id", id);
   if (error) return;
 
+  // Record the approval on the ledger: the fee is stamped on the reserved
+  // withdrawal row, so Transactions can total platform earnings from it.
+  const ledger = createAdminClient();
+  const note = fee > 0 ? `Withdrawal paid — platform fee ${fee} deducted, ${net} sent` : "Withdrawal paid";
+  if (request.wallet_transaction_id) {
+    await ledger.from("wallet_transactions").update({ platform_fee: fee, description: note }).eq("id", request.wallet_transaction_id);
+  }
+  // Older requests also have the fee/net recorded now, if the columns exist.
+  if (!stored) await supabase.from("withdrawal_requests").update({ platform_fee: fee, net_amount: net }).eq("id", id);
+
   await logAdminAction(admin.id, "payout.paid", {
     targetUserId: request.creator_id,
     entityType: "withdrawal_request",
     entityId: id,
     notes: reference || null,
-    metadata: { amount: request.amount },
+    metadata: { amount: request.amount, platform_fee: fee, net_amount: net },
   });
   await notifyUser(request.creator_id, {
     category: "payment",
     title: "Your withdrawal has been paid",
-    sub: `${await fmtForProfile(request.creator_id, Number(request.amount))} was sent to your payout account.${reference ? ` Reference: ${reference}` : ""}`,
+    sub: `${await fmtForProfile(request.creator_id, net)} was sent to your payout account${fee > 0 ? ` (${await fmtForProfile(request.creator_id, fee)} platform fee deducted from ${await fmtForProfile(request.creator_id, Number(request.amount))})` : ""}.${reference ? ` Reference: ${reference}` : ""}`,
     link: "/creator/wallet",
     emailSubject: "BrandGills: your withdrawal has been paid",
   });

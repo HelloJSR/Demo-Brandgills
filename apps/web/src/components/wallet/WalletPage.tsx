@@ -11,6 +11,7 @@ import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { MembershipPlans } from "@/components/wallet/MembershipPlans";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
 import { expireCredits } from "@/lib/credits";
 import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
 
@@ -42,6 +43,8 @@ export async function WalletPage() {
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
   const planAudiences = isCreator ? ["creator", "all"] : ["brand", "all"];
+  // Razorpay connected? Then top-ups, credit packs and paid plans go through checkout.
+  const razorpay = { enabled: razorpayConfigured(), test: razorpayIsTest() };
   // Write off expired credits first so the balance and history below are current.
   const expiry = await expireCredits(profile.id);
   const credits = Math.max(0, (profile.credits ?? 0) - expiry.expired);
@@ -59,12 +62,22 @@ export async function WalletPage() {
       .order("created_at", { ascending: false })
       .limit(50),
     isCreator
-      ? supabase
-          .from("withdrawal_requests")
-          .select("id, amount, payout_method, status, requested_at, processed_at")
-          .eq("creator_id", profile.id)
-          .order("requested_at", { ascending: false })
-          .limit(50)
+      ? (async () => {
+          // platform_fee / net_amount arrive with migration 0057; read without them until it has run.
+          const full = await supabase
+            .from("withdrawal_requests")
+            .select("id, amount, payout_method, status, requested_at, processed_at, platform_fee, net_amount")
+            .eq("creator_id", profile.id)
+            .order("requested_at", { ascending: false })
+            .limit(50);
+          if (!full.error) return full;
+          return supabase
+            .from("withdrawal_requests")
+            .select("id, amount, payout_method, status, requested_at, processed_at")
+            .eq("creator_id", profile.id)
+            .order("requested_at", { ascending: false })
+            .limit(50);
+        })()
       : Promise.resolve({ data: [] as WithdrawalRequest[] }),
     getPlatformSettings(),
     getCreditPackages(),
@@ -100,7 +113,7 @@ export async function WalletPage() {
             count: withdrawalRows.filter((r) => r.status === "pending").length,
             content: (
               <>
-                <WithdrawSection profile={profile} />
+                <WithdrawSection profile={profile} fee={{ pct: settings.payouts.withdrawal_fee_pct, flatInr: settings.payouts.withdrawal_fee_flat_inr }} />
                 {withdrawalRows.length > 0 && (
                   <div className="card mb-16">
                     <div className="card-header">
@@ -111,6 +124,8 @@ export async function WalletPage() {
                         { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
                         { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
                         { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
+                        { label: "Platform fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrencyLocalized(Number(r.platform_fee), profile.country) : "—") },
+                        { label: "You receive", render: (r) => fmtCurrencyLocalized(Number(r.net_amount ?? r.amount), profile.country) },
                         {
                           label: "Status",
                           render: (r) => <span className={`badge badge-${WITHDRAWAL_STATUS_TONE[r.status]}`}>{r.status}</span>,
@@ -124,14 +139,15 @@ export async function WalletPage() {
             ),
           },
         ]
-      : [{ key: "escrow", label: "Top up & escrow", icon: "wallet" as const, content: <FundEscrowForm country={profile.country} /> }]),
-    { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
+      : [{ key: "escrow", label: "Top up & secured funds", icon: "wallet" as const, content: <FundEscrowForm country={profile.country} razorpay={razorpay} /> }]),
+    { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm razorpay={razorpay} country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
     {
       key: "membership",
       label: "Membership",
       icon: "loyalty",
       content: (
         <MembershipPlans
+          razorpay={razorpay}
           plans={(plans ?? []) as MembershipPlan[]}
           country={profile.country}
           currentPlan={membershipActive ? profile.membership_plan : null}
@@ -166,7 +182,7 @@ export async function WalletPage() {
               ]}
               rows={rows}
               emptyTitle="No transactions yet"
-              emptyDesc="Wallet top-ups, escrow holds and collaboration payouts will show up here."
+              emptyDesc="Wallet top-ups, secured holds and collaboration payouts will show up here."
             />
           </div>
           <div className="card">
@@ -204,7 +220,7 @@ export async function WalletPage() {
         <div className="wl-hero-main">
           <span className="db-eyebrow">Wallet</span>
           <div className="wl-balance">{balance}</div>
-          <p>{isCreator ? "Available to withdraw — payouts land here when a brand approves your content." : "Available to fund escrow for your collaborations."}</p>
+          <p>{isCreator ? "Available to withdraw — payouts land here when a brand approves your content." : "Available to secure funds for your collaborations."}</p>
           <div className="wl-hero-actions">
             {isCreator && (
               <Link href="/creator/wallet/invoices" className="db-btn ghost sm">

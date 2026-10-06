@@ -5,6 +5,7 @@ import { StageTimeline } from "./StageTimeline";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { EscrowActionButton } from "./EscrowActionButton";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
+import { CloseDealForm } from "./CloseDealForm";
 import { DeliverableAttachments } from "./DeliverableAttachments";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
@@ -13,6 +14,9 @@ import { fmtDate } from "@/lib/format";
 import { parseDeliverableTypes } from "@/lib/deliverables";
 import type { CollabStage } from "@brandgills/shared";
 import type { CollabDetail } from "@/lib/collaboration-data";
+
+// Stages in which a creator can still close the deal (mirrors closeDealByCreator).
+const CREATOR_CLOSABLE_STAGES = new Set<CollabStage>(["scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision"]);
 
 // Stages after which a content deadline no longer matters.
 const CLOSED_STAGES = new Set<CollabStage>(["approval", "payment", "completion", "rating", "declined", "cancelled"]);
@@ -121,6 +125,9 @@ export function CollaborationDetail({
               theySigned={theySigned}
               myRating={myRating}
             />
+            {!isBrand && CREATOR_CLOSABLE_STAGES.has(collab.stage) && (
+              <CloseDealForm collaborationId={collab.id} fundsSecured={collab.stage !== "scheduling"} />
+            )}
           </div>
 
           {collab.agreement && (
@@ -279,12 +286,12 @@ function StageActions({
     if (isBrand) {
       return (
         <div>
-          <p className="text-sm text-muted mb-12">Fund escrow so the creator can start work — funds are held securely until you approve the content.</p>
-          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label="Fund Escrow" pendingLabel="Funding…" />
+          <p className="text-sm text-muted mb-12">Secure the funds so the creator can start work — funds are held securely until you approve the content.</p>
+          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label="Secure Funds" pendingLabel="Funding…" />
         </div>
       );
     }
-    return <p className="text-sm text-muted">Waiting for the brand to fund escrow before you start.</p>;
+    return <p className="text-sm text-muted">Waiting for the brand to secure the funds before you start.</p>;
   }
 
   if (stage === "escrow_funded") {
@@ -295,7 +302,7 @@ function StageActions({
         </Link>
       );
     }
-    return <p className="text-sm text-muted">Escrow is funded — waiting for the creator to submit content.</p>;
+    return <p className="text-sm text-muted">Funds are secured — waiting for the creator to submit content.</p>;
   }
 
   if (stage === "content_submission" || stage === "review") {

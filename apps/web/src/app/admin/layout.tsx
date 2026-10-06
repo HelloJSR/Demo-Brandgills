@@ -5,10 +5,12 @@ import { getAdminPendingCounts } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { integrationSummary } from "@/lib/admin/integrations";
 import { brandingOf } from "@/lib/shell-extras";
+import { getAdminLocation } from "@/lib/admin/location";
+import { AdminLocationFilter } from "@/components/admin/AdminLocationFilter";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("admin");
-  const [pending, settings] = await Promise.all([getAdminPendingCounts(), getPlatformSettings()]);
+  const [pending, settings, location] = await Promise.all([getAdminPendingCounts(), getPlatformSettings(), getAdminLocation()]);
 
   // The admin bell surfaces the work queues that need attention rather than
   // per-user notification rows — each links straight to its queue.
@@ -42,6 +44,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       branding={brandingOf(settings)}
       adminRole={profile.admin_role ?? null}
       systemStatus={integrationSummary()}
+      topbarExtra={<AdminLocationFilter initial={{ country: location?.country ?? "", state: location?.state ?? "", city: location?.city ?? "" }} />}
     >
       {children}
     </AppShell>

@@ -56,7 +56,11 @@ function parseSection(section: Section, fd: FormData): object | string {
       // Entered in the admin currency (AED); stored in INR.
       const min = num(fd, "min_withdrawal", { min: 0 });
       if (typeof min === "string") return min;
-      return { min_withdrawal_inr: fromAdmin(min) };
+      const feePct = num(fd, "withdrawal_fee_pct", { min: 0, max: 50 });
+      if (typeof feePct === "string") return feePct;
+      const feeFlat = num(fd, "withdrawal_fee_flat", { min: 0 });
+      if (typeof feeFlat === "string") return feeFlat;
+      return { min_withdrawal_inr: fromAdmin(min), withdrawal_fee_pct: feePct, withdrawal_fee_flat_inr: fromAdmin(feeFlat) };
     }
     case "credits": {
       // Credit validity has its own small form (Admin → Pricing → Payout

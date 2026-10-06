@@ -141,7 +141,7 @@ export function SendAgreementModal({
             <div className="agr-section-body">
               <h3>Payment Terms</h3>
               <div className="agr-section-tag editable">Editable</div>
-              <p style={{ marginBottom: 0 }}>Held in BrandGills escrow and released through the platform&apos;s secure payout on approval.</p>
+              <p style={{ marginBottom: 0 }}>Secured by BrandGills and released through the platform&apos;s secure payout on approval.</p>
               <div className="agr-edit-amount-row">
                 <span>Total fee ({currencyForCountry(country).code})</span>
                 <input
@@ -215,9 +215,9 @@ export function SendAgreementModal({
                 license.
               </p>
               <p>
-                Either party may cancel before content is delivered with written notice through the platform; funds already escrowed are refunded to
+                Either party may cancel before content is delivered with written notice through the platform; funds already secured are refunded to
                 the Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the agreed
-                terms are not met, and BrandGills&apos; determination on escrow release is final.
+                terms are not met, and BrandGills&apos; determination on the release of secured funds is final.
               </p>
               <p style={{ marginBottom: 0 }}>
                 This agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.

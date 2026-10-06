@@ -3,12 +3,12 @@
 import { useActionState, useState } from "react";
 import { savePayoutDetails, requestWithdrawal, type ActionState } from "@/lib/actions/wallet";
 import type { Profile } from "@brandgills/shared";
-import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
+import { currencyForCountry, fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { formatIban, maskIban } from "@/lib/iban";
 
 type Method = "upi" | "bank" | "iban";
 
-export function WithdrawSection({ profile }: { profile: Profile }) {
+export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platform fee rule for withdrawals (INR for the flat part). */ fee?: { pct: number; flatInr: number } }) {
   const [payoutState, payoutAction, payoutPending] = useActionState<ActionState, FormData>(savePayoutDetails, undefined);
   const [withdrawState, withdrawAction, withdrawPending] = useActionState<ActionState, FormData>(requestWithdrawal, undefined);
   // UPI and Indian bank transfers only exist for India; everyone else is paid to an IBAN.
@@ -20,6 +20,10 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
   // The creator types the amount in their own currency.
   const currency = currencyForCountry(profile.country);
   const localBalance = inrToLocal(balance, profile.country);
+  const [typed, setTyped] = useState("");
+  const typedInr = Math.min(localToInr(Number(typed) || 0, profile.country), balance);
+  const feeInr = fee ? Math.min(typedInr, Math.round(typedInr * fee.pct) / 100 + fee.flatInr) : 0;
+  const hasFee = !!fee && (fee.pct > 0 || fee.flatInr > 0);
 
   return (
     <div className="card mb-16">
@@ -143,7 +147,20 @@ export function WithdrawSection({ profile }: { profile: Profile }) {
             )}
             <div className="field">
               <label htmlFor="amount">Amount ({currency.code})</label>
-              <input id="amount" name="amount" type="number" min="0.01" step="0.01" max={localBalance} placeholder={`Up to ${fmtCurrencyLocalized(balance, profile.country)}`} required />
+              <input id="amount" name="amount" type="number" min="0.01" step="0.01" max={localBalance} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Up to ${fmtCurrencyLocalized(balance, profile.country)}`} required />
+              {hasFee && (
+                <div className="hint">
+                  Platform fee: {fee!.pct > 0 ? `${fee!.pct}%` : ""}
+                  {fee!.pct > 0 && fee!.flatInr > 0 ? " + " : ""}
+                  {fee!.flatInr > 0 ? fmtCurrencyLocalized(fee!.flatInr, profile.country) : ""} per withdrawal.
+                  {typedInr > 0 && (
+                    <>
+                      {" "}
+                      Fee <b>{fmtCurrencyLocalized(feeInr, profile.country)}</b> · you receive <b>{fmtCurrencyLocalized(Math.max(0, typedInr - feeInr), profile.country)}</b>.
+                    </>
+                  )}
+                </div>
+              )}
             </div>
             <button className="btn btn-gold btn-sm" type="submit" disabled={withdrawPending || balance <= 0}>
               {withdrawPending ? "Requesting…" : "Request Withdrawal"}

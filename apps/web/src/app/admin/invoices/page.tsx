@@ -54,7 +54,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
         ) : (
           <>
             <MetricCard label="Money refunded" value={fmtAdmin(walletRefunds.reduce((s, r) => s + r.amount, 0))} icon="refresh" note={`${walletRefunds.length} wallet refunds`} />
-            <MetricCard label="Escrow refunds" value={fmtAdmin(walletRefunds.filter((r) => r.type === "escrow_refund").reduce((s, r) => s + r.amount, 0))} icon="lock" />
+            <MetricCard label="Secured-funds refunds" value={fmtAdmin(walletRefunds.filter((r) => r.type === "escrow_refund").reduce((s, r) => s + r.amount, 0))} icon="lock" />
             <MetricCard label="Reversed withdrawals" value={String(walletRefunds.filter((r) => r.type === "withdrawal_reversal").length)} icon="wallet" />
             <MetricCard label="AI credits refunded" value={String(creditRefunds.reduce((s, r) => s + r.amount, 0))} icon="ai" note="Failed generations" />
           </>
@@ -124,7 +124,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
             <DataTable<RefundRow>
               rows={pageRows as RefundRow[]}
               emptyTitle="No refunds"
-              emptyDesc="Escrow refunds, admin refunds, reversed withdrawals and AI credit refunds show up here."
+              emptyDesc="Secured-funds refunds, admin refunds, reversed withdrawals and AI credit refunds show up here."
               columns={[
                 { label: "Date", render: (r) => fmtDateTime(r.date) },
                 {

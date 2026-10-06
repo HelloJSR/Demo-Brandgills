@@ -427,3 +427,40 @@ a.aus-kpi:hover {
 .aus-kpi {
   cursor: pointer;
 }
+
+/* Users / Creators / Brands: one filter row */
+.aus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+.aus-bar .aus-search {
+  flex: 0 1 260px;
+  min-width: 190px;
+  height: 34px;
+}
+.aus-bar .btn {
+  height: 34px;
+}
+.aus-city {
+  flex: 0 0 auto;
+  width: 160px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.aus-bar-right {
+  margin-left: auto;
+}
+.aus-bar .aus-search input {
+  width: 100%;
+  min-width: 0;
+}

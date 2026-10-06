@@ -7,8 +7,8 @@ export interface Column<T> {
   render: (row: T) => ReactNode;
 }
 
-/** Optional: clicking a row opens its full details in the left side panel. */
-export type RowDrawer<T> = (row: T) => { title: ReactNode; sub?: ReactNode; body: ReactNode };
+/** Optional: clicking a row opens its full details in the right side panel. */
+export type RowDrawer<T> = (row: T) => { title: ReactNode; sub?: ReactNode; body: ReactNode; footer?: ReactNode; badge?: ReactNode; avatar?: string };
 
 export function DataTable<T>({
   columns,
@@ -45,7 +45,7 @@ export function DataTable<T>({
             if (!drawer) return <tr key={i}>{cells}</tr>;
             const d = drawer(row);
             return (
-              <DrawerRow key={i} title={d.title} sub={d.sub} details={d.body}>
+              <DrawerRow key={i} title={d.title} sub={d.sub} details={d.body} footer={d.footer} badge={d.badge} avatar={d.avatar}>
                 {cells}
               </DrawerRow>
             );

@@ -28,7 +28,7 @@ const CATEGORY_ICON: Record<string, IconName> = {
   other: "info",
 };
 const QUICK_HELP: { label: string; sub: string; icon: IconName; href: string }[] = [
-  { label: "Payments & wallet", sub: "Payouts, escrow, credits", icon: "wallet", href: "?category=payment" },
+  { label: "Payments & wallet", sub: "Payouts, secured funds, credits", icon: "wallet", href: "?category=payment" },
   { label: "Report a problem", sub: "A dispute with a brand or creator", icon: "flag", href: "?category=dispute" },
   { label: "Account & login", sub: "Profile, access, verification", icon: "users", href: "?category=account" },
   { label: "Read the FAQ", sub: "Quick answers to common questions", icon: "info", href: "/faq" },

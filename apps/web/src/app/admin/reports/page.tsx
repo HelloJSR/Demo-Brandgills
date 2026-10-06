@@ -107,8 +107,8 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const creditSales = creditRows.filter((c) => c.type === "credit_purchase").reduce((s, c) => s + Number(c.price_inr ?? 0), 0);
   const membershipSales = membershipRows.reduce((s, m) => s + Number(m.price_inr), 0);
   const financeTable: Row[] = [
-    ["Escrow deposits (brand top-ups)", fmtAdmin(walletSum("escrow_deposit"))],
-    ["Escrow held for collaborations", fmtAdmin(walletSum("escrow_hold"))],
+    ["Secured deposits (brand top-ups)", fmtAdmin(walletSum("escrow_deposit"))],
+    ["Funds secured for collaborations", fmtAdmin(walletSum("escrow_hold"))],
     ["Payouts released to creators", fmtAdmin(walletSum("collaboration_payout"))],
     ["Platform commission", fmtAdmin(commission)],
     ["Credit package sales", fmtAdmin(creditSales)],

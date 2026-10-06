@@ -137,7 +137,7 @@ export async function BillingPage({ profile, portal }: { profile: Profile; porta
             <span className="bl-stat-ic">
               <Icon name="lock" size={16} />
             </span>
-            <small>Escrow funded</small>
+            <small>Funds secured</small>
             <b>{money(overview.rows.filter((r) => r.kind === "escrow").reduce((n, r) => n + Math.abs(r.amountInr), 0))}</b>
             <em>Locked for campaigns</em>
           </div>

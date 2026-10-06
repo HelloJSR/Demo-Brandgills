@@ -16,7 +16,7 @@ const STAGE_LABEL: Record<string, string> = {
   negotiation: "Negotiation",
   agreement: "Agreement",
   scheduling: "Scheduling",
-  escrow_funded: "Escrow funded",
+  escrow_funded: "Funds secured",
   content_creation: "Creating content",
   content_submission: "Submitted",
   review: "In review",

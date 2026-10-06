@@ -110,7 +110,7 @@ export function AuthStage() {
             <b>
               Payment released <i className="ahc-live" />
             </b>
-            <span>AED 1,250 · escrow</span>
+            <span>AED 1,250 · secured</span>
           </div>
         </div>
       </div>

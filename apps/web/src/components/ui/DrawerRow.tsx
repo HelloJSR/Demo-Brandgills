@@ -6,10 +6,31 @@ import { Icon } from "@/components/icons/Icon";
 
 /**
  * A table row that opens its full details in a panel sliding in from the
- * left. Clicks on links, buttons and form controls inside the row keep
+ * right. Clicks on links, buttons and form controls inside the row keep
  * working normally and don't open the panel.
  */
-export function DrawerRow({ title, sub, details, children, className }: { title: ReactNode; sub?: ReactNode; details: ReactNode; children: ReactNode; className?: string }) {
+export function DrawerRow({
+  title,
+  sub,
+  details,
+  footer,
+  badge,
+  avatar,
+  children,
+  className,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  details: ReactNode;
+  /** Pinned under the scrolling body (the decision / action area). */
+  footer?: ReactNode;
+  /** Status pill beside the close button. */
+  badge?: ReactNode;
+  /** Name to draw initials from, shown in a round badge before the title. */
+  avatar?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -44,15 +65,18 @@ export function DrawerRow({ title, sub, details, children, className }: { title:
           <div className="drw-overlay" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
             <aside className="drw-panel" role="dialog" aria-modal="true">
               <header className="drw-head">
-                <div>
+                {avatar && <span className="drw-avatar">{initials(avatar)}</span>}
+                <div className="drw-head-text">
                   <h3>{title}</h3>
                   {sub && <div className="drw-sub">{sub}</div>}
                 </div>
+                {badge}
                 <button type="button" className="drw-close" onClick={() => setOpen(false)} aria-label="Close">
                   <Icon name="close" size={15} />
                 </button>
               </header>
               <div className="drw-body">{details}</div>
+              {footer && <footer className="drw-foot">{footer}</footer>}
             </aside>
           </div>,
           document.body,
@@ -61,10 +85,18 @@ export function DrawerRow({ title, sub, details, children, className }: { title:
   );
 }
 
-/** Label / value rows for a details panel. Empty values are skipped. */
-export function DetailList({ items }: { items: { label: string; value: ReactNode }[] }) {
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("") || "?";
+
+/** Label / value rows for a details panel. Empty values are skipped. `grid` lays them out as small cards, two to a row. */
+export function DetailList({ items, grid }: { items: { label: string; value: ReactNode }[]; grid?: boolean }) {
   return (
-    <dl className="drw-dl">
+    <dl className={`drw-dl${grid ? " drw-dl-grid" : ""}`}>
       {items
         .filter((i) => i.value !== null && i.value !== undefined && i.value !== "")
         .map((i) => (

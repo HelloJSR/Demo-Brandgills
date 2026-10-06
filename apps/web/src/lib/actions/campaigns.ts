@@ -163,7 +163,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   if (campaignType === "paid") {
     if (walletBalance < budget) {
       return {
-        error: `Insufficient wallet balance. This brief needs ${fmtCurrencyLocalized(budget, profile.country)} locked in escrow — you have ${fmtCurrencyLocalized(walletBalance, profile.country)}. Top up from Wallet.`,
+        error: `Insufficient wallet balance. This brief needs ${fmtCurrencyLocalized(budget, profile.country)} secured — you have ${fmtCurrencyLocalized(walletBalance, profile.country)}. Top up from Wallet.`,
       };
     }
   }
@@ -235,7 +235,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     const { error: txError } = await admin.from("wallet_transactions").insert({
       profile_id: profile.id,
       type: "campaign_escrow_lock",
-      description: `Escrow locked for campaign brief "${title}"`,
+      description: `Funds secured for campaign brief "${title}"`,
       amount: budget,
       direction: "debit",
     });
@@ -245,7 +245,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       // by hand rather than leave a campaign with no funds actually locked.
       await supabase.from("campaigns").delete().eq("id", campaign.id);
       console.error("createCampaign escrow lock failed:", txError.message);
-      return { error: "We couldn't lock the escrow funds for this campaign. Please try again." };
+      return { error: "We couldn't secure the funds for this campaign. Please try again." };
     }
   }
 

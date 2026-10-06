@@ -46,7 +46,7 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
     <div>
       <PageHeader
         title="Create Campaign & Brief Desk"
-        sub="Post campaign briefs with custom requirements, target platforms, follower tiers, delivery modes, and locked escrow budgets."
+        sub="Post campaign briefs with custom requirements, target platforms, follower tiers, delivery modes, and secured budgets."
         actions={
           <Link href="/brand/campaigns/new" className="btn btn-gold">
             <Icon name="plus" size={15} /> Create New Campaign
@@ -56,7 +56,7 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
 
       <div className="grid grid-3 mb-16">
         <MetricCard label="Active Campaigns" value={`${metrics.activeCount} Published`} icon="campaigns" />
-        <MetricCard label="Total Escrow Vault Balance" value={fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} icon="lock" />
+        <MetricCard label="Total Secured Funds Balance" value={fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} icon="lock" />
         <MetricCard label="Creator Slots Allocated" value={`${metrics.slotsTotal} Total Slots`} icon="users" />
       </div>
 

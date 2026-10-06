@@ -33,11 +33,11 @@ export default async function CancelCollaborationPage({ params }: { params: Prom
           </div>
         </FormSection>
         {x.escrowHeld && (
-          <FormSection title="Escrow">
+          <FormSection title="Secured funds">
             <label className="adm-toggle-row">
               <input type="checkbox" name="refund_escrow" defaultChecked />
               <div>
-                <b>Refund {fmtAdmin(x.amount)} escrow to the brand</b>
+                <b>Refund {fmtAdmin(x.amount)} of secured funds to the brand</b>
                 <span>Untick only if the money is being handled another way.</span>
               </div>
             </label>

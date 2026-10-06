@@ -103,7 +103,7 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
         <footer className="inv-foot">
           <p>
             {inv.kind === "commission"
-              ? "Service fee withheld from the collaboration payout for escrow, contracts and payment processing."
+              ? "Service fee withheld from the collaboration payout for secure payments, contracts and payment processing."
               : "Paid to the platform at the time of purchase."}{" "}
             Prices include tax.
           </p>

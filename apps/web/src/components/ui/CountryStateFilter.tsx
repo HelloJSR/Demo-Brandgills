@@ -36,7 +36,7 @@ function tally(keys: (string | null)[]): Map<string, number> {
 }
 
 /** One location dropdown: country → state → popular city. `regions` are the parsed locations of the items being filtered (for counts). */
-export function CountryStateFilter({ regions, value, onChange }: { regions: Region[]; value: LocationValue; onChange: (next: LocationValue) => void }) {
+export function CountryStateFilter({ regions, value, onChange, hideCounts }: { regions: Region[]; value: LocationValue; onChange: (next: LocationValue) => void; /** No per-place counts (and no greyed-out empty places) — for pickers that aren't filtering a visible list. */ hideCounts?: boolean }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<{ country: string; state: string } | null>(null);
   const [query, setQuery] = useState("");
@@ -94,7 +94,8 @@ export function CountryStateFilter({ regions, value, onChange }: { regions: Regi
   const q = query.trim().toLowerCase();
   const isOn = (v: LocationValue) => v.country === value.country && v.state === value.state && v.city === value.city;
 
-  const row = (key: string, text: string, count: number | null, target: LocationValue, drill?: () => void) => {
+  const row = (key: string, text: string, rawCount: number | null, target: LocationValue, drill?: () => void) => {
+    const count = hideCounts ? null : rawCount;
     const on = isOn(target);
     return (
       <button

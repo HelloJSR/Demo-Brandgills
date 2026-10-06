@@ -25,6 +25,8 @@ export interface CampaignBoardItem {
   applicationId: string | null;
   collaborationId: string | null;
   collabStage: CollabStage | null;
+  /** The brand accepted, but both sides haven't signed the agreement yet — the campaign stays on Find Collaborations until they do. */
+  awaitingAgreement: boolean;
   applicantCount: number;
   /** 0-100 from the creator's real stats vs the brief (null = nothing to judge). */
   fitScore: number | null;
@@ -69,6 +71,35 @@ export async function brandLockState(creatorId: string, campaigns: CampaignBrief
 const COMPLETED_STAGES = new Set(["completion", "rating"]);
 const TERMINAL_STAGES = new Set(["declined", "cancelled"]);
 
+/**
+ * Where a campaign sits for this creator. A collaboration only counts as
+ * active/completed (→ My Collaborations) once BOTH sides signed the agreement;
+ * until then it stays on Find Collaborations as "applied" (or "rejected" if it
+ * fell through before signing).
+ */
+function boardStatus(
+  collab: { stage: string } | undefined,
+  signedBoth: boolean,
+  app: { status: string } | undefined,
+): { status: CampaignBoardStatus; awaitingAgreement: boolean } {
+  if (collab && signedBoth) return { status: COMPLETED_STAGES.has(collab.stage) ? "completed" : "active", awaitingAgreement: false };
+  if (collab && TERMINAL_STAGES.has(collab.stage)) return { status: "rejected", awaitingAgreement: false };
+  if (collab) return { status: "applied", awaitingAgreement: true };
+  if (app) return { status: app.status === "rejected" ? "rejected" : "applied", awaitingAgreement: false };
+  return { status: "open", awaitingAgreement: false };
+}
+
+async function signedCollabIds(supabase: Awaited<ReturnType<typeof createClient>>, collabIds: string[]): Promise<Set<string>> {
+  if (!collabIds.length) return new Set();
+  const { data } = await supabase
+    .from("agreements")
+    .select("collaboration_id")
+    .in("collaboration_id", collabIds)
+    .not("signed_brand_at", "is", null)
+    .not("signed_creator_at", "is", null);
+  return new Set((data ?? []).map((a) => a.collaboration_id as string));
+}
+
 export async function getCreatorCampaignBoard(creatorId: string): Promise<{ items: CampaignBoardItem[]; stats: CampaignBoardStats }> {
   const supabase = await createClient();
 
@@ -95,6 +126,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   // chain below instead of adding another sequential round-trip at the end —
   // it only depends on collabRows, which is already in hand.
   const collabIds = collabRows.map((c) => c.id);
+  const signedIds = await signedCollabIds(supabase, collabIds);
   const deliverablesPromise = collabIds.length
     ? supabase.from("deliverables").select("due_date, status").in("collaboration_id", collabIds).neq("status", "approved")
     : Promise.resolve({ data: [] as { due_date: string | null; status: string }[] });
@@ -136,12 +168,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   const items: CampaignBoardItem[] = allCampaigns.map((c) => {
     const collab = collabByCampaign.get(c.id);
     const app = appliedByCampaign.get(c.id);
-    let status: CampaignBoardStatus = "open";
-    if (collab) {
-      status = COMPLETED_STAGES.has(collab.stage) ? "completed" : "active";
-    } else if (app) {
-      status = app.status === "rejected" ? "rejected" : "applied";
-    }
+    const { status, awaitingAgreement } = boardStatus(collab, !!collab && signedIds.has(collab.id), app);
     const brand = brandById.get(c.brand_id);
     const lock = lockFor(c);
     return {
@@ -155,6 +182,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
       applicationId: app?.id ?? null,
       collaborationId: collab?.id ?? null,
       collabStage: (collab?.stage as CollabStage) ?? null,
+      awaitingAgreement,
       applicantCount: applicantCountByCampaign.get(c.id) ?? 0,
       fitScore: computeFit(c, fitProfile).score,
     };
@@ -203,12 +231,8 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
   const brand = brandById.get(c.brand_id);
   const lock = lockFor(c);
 
-  let status: CampaignBoardStatus = "open";
-  if (collab) {
-    status = COMPLETED_STAGES.has(collab.stage) ? "completed" : "active";
-  } else if (app) {
-    status = app.status === "rejected" ? "rejected" : "applied";
-  }
+  const signedIds = await signedCollabIds(supabase, collab ? [collab.id] : []);
+  const { status, awaitingAgreement } = boardStatus(collab ?? undefined, !!collab && signedIds.has(collab.id), app ?? undefined);
 
   return {
     campaign: c,
@@ -222,6 +246,7 @@ export async function getCampaignDetailForCreator(campaignId: string, creatorId:
     applicationId: app?.id ?? null,
     collaborationId: collab?.id ?? null,
     collabStage: (collab?.stage as CollabStage) ?? null,
+    awaitingAgreement,
     applicantCount: (allApps ?? []).length,
     brandCampaignCount: brandCampaignCount ?? 0,
     // The detail page computes the full fit checklist itself.

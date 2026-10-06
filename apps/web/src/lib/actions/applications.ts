@@ -211,7 +211,7 @@ export async function reviewApplication(applicationId: string, decision: "select
     amount,
     status: "draft",
     deliverables_text: summarizeCampaignDeliverables(campaign.deliverables ?? [], campaign.content_requirements ?? []) || null,
-    payment_terms: "100% on approval, held in escrow",
+    payment_terms: "100% on approval, secured by BrandGills",
     usage_rights: "Organic use only, 6 months",
   });
   const { data: thread } = await supabase

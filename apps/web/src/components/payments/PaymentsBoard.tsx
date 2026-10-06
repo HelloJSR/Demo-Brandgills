@@ -10,14 +10,14 @@ import type { PaymentRow, PaymentStatus } from "@/lib/payments-data";
 const TABS: { key: "all" | PaymentStatus; label: string }[] = [
   { key: "all", label: "All" },
   { key: "Pending", label: "Pending" },
-  { key: "Escrow Funded", label: "Escrow Funded" },
+  { key: "Funds Secured", label: "Funds Secured" },
   { key: "Released", label: "Released" },
   { key: "Cancelled", label: "Cancelled" },
 ];
 
 const STATUS_TONE: Record<PaymentStatus, "neutral" | "warning" | "success" | "danger"> = {
   Pending: "neutral",
-  "Escrow Funded": "warning",
+  "Funds Secured": "warning",
   Released: "success",
   Cancelled: "danger",
 };
@@ -44,7 +44,7 @@ export function PaymentsBoard({ payments, country }: { payments: PaymentRow[]; c
             { label: "Campaign", render: (p) => p.campaignTitle || "Direct Collaboration" },
             { label: "Agreed Amount", render: (p) => fmtCurrencyLocalized(p.amount, country) },
             { label: "Status", render: (p) => <span className={`badge badge-${STATUS_TONE[p.paymentStatus]}`}>{p.paymentStatus}</span> },
-            { label: "Escrow Funded", render: (p) => (p.escrowFundedAt ? fmtDate(p.escrowFundedAt) : "—") },
+            { label: "Funds Secured", render: (p) => (p.escrowFundedAt ? fmtDate(p.escrowFundedAt) : "—") },
             {
               label: "Released",
               render: (p) => (p.releasedAt ? `${fmtCurrencyLocalized(p.releasedAmount ?? 0, country)} · ${fmtDate(p.releasedAt)}` : "—"),
@@ -60,7 +60,7 @@ export function PaymentsBoard({ payments, country }: { payments: PaymentRow[]; c
           ]}
           rows={filtered}
           emptyTitle="No payments here"
-          emptyDesc="Try a different tab, or check back once a collaboration reaches escrow funding."
+          emptyDesc="Try a different tab, or check back once a collaboration has its funds secured."
         />
       </div>
     </div>

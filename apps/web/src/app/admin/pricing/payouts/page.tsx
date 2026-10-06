@@ -11,7 +11,7 @@ export default async function PayoutRulesPage() {
       backHref="/admin/pricing"
       backLabel="Credits & Commission"
       title="Payout rules"
-      description="Escrow is always held until the brand approves deliverables (or an admin releases it from a collaboration)."
+      description="Funds are always secured until the brand approves deliverables (or an admin releases it from a collaboration)."
       icon="wallet"
     >
       <ActionForm action={savePlatformSettings.bind(null, "payouts")} submitLabel="Save payout rules" redirectTo="/admin/pricing" cancelHref="/admin/pricing">
@@ -19,6 +19,16 @@ export default async function PayoutRulesPage() {
           <div className="field" style={{ maxWidth: 260 }}>
             <label htmlFor="min_withdrawal">Minimum withdrawal ({ADMIN_CURRENCY_CODE})</label>
             <input id="min_withdrawal" name="min_withdrawal" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.min_withdrawal_inr)} />
+          </div>
+        </FormSection>
+        <FormSection title="Platform fee on withdrawals" hint="Taken from the amount a creator withdraws when you approve the request. The creator sees the fee and what they will receive before they request. 0 = no fee.">
+          <div className="field" style={{ maxWidth: 260 }}>
+            <label htmlFor="withdrawal_fee_pct">Fee (% of the amount)</label>
+            <input id="withdrawal_fee_pct" name="withdrawal_fee_pct" type="number" min="0" max="50" step="0.01" defaultValue={settings.payouts.withdrawal_fee_pct} />
+          </div>
+          <div className="field" style={{ maxWidth: 260 }}>
+            <label htmlFor="withdrawal_fee_flat">Flat fee per withdrawal ({ADMIN_CURRENCY_CODE})</label>
+            <input id="withdrawal_fee_flat" name="withdrawal_fee_flat" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.withdrawal_fee_flat_inr)} />
           </div>
         </FormSection>
       </ActionForm>

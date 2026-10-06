@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { PayWithRazorpay } from "@/components/wallet/PayWithRazorpay";
 import { subscribeMembership, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { MembershipPlan } from "@brandgills/shared";
 
-function PlanCard({ plan, country, isCurrent }: { plan: MembershipPlan; country: string | null; isCurrent: boolean }) {
+function PlanCard({ plan, country, isCurrent, razorpay }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; razorpay?: { enabled: boolean; test: boolean } }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.id), undefined);
   return (
     <div className={`credit-pkg-card${isCurrent ? " membership-current" : ""}`}>
@@ -24,11 +25,15 @@ function PlanCard({ plan, country, isCurrent }: { plan: MembershipPlan; country:
       )}
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
       {state?.success && <div className="text-xs mb-8">{state.success}</div>}
-      <form action={formAction}>
-        <button type="submit" className="btn btn-gold btn-sm" disabled={pending}>
-          {pending ? "Activating…" : isCurrent ? "Renew" : "Choose plan"}
-        </button>
-      </form>
+      {razorpay?.enabled && Number(plan.price_inr) > 0 ? (
+        <PayWithRazorpay purpose="membership" reference={plan.id} label={isCurrent ? "Renew" : "Choose plan"} />
+      ) : (
+        <form action={formAction}>
+          <button type="submit" className="btn btn-gold btn-sm" disabled={pending}>
+            {pending ? "Activating…" : isCurrent ? "Renew" : "Choose plan"}
+          </button>
+        </form>
+      )}
     </div>
   );
 }
@@ -39,7 +44,9 @@ export function MembershipPlans({
   country,
   currentPlan,
   daysLeft,
+  razorpay,
 }: {
+  razorpay?: { enabled: boolean; test: boolean };
   plans: MembershipPlan[];
   country: string | null;
   /** Name of the active plan, or null when none is active. */
@@ -63,10 +70,14 @@ export function MembershipPlans({
       {active && daysLeft! <= 7 &&<p className="text-sm mb-12">Your membership expires soon — renew to keep your benefits.</p>}
       <div className="credit-pkg-grid">
         {plans.map((p) => (
-          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} />
+          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} razorpay={razorpay} />
         ))}
       </div>
-      <div className="text-xs text-muted">Demo activation — no payment gateway is connected yet, so plans activate immediately.</div>
+      {razorpay?.enabled ? (
+        razorpay.test && <div className="text-xs text-muted">Test mode — card 4386 2894 0766 0153 (Indian Visa), any future date, any CVV — or UPI: success@razorpay. No real money moves.</div>
+      ) : (
+        <div className="text-xs text-muted">Demo activation — no payment gateway is connected yet, so plans activate immediately.</div>
+      )}
     </div>
   );
 }

@@ -18,11 +18,12 @@ export default async function CreatorCampaignsPage() {
   // My Collaborations.
   const browsable = items.filter((i) => i.status === "open" || i.status === "applied" || i.status === "rejected");
 
-  // Start on the creator's registered country. Within it, campaigns are
-  // ordered by distance from the creator's city — the circle widens from there.
+  // Start on the creator's registered country and state (the filter can be
+  // widened or changed). Within it, campaigns are ordered by distance from the
+  // creator's city — the circle widens from there.
   const home = parseLocation(creatorProfile?.location);
   const country = profile.country ?? home.country;
-  const defaultRegion = { country, state: null, city: null };
+  const defaultRegion = { country, state: home.country === country ? home.state : null, city: null };
 
   const homeText = creatorProfile?.location?.trim() || null;
   const originPoint = homeText ? (await resolvePlaces([homeText], country)).get(homeText) ?? null : null;

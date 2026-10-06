@@ -143,6 +143,8 @@ export function AppShell(props: {
   roleLabel?: string;
   /** Admin only: core integrations connected vs total (topbar status pill). */
   systemStatus?: { connected: number; total: number };
+  /** Extra control shown in the top bar, before the status pill (admin location picker). */
+  topbarExtra?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -169,6 +171,7 @@ function AppShellInner({
   idleTimeoutMinutes,
   roleLabel,
   systemStatus,
+  topbarExtra,
   children,
 }: {
   workspace?: { currentId: string; options: SwitcherOption[]; canAddClient: boolean };
@@ -189,12 +192,16 @@ function AppShellInner({
   idleTimeoutMinutes?: number;
   roleLabel?: string;
   systemStatus?: { connected: number; total: number };
+  topbarExtra?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const adminSearchRef = useRef<HTMLInputElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Sub-menus the viewer folded by hand — remembered only for the page they are on,
+  // so moving to any other menu closes (or reopens) them on its own.
+  const [subToggle, setSubToggle] = useState<{ path: string; ids: string[] }>({ path: "", ids: [] });
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
   const [notifFilter, setNotifFilter] = useState<string>("all");
   // Admin team roles: only the sections this admin can open.
@@ -213,6 +220,12 @@ function AppShellInner({
   // menu points at platform settings instead.
   const isAdmin = role === "admin";
   // Sales uses the same console chrome as Admin (tiles, folding groups, breadcrumbs).
+  const collapsedSubs = subToggle.path === pathname ? subToggle.ids : [];
+  const toggleSub = (id: string) =>
+    setSubToggle((s) => {
+      const ids = s.path === pathname ? s.ids : [];
+      return { path: pathname, ids: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] };
+    });
   const consoleChrome = isAdmin || role === "sales";
   const pageSection = consoleChrome ? getPageSection(sections, pathname) : null;
   const activeHref = consoleChrome ? getActiveHref(sections, pathname) : null;
@@ -335,14 +348,26 @@ function AppShellInner({
                   <div className="sidebar-section-label">{sec.section}</div>
                 ))}
               {!folded && sec.items.filter((item) => navLocks[item.href] !== "off").map((item) => {
-                const active = consoleChrome ? item.href === activeHref : pathname === item.href;
+                const inside = consoleChrome ? item.href === activeHref : pathname === item.href;
+                // A sub-page the viewer is on: it takes the highlight, not its parent.
+                const activeSub = item.subItems?.find((s) => s.href && (pathname === s.href || pathname.startsWith(`${s.href}/`)));
+                const active = inside && !activeSub;
+                const subsOpen = !!item.subItems && (inside || pathname.startsWith(`${item.href}/`)) && !collapsedSubs.includes(item.id) && !collapsed;
                 const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;
                 return (
-                  <div key={item.id}>
+                  <div key={item.id} className={item.subItems ? "nav-has-subs" : undefined}>
                     <Link
                       href={item.href}
                       className={`nav-item${active ? " active" : ""}`}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={(e) => {
+                        // Already on this menu's own page: the click folds / unfolds its sub-menu.
+                        if (item.subItems && !collapsed && pathname === item.href) {
+                          e.preventDefault();
+                          toggleSub(item.id);
+                          return;
+                        }
+                        setMobileOpen(false);
+                      }}
                       title={collapsed ? item.label : undefined}
                     >
                       {consoleChrome ? (
@@ -361,13 +386,24 @@ function AppShellInner({
                         </span>
                       )}
                     </Link>
-                    {item.subItems && (item.alwaysOpen || active || pathname.startsWith(`${item.href}/`)) && !collapsed && (
+                    {item.subItems && !collapsed && (inside || pathname.startsWith(`${item.href}/`)) && (
+                      <button
+                        type="button"
+                        className={`nav-sub-toggle${subsOpen ? " open" : ""}`}
+                        aria-expanded={subsOpen}
+                        aria-label={`${subsOpen ? "Collapse" : "Expand"} ${item.label}`}
+                        onClick={() => toggleSub(item.id)}
+                      >
+                        <Icon name="chevronDown" size={13} />
+                      </button>
+                    )}
+                    {subsOpen && item.subItems && (
                       <div className="nav-subitems">
                         {item.subItems.map((sub) => (
                           <Link
                             key={sub.id}
                             href={sub.href ?? `${item.href}#${sub.hash}`}
-                            className={`nav-subitem${sub.href && pathname === sub.href ? " active" : ""}`}
+                            className={`nav-subitem${activeSub?.id === sub.id ? " active" : ""}`}
                             onClick={() => setMobileOpen(false)}
                           >
                             <Icon name={sub.icon} size={14} className="nav-ic" />
@@ -440,6 +476,7 @@ function AppShellInner({
           )}
           <div className="topbar-actions">
             {(role === "creator" || role === "brand") && <SearchPalette />}
+            {isAdmin && topbarExtra}
             {isAdmin && systemStatus && (
               <Link
                 href="/admin/settings#integrations"

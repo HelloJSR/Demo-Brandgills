@@ -3,6 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, PAGE_SIZE, accountLabel, displayName, getEmailsMap, pageFrom, sanitizeSearch } from "@/lib/admin/data";
 import { Pagination, StatusBadge } from "@/components/admin/AdminUi";
+import { FilterSelect } from "@/components/admin/FilterSelect";
+import { getLocationScope, intersectIds } from "@/lib/admin/location";
+import { loadUserMetrics, metricsFor, type UserMetrics } from "@/lib/admin/user-metrics";
+import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtAdmin, fmtDate, fmtNumber, initialsOf, nowMs, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
@@ -13,7 +17,38 @@ import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgi
 // columns that matter for that kind of account.
 
 export type UserSegment = "creators" | "brands" | "sales";
-type Search = { q?: string; status?: string; view?: string; page?: string };
+type Search = {
+  q?: string;
+  status?: string;
+  view?: string;
+  page?: string;
+  country?: string;
+  location?: string;
+  sort?: string;
+  min_rating?: string;
+  min_followers?: string;
+  min_completed?: string;
+};
+
+/** "Compare the best" rankings — built from real reviews, collaborations, followers, payouts and campaigns. */
+const SORTS: Record<UserSegment, { value: string; label: string }[]> = {
+  creators: [
+    { value: "top_rated", label: "Highest rated" },
+    { value: "most_completed", label: "Most completed collaborations" },
+    { value: "most_followers", label: "Most followers" },
+    { value: "top_earners", label: "Top earners" },
+    { value: "oldest", label: "Oldest first" },
+  ],
+  brands: [
+    { value: "top_rated", label: "Highest rated" },
+    { value: "most_completed", label: "Most completed collaborations" },
+    { value: "most_campaigns", label: "Most campaigns" },
+    { value: "top_spenders", label: "Top spenders" },
+    { value: "oldest", label: "Oldest first" },
+  ],
+  sales: [{ value: "oldest", label: "Oldest first" }],
+};
+const NO_MATCH = "00000000-0000-0000-0000-000000000000";
 
 /** What a KPI tile filters the list to. */
 type View = "" | "active" | "pending" | "blocked" | "new" | "verified" | "agencies";
@@ -45,6 +80,15 @@ const META: Record<UserSegment, { title: string; sub: string; icon: IconName; ty
 
 const STATUS_CHIPS: { value: string; label: string }[] = [{ value: "", label: "All" }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: ACCOUNT_STATUS_LABEL[s] }))];
 
+function PerfCells({ x }: { x: UserMetrics }) {
+  return (
+    <>
+      <td className="num">{x.reviews ? `${x.rating.toFixed(1)} ★ (${x.reviews})` : <span className="aus-muted">—</span>}</td>
+      <td className="num">{x.completed}</td>
+    </>
+  );
+}
+
 function Avatar({ name, url, square }: { name: string; url?: string | null; square?: boolean }) {
   return (
     <span className={`aus-avatar${square ? " is-square" : ""}`} style={url ? { backgroundImage: `url('${url}')` } : undefined}>
@@ -62,6 +106,17 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
   const supabase = await createClient();
   const since30 = new Date(nowMs() - 30 * 86_400_000).toISOString();
   const view: View = VIEWS.includes(params.view as View) ? (params.view as View) : "";
+  // The top-bar location (if any) wins over this page's own country filter.
+  const geo = await getLocationScope();
+  const country = geo.country ?? (COUNTRY_OPTIONS.some((c) => c.code === params.country) ? params.country : undefined);
+  const location = segment === "creators" && country && !geo.country ? sanitizeSearch(params.location) : "";
+  const sort = SORTS[segment].some((s) => s.value === params.sort) ? params.sort! : "";
+  const minRating = Number(params.min_rating) || 0;
+  const minFollowers = segment === "creators" ? Number(params.min_followers) || 0 : 0;
+  const minCompleted = Number(params.min_completed) || 0;
+  const ranking = !!sort && sort !== "oldest";
+  const performanceFilter = segment !== "sales" && (minRating > 0 || minFollowers > 0 || minCompleted > 0);
+  const filterActive = !!(country || location || sort || minRating || minFollowers || minCompleted);
 
   // Verified creators live in creator_profiles — fetch their ids for the filter.
   const verifiedIds =
@@ -69,14 +124,24 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
       ? ((await supabase.from("creator_profiles").select("profile_id").eq("verified", true).limit(5000)).data ?? []).map((r) => r.profile_id as string)
       : null;
 
+  // City / state text matches a creator's profile location.
+  let locationIds: string[] | null = null;
+  if (location) {
+    const { data: found } = await supabase.from("creator_profiles").select("profile_id").ilike("location", `%${location}%`).limit(1000);
+    locationIds = (found ?? []).map((r) => r.profile_id as string);
+    if (locationIds.length === 0) locationIds = [NO_MATCH];
+  }
+
   // ---- the page of accounts ----
   let query = supabase
     .from("profiles")
     .select("id, account_type, status, full_name, business_name, username, mobile, category, wallet_balance, credits, membership_plan, metadata, referral_code, sales_commission_pct, created_at", { count: "exact" })
     .in("account_type", meta.types)
-    .order("created_at", { ascending: false })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+    .order("created_at", { ascending: sort === "oldest" });
   if (status) query = query.eq("status", status);
+  if (country) query = query.eq("country", country);
+  const idFilter = intersectIds(locationIds, geo.ids);
+  if (idFilter) query = query.in("id", idFilter);
   if (view === "active") query = query.eq("status", "active");
   if (view === "pending") query = query.in("status", ["pending_verification", "pending_approval"]);
   if (view === "blocked") query = query.in("status", ["suspended", "deactivated", "rejected"]);
@@ -88,17 +153,38 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
   // ---- segment KPIs ----
   const count = async (build: (b: ReturnType<typeof base>) => ReturnType<typeof base>) => (await build(base())).count ?? 0;
   function base() {
-    return supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", meta.types);
+    const b = supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", meta.types);
+    return geo.country ? b.eq("country", geo.country) : b;
   }
-  const [{ data, count: total }, all, active, pending, blocked, new30] = await Promise.all([
-    query,
+  // Ranking and performance filters need every matching account, so those are
+  // applied in memory (capped) and paged afterwards; plain views page in the database.
+  const inMemory = ranking || performanceFilter;
+  const [{ data, count: dbTotal }, all, active, pending, blocked, new30, metrics] = await Promise.all([
+    inMemory ? query.limit(5000) : query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     count((b) => b),
     count((b) => b.eq("status", "active")),
     count((b) => b.in("status", ["pending_verification", "pending_approval"])),
     count((b) => b.in("status", ["suspended", "deactivated", "rejected"])),
     count((b) => b.gte("created_at", since30)),
+    segment === "sales" ? Promise.resolve(null) : loadUserMetrics(),
   ]);
-  const rows = (data ?? []) as Row[];
+  let rows = (data ?? []) as Row[];
+  let total = dbTotal ?? 0;
+  if (inMemory && metrics) {
+    const m = (id: string) => metricsFor(metrics, id);
+    const by: Record<string, (r: Row) => number> = {
+      top_rated: (r) => m(r.id).rating * 1000 + m(r.id).reviews,
+      most_completed: (r) => m(r.id).completed,
+      most_followers: (r) => m(r.id).followers,
+      top_earners: (r) => m(r.id).earned,
+      most_campaigns: (r) => m(r.id).campaigns,
+      top_spenders: (r) => m(r.id).spent,
+    };
+    let list = rows.filter((r) => m(r.id).rating >= minRating && m(r.id).followers >= minFollowers && m(r.id).completed >= minCompleted);
+    if (by[sort]) list = [...list].sort((a, b) => by[sort](b) - by[sort](a));
+    total = list.length;
+    rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  }
   const ids = rows.map((r) => r.id);
 
   const [emails, publicById] = await Promise.all([getEmailsMap(ids), segment === "sales" ? Promise.resolve(new Map()) : getPublicProfilesByIds(ids)]);
@@ -163,13 +249,6 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
     ...(extraKpi ? [{ label: extraKpi.label, value: extraKpi.value, icon: extraKpi.icon, href: extraKpi.href, view: extraKpi.view ?? null }] : []),
   ];
   const activePct = all ? Math.round((active / all) * 100) : 0;
-  const chipHref = (value: string) => {
-    const sp = new URLSearchParams();
-    if (q) sp.set("q", q);
-    if (value) sp.set("status", value);
-    const s = sp.toString();
-    return s ? `${meta.path}?${s}` : meta.path;
-  };
 
   const csv = rows.map((r) => {
     const common = [displayName(r), emails.get(r.id) ?? "", accountLabel(r), ACCOUNT_STATUS_LABEL[r.status], r.mobile ?? ""];
@@ -241,24 +320,39 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
       </div>
 
       <section className="aus-panel">
-        <div className="aus-toolbar">
-          <div className="aus-chips" role="group" aria-label="Status">
-            {STATUS_CHIPS.map((c) => (
-              <Link key={c.value || "all"} href={chipHref(c.value)} className={(status ?? "") === c.value && (c.value || !view) ? "active" : ""}>
-                {c.label}
-              </Link>
-            ))}
-          </div>
-          <div className="aus-tools">
-            <form method="get" action={meta.path} className="aus-search">
-              {status && <input type="hidden" name="status" value={status} />}
-              {view && <input type="hidden" name="view" value={view} />}
-              <Icon name="search" size={14} />
-              <input name="q" defaultValue={q} placeholder={segment === "sales" ? "Name, username, mobile or code" : "Name, username or mobile"} aria-label={`Search ${meta.title}`} />
-            </form>
+        {/* One row: search, every filter (status included) and Export. */}
+        <form method="get" action={meta.path} className="aus-bar">
+          {view && <input type="hidden" name="view" value={view} />}
+          <label className="aus-search">
+            <Icon name="search" size={14} />
+            <input name="q" defaultValue={q} placeholder={segment === "sales" ? "Name, username, mobile or code" : "Name, username or mobile"} aria-label={`Search ${meta.title}`} />
+          </label>
+          <FilterSelect name="status" label="Status" value={status ?? ""} options={STATUS_CHIPS.filter((c) => c.value)} />
+          {segment !== "sales" && (
+            <>
+              {!geo.country && <FilterSelect name="country" label="Country" value={country ?? ""} options={COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label }))} />}
+              {/* City / state only makes sense once a country is picked. */}
+              {segment === "creators" && country && !geo.country && <input type="text" name="location" defaultValue={location} placeholder="City or state" aria-label="City or state" className="aus-city" />}
+              <FilterSelect name="min_rating" label="Rating" value={params.min_rating ?? ""} options={[{ value: "3", label: "3★ and up" }, { value: "4", label: "4★ and up" }, { value: "4.5", label: "4.5★ and up" }]} />
+              <FilterSelect name="min_completed" label="Completed" value={params.min_completed ?? ""} options={[{ value: "1", label: "1+ collaborations" }, { value: "5", label: "5+ collaborations" }, { value: "10", label: "10+ collaborations" }]} />
+              {segment === "creators" && (
+                <FilterSelect name="min_followers" label="Followers" value={params.min_followers ?? ""} options={[{ value: "1000", label: "1K+" }, { value: "10000", label: "10K+" }, { value: "100000", label: "100K+" }, { value: "1000000", label: "1M+" }]} />
+              )}
+              <FilterSelect name="sort" label="Sort" value={sort} options={SORTS[segment]} />
+            </>
+          )}
+          <button type="submit" className="btn btn-secondary btn-sm">
+            <Icon name="filter" size={13} /> Apply
+          </button>
+          {(filterActive || status || q) && (
+            <Link href={view ? `${meta.path}?view=${view}` : meta.path} className="link text-xs">
+              Clear
+            </Link>
+          )}
+          <span className="aus-bar-right">
             <ExportCsvButton filename={`brandgills-${segment}.csv`} headers={csvHeaders} rows={csv} />
-          </div>
-        </div>
+          </span>
+        </form>
 
         {rows.length === 0 ? (
           <div className="aus-empty">
@@ -279,6 +373,8 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                       <th>Niche & location</th>
                       <th className="num">Followers</th>
                       <th>Membership</th>
+                      <th className="num">Rating</th>
+                      <th className="num">Done</th>
                     </>
                   )}
                   {segment === "brands" && (
@@ -286,6 +382,8 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                       <th>Type & industry</th>
                       <th className="num">Campaigns</th>
                       <th className="num">Wallet</th>
+                      <th className="num">Rating</th>
+                      <th className="num">Done</th>
                     </>
                   )}
                   {segment === "sales" && (
@@ -342,6 +440,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                             <b>{followersById.get(r.id) ? fmtNumber(followersById.get(r.id)!) : "—"}</b>
                           </td>
                           <td>{r.membership_plan ? <span className="aus-plan">{r.membership_plan}</span> : <span className="aus-muted">Free</span>}</td>
+                          {metrics && <PerfCells x={metricsFor(metrics, r.id)} />}
                         </>
                       )}
 
@@ -355,6 +454,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                             <b>{campaignsById.get(r.id) ?? 0}</b>
                           </td>
                           <td className="num">{fmtAdmin(Number(r.wallet_balance ?? 0))}</td>
+                          {metrics && <PerfCells x={metricsFor(metrics, r.id)} />}
                         </>
                       )}
 
@@ -391,7 +491,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
             </table>
           </div>
         )}
-        <Pagination basePath={meta.path} values={params} page={page} pageSize={PAGE_SIZE} total={total ?? 0} />
+        <Pagination basePath={meta.path} values={params} page={page} pageSize={PAGE_SIZE} total={total} />
       </section>
     </div>
   );
