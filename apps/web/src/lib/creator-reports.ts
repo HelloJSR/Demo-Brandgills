@@ -106,8 +106,8 @@ export async function getCreatorReport(creatorId: string, bounds: DateBounds = {
 
   const monthKey = (d: Date) => d.toISOString().slice(0, 7);
   const now = new Date();
-  const earningsByMonth = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
+  const earningsByMonth = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1));
     const key = monthKey(d);
     return { label: d.toLocaleDateString("en-GB", { month: "short" }), count: Math.round(payouts.filter((p) => p.created_at.slice(0, 7) === key).reduce((a, p) => a + Number(p.amount), 0)) };
   });

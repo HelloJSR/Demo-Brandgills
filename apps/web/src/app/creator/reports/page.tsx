@@ -6,13 +6,13 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
-import { AreaChart } from "@/components/admin/AdminCharts";
-import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
+import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { fmtDate, fmtNumber, nowMs } from "@/lib/format";
 import { parseRangeKey, rangeBounds } from "@/lib/date-range";
 import { DateRangeFilter } from "@/components/ui/DateRangeFilter";
 import { ProfileHealthBanner, type HealthMetric } from "@/components/creator/ProfileHealthBanner";
 import { AudienceChart } from "@/components/creator/AudienceChart";
+import { EarningsChart } from "@/components/creator/EarningsChart";
 import { getProfileHealth } from "@/lib/profile-health";
 import { createClient } from "@/lib/supabase/server";
 
@@ -127,15 +127,11 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
       </div>
 
       <div className="grid grid-2 gap-16 mb-16">
-        <div className="card">
-          <div className="card-header">
-            <h3>Earnings · last 12 months</h3>
-            <Link href="/creator/wallet/invoices" className="link text-sm">
-              Invoices
-            </Link>
-          </div>
-          <AreaChart data={r.earningsByMonth.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.count, profile.country)) }))} label="Monthly earnings" />
-        </div>
+        <EarningsChart
+          months={r.earningsByMonth.length}
+          data={r.earningsByMonth.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.count, profile.country)) }))}
+          format={(n) => money(localToInr(n, profile.country))}
+        />
         <AudienceChart data={r.followersByWeek} />
       </div>
 
