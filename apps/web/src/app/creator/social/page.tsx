@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { SocialForm } from "./SocialForm";
-import { removeSocialAccount, refreshYoutubeChannel, refreshMetaAccount } from "./actions";
+import { refreshYoutubeChannel, refreshMetaAccount } from "./actions";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { findStaleAccounts } from "@/lib/social-health";
 import { ReconnectBanner } from "@/components/creator/ReconnectBanner";
@@ -124,11 +124,6 @@ export default async function CreatorSocialPage({
                         </button>
                       </form>
                     )}
-                    <form action={removeSocialAccount.bind(null, a.id)}>
-                      <button type="submit" className="icon-btn" title="Remove" style={{ width: 30, height: 30 }}>
-                        <Icon name="trash" size={14} />
-                      </button>
-                    </form>
                   </div>
                 </div>
               </div>

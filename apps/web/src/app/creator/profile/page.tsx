@@ -5,10 +5,9 @@ import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
-import { RateCardSection } from "@/components/creator/RateCardSection";
 import { BrandReviewCard } from "@/components/creator/BrandReviewCard";
 import { getReviewsWithReviewers } from "@/lib/media-kit-data";
-import type { CreatorProfile, CreatorService } from "@brandgills/shared";
+import type { CreatorProfile } from "@brandgills/shared";
 import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { totalFollowers, weightedEngagement, ratingSummary } from "@/lib/creator-stats";
@@ -22,23 +21,11 @@ export default async function CreatorProfilePage() {
   const [
     { data: creatorProfile },
     { data: socialAccounts },
-    { data: portfolioItems },
-    { data: services },
     reviews,
     { count: collabCount },
   ] = await Promise.all([
     supabase.from("creator_profiles").select("*").eq("profile_id", profile.id).maybeSingle<CreatorProfile>(),
     supabase.from("social_accounts").select("platform, handle, followers, engagement").eq("creator_id", profile.id),
-    supabase
-      .from("portfolio_items")
-      .select("id, brand_name, campaign_name, platform, result_text, cover_url")
-      .eq("creator_id", profile.id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("creator_services")
-      .select("id, name, price, description, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
-      .eq("creator_id", profile.id)
-      .order("created_at", { ascending: false }),
     getReviewsWithReviewers(profile.id),
     supabase.from("collaborations").select("id", { count: "exact", head: true }).eq("creator_id", profile.id),
   ]);
@@ -148,7 +135,7 @@ export default async function CreatorProfilePage() {
                   <h3>Creator story</h3>
                 </div>
                 <p className="profile-lead">{creatorProfile?.bio || "Add a short bio from your profile settings."}</p>
-                {creatorProfile?.about && <ExpandableRichText text={creatorProfile.about} words={200} className="text-sm text-muted mt-12" />}
+                {creatorProfile?.about && <ExpandableRichText text={creatorProfile.about} words={100} className="text-sm text-muted mt-12" />}
               </div>
               <div className="profile-facts">
                 <div>
@@ -232,74 +219,10 @@ export default async function CreatorProfilePage() {
             </div>
           </section>
 
-          <section className="profile-rich-section" id="profile-portfolio">
-            <div className="profile-section-heading">
-              <div>
-                <span className="section-kicker">04 · Selected work</span>
-                <h2>Portfolio</h2>
-              </div>
-              <Link href="/creator/portfolio" className="btn btn-secondary btn-sm">
-                <Icon name="edit" size={13} /> Manage Portfolio
-              </Link>
-            </div>
-            {(portfolioItems ?? []).length === 0 ? (
-              <div className="card">
-                <EmptyState icon="mediakit" title="No portfolio items yet" desc="Add past collaborations below to build credibility with brands." compact />
-              </div>
-            ) : (
-              <div className="grid grid-3">
-                {(portfolioItems ?? []).map((p) => (
-                  <div className="card card-tight" key={p.id}>
-                    {p.cover_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={p.cover_url}
-                        alt=""
-                        style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", objectFit: "cover" }}
-                      />
-                    ) : (
-                      <div
-                        className="img-placeholder"
-                        style={{ width: "100%", height: 120, borderRadius: "var(--radius-sm)", fontSize: 26, fontWeight: 700 }}
-                      >
-                        <Icon name="campaigns" size={22} />
-                      </div>
-                    )}
-                    <div className="mt-12 fw-600 text-sm">{p.campaign_name || p.brand_name}</div>
-                    <div className="text-xs text-muted">
-                      {p.brand_name} · {p.platform || "—"}
-                    </div>
-                    {p.result_text && (
-                      <div className="text-xs mt-8" style={{ color: "var(--color-success)", fontWeight: 600 }}>
-                        {p.result_text}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="profile-rich-section" id="profile-services">
-            <div className="profile-section-heading">
-              <div>
-                <span className="section-kicker">05 · Work together</span>
-                <h2>Services &amp; Pricing</h2>
-                <span className="section-note">
-                  {creatorProfile?.price_from ? `Starting at ${fmtCurrencyLocalized(creatorProfile.price_from, profile.country)}` : "No starting price set"}
-                </span>
-              </div>
-              <Link href="/creator/profile/packages" className="btn btn-secondary btn-sm">
-                <Icon name="edit" size={13} /> Manage Packages
-              </Link>
-            </div>
-            <RateCardSection services={(services ?? []) as CreatorService[]} editable country={profile.country} />
-          </section>
-
           <section className="profile-rich-section" id="profile-reviews">
             <div className="profile-section-heading">
               <div>
-                <span className="section-kicker">06 · Brand trust</span>
+                <span className="section-kicker">04 · Brand trust</span>
                 <h2>Ratings &amp; Reviews</h2>
               </div>
               {ratingCount > 0 && (

@@ -43,15 +43,6 @@ export default async function EditCreatorProfilePage() {
       <CertificationsEditor initial={creatorProfile?.certifications ?? []} />
       <ChangePasswordCard />
       <CreatorVerificationCard profileId={profile.id} country={profile.country} status={creatorProfile?.verification_status ?? "unverified"} />
-      <div className="input-row mt-16">
-        <Link href="/creator/profile/packages" className="card card-interactive card-link-row">
-          <div>
-            <div className="fw-600">Packages &amp; Pricing</div>
-            <div className="text-xs text-muted mt-8">Manage your official rate card</div>
-          </div>
-          <Icon name="chevronRight" size={14} />
-        </Link>
-      </div>
     </div>
   );
 }

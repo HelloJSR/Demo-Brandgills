@@ -67,13 +67,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "wallet", label: "Wallet, Credits & Membership", icon: "wallet", href: "/creator/wallet" },
         { id: "billing", label: "Billing", icon: "list", href: "/creator/billing" },
-        {
-          id: "reports",
-          label: "Reports",
-          icon: "reports",
-          href: "/creator/reports",
-          subItems: [{ id: "profileHealth", label: "Profile Health", icon: "shield", href: "/creator/reports/profile-health" }],
-        },
+        { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
       ],
     },
     {

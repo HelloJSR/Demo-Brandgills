@@ -283,3 +283,31 @@ export async function submitVerification(_prev: ActionState, formData: FormData)
   revalidatePath("/creator/profile/edit");
   return { success: "Submitted for review. We'll notify you once it's approved." };
 }
+
+export async function updatePortfolioItem(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const id = String(formData.get("id") ?? "");
+  const brandName = String(formData.get("brand_name") ?? "").trim();
+  const campaignName = String(formData.get("campaign_name") ?? "").trim();
+  const platform = String(formData.get("platform") ?? "").trim();
+  const resultText = String(formData.get("result_text") ?? "").trim();
+  if (!id) return { error: "Missing portfolio item." };
+  if (!brandName) return { error: "Brand name is required." };
+
+  // Only touch the banner when a new one was picked.
+  const cover = await uploadPhoto(supabase, profile.id, formData, "cover_photo", "remove_cover", "portfolio");
+  if (cover.error) return { error: cover.error };
+
+  const { error } = await supabase
+    .from("portfolio_items")
+    .update({ brand_name: brandName, campaign_name: campaignName || null, platform: platform || null, result_text: resultText || null, ...("url" in cover ? { cover_url: cover.url } : {}) })
+    .eq("id", id)
+    .eq("creator_id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/creator/profile");
+  revalidatePath("/creator/portfolio");
+  revalidatePath("/creator/media-kit");
+  return { success: "Portfolio item updated." };
+}

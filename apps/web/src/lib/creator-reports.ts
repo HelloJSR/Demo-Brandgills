@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import type { DateBounds } from "@/lib/date-range";
 
 // Creator → Reports: earnings, collaboration performance, delivery,
 // applications and audience growth — all from the creator's own rows.
@@ -44,15 +45,23 @@ export interface CreatorReport {
   platforms: { platform: string; followers: number; engagement: number; growth: number | null; collabs: number; earned: number }[];
 }
 
-export async function getCreatorReport(creatorId: string): Promise<CreatorReport> {
+export async function getCreatorReport(creatorId: string, bounds: DateBounds = { fromIso: null, toIso: null }): Promise<CreatorReport> {
   const supabase = await createClient();
+  // Date filter (Reports → All time / Today / … / custom): applied to the
+  // collaborations, money, applications and reviews in the period.
+  const within = <T extends { gte: (c: string, v: string) => T; lt: (c: string, v: string) => T }>(q: T, col = "created_at"): T => {
+    let out = q;
+    if (bounds.fromIso) out = out.gte(col, bounds.fromIso);
+    if (bounds.toIso) out = out.lt(col, bounds.toIso);
+    return out;
+  };
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
 
   const [{ data: collabs }, { data: wallet }, { data: apps }, { data: reviews }, { data: socials }, { data: snaps }] = await Promise.all([
-    supabase.from("collaborations").select("id, brand_id, campaign_id, stage, amount, platform, created_at, deadline").eq("creator_id", creatorId).order("created_at", { ascending: false }).limit(1000),
-    supabase.from("wallet_transactions").select("type, amount, platform_fee, collaboration_id, direction, created_at").eq("profile_id", creatorId).limit(5000),
-    supabase.from("campaign_applications").select("status").eq("creator_id", creatorId).limit(5000),
-    supabase.from("reviews").select("rating").eq("reviewee_id", creatorId).limit(1000),
+    within(supabase.from("collaborations").select("id, brand_id, campaign_id, stage, amount, platform, created_at, deadline").eq("creator_id", creatorId)).order("created_at", { ascending: false }).limit(1000),
+    within(supabase.from("wallet_transactions").select("type, amount, platform_fee, collaboration_id, direction, created_at").eq("profile_id", creatorId)).limit(5000),
+    within(supabase.from("campaign_applications").select("status").eq("creator_id", creatorId), "applied_at").limit(5000),
+    within(supabase.from("reviews").select("rating").eq("reviewee_id", creatorId)).limit(1000),
     supabase.from("social_accounts").select("platform, followers, engagement").eq("creator_id", creatorId),
     supabase.from("social_engagement_snapshots").select("platform, followers, captured_at").eq("creator_id", creatorId).gte("captured_at", since).order("captured_at").limit(5000),
   ]);
@@ -97,8 +106,8 @@ export async function getCreatorReport(creatorId: string): Promise<CreatorReport
 
   const monthKey = (d: Date) => d.toISOString().slice(0, 7);
   const now = new Date();
-  const earningsByMonth = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
+  const earningsByMonth = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1));
     const key = monthKey(d);
     return { label: d.toLocaleDateString("en-GB", { month: "short" }), count: Math.round(payouts.filter((p) => p.created_at.slice(0, 7) === key).reduce((a, p) => a + Number(p.amount), 0)) };
   });

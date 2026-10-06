@@ -6,9 +6,15 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
-import { AreaChart } from "@/components/admin/AdminCharts";
-import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
-import { fmtDate, fmtNumber } from "@/lib/format";
+import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
+import { fmtDate, fmtNumber, nowMs } from "@/lib/format";
+import { parseRangeKey, rangeBounds } from "@/lib/date-range";
+import { DateRangeFilter } from "@/components/ui/DateRangeFilter";
+import { ProfileHealthBanner, type HealthMetric } from "@/components/creator/ProfileHealthBanner";
+import { AudienceChart } from "@/components/creator/AudienceChart";
+import { EarningsChart } from "@/components/creator/EarningsChart";
+import { getProfileHealth } from "@/lib/profile-health";
+import { createClient } from "@/lib/supabase/server";
 
 const STAGE_LABEL: Record<string, string> = {
   invitation: "Invitation",
@@ -32,11 +38,38 @@ const STAGE_LABEL: Record<string, string> = {
 type BrandRow = { brandId: string; brandName: string; collabs: number; completed: number; earned: number; fees: number; items: ReportCollab[] };
 
 // §4.16 Reports for creators: earnings, collaboration outcomes, delivery and audience.
-export default async function CreatorReportsPage() {
+export default async function CreatorReportsPage({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
+  const sp = await searchParams;
   const profile = await getCurrentProfile();
-  const r = await getCreatorReport(profile.id);
+  const range = parseRangeKey(sp.range);
+  const bounds = rangeBounds(range, new Date(nowMs()), sp.from, sp.to);
+  const supabase = await createClient();
+  const [r, health, { data: cp }] = await Promise.all([
+    getCreatorReport(profile.id, bounds),
+    getProfileHealth(profile.id, profile.username),
+    supabase.from("creator_profiles").select("avatar_url").eq("profile_id", profile.id).maybeSingle(),
+  ]);
   const money = (n: number) => fmtCurrencyLocalized(n, profile.country);
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
+
+  // Profile health banner: five 0–100 areas from the creator's own data; the ring is their average.
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  const d = r.deliverables;
+  const weeks = r.followersByWeek.filter((w) => w.count > 0);
+  const growth = weeks.length > 1 && weeks[0].count > 0 ? ((weeks[weeks.length - 1].count - weeks[0].count) / weeks[0].count) * 100 : null;
+  const totalFollowers = r.platforms.reduce((n, p) => n + p.followers, 0);
+  const engagement = totalFollowers > 0 ? r.platforms.reduce((n, p) => n + p.engagement * p.followers, 0) / totalFollowers : 0;
+  const live = r.collabs.filter((c) => c.stage !== "declined" && c.stage !== "cancelled").length;
+  const healthMetrics: HealthMetric[] = [
+    { label: "Profile Completeness", icon: "creators", value: clamp(health.score) },
+    { label: "Content Performance", icon: "trendUp", value: clamp(d.approved > 0 ? (d.onTime / d.approved) * 100 : d.total > 0 ? (d.approved / d.total) * 100 : 0) },
+    // +5% followers over 90 days = full marks, flat = 50.
+    { label: "Audience Growth", icon: "users", value: clamp(growth == null ? 0 : 50 + growth * 10) },
+    // 6% weighted engagement rate = full marks.
+    { label: "Engagement Rate", icon: "heart", value: clamp((engagement / 6) * 100) },
+    { label: "Collaboration Activity", icon: "collab", value: clamp(r.collabs.length ? (live / r.collabs.length) * 100 : 0) },
+  ];
+  const healthScore = clamp(healthMetrics.reduce((n, m) => n + m.value, 0) / healthMetrics.length);
 
   const byBrand = [...r.collabs.reduce((m, c) => {
     const g = m.get(c.brandId) ?? { brandId: c.brandId, brandName: c.brandName, collabs: 0, completed: 0, earned: 0, fees: 0, items: [] as ReportCollab[] };
@@ -55,6 +88,8 @@ export default async function CreatorReportsPage() {
         title="Reports"
         sub="Your earnings, collaboration outcomes, delivery record and audience growth."
         actions={
+          <>
+          <DateRangeFilter basePath="/creator/reports" range={range} from={sp.from} to={sp.to} />
           <ExportCsvButton
             filename="my-collaborations-report.csv"
             headers={["Brand", "Campaign", "Platform", "Stage", "Agreed amount", "Earned (net)", "Platform fee", "Deliverables approved", "On time", "Started", "Paid"]}
@@ -72,8 +107,11 @@ export default async function CreatorReportsPage() {
               c.paidAt ? fmtDate(c.paidAt) : "",
             ])}
           />
+          </>
         }
       />
+
+      <ProfileHealthBanner name={profile.full_name || profile.username || "Creator"} avatarUrl={(cp?.avatar_url as string | null) ?? null} score={healthScore} metrics={healthMetrics} />
 
       <div className="grid grid-4 mb-16">
         <MetricCard label="Total earned" value={money(r.totalEarned)} icon="wallet" note={`${money(r.monthEarned)} this month`} />
@@ -89,28 +127,12 @@ export default async function CreatorReportsPage() {
       </div>
 
       <div className="grid grid-2 gap-16 mb-16">
-        <div className="card">
-          <div className="card-header">
-            <h3>Earnings · last 12 months</h3>
-            <Link href="/creator/wallet/invoices" className="link text-sm">
-              Invoices
-            </Link>
-          </div>
-          <AreaChart data={r.earningsByMonth.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.count, profile.country)) }))} label="Monthly earnings" />
-        </div>
-        <div className="card">
-          <div className="card-header">
-            <h3>Audience · last 90 days</h3>
-            <Link href="/creator/social" className="link text-sm">
-              Social accounts
-            </Link>
-          </div>
-          {r.followersByWeek.some((w) => w.count > 0) ? (
-            <AreaChart data={r.followersByWeek} label="Total followers by week" />
-          ) : (
-            <p className="text-sm text-muted">Follower history builds up as your connected accounts sync.</p>
-          )}
-        </div>
+        <EarningsChart
+          months={r.earningsByMonth.length}
+          data={r.earningsByMonth.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.count, profile.country)) }))}
+          format={(n) => money(localToInr(n, profile.country))}
+        />
+        <AudienceChart data={r.followersByWeek} />
       </div>
 
       <div className="card mb-16">
