@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
@@ -221,10 +222,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     {
       label: "User",
       render: (r: UserRow) => (
-        <Link href={`/admin/users/${r.id}`} className="admin-user-cell">
-          <span className="cell-primary">{displayName(r)}</span>
-          <span className="text-xs text-muted">{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</span>
-        </Link>
+        <PersonCell href={`/admin/users/${r.id}`} name={displayName(r)} sub={<>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</>} />
       ),
     },
     { label: "Type", render: (r: UserRow) => accountLabel(r) },
@@ -239,29 +237,29 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
               return x.reviews ? `${x.rating.toFixed(1)} ★ (${x.reviews})` : <span className="text-muted">—</span>;
             },
           },
-          { label: "Completed", render: (r: UserRow) => metricsFor(metrics, r.id).completed },
+          { label: "Completed", render: (r: UserRow) => metricsFor(metrics, r.id).completed, align: "right" as const, nowrap: true },
         ]
       : []),
     ...(metrics && showCreatorCols
       ? [
-          { label: "Followers", render: (r: UserRow) => metricsFor(metrics, r.id).followers.toLocaleString("en-IN") },
-          { label: "Earned", render: (r: UserRow) => fmtAdmin(metricsFor(metrics, r.id).earned) },
+          { label: "Followers", render: (r: UserRow) => metricsFor(metrics, r.id).followers.toLocaleString("en-IN"), align: "right" as const, nowrap: true },
+          { label: "Earned", render: (r: UserRow) => fmtAdmin(metricsFor(metrics, r.id).earned), align: "right" as const, nowrap: true },
         ]
       : []),
     ...(metrics && showBrandCols
       ? [
-          { label: "Campaigns", render: (r: UserRow) => metricsFor(metrics, r.id).campaigns },
-          { label: "Spent", render: (r: UserRow) => fmtAdmin(metricsFor(metrics, r.id).spent) },
+          { label: "Campaigns", render: (r: UserRow) => metricsFor(metrics, r.id).campaigns, align: "right" as const, nowrap: true },
+          { label: "Spent", render: (r: UserRow) => fmtAdmin(metricsFor(metrics, r.id).spent), align: "right" as const, nowrap: true },
         ]
       : []),
     ...(!showCreatorCols && !showBrandCols
       ? [
-          { label: "Wallet", render: (r: UserRow) => fmtAdmin(Number(r.wallet_balance ?? 0)) },
-          { label: "Credits", render: (r: UserRow) => r.credits ?? 0 },
+          { label: "Wallet", render: (r: UserRow) => fmtAdmin(Number(r.wallet_balance ?? 0)), align: "right" as const, nowrap: true },
+          { label: "Credits", render: (r: UserRow) => r.credits ?? 0, align: "right" as const, nowrap: true },
           { label: "Membership", render: (r: UserRow) => r.membership_plan || <span className="text-muted">—</span> },
         ]
       : []),
-    { label: "Joined", render: (r: UserRow) => fmtDate(r.created_at) },
+    { label: "Joined", render: (r: UserRow) => fmtDate(r.created_at), nowrap: true },
     {
       label: "",
       render: (r: UserRow) => (

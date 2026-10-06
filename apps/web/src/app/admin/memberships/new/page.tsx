@@ -12,7 +12,16 @@ export default function NewMembershipPlanPage() {
       description="Plans appear on the Wallet page of the audience you choose."
       icon="loyalty"
     >
-      <ActionForm action={saveMembershipPlan.bind(null, null)} submitLabel="Create plan" redirectTo="/admin/memberships" cancelHref="/admin/memberships">
+      <div className="pa-steps" aria-label="Steps">
+        <span className="active">
+          <b>1</b> Plan details
+        </span>
+        <i />
+        <span>
+          <b>2</b> What members get (screens, actions, credits)
+        </span>
+      </div>
+      <ActionForm action={saveMembershipPlan.bind(null, null)} submitLabel="Create plan & choose access →" cancelHref="/admin/memberships">
         <PlanFields />
       </ActionForm>
     </AdminFormPage>

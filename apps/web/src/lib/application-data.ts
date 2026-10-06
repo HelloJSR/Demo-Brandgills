@@ -5,7 +5,7 @@ import type { ApplicationStatus } from "@brandgills/shared";
 import { tierForFollowers, weightedEngagement } from "@/lib/creator-stats";
 import { computeApplicationTags, type ApplicationFitSignals } from "@/lib/campaign-match";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { maskName } from "@/lib/access";
+import { getAccessRule, maskName } from "@/lib/access";
 
 /** Open campaign briefs a creator can browse and apply to. */
 export async function getOpenCampaigns(): Promise<CampaignBrief[]> {
@@ -131,7 +131,7 @@ export async function getApplicantProfiles(brandId: string, creatorIds: string[]
   const creatorProfileById = new Map((creatorProfiles ?? []).map((c) => [c.profile_id, c]));
   const unlockedSet = new Set((unlocks ?? []).map((u) => u.creator_id));
   // Access Control: applicants' identity follows the same lock as Discovery.
-  const rule = (await getPlatformSettings()).access.creator_profile;
+  const rule = await getAccessRule("creator_profile", brandId);
   const hide = rule.locked ? (rule.hide ?? []) : [];
 
   const result = new Map<string, ApplicantProfile>();

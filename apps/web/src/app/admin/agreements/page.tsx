@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { StackCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
@@ -115,19 +116,14 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
             {
               label: "Contract",
               render: (r) => (
-                <Link href={`/admin/collaborations/${r.collaboration_id}`} className="admin-user-cell">
-                  <span className="cell-primary">{r.collaborations ? contractIdFor(r.collaboration_id, r.collaborations.created_at) : "Agreement"}</span>
-                  <span className="text-xs text-muted">
-                    {displayName(people.get(r.collaborations?.brand_id ?? ""))} ↔ {displayName(people.get(r.collaborations?.creator_id ?? ""))}
-                  </span>
-                </Link>
+                <StackCell href={`/admin/collaborations/${r.collaboration_id}`} title={r.collaborations ? contractIdFor(r.collaboration_id, r.collaborations.created_at) : "Agreement"} sub={<>{displayName(people.get(r.collaborations?.brand_id ?? ""))} ↔ {displayName(people.get(r.collaborations?.creator_id ?? ""))}</>} />
               ),
             },
-            { label: "Amount", render: (r) => fmtAdmin(Number(r.amount)) },
+            { label: "Amount", render: (r) => fmtAdmin(Number(r.amount)), align: "right" as const, nowrap: true },
             { label: "Status", render: (r) => <StatusBadge tone={AGREEMENT_STATUS_TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge> },
-            { label: "Sent", render: (r) => (r.sent_at ? fmtDate(r.sent_at) : "—") },
-            { label: "Brand signed", render: (r) => (r.signed_brand_at ? fmtDate(r.signed_brand_at) : "—") },
-            { label: "Creator signed", render: (r) => (r.signed_creator_at ? fmtDate(r.signed_creator_at) : "—") },
+            { label: "Sent", render: (r) => (r.sent_at ? fmtDate(r.sent_at) : "—"), nowrap: true },
+            { label: "Brand signed", render: (r) => (r.signed_brand_at ? fmtDate(r.signed_brand_at) : "—"), nowrap: true },
+            { label: "Creator signed", render: (r) => (r.signed_creator_at ? fmtDate(r.signed_creator_at) : "—"), nowrap: true },
           ]}
         />
         <Pagination basePath="/admin/agreements" values={params} page={page} pageSize={PAGE_SIZE} total={count ?? 0} />

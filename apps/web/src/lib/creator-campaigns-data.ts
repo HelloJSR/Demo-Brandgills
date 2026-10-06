@@ -5,7 +5,7 @@ import { CAMPAIGN_COLUMNS as FULL_CAMPAIGN_COLUMNS, type CampaignBrief } from "@
 import { accessCost, type CollabStage } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { computeFit, loadFitProfile } from "@/lib/campaign-insights";
-import { brandIdentityRuleFor, getUnlockedTargets, maskName } from "@/lib/access";
+import { accessRulesFor, brandIdentityRuleFor, getUnlockedTargets, maskName } from "@/lib/access";
 
 export type CampaignBoardStatus = "open" | "applied" | "active" | "completed" | "rejected";
 
@@ -56,12 +56,12 @@ const CAMPAIGN_COLUMNS =
  * already involved with it (applied / collaborating — they know the brand).
  */
 export async function brandLockState(creatorId: string, campaigns: CampaignBrief[], involved: Set<string>) {
-  const settings = await getPlatformSettings();
+  const rules = await accessRulesFor(creatorId);
   const unlocked = await getUnlockedTargets(creatorId, "brand_identity_paid", campaigns.map((c) => c.id));
   const unlockedBarter = await getUnlockedTargets(creatorId, "brand_identity_barter", campaigns.map((c) => c.id));
   return (c: CampaignBrief) => {
     const ruleKey = brandIdentityRuleFor(c.campaign_type);
-    const rule = settings.access[ruleKey];
+    const rule = rules[ruleKey];
     const isUnlocked = ruleKey === "brand_identity_barter" ? unlockedBarter.has(c.id) : unlocked.has(c.id);
     const locked = rule.locked && !isUnlocked && !involved.has(c.id);
     return { locked, cost: accessCost(rule) };

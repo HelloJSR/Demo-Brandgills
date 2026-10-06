@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { activePlanAccess } from "@/lib/plan-access";
 import { FEATURE_EXTRAS, featureCost, featureItem, featureModules, type FeatureConfig, type FeaturePortal } from "@brandgills/shared";
 
 // Server-side enforcement of the feature access matrix (Admin → Access
@@ -14,10 +15,20 @@ import { FEATURE_EXTRAS, featureCost, featureItem, featureModules, type FeatureC
 
 const PAGE_TARGET = "page";
 
-export async function getFeatureConfig(key: string): Promise<FeatureConfig> {
+/**
+ * The access setting that applies to a feature — for one user when `profileId`
+ * is given: their active membership plan can open, price or switch off the
+ * feature for its members; otherwise (and for anything the plan doesn't list)
+ * the platform-wide setting from Admin → Access Control applies.
+ */
+export async function getFeatureConfig(key: string, profileId?: string): Promise<FeatureConfig> {
   const settings = await getPlatformSettings();
   // Optional functions ("Add a function") are free until the admin adds them.
   if (FEATURE_EXTRAS.some((e) => e.key === key) && !settings.feature_extras.added.includes(key)) return { mode: "free", credits: 0 };
+  if (profileId) {
+    const override = (await activePlanAccess(profileId))[key];
+    if (override) return override;
+  }
   return settings.features[key] ?? { mode: "free", credits: 0 };
 }
 
@@ -33,7 +44,7 @@ export type PageAccess = { state: "open" } | { state: "off" } | { state: "locked
 
 /** Can this user open a page feature right now? */
 export async function pageAccess(profileId: string, key: string): Promise<PageAccess> {
-  const f = await getFeatureConfig(key);
+  const f = await getFeatureConfig(key, profileId);
   if (f.mode === "off") return { state: "off" };
   if (f.mode === "free" || featureCost(f) === 0) return { state: "open" };
   const unlocked = await unlockedPages(profileId, [key]);
@@ -46,14 +57,17 @@ export async function navFeatureLocks(profileId: string, portal: FeaturePortal):
   const pages = featureModules(portal, settings.feature_extras.added)
     .flatMap((m) => m.items)
     .filter((i) => i.kind === "page" && i.href);
-  const paid = pages.filter((i) => settings.features[i.key]?.mode === "credits" && featureCost(settings.features[i.key]) > 0);
+  // This user's plan (if any) can change what each screen costs, or whether it is available.
+  const plan = await activePlanAccess(profileId);
+  const cfg = (key: string) => plan[key] ?? settings.features[key];
+  const paid = pages.filter((i) => cfg(i.key)?.mode === "credits" && featureCost(cfg(i.key)) > 0);
   const unlocked = await unlockedPages(
     profileId,
     paid.map((i) => i.key),
   );
   const out: Record<string, "off" | "locked"> = {};
   for (const i of pages) {
-    const mode = settings.features[i.key]?.mode;
+    const mode = cfg(i.key)?.mode;
     if (mode === "off") out[i.href!] = "off";
     else if (paid.includes(i) && !unlocked.has(i.key)) out[i.href!] = "locked";
   }
@@ -73,7 +87,7 @@ async function charge(profileId: string, key: string, target: string, cost: numb
 export async function unlockPageFeature(profileId: string, key: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const item = featureItem(key);
   if (!item || item.kind !== "page") return { ok: false, error: "Unknown feature." };
-  const f = await getFeatureConfig(key);
+  const f = await getFeatureConfig(key, profileId);
   if (f.mode === "off") return { ok: false, error: "This feature is turned off." };
   return charge(profileId, key, PAGE_TARGET, featureCost(f));
 }
@@ -84,8 +98,8 @@ export async function unlockPageFeature(profileId: string, key: string): Promise
  * Credits mode (per use), and lets it through when Free.
  */
 export async function gateActionFeature(profileId: string, key: string): Promise<{ ok: true; charged: number } | { ok: false; error: string }> {
-  const f = await getFeatureConfig(key);
-  if (f.mode === "off") return { ok: false, error: `${featureItem(key)?.title ?? "This feature"} is currently turned off by BrandGills.` };
+  const f = await getFeatureConfig(key, profileId);
+  if (f.mode === "off") return { ok: false, error: `${featureItem(key)?.title ?? "This feature"} isn't available on your current plan.` };
   const cost = featureCost(f);
   if (cost === 0) return { ok: true, charged: 0 };
   const res = await charge(profileId, key, randomUUID(), cost);

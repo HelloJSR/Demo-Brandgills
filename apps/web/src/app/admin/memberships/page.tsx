@@ -4,9 +4,11 @@ import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
+import { PersonCell } from "@/components/ui/cells";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
 import { fmtDate, fmtAdmin, nowMs } from "@/lib/format";
+import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
 import { AUDIENCE_LABEL } from "./fields";
 
@@ -44,9 +46,14 @@ export default async function AdminMembershipsPage() {
           <h3>Plans</h3>
           <p>Shown on the Wallet page of each plan&apos;s audience.</p>
         </div>
-        <Link href="/admin/memberships/new" className="btn btn-gold">
-          <Icon name="plus" size={15} /> New plan
-        </Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/admin/access" className="btn btn-secondary" title="What users with no plan get — plans override it">
+            <Icon name="lock" size={15} /> Default access rules
+          </Link>
+          <Link href="/admin/memberships/new" className="btn btn-gold">
+            <Icon name="plus" size={15} /> New plan
+          </Link>
+        </div>
       </div>
 
       {planRows.length === 0 ? (
@@ -83,12 +90,21 @@ export default async function AdminMembershipsPage() {
                   <span>Benefits</span>
                   <b>{p.features.length}</b>
                 </div>
+                <div>
+                  <span>Custom access rules</span>
+                  <b>{Object.keys(parsePlanAccess(p.access)).length || "None"}</b>
+                </div>
               </div>
               <div className="adm-summary-foot">
                 <span className="text-xs text-muted">{membersByPlan[p.name] ?? 0} active members</span>
-                <Link href={`/admin/memberships/${p.id}`} className="btn btn-secondary btn-sm">
-                  <Icon name="edit" size={13} /> Edit
-                </Link>
+                <span style={{ display: "flex", gap: 6 }}>
+                  <Link href={`/admin/memberships/${p.id}/access`} className="btn btn-secondary btn-sm">
+                    <Icon name="lock" size={13} /> Access
+                  </Link>
+                  <Link href={`/admin/memberships/${p.id}`} className="btn btn-secondary btn-sm">
+                    <Icon name="edit" size={13} /> Edit
+                  </Link>
+                </span>
               </div>
             </div>
           ))}
@@ -103,15 +119,13 @@ export default async function AdminMembershipsPage() {
             {
               label: "Member",
               render: (s) => (
-                <Link className="link" href={`/admin/users/${s.profile_id}`}>
-                  {displayName(people.get(s.profile_id))}
-                </Link>
+                <PersonCell href={`/admin/users/${s.profile_id}`} name={displayName(people.get(s.profile_id))} />
               ),
             },
             { label: "Plan", render: (s) => s.plan_name },
-            { label: "Price", render: (s) => fmtAdmin(Number(s.price_inr)) },
+            { label: "Price", render: (s) => fmtAdmin(Number(s.price_inr)), align: "right" as const, nowrap: true },
             { label: "Source", render: (s) => humanize(s.source === "admin" ? "assigned_by_admin" : "self_purchase") },
-            { label: "Valid", render: (s) => `${fmtDate(s.starts_at)} → ${fmtDate(s.expires_at)}` },
+            { label: "Valid", render: (s) => `${fmtDate(s.starts_at)} → ${fmtDate(s.expires_at)}`, nowrap: true },
           ]}
         />
       </SectionCard>

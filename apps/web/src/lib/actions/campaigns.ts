@@ -12,6 +12,7 @@ import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
+import { getAccessRule } from "@/lib/access";
 import {
   CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
@@ -172,7 +173,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   // before creating anything — same fail-fast pattern as the escrow check
   // above, so a brand short on credits never ends up with an orphan campaign.
   let alreadyUnlockedIds = new Set<string>();
-  const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+  const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
   if (visibility === "invite_only" && invitedCreatorIds.length > 0) {
     const { data: unlocks } = await supabase
       .from("creator_unlocks")

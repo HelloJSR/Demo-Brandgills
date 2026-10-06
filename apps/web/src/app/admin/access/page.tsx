@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
-import { FeatureMatrix, type MatrixValue } from "@/components/admin/FeatureMatrix";
+import { PlanAccessEditor, type PlanValue } from "@/components/admin/PlanAccessEditor";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { AddFunctionForm } from "@/components/admin/AddFunctionForm";
 import { ACCESS_RULES, ACCESS_RULE_KEYS, FEATURE_CATALOG, FEATURE_EXTRAS, featureModules, type FeaturePortal } from "@brandgills/shared";
 import { saveFeatureMatrix, setFeatureExtra } from "./actions";
 
@@ -44,7 +45,7 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
   const addedExtras = extrasForPortal.filter((e) => added.includes(e.key));
   const available = extrasForPortal.filter((e) => !added.includes(e.key));
   const moduleTitle = (id: string) => FEATURE_CATALOG[portal].find((m) => m.id === id)?.title ?? id;
-  const initial: Record<string, MatrixValue> = {};
+  const initial: Record<string, PlanValue> = {};
   for (const item of modules.flatMap((m) => m.items)) {
     if (item.kind === "rule" && item.rule) {
       const r = settings.access[item.rule];
@@ -59,17 +60,68 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
 
   return (
     <div className="fm-page">
-      <div className="fm-intro">
-        <div>
-          <h2>Access Control</h2>
-          <p>
-            Decide what every portal function costs. <b>Free</b> — open to everyone. <b>Credits</b> — screens unlock once per user, actions charge per
-            use, lock points charge per item. <b>Off</b> — hidden and blocked. Enforced on the server, never just hidden in the browser.
-          </p>
+      <div className="fm-hero">
+        <div className="fm-hero-title">
+          <span className="fm-hero-icon">
+            <Icon name="shield" size={26} />
+          </span>
+          <div>
+            <h2>Access Control</h2>
+            <p>
+              Decide what every portal function costs. <b>Free</b> — open to everyone. <b>Credits</b> — screens unlock once per user, actions charge per
+              use, lock points charge per item. <b>Off</b> — hidden and blocked. Enforced on the server, never just hidden in the browser.
+            </p>
+          </div>
+        </div>
+        <div className="fm-stats">
+        <div className="fm-stat blue">
+          <span className="fm-stat-icon">
+            <Icon name="grid" size={18} />
+          </span>
+          <span className="fm-stat-text">
+            <small>Functions</small>
+            <b>{totalFunctions}</b>
+          </span>
+        </div>
+        <div className="fm-stat free">
+          <span className="fm-stat-icon">
+            <Icon name="check" size={18} />
+          </span>
+          <span className="fm-stat-text">
+            <small>Free</small>
+            <b>{values.filter((v) => v.mode === "free").length}</b>
+          </span>
+        </div>
+        <div className="fm-stat credits">
+          <span className="fm-stat-icon">
+            <Icon name="wallet" size={18} />
+          </span>
+          <span className="fm-stat-text">
+            <small>Credits</small>
+            <b>{values.filter((v) => v.mode === "credits").length}</b>
+          </span>
+        </div>
+        <div className="fm-stat off">
+          <span className="fm-stat-icon">
+            <Icon name="lock" size={18} />
+          </span>
+          <span className="fm-stat-text">
+            <small>Off</small>
+            <b>{values.filter((v) => v.mode === "off").length}</b>
+          </span>
+        </div>
+        <div className="fm-stat earned">
+          <span className="fm-stat-icon">
+            <Icon name="star" size={18} />
+          </span>
+          <span className="fm-stat-text">
+            <small>Credits earned (all portals)</small>
+            <b>{totalCredits.toLocaleString("en-IN")}</b>
+          </span>
+        </div>
         </div>
       </div>
 
-      <div className="fm-head-row">
       <div className="fm-portal-tabs" role="tablist">
         {PORTALS.map((p) => (
           <Link
@@ -90,55 +142,27 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
         ))}
       </div>
 
-      <div className="fm-stats">
-        <div>
-          <span>Functions</span>
-          <b>{totalFunctions}</b>
-        </div>
-        <div>
-          <span>Free</span>
-          <b className="free">{values.filter((v) => v.mode === "free").length}</b>
-        </div>
-        <div>
-          <span>Credits</span>
-          <b className="credits">{values.filter((v) => v.mode === "credits").length}</b>
-        </div>
-        <div>
-          <span>Off</span>
-          <b className="off">{values.filter((v) => v.mode === "off").length}</b>
-        </div>
-        <div>
-          <span>Credits earned (all portals)</span>
-          <b>{totalCredits.toLocaleString("en-IN")}</b>
-        </div>
-      </div>
-
-      </div>
-
       <section className="fx-extras">
-        <div className="fx-extras-head">
-          <div>
-            <h3>
-              <Icon name="plus" size={15} /> Add a function
-            </h3>
-            <p>Bring a smaller function under Access Control — then make it Free, charge Credits for it, or turn it Off. Functions not added here stay free for everyone.</p>
+        <div className="fx-strip">
+          <div className="fx-strip-info">
+            <span className="fx-strip-icon">
+              <Icon name="plus" size={22} />
+            </span>
+            <div>
+              <h3>Add a function</h3>
+              <p>Bring a smaller function under Access Control — then make it Free, charge Credits for it, or turn it Off. Functions not added here stay free for everyone.</p>
+            </div>
           </div>
-          {available.length > 0 ? (
-            <ActionForm action={setFeatureExtra.bind(null, "", true)} submitLabel="Add function" inline className="fx-extras-add">
-              <select name="extra_key" defaultValue="" required aria-label="Function to add">
-                <option value="" disabled>
-                  Choose a function…
-                </option>
-                {available.map((e) => (
-                  <option key={e.key} value={e.key}>
-                    {moduleTitle(e.module)} → {e.title}
-                  </option>
-                ))}
-              </select>
-            </ActionForm>
-          ) : (
-            <span className="text-xs text-muted">Every available function is already added.</span>
-          )}
+          <div className="fx-strip-form">
+            {available.length > 0 ? (
+              <AddFunctionForm
+                action={setFeatureExtra.bind(null, "", true)}
+                options={available.map((e) => ({ key: e.key, title: e.title, description: e.description, module: moduleTitle(e.module), type: e.kind === "page" ? "screen" : "per use" }))}
+              />
+            ) : (
+              <span className="text-xs text-muted">Every available function is already added.</span>
+            )}
+          </div>
         </div>
         {addedExtras.length > 0 && (
           <div className="fx-extras-list">
@@ -163,10 +187,12 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
         )}
       </section>
 
-      <FeatureMatrix
+      <PlanAccessEditor
         key={`${portal}-${added.join(",")}`}
+        variant="platform"
         action={saveFeatureMatrix.bind(null, portal)}
-        modules={modules}
+        portals={[{ id: portal, label: portal === "creator" ? "Creator portal" : "Brand portal", modules }]}
+        defaults={{}}
         initial={initial}
         stats={stats}
         rulePer={Object.fromEntries(ACCESS_RULE_KEYS.map((k) => [k, ACCESS_RULES[k].per]))}

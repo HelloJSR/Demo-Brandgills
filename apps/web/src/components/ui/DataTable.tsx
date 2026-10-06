@@ -5,7 +5,15 @@ import { DrawerRow } from "./DrawerRow";
 export interface Column<T> {
   label: string;
   render: (row: T) => ReactNode;
+  /** Numbers and amounts line up best on the right. */
+  align?: "left" | "right" | "center";
+  /** Fixed column width, e.g. "120px". */
+  width?: string;
+  /** Keep the cell on one line (dates, ids, amounts). */
+  nowrap?: boolean;
 }
+
+const cls = (c: { align?: string; nowrap?: boolean }) => [c.align === "right" ? "col-right" : c.align === "center" ? "col-center" : "", c.nowrap ? "col-nowrap" : ""].filter(Boolean).join(" ") || undefined;
 
 /** Optional: clicking a row opens its full details in the right side panel. */
 export type RowDrawer<T> = (row: T) => { title: ReactNode; sub?: ReactNode; body: ReactNode; footer?: ReactNode; badge?: ReactNode; avatar?: string };
@@ -28,7 +36,9 @@ export function DataTable<T>({
       <thead>
         <tr>
           {columns.map((c) => (
-            <th key={c.label}>{c.label}</th>
+            <th key={c.label} className={cls(c)} style={c.width ? { width: c.width } : undefined}>
+              {c.label}
+            </th>
           ))}
         </tr>
       </thead>
@@ -41,7 +51,11 @@ export function DataTable<T>({
           </tr>
         ) : (
           rows.map((row, i) => {
-            const cells = columns.map((c) => <td key={c.label}>{c.render(row)}</td>);
+            const cells = columns.map((c) => (
+              <td key={c.label} className={cls(c)}>
+                {c.render(row)}
+              </td>
+            ));
             if (!drawer) return <tr key={i}>{cells}</tr>;
             const d = drawer(row);
             return (

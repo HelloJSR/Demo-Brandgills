@@ -11,7 +11,9 @@ import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { MembershipPlans } from "@/components/wallet/MembershipPlans";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { accessRulesFor } from "@/lib/access";
 import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
+import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { expireCredits } from "@/lib/credits";
 import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
 
@@ -84,9 +86,10 @@ export async function WalletPage() {
     supabase.from("membership_plans").select("*").eq("active", true).in("audience", planAudiences).order("sort_order"),
   ]);
   // Live rate sheet built from the admin's Access Control settings.
-  const a = settings.access;
+  const a = await accessRulesFor(profile.id);
+  const chatRule = settings.access.chat_contact;
   const chatUnlock: CreditRateSheetItem[] =
-    a.chat_contact.locked && a.chat_contact.allow_unlock !== false ? [{ label: "Share contact details in a chat", credits: accessCost(a.chat_contact) }] : [];
+    chatRule.locked && chatRule.allow_unlock !== false ? [{ label: "Share contact details in a chat", credits: accessCost(chatRule) }] : [];
   const rateSheet: CreditRateSheetItem[] = isCreator
     ? [
         { label: "Reveal the brand on a paid campaign", credits: accessCost(a.brand_identity_paid) },
@@ -148,6 +151,7 @@ export async function WalletPage() {
       content: (
         <MembershipPlans
           razorpay={razorpay}
+          highlights={Object.fromEntries(((plans ?? []) as MembershipPlan[]).map((p) => [p.id, planHighlights(parsePlanAccess(p.access), settings)]))}
           plans={(plans ?? []) as MembershipPlan[]}
           country={profile.country}
           currentPlan={membershipActive ? profile.membership_plan : null}

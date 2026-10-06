@@ -297,7 +297,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
           columns={[
             { label: "Platform", render: (s) => <b>{s.platform}</b> },
             { label: "Handle", render: (s) => s.handle || "—" },
-            { label: "Followers", render: (s) => (s.followers ?? 0).toLocaleString("en-IN") },
+            { label: "Followers", render: (s) => (s.followers ?? 0).toLocaleString("en-IN"), align: "right" as const, nowrap: true },
             { label: "Engagement", render: (s) => `${s.engagement ?? 0}%` },
             { label: "Connection", render: (s) => <StatusBadge tone={s.connected ? "success" : "neutral"}>{s.connected ? "Connected via API" : "Entered manually"}</StatusBadge> },
             { label: "Last sync", render: (s) => (s.last_synced_at ? fmtDateTime(s.last_synced_at) : "—") },
@@ -390,10 +390,10 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
             },
             { label: "Type", render: (c) => humanize(c.campaign_type) },
             { label: "Status", render: (c) => <StatusBadge tone={CAMPAIGN_STATUS_TONE[c.status] ?? "neutral"}>{humanize(c.status)}</StatusBadge> },
-            { label: "Budget", render: (c) => fmtAdmin(Number(c.budget ?? 0)) },
+            { label: "Budget", render: (c) => fmtAdmin(Number(c.budget ?? 0)), align: "right" as const, nowrap: true },
             { label: "Applicants", render: (c) => `${applicants.get(c.id) ?? 0} / ${c.creator_slots} slots` },
-            { label: "Deadline", render: (c) => (c.application_deadline ? fmtDate(c.application_deadline) : "—") },
-            { label: "Created", render: (c) => fmtDate(c.created_at) },
+            { label: "Deadline", render: (c) => (c.application_deadline ? fmtDate(c.application_deadline) : "—"), nowrap: true },
+            { label: "Created", render: (c) => fmtDate(c.created_at), nowrap: true },
           ]}
         />
       </SectionCard>
@@ -436,8 +436,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
             { label: "Campaign", render: (c) => (c.campaign_id ? titleOf.get(c.campaign_id) ?? "—" : "Direct invite") },
             { label: "Stage", render: (c) => <StatusBadge tone={COLLAB_STAGE_TONE[c.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[c.stage] ?? c.stage}</StatusBadge> },
             { label: "Platform", render: (c) => c.platform || "—" },
-            { label: "Amount", render: (c) => fmtAdmin(Number(c.amount ?? 0)) },
-            { label: "Deadline", render: (c) => (c.deadline ? fmtDate(c.deadline) : "—") },
+            { label: "Amount", render: (c) => fmtAdmin(Number(c.amount ?? 0)), align: "right" as const, nowrap: true },
+            { label: "Deadline", render: (c) => (c.deadline ? fmtDate(c.deadline) : "—"), nowrap: true },
             { label: "Started", render: (c) => fmtDate(c.created_at) },
             {
               label: "",
@@ -492,7 +492,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
             emptyTitle="No transactions"
             emptyDesc="Nothing recorded yet."
             columns={[
-              { label: "Date", render: (r) => fmtDateTime(r.created_at) },
+              { label: "Date", render: (r) => fmtDateTime(r.created_at), nowrap: true },
               { label: "Type", render: (r) => <StatusBadge tone={r.direction === "credit" ? "success" : "neutral"}>{humanize(r.type)}</StatusBadge> },
               { label: "Description", render: (r) => r.description },
               {
@@ -533,7 +533,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
             { label: "Priority", render: (t) => <StatusBadge tone={PRIORITY_TONE[t.priority] ?? "neutral"}>{humanize(t.priority)}</StatusBadge> },
             { label: "Status", render: (t) => <StatusBadge tone={t.status === "resolved" || t.status === "closed" ? "success" : "warning"}>{humanize(t.status)}</StatusBadge> },
             { label: "Raised", render: (t) => fmtDate(t.created_at) },
-            { label: "Updated", render: (t) => fmtDate(t.updated_at) },
+            { label: "Updated", render: (t) => fmtDate(t.updated_at), nowrap: true },
           ]}
         />
       </SectionCard>
@@ -551,7 +551,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
           emptyTitle="No admin actions"
           emptyDesc="Nobody has acted on this account yet."
           columns={[
-            { label: "Date", render: (a) => fmtDateTime(a.created_at) },
+            { label: "Date", render: (a) => fmtDateTime(a.created_at), nowrap: true },
             { label: "Action", render: (a) => <b>{humanize(a.action.replace(".", " "))}</b> },
             { label: "Note", render: (a) => a.notes || "—" },
             { label: "By", render: (a) => displayName(people.get(a.admin_id)) },

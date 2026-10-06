@@ -23,7 +23,7 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
   const campaign = item.campaign;
   const payoutPerCreator = campaign.budget ? Math.round(Number(campaign.budget) / Math.max(1, campaign.creator_slots)) : null;
   const currency = currencyForCountry(profile.country);
-  const applyFee = accessCost(await getAccessRule("campaign_apply"));
+  const applyFee = accessCost(await getAccessRule("campaign_apply", profile.id));
 
   // The creator's own profile, so the AI pitch can speak to their niche and audience.
   const supabase = await createClient();

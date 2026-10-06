@@ -127,7 +127,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                 </div>
               ),
             },
-            { label: "Submitted", render: (r) => fmtDate(r.submittedAt) },
+            { label: "Submitted", render: (r) => fmtDate(r.submittedAt), nowrap: true },
             {
               label: "Documents",
               render: (r) =>

@@ -10,6 +10,7 @@ import { currencyForCountry } from "@/lib/currency";
 import { getDiscoverableCreators } from "@/lib/discovery-data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getFeatureConfig } from "@/lib/features";
+import { getAccessRule } from "@/lib/access";
 import { accessCost } from "@brandgills/shared";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
@@ -22,7 +23,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
     supabase.from("brand_profiles").select("website, logo_url").eq("profile_id", profile.id).maybeSingle(),
     getPlatformSettings(),
     // Duplicating is blocked when Access Control turns it off.
-    from && (await getFeatureConfig("brand.campaign_duplicate")).mode !== "off" ? getBrandCampaignById(profile.id, from) : Promise.resolve(null),
+    from && (await getFeatureConfig("brand.campaign_duplicate", profile.id)).mode !== "off" ? getBrandCampaignById(profile.id, from) : Promise.resolve(null),
   ]);
   // "Duplicate": start from an existing campaign's brief (new dates, budget re-locked on publish).
   const prefill: CampaignPrefill | null = source
@@ -73,7 +74,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         currencySymbol={currency.symbol}
         creators={creators}
         availableCredits={profile.credits ?? 0}
-        unlockCost={accessCost(settings.access.creator_profile)}
+        unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))}
         brandName={profile.business_name || profile.full_name || "Your Brand"}
         brandWebsite={brandProfile?.website ?? null}
         brandLogoUrl={brandProfile?.logo_url ?? null}

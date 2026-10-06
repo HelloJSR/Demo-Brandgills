@@ -7,7 +7,7 @@ import type { CreatorProfile, CreatorService } from "@brandgills/shared";
 import type { BrandPrefs, DiscoveryCreator } from "@/lib/discovery-types";
 
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { maskName } from "@/lib/access";
+import { getAccessRule, maskName } from "@/lib/access";
 
 export type { DiscoveryCreator } from "@/lib/discovery-types";
 
@@ -39,7 +39,7 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
   // Access Control → "Creator identity & full profile": when the rule is
   // open every creator counts as unlocked; when locked, the admin-chosen
   // details (name / photo) are withheld here, before reaching the browser.
-  const rule = (await getPlatformSettings()).access.creator_profile;
+  const rule = await getAccessRule("creator_profile", brandId);
   const hideName = rule.locked && (rule.hide ?? []).includes("name");
   const hidePhoto = rule.locked && (rule.hide ?? []).includes("photo");
   const socialsByCreator = new Map<string, SocialAccountStat[]>();
@@ -99,7 +99,7 @@ export async function getUnlockedCreatorMediaKit(
     .eq("creator_id", creatorId)
     .maybeSingle();
   // With the Access Control rule open, every creator's full profile is visible.
-  if (!unlock && (await getPlatformSettings()).access.creator_profile.locked) return null;
+  if (!unlock && (await getAccessRule("creator_profile", brandId)).locked) return null;
 
   const admin = createAdminClient();
   const [{ data: base }, { data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate] =

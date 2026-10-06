@@ -7,6 +7,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { tierForFollowers } from "@/lib/creator-stats";
 import { isEmailProviderConnected, sendEmail } from "@/lib/email";
+import { gateActionFeature, getFeatureConfig } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -70,6 +71,10 @@ export async function queueMarketingCampaign(_prev: ActionState, formData: FormD
   const recipientIds = await resolveRecipientIds(profile.id, segmentCategories, segmentTiers);
   if (!recipientIds.length) return { error: "No creators in your unlocked network match this segment yet." };
 
+  // Charged once, when the campaign is queued; sending a queued e-mail campaign is only blocked if the function is off.
+  const gate = await gateActionFeature(profile.id, "brand.marketing_send");
+  if (!gate.ok) return { error: gate.error };
+
   const { error } = await supabase.from("marketing_campaigns").insert({
     brand_id: profile.id,
     channel,
@@ -102,6 +107,7 @@ export async function queueMarketingCampaign(_prev: ActionState, formData: FormD
 export async function sendMarketingCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   if (!isEmailProviderConnected()) return { error: "No email provider is connected yet." };
+  if ((await getFeatureConfig("brand.marketing_send", profile.id)).mode === "off") return { error: "Sending marketing campaigns isn't available on your current plan." };
 
   const campaignId = String(formData.get("campaign_id") ?? "");
   const supabase = await createClient();

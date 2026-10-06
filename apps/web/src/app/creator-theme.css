@@ -28,7 +28,7 @@
   background: var(--color-background);
 }
 :root[data-theme="light"] #app:is(.portal-creator, .portal-brand) {
-  --color-background: #efeee9;
+  --color-background: #f4f4f5;
   --color-surface: #ffffff;
   --color-surface-alt: #f6f5f1;
   --color-border: #dedcd4;
@@ -52,22 +52,22 @@
 
 /* Creator + Brand light mode = the Admin console light look (cool whites, admin gold). */
 :root[data-theme="light"] #app:is(.portal-creator, .portal-brand) {
-  --color-background: #f6f6f9;
+  --color-background: #f4f4f5;
   --color-surface: #ffffff;
-  --color-surface-alt: #f4f3f8;
-  --color-border: #e7e6ee;
-  --color-border-strong: #d4d2df;
+  --color-surface-alt: #ececee;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
   --color-text: #15141c;
   --color-text-secondary: #54526a;
   --color-muted: #8a889d;
-  --color-neutral-bg: #f1f0f6;
+  --color-neutral-bg: #efeff1;
   --color-gold: #D9A856;
   --color-gold-light: #F8CC5C;
   --color-gold-soft: rgba(217, 168, 86, 0.12);
 
   --sidebar-bg: #ffffff;
-  --sidebar-border: #ecebf2;
-  --sidebar-hover-bg: #f4f3f9;
+  --sidebar-border: #e4e4e7;
+  --sidebar-hover-bg: #f1f1f3;
   --sidebar-active-bg: rgba(217, 168, 86, 0.09);
 
   --shadow-sm: 0 1px 2px rgba(22, 20, 45, 0.05), 0 1px 1px rgba(22, 20, 45, 0.03);

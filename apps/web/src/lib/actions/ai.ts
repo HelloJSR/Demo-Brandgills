@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { pageAccess } from "@/lib/features";
+import { getFeatureConfig, pageAccess } from "@/lib/features";
 import { aiAvailability, checkVideo, downloadVideo, generateImage, generateText, imageProviderOf, startVideo } from "@/lib/ai";
 import { freeLeft, getAiAllowance, portalOf } from "@/lib/ai-studio";
 import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, featureCost } from "@brandgills/shared";
@@ -41,7 +41,7 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
   if (studio.state !== "open") return { error: "Unlock the AI Content Studio first." };
 
   const featureKey = aiToolFeatureKey(portal, tool.id);
-  const feature = settings.features[featureKey];
+  const feature = await getFeatureConfig(featureKey, profile.id);
   if (feature?.mode === "off") return { error: `${tool.title} is turned off by BrandGills.` };
   const avail = aiAvailability(settings, tool.kind);
   if (!avail.ok) return { error: avail.reason };

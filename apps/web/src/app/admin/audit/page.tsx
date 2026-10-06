@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { DateCell, PersonCell } from "@/components/ui/cells";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
@@ -117,14 +118,12 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
             rows={items}
             emptyTitle="No activity in this period"
             columns={[
-              { label: "When", render: (i) => fmtDateTime(i.at) },
+              { label: "When", render: (i) => <DateCell value={i.at} />, nowrap: true },
               {
                 label: "User",
                 render: (i) =>
                   i.who ? (
-                    <Link className="link" href={`/admin/users/${i.who}`}>
-                      {displayName(people.get(i.who))}
-                    </Link>
+                    <PersonCell href={`/admin/users/${i.who}`} name={displayName(people.get(i.who))} />
                   ) : (
                     "—"
                   ),
@@ -180,16 +179,14 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
           rows={rows}
           emptyTitle="No admin actions recorded"
           columns={[
-            { label: "When", render: (r) => fmtDateTime(r.created_at) },
-            { label: "Admin", render: (r) => displayName(people.get(r.admin_id)) },
+            { label: "When", render: (r) => <DateCell value={r.created_at} />, nowrap: true },
+            { label: "Admin", render: (r) => <PersonCell name={displayName(people.get(r.admin_id))} /> },
             { label: "Action", render: (r) => <code className="admin-code">{r.action}</code> },
             {
               label: "Target",
               render: (r) =>
                 r.target_user_id ? (
-                  <Link className="link" href={`/admin/users/${r.target_user_id}`}>
-                    {displayName(people.get(r.target_user_id))}
-                  </Link>
+                  <PersonCell href={`/admin/users/${r.target_user_id}`} name={displayName(people.get(r.target_user_id))} />
                 ) : (
                   humanize(r.entity_type)
                 ),

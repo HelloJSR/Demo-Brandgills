@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
+import { Icon } from "@/components/icons/Icon";
 import { AdminFormPage } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { StatusBadge } from "@/components/admin/AdminUi";
@@ -33,6 +35,14 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
         </>
       }
     >
+      <div className="aud-tabs" role="tablist" style={{ margin: "-4px 0 18px" }}>
+        <Link href={`/admin/memberships/${plan.id}`} className="aud-tab active" role="tab" aria-selected="true">
+          <Icon name="edit" size={14} /> Plan details
+        </Link>
+        <Link href={`/admin/memberships/${plan.id}/access`} className="aud-tab" role="tab" aria-selected="false">
+          <Icon name="lock" size={14} /> Access &amp; credits
+        </Link>
+      </div>
       <ActionForm action={saveMembershipPlan.bind(null, plan.id)} submitLabel="Save changes" redirectTo="/admin/memberships" cancelHref="/admin/memberships">
         <PlanFields plan={plan} />
       </ActionForm>

@@ -462,8 +462,8 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                     <StatusBadge tone="info">Direct</StatusBadge>
                   ),
               },
-              { label: "Amount", render: (s) => fmtAdmin(Number(s.sale_amount)) },
-              { label: "Commission", render: (s) => `${fmtAdmin(Number(s.commission_amount))} (${s.commission_pct}%)` },
+              { label: "Amount", render: (s) => fmtAdmin(Number(s.sale_amount)), align: "right" as const, nowrap: true },
+              { label: "Commission", render: (s) => `${fmtAdmin(Number(s.commission_amount))} (${s.commission_pct}%)`, align: "right" as const, nowrap: true },
               { label: "Status", render: (s) => <StatusBadge tone={REFERRAL_TONE[s.status]}>{humanize(s.status)}</StatusBadge> },
               {
                 label: "",

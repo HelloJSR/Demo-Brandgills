@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { StackCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
@@ -184,10 +185,7 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
             {
               label: "Campaign",
               render: (r) => (
-                <Link href={`/admin/campaigns/${r.id}`} className="admin-user-cell">
-                  <span className="cell-primary">{r.title}</span>
-                  <span className="text-xs text-muted">{displayName(brands.get(r.brand_id))}</span>
-                </Link>
+                <StackCell href={`/admin/campaigns/${r.id}`} title={r.title} sub={displayName(brands.get(r.brand_id))} />
               ),
             },
             { label: "Type", render: (r) => CAMPAIGN_TYPE_META[r.campaign_type as keyof typeof CAMPAIGN_TYPE_META]?.label ?? humanize(r.campaign_type) },
@@ -206,9 +204,9 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
                 </>
               ),
             },
-            { label: "Budget", render: (r) => fmtAdmin(Number(r.budget ?? 0)) },
-            { label: "Deadline", render: (r) => (r.application_deadline ? fmtDate(r.application_deadline) : "—") },
-            { label: "Created", render: (r) => fmtDate(r.created_at) },
+            { label: "Budget", render: (r) => fmtAdmin(Number(r.budget ?? 0)), align: "right" as const, nowrap: true },
+            { label: "Deadline", render: (r) => (r.application_deadline ? fmtDate(r.application_deadline) : "—"), nowrap: true },
+            { label: "Created", render: (r) => fmtDate(r.created_at), nowrap: true },
             {
               label: "",
               render: (r) => (

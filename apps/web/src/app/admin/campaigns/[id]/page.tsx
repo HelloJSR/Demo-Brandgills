@@ -136,7 +136,7 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
                   ),
                 },
                 { label: "Stage", render: (c) => <StatusBadge tone={COLLAB_STAGE_TONE[c.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[c.stage] ?? c.stage}</StatusBadge> },
-                { label: "Amount", render: (c) => fmtAdmin(Number(c.amount ?? 0)) },
+                { label: "Amount", render: (c) => fmtAdmin(Number(c.amount ?? 0)), align: "right" as const, nowrap: true },
                 { label: "Started", render: (c) => fmtDate(c.created_at) },
               ]}
             />

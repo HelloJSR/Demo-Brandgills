@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { StackCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
@@ -61,13 +62,8 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
             {
               label: "Ticket",
               render: (t) => (
-                <Link href={`/admin/support/${t.id}`} className="admin-user-cell">
-                  <span className="cell-primary">{t.subject}</span>
-                  <span className="text-xs text-muted">
-                    {displayName(people.get(t.profile_id))}
-                    {people.get(t.profile_id) ? ` · ${ROLE_LABEL[people.get(t.profile_id)!.account_type]}` : ""}
-                  </span>
-                </Link>
+                <StackCell href={`/admin/support/${t.id}`} title={t.subject} sub={<>{displayName(people.get(t.profile_id))}
+                    {people.get(t.profile_id) ? ` · ${ROLE_LABEL[people.get(t.profile_id)!.account_type]}` : ""}</>} />
               ),
             },
             { label: "Category", render: (t) => humanize(t.category) },

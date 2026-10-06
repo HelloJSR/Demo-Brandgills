@@ -6,6 +6,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessCost } from "@brandgills/shared";
 import { gateActionFeature } from "@/lib/features";
+import { getAccessRule } from "@/lib/access";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -29,7 +30,7 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
     .maybeSingle();
   if (existing) return { success: "Already unlocked." };
 
-  const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+  const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
   if ((profile.credits ?? 0) < unlockCost) {
     return { error: `You need ${unlockCost} credits to unlock this creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
   }

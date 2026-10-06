@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { StackCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
@@ -70,12 +71,7 @@ export default async function AdminDeliverablesPage({ searchParams }: { searchPa
             {
               label: "Deliverable",
               render: (r) => (
-                <Link href={`/admin/collaborations/${r.collaboration_id}`} className="admin-user-cell">
-                  <span className="cell-primary">{r.type}</span>
-                  <span className="text-xs text-muted">
-                    {displayName(people.get(r.collaborations?.creator_id ?? ""))} for {displayName(people.get(r.collaborations?.brand_id ?? ""))}
-                  </span>
-                </Link>
+                <StackCell href={`/admin/collaborations/${r.collaboration_id}`} title={r.type} sub={<>{displayName(people.get(r.collaborations?.creator_id ?? ""))} for {displayName(people.get(r.collaborations?.brand_id ?? ""))}</>} />
               ),
             },
             { label: "Status", render: (r) => <StatusBadge tone={DELIVERABLE_STATUS_TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge> },
@@ -98,7 +94,7 @@ export default async function AdminDeliverablesPage({ searchParams }: { searchPa
                   "—"
                 ),
             },
-            { label: "Updated", render: (r) => fmtDate(r.updated_at) },
+            { label: "Updated", render: (r) => fmtDate(r.updated_at), nowrap: true },
           ]}
         />
         <Pagination basePath="/admin/deliverables" values={params} page={page} pageSize={PAGE_SIZE} total={count ?? 0} />

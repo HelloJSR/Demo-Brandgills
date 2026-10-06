@@ -3,6 +3,7 @@
 import { isMobileTaken } from "@/lib/mobile";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { BUSINESS_TYPES, type RegistrableAccountType } from "@brandgills/shared";
 import { isSupportedCountry } from "@/lib/currency";
 import { isDisposableEmail } from "@/lib/identity";
@@ -19,6 +20,14 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   if (error) return { error: error.message };
 
   redirect("/");
+}
+
+// Supabase's raw e-mail errors are cryptic; these are the ones people hit
+// when the verification code "doesn't arrive".
+function friendlyAuthError(message: string): string {
+  if (/rate limit|too many|seconds/i.test(message)) return "Too many verification e-mails were requested. Wait a minute, then try again.";
+  if (/error sending (confirmation|signup)|sending.*email|smtp/i.test(message)) return "We couldn't send the verification e-mail right now. Please try again in a few minutes — if it keeps happening, contact support.";
+  return message;
 }
 
 export async function registerAction(
@@ -67,24 +76,52 @@ export async function registerAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const metadata = {
+    account_type: accountType,
+    business_type: businessType,
+    full_name: fullName || null,
+    business_name: businessName || null,
+    username: username || null,
+    mobile,
+    category: category || null,
+    country,
+    referral_code: referralCode || null,
+  };
+
+  // DEV ONLY (SKIP_EMAIL_VERIFICATION=true in .env.local): create the account
+  // already confirmed — no e-mail is sent — and sign straight in. Meant for
+  // testing before an e-mail provider is connected; leave it unset in production.
+  if (process.env.SKIP_EMAIL_VERIFICATION === "true") {
+    const service = createAdminClient();
+    const created = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: metadata });
+    if (created.error || !created.data.user) {
+      const msg = created.error?.message ?? "Couldn't create the account.";
+      return { error: /already been registered|already exists/i.test(msg) ? "An account with this e-mail already exists. Sign in instead, or use Forgot password." : msg };
+    }
+    // The confirm-trigger only fires on UPDATE, so move the profile out of
+    // pending_verification here (brands still wait for admin approval).
+    await service
+      .from("profiles")
+      .update({ status: accountType === "brand" ? "pending_approval" : "active" })
+      .eq("id", created.data.user.id)
+      .eq("status", "pending_verification");
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (signInError) return { error: signInError.message };
+    redirect("/");
+  }
+
+  const { data: signUp, error } = await supabase.auth.signUp({
     email,
     password,
-    options: {
-      data: {
-        account_type: accountType,
-        business_type: businessType,
-        full_name: fullName || null,
-        business_name: businessName || null,
-        username: username || null,
-        mobile,
-        category: category || null,
-        country,
-        referral_code: referralCode || null,
-      },
-    },
+    options: { data: metadata },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyAuthError(error.message) };
+  // For an e-mail that already has a confirmed account Supabase answers with
+  // a fake "success" (user with no identities) and sends NO code — so the
+  // person would wait on the verify screen for ever. Say so instead.
+  if (signUp.user && (signUp.user.identities?.length ?? 0) === 0) {
+    return { error: "An account with this e-mail already exists. Sign in instead, or use Forgot password." };
+  }
 
   redirect(`/verify-otp?email=${encodeURIComponent(email)}`);
 }
@@ -122,7 +159,7 @@ export async function resendOtpAction(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email });
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyAuthError(error.message) };
 
   return { success: "A new code has been sent to your email." };
 }

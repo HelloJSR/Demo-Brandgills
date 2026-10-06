@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { PersonCell, StackCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
@@ -111,17 +112,14 @@ export default async function AdminCollaborationsPage({ searchParams }: { search
             {
               label: "Brand → Creator",
               render: (r) => (
-                <Link href={`/admin/collaborations/${r.id}`} className="admin-user-cell">
-                  <span className="cell-primary">{displayName(people.get(r.brand_id))}</span>
-                  <span className="text-xs text-muted">→ {displayName(people.get(r.creator_id))}</span>
-                </Link>
+                <PersonCell href={`/admin/collaborations/${r.id}`} name={displayName(people.get(r.brand_id))} sub={<>→ {displayName(people.get(r.creator_id))}</>} />
               ),
             },
             { label: "Stage", render: (r) => <StatusBadge tone={COLLAB_STAGE_TONE[r.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[r.stage] ?? r.stage}</StatusBadge> },
-            { label: "Amount", render: (r) => fmtAdmin(Number(r.amount ?? 0)) },
+            { label: "Amount", render: (r) => fmtAdmin(Number(r.amount ?? 0)), align: "right" as const, nowrap: true },
             { label: "Platform", render: (r) => r.platform || "—" },
-            { label: "Deadline", render: (r) => (r.deadline ? fmtDate(r.deadline) : "—") },
-            { label: "Updated", render: (r) => fmtDate(r.updated_at) },
+            { label: "Deadline", render: (r) => (r.deadline ? fmtDate(r.deadline) : "—"), nowrap: true },
+            { label: "Updated", render: (r) => fmtDate(r.updated_at), nowrap: true },
             {
               label: "",
               render: (r) => (

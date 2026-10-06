@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
+import { PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, displayName, getProfilesMap, pageFrom } from "@/lib/admin/data";
@@ -63,9 +64,7 @@ export default async function AdminGoogleReviewsPage({ searchParams }: { searchP
             {
               label: "Brand",
               render: (r) => (
-                <Link className="link" href={`/admin/users/${r.profile_id}`}>
-                  {displayName(people.get(r.profile_id))}
-                </Link>
+                <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} />
               ),
             },
             { label: "Status", render: (r) => (r.google_review_url ? <StatusBadge tone="success">Set up</StatusBadge> : <StatusBadge tone="neutral">Not set up</StatusBadge>) },
@@ -81,7 +80,7 @@ export default async function AdminGoogleReviewsPage({ searchParams }: { searchP
                   "—"
                 ),
             },
-            { label: "Updated", render: (r) => (r.updated_at ? fmtDate(r.updated_at) : "—") },
+            { label: "Updated", render: (r) => (r.updated_at ? fmtDate(r.updated_at) : "—"), nowrap: true },
           ]}
         />
         <Pagination basePath="/admin/google-reviews" values={params} page={page} pageSize={PAGE_SIZE} total={filtered.length} />

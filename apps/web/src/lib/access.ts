@@ -1,15 +1,28 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { accessCost, type AccessRuleConfig, type AccessRuleKey } from "@brandgills/shared";
+import { accessCost, ACCESS_RULE_KEYS, type AccessRuleConfig, type AccessRuleKey } from "@brandgills/shared";
+import { activePlanAccess, applyPlanRule } from "@/lib/plan-access";
 
 // Server-side helpers for the Access Control Center (admin-configured lock
 // points — see ACCESS_RULES in @brandgills/shared). Masking happens here,
 // on the server, before data reaches the browser: a locked value is never
 // sent to the client at all.
 
-export async function getAccessRule(key: AccessRuleKey): Promise<AccessRuleConfig> {
-  return (await getPlatformSettings()).access[key];
+/**
+ * A lock point's setting — for one member when `profileId` is given, so their
+ * membership plan can open it or change its price; the platform-wide setting
+ * (Admin → Access Control) otherwise.
+ */
+export async function getAccessRule(key: AccessRuleKey, profileId?: string): Promise<AccessRuleConfig> {
+  const base = (await getPlatformSettings()).access[key];
+  return profileId ? applyPlanRule(base, key, await activePlanAccess(profileId)) : base;
+}
+
+/** Every lock point as this member sees it. */
+export async function accessRulesFor(profileId: string): Promise<Record<AccessRuleKey, AccessRuleConfig>> {
+  const [settings, plan] = await Promise.all([getPlatformSettings(), activePlanAccess(profileId)]);
+  return Object.fromEntries(ACCESS_RULE_KEYS.map((k) => [k, applyPlanRule(settings.access[k], k, plan)])) as Record<AccessRuleKey, AccessRuleConfig>;
 }
 
 /** Which of `targetIds` this profile has unlocked for a rule. */
@@ -33,7 +46,7 @@ export type UnlockResult = { ok: true; charged: number; already: boolean } | { o
  * admin's settings, never from the client.
  */
 export async function performUnlock(profileId: string, rule: AccessRuleKey, targetId: string): Promise<UnlockResult> {
-  const config = await getAccessRule(rule);
+  const config = await getAccessRule(rule, profileId);
   const cost = accessCost(config);
   const { data, error } = await createAdminClient().rpc("unlock_access", {
     p_profile: profileId,

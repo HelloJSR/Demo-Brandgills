@@ -1266,6 +1266,19 @@ export const FEATURE_EXTRAS: FeatureExtra[] = [
   { portal: "brand", module: "dashboard", key: "brand.clients", title: "Agency client brands", description: "Run several client brands from one agency login.", kind: "page", href: "/brand/clients", extra: true },
   { portal: "creator", module: "account", key: "creator.invoices", title: "Invoices", description: "Download invoices for collaboration payouts.", kind: "page", extra: true },
   { portal: "creator", module: "profile", key: "creator.certifications", title: "Add certifications", description: "Save certifications shown on the media kit.", kind: "action", extra: true },
+  { portal: "creator", module: "campaigns", key: "creator.applied_campaigns", title: "Applied campaigns", description: "Track every application and its status.", kind: "page", href: "/creator/applied-campaigns", extra: true },
+  { portal: "creator", module: "collaboration", key: "creator.close_deal", title: "Close a deal", description: "Cancel a collaboration and refund the brand.", kind: "action", extra: true },
+  { portal: "creator", module: "collaboration", key: "creator.rate_collab", title: "Rate a collaboration", description: "Leave a rating and review for the brand.", kind: "action", extra: true },
+  { portal: "creator", module: "collaboration", key: "creator.event_join", title: "Register for events", description: "Sign up for BrandGills events from the calendar.", kind: "action", extra: true },
+  { portal: "creator", module: "account", key: "creator.notifications", title: "Notifications", description: "The notifications inbox.", kind: "page", href: "/creator/notifications", extra: true },
+  { portal: "creator", module: "account", key: "creator.billing", title: "Billing & plan", description: "Membership plan and billing history.", kind: "page", href: "/creator/billing", extra: true },
+  { portal: "creator", module: "account", key: "creator.withdraw", title: "Withdraw earnings", description: "Request a payout of the wallet balance.", kind: "action", extra: true },
+  { portal: "brand", module: "collaboration", key: "brand.agreement_send", title: "Send an agreement", description: "Send the contract to the creator for signing.", kind: "action", extra: true },
+  { portal: "brand", module: "collaboration", key: "brand.rate_collab", title: "Rate a collaboration", description: "Leave a rating and review for the creator.", kind: "action", extra: true },
+  { portal: "brand", module: "marketing", key: "brand.marketing_send", title: "Send a marketing campaign", description: "Queue and send an e-mail / WhatsApp campaign.", kind: "action", extra: true },
+  { portal: "brand", module: "dashboard", key: "brand.notifications", title: "Notifications", description: "The notifications inbox.", kind: "page", href: "/brand/notifications", extra: true },
+  { portal: "brand", module: "finance", key: "brand.billing", title: "Billing & plan", description: "Membership plan and billing history.", kind: "page", href: "/brand/billing", extra: true },
+  { portal: "brand", module: "finance", key: "brand.payments", title: "Payments", description: "Payouts to creators and payment history.", kind: "page", href: "/brand/payments", extra: true },
 ];
 
 /** A portal's modules with the extras the admin has added merged in. */
@@ -1365,6 +1378,8 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
 }
 
 export interface MembershipPlan {
+  /** Per-feature access / credit overrides for this plan's members (migration 0059). */
+  access?: Record<string, FeatureConfig> | null;
   id: string;
   name: string;
   audience: "creator" | "brand" | "all";

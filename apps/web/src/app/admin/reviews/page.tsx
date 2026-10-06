@@ -116,7 +116,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
                   </span>
                 ),
               },
-              { label: "Date", render: (r) => fmtDate(r.created_at) },
+              { label: "Date", render: (r) => fmtDate(r.created_at), nowrap: true },
               {
                 label: "",
                 render: (r) => (

@@ -11,7 +11,7 @@ import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import { CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { brandIdentityRuleFor, getUnlockedTargets, performUnlock } from "@/lib/access";
+import { accessRulesFor, getAccessRule, brandIdentityRuleFor, getUnlockedTargets, performUnlock } from "@/lib/access";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 export type ReviewApplicationState = { error?: string; success?: string; collaborationId?: string } | undefined;
@@ -74,7 +74,8 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
   // §4.5 — "unlocking/revealing the brand name to apply").
   const settings = await getPlatformSettings();
   const brandRule = brandIdentityRuleFor(campaign.campaign_type);
-  if (settings.access[brandRule].locked && !(await getUnlockedTargets(profile.id, brandRule, [campaign.id])).has(campaign.id)) {
+  const myRules = await accessRulesFor(profile.id);
+  if (myRules[brandRule].locked && !(await getUnlockedTargets(profile.id, brandRule, [campaign.id])).has(campaign.id)) {
     return { error: "Unlock this campaign's brand before applying." };
   }
 
@@ -94,7 +95,7 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
 
   // Optional per-application charge (Access Control → "Applying to a campaign").
   // Recorded per campaign, so a failed insert + retry never charges twice.
-  if (settings.access.campaign_apply.locked) {
+  if (myRules.campaign_apply.locked) {
     const charge = await performUnlock(profile.id, "campaign_apply", campaign.id);
     if (!charge.ok) return { error: charge.error };
   }
@@ -173,7 +174,7 @@ export async function reviewApplication(applicationId: string, decision: "select
     .eq("creator_id", application.creator_id)
     .maybeSingle();
   if (!existingUnlock) {
-    const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+    const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
     if ((profile.credits ?? 0) < unlockCost) {
       return { error: `You need ${unlockCost} credits to work with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
     }

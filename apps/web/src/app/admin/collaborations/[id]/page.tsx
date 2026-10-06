@@ -205,12 +205,12 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
             rows={(agreements ?? []) as AgreementRow[]}
             emptyTitle="No agreement generated yet"
             columns={[
-              { label: "Created", render: (a) => fmtDate(a.created_at) },
-              { label: "Amount", render: (a) => fmtAdmin(Number(a.amount)) },
+              { label: "Created", render: (a) => fmtDate(a.created_at), nowrap: true },
+              { label: "Amount", render: (a) => fmtAdmin(Number(a.amount)), align: "right" as const, nowrap: true },
               { label: "Status", render: (a) => <StatusBadge tone={AGREEMENT_STATUS_TONE[a.status] ?? "neutral"}>{humanize(a.status)}</StatusBadge> },
-              { label: "Sent", render: (a) => (a.sent_at ? fmtDate(a.sent_at) : "—") },
-              { label: "Brand signed", render: (a) => (a.signed_brand_at ? fmtDate(a.signed_brand_at) : "—") },
-              { label: "Creator signed", render: (a) => (a.signed_creator_at ? fmtDate(a.signed_creator_at) : "—") },
+              { label: "Sent", render: (a) => (a.sent_at ? fmtDate(a.sent_at) : "—"), nowrap: true },
+              { label: "Brand signed", render: (a) => (a.signed_brand_at ? fmtDate(a.signed_brand_at) : "—"), nowrap: true },
+              { label: "Creator signed", render: (a) => (a.signed_creator_at ? fmtDate(a.signed_creator_at) : "—"), nowrap: true },
             ]}
           />
         </SectionCard>
@@ -229,7 +229,7 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
           columns={[
             { label: "Type", render: (d) => <b>{d.type}</b> },
             { label: "Status", render: (d) => <StatusBadge tone={DELIVERABLE_STATUS_TONE[d.status] ?? "neutral"}>{humanize(d.status)}</StatusBadge> },
-            { label: "Due", render: (d) => (d.due_date ? fmtDate(d.due_date) : "—") },
+            { label: "Due", render: (d) => (d.due_date ? fmtDate(d.due_date) : "—"), nowrap: true },
             {
               label: "Submission",
               render: (d) =>
@@ -242,7 +242,7 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
                 ),
             },
             { label: "Feedback", render: (d) => d.feedback || "—" },
-            { label: "Updated", render: (d) => fmtDateTime(d.updated_at) },
+            { label: "Updated", render: (d) => fmtDateTime(d.updated_at), nowrap: true },
           ]}
         />
       </SectionCard>
@@ -259,7 +259,7 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
           rows={rows}
           emptyTitle="No payments recorded"
           columns={[
-            { label: "Date", render: (p) => fmtDateTime(p.created_at) },
+            { label: "Date", render: (p) => fmtDateTime(p.created_at), nowrap: true },
             { label: "Account", render: (p) => displayName(people.get(p.profile_id)) },
             { label: "Type", render: (p) => <StatusBadge tone={p.direction === "credit" ? "success" : "neutral"}>{humanize(p.type)}</StatusBadge> },
             { label: "Description", render: (p) => p.description },
@@ -272,7 +272,7 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
                 </span>
               ),
             },
-            { label: "Fee", render: (p) => (p.platform_fee != null && Number(p.platform_fee) > 0 ? fmtAdmin(Number(p.platform_fee)) : "—") },
+            { label: "Fee", render: (p) => (p.platform_fee != null && Number(p.platform_fee) > 0 ? fmtAdmin(Number(p.platform_fee)) : "—"), align: "right" as const, nowrap: true },
           ]}
         />
       </SectionCard>

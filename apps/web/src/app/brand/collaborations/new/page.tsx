@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getAccessRule } from "@/lib/access";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
@@ -30,7 +31,7 @@ export default async function InviteCreatorPage({ searchParams }: { searchParams
           </Link>
         }
       />
-      <InviteCreatorForm availableCredits={profile.credits ?? 0} unlockCost={accessCost(settings.access.creator_profile)} defaultUsername={creator} currencyCode={currencyForCountry(profile.country).code} />
+      <InviteCreatorForm availableCredits={profile.credits ?? 0} unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))} defaultUsername={creator} currencyCode={currencyForCountry(profile.country).code} />
     </div>
   );
 }

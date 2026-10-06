@@ -58,7 +58,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
               ),
             },
             { label: "Status", render: (r) => <StatusBadge tone={r.published ? "success" : "neutral"}>{r.published ? "Published" : "Draft"}</StatusBadge> },
-            { label: "Updated", render: (r) => fmtDate(r.updated_at) },
+            { label: "Updated", render: (r) => fmtDate(r.updated_at), nowrap: true },
             {
               label: "",
               render: (r) => (

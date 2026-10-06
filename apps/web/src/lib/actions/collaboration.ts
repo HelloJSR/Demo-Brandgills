@@ -14,6 +14,7 @@ import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliv
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
+import { getAccessRule } from "@/lib/access";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -108,7 +109,7 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
     .maybeSingle();
 
   if (!existingUnlock) {
-    const unlockCost = accessCost((await getPlatformSettings()).access.creator_profile);
+    const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
     if ((profile.credits ?? 0) < unlockCost) {
       return { error: `You need ${unlockCost} credits to start with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
     }
@@ -364,6 +365,8 @@ export async function closeDealByCreator(_prev: ActionState, formData: FormData)
   if (!CREATOR_CLOSABLE_STAGES.includes(collab.stage)) {
     return { error: "This deal can't be closed at this stage — once the content is approved the brand releases the payout." };
   }
+  const closeGate = await gateActionFeature(profile.id, "creator.close_deal");
+  if (!closeGate.ok) return { error: closeGate.error };
 
   // The conditional update is the lock: only one request can move the deal
   // out of this stage, so the refund below can't be issued twice.
@@ -450,6 +453,8 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
     .maybeSingle();
   if (!agreement) return { error: "No agreement found for this collaboration yet." };
   if (agreement.status === "signed") return { error: "This agreement is already fully signed." };
+  const agreementGate = await gateActionFeature(profile.id, "brand.agreement_send");
+  if (!agreementGate.ok) return { error: agreementGate.error };
 
   const amountRaw = String(formData.get("amount") ?? "").trim();
   // A typed fee is in the brand's own currency; stored in INR.
@@ -796,6 +801,8 @@ export async function rateCollaboration(_prev: ActionState, formData: FormData):
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
 
   const revieweeId = collab.brand_id === profile.id ? collab.creator_id : collab.brand_id;
+  const rateGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.rate_collab" : "creator.rate_collab");
+  if (!rateGate.ok) return { error: rateGate.error };
 
   const { error } = await supabase.from("reviews").insert({
     collaboration_id: collaborationId,

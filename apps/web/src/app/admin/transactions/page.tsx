@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { DataTable } from "@/components/ui/DataTable";
+import { DateCell, PersonCell } from "@/components/ui/cells";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { DateRangeFilter } from "@/components/admin/DateRangeFilter";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -385,10 +386,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
     );
 
   const accountCell = (id: string) => (
-    <Link className="ta-account" href={`/admin/users/${id}`}>
-      <span className="ta-avatar">{initialsOf(displayName(people.get(id)))}</span>
-      <span>{displayName(people.get(id))}</span>
-    </Link>
+    <PersonCell href={`/admin/users/${id}`} name={displayName(people.get(id))} />
   );
   const completed = <StatusBadge tone="success">Completed</StatusBadge>;
 
@@ -602,12 +600,12 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
             rows={saleRows}
             emptyTitle="No sales transactions found"
             columns={[
-              { label: "Date & time", render: (r) => fmtDateTime(r.created_at) },
+              { label: "Date & time", render: (r) => <DateCell value={r.created_at} />, nowrap: true },
               { label: "Sales member", render: (r) => accountCell(r.sales_id) },
               { label: "Customer", render: (r) => r.customer_name || "—" },
               { label: "Item", render: (r) => r.item_label },
-              { label: "Sale", render: (r) => fmtAdmin(Number(r.sale_amount)) },
-              { label: "Commission", render: (r) => fmtAdmin(Number(r.commission_amount)) },
+              { label: "Sale", render: (r) => fmtAdmin(Number(r.sale_amount)), align: "right" as const, nowrap: true },
+              { label: "Commission", render: (r) => fmtAdmin(Number(r.commission_amount)), align: "right" as const, nowrap: true },
               { label: "Status", render: (r) => <StatusBadge tone={SALE_TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge> },
             ]}
           />
@@ -616,7 +614,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
             rows={rows}
             emptyTitle="No transactions found"
             columns={[
-              { label: "Date & time", render: (r) => fmtDateTime(r.created_at) },
+              { label: "Date & time", render: (r) => <DateCell value={r.created_at} />, nowrap: true },
               { label: "Account", render: (r) => accountCell(r.profile_id) },
               { label: "Type", render: (r) => humanize(r.type) },
               {
@@ -641,8 +639,8 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
               },
               ...(ledger === "wallet"
                 ? [
-                    { label: "Refund", render: (r: TxRow) => (REFUND_TYPES.includes(r.type) ? <span className="admin-amount-in">{fmtAdmin(Number(r.amount))}</span> : <span className="text-muted">—</span>) },
-                    { label: "Fee", render: (r: TxRow) => (r.platform_fee != null && Number(r.platform_fee) > 0 ? fmtAdmin(Number(r.platform_fee)) : "—") },
+                    { label: "Refund", render: (r: TxRow) => (REFUND_TYPES.includes(r.type) ? <span className="admin-amount-in">{fmtAdmin(Number(r.amount))}</span> : <span className="text-muted">—</span>), align: "right" as const, nowrap: true },
+                    { label: "Fee", render: (r: TxRow) => (r.platform_fee != null && Number(r.platform_fee) > 0 ? fmtAdmin(Number(r.platform_fee)) : "—"), align: "right" as const, nowrap: true },
                   ]
                 : [{ label: "Price", render: (r: TxRow) => (r.price_inr != null ? fmtAdmin(Number(r.price_inr)) : "—") }]),
               { label: "Status", render: () => completed },

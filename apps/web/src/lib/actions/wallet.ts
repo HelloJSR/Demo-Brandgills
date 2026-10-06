@@ -9,6 +9,7 @@ import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { activateMembership } from "@/lib/membership";
+import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -154,6 +155,9 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   const fee = withdrawalFeeFor(settings, amount);
   if (fee >= amount) return { error: "The platform fee is higher than this withdrawal — enter a larger amount." };
   const net = Math.round((amount - fee) * 100) / 100;
+
+  const gate = await gateActionFeature(profile.id, "creator.withdraw");
+  if (!gate.ok) return { error: gate.error };
 
   const payoutDetails =
     profile.payout_method === "upi"

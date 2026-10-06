@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
+import { DateCell, PersonCell } from "@/components/ui/cells";
 import { Icon } from "@/components/icons/Icon";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
@@ -81,8 +82,8 @@ export default async function AdminAiUsagePage() {
               emptyTitle="No AI usage yet"
               columns={[
                 { label: "Tool", render: ([tool]) => humanize(tool) },
-                { label: "Generations", render: ([, v]) => v.calls },
-                { label: "Credits", render: ([, v]) => v.credits },
+                { label: "Generations", render: ([, v]) => v.calls, align: "right" as const, nowrap: true },
+                { label: "Credits", render: ([, v]) => v.credits, align: "right" as const, nowrap: true },
               ]}
             />
           </SectionCard>
@@ -94,12 +95,10 @@ export default async function AdminAiUsagePage() {
                 {
                   label: "User",
                   render: ([id]) => (
-                    <Link className="link" href={`/admin/users/${id}`}>
-                      {displayName(people.get(id))}
-                    </Link>
+                    <PersonCell href={`/admin/users/${id}`} name={displayName(people.get(id))} />
                   ),
                 },
-                { label: "Generations", render: ([, n]) => n },
+                { label: "Generations", render: ([, n]) => n, align: "right" as const, nowrap: true },
               ]}
             />
           </SectionCard>
@@ -108,11 +107,11 @@ export default async function AdminAiUsagePage() {
               rows={rows.slice(0, 25)}
               emptyTitle="No AI usage yet"
               columns={[
-                { label: "When", render: (r) => fmtDateTime(r.created_at) },
-                { label: "User", render: (r) => displayName(people.get(r.profile_id)) },
+                { label: "When", render: (r) => <DateCell value={r.created_at} />, nowrap: true },
+                { label: "User", render: (r) => <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} /> },
                 { label: "Tool", render: (r) => humanize(r.tool) },
                 { label: "Model", render: (r) => r.model || "—" },
-                { label: "Credits", render: (r) => r.credits_used },
+                { label: "Credits", render: (r) => r.credits_used, align: "right" as const, nowrap: true },
                 { label: "Result", render: (r) => <StatusBadge tone={r.status === "success" ? "success" : "danger"}>{humanize(r.status)}</StatusBadge> },
               ]}
             />

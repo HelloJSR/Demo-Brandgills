@@ -1,3 +1,4 @@
+import { getAccessRule } from "@/lib/access";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getDiscoverableCreators } from "@/lib/discovery-data";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -14,7 +15,7 @@ export default async function BrandDiscoveryPage() {
   return (
     <div>
       <PageHeader title="Creator Discovery" sub="Search and filter verified creators. Handles unlock with credits to view full profiles and media kits." />
-      <CreatorDiscoveryGrid creators={creators} country={profile.country} unlockCost={accessCost(settings.access.creator_profile)}
+      <CreatorDiscoveryGrid creators={creators} country={profile.country} unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))}
         initialShortlist={lists.shortlist}
         initialRecent={lists.recent}
         trending={lists.trending}

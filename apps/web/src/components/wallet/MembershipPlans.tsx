@@ -6,7 +6,7 @@ import { subscribeMembership, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { MembershipPlan } from "@brandgills/shared";
 
-function PlanCard({ plan, country, isCurrent, razorpay }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; razorpay?: { enabled: boolean; test: boolean } }) {
+function PlanCard({ plan, country, isCurrent, razorpay, highlights }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; razorpay?: { enabled: boolean; test: boolean }; highlights: string[] }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.id), undefined);
   return (
     <div className={`credit-pkg-card${isCurrent ? " membership-current" : ""}`}>
@@ -16,10 +16,13 @@ function PlanCard({ plan, country, isCurrent, razorpay }: { plan: MembershipPlan
       <div className="credit-pkg-goodfor">
         {plan.duration_days} days{plan.credits_included > 0 ? ` · ${plan.credits_included} credits included` : ""}
       </div>
-      {plan.features.length > 0 && (
+      {(plan.features.length > 0 || highlights.length > 0) && (
         <ul className="membership-features">
           {plan.features.map((f) => (
             <li key={f}>{f}</li>
+          ))}
+          {highlights.map((h) => (
+            <li key={h}>{h}</li>
           ))}
         </ul>
       )}
@@ -45,8 +48,11 @@ export function MembershipPlans({
   currentPlan,
   daysLeft,
   razorpay,
+  highlights = {},
 }: {
   razorpay?: { enabled: boolean; test: boolean };
+  /** Plain-language perks per plan id (from the plan's access rules). */
+  highlights?: Record<string, string[]>;
   plans: MembershipPlan[];
   country: string | null;
   /** Name of the active plan, or null when none is active. */
@@ -70,7 +76,7 @@ export function MembershipPlans({
       {active && daysLeft! <= 7 &&<p className="text-sm mb-12">Your membership expires soon — renew to keep your benefits.</p>}
       <div className="credit-pkg-grid">
         {plans.map((p) => (
-          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} razorpay={razorpay} />
+          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} razorpay={razorpay} highlights={highlights[p.id] ?? []} />
         ))}
       </div>
       {razorpay?.enabled ? (

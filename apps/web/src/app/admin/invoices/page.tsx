@@ -103,7 +103,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
                     </Link>
                   ),
                 },
-                { label: "Date", render: (r) => fmtDateTime(r.date) },
+                { label: "Date", render: (r) => fmtDateTime(r.date), nowrap: true },
                 {
                   label: "Billed to",
                   render: (r) => (
@@ -114,7 +114,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
                 },
                 { label: "Type", render: (r) => INVOICE_KIND_LABEL[r.kind] },
                 { label: "Description", render: (r) => r.description },
-                { label: "Total", render: (r) => fmtAdmin(r.grossInr) },
+                { label: "Total", render: (r) => fmtAdmin(r.grossInr), align: "right" as const, nowrap: true },
               ]}
             />
           </>
@@ -126,7 +126,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
               emptyTitle="No refunds"
               emptyDesc="Secured-funds refunds, admin refunds, reversed withdrawals and AI credit refunds show up here."
               columns={[
-                { label: "Date", render: (r) => fmtDateTime(r.date) },
+                { label: "Date", render: (r) => fmtDateTime(r.date), nowrap: true },
                 {
                   label: "Account",
                   render: (r) => (
@@ -147,7 +147,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
                       r.description
                     ),
                 },
-                { label: "Amount", render: (r) => <span className="admin-amount-in">+{r.ledger === "wallet" ? fmtAdmin(r.amount) : `${r.amount} credits`}</span> },
+                { label: "Amount", render: (r) => <span className="admin-amount-in">+{r.ledger === "wallet" ? fmtAdmin(r.amount) : `${r.amount} credits`}</span>, align: "right" as const, nowrap: true },
               ]}
             />
           </>

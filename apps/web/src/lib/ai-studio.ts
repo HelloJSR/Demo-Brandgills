@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aiAvailability } from "@/lib/ai";
-import { AI_TOOLS, aiToolFeatureKey, featureCost, type AiTool, type FeaturePortal, type PlatformSettings, type Profile } from "@brandgills/shared";
+import { AI_TOOLS, aiToolFeatureKey, featureCost, type AiTool, type FeatureConfig, type FeaturePortal, type PlatformSettings, type Profile } from "@brandgills/shared";
 
 // Shared server logic for the AI Content Studio: which tools a portal gets,
 // what each costs right now, and the user's free monthly allowance.
@@ -59,10 +59,11 @@ export interface StudioTool extends AiTool {
   unavailableReason?: string;
 }
 
-export function studioTools(portal: FeaturePortal, settings: PlatformSettings): StudioTool[] {
+export function studioTools(portal: FeaturePortal, settings: PlatformSettings, plan: Record<string, FeatureConfig> = {}): StudioTool[] {
   return AI_TOOLS.filter((t) => t.portals.includes(portal)).map((t) => {
     const featureKey = aiToolFeatureKey(portal, t.id);
-    const f = settings.features[featureKey];
+    // The member's plan can reprice or switch off a tool; otherwise the platform-wide setting applies.
+    const f = plan[featureKey] ?? settings.features[featureKey];
     const avail = aiAvailability(settings, t.kind);
     return { ...t, featureKey, off: f?.mode === "off", credits: featureCost(f), available: avail.ok, unavailableReason: avail.reason };
   });

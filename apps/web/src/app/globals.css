@@ -130,7 +130,7 @@
 
 /* Light mode — an explicit user choice via the topbar toggle (dark stays
    the default with no attribute, and is the only look on the public auth
-   screens, which have no toggle). Same gold accent, warm ivory paper
+   screens, which have no toggle). Same gold accent, neutral grey paper
    instead of a stark white, rich ink instead of pure black — the point is
    a considered "premium light" palette, not a naive inversion of dark. */
 :root[data-theme="light"] {
@@ -142,11 +142,11 @@
   --color-gold-soft: rgba(217, 168, 86, 0.12);
   --color-white: #ffffff;
 
-  --color-background: #faf9f5;
+  --color-background: #f4f4f5;
   --color-surface: #ffffff;
-  --color-surface-alt: #f3f1ea;
-  --color-border: #ddd4bc;
-  --color-border-strong: #c7b997;
+  --color-surface-alt: #ececee;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
   --color-text: #211d15;
   --color-text-secondary: #5d5646;
   --color-muted: #8c8471;
@@ -162,11 +162,11 @@
   --color-danger-bg: rgba(177, 58, 44, 0.1);
   --color-info: #2f5e9c;
   --color-info-bg: rgba(47, 94, 156, 0.1);
-  --color-neutral-bg: #f1eee4;
+  --color-neutral-bg: #efeff1;
 
-  --shadow-sm: 0 1px 3px rgba(90, 74, 24, 0.09);
-  --shadow: 0 3px 10px rgba(90, 74, 24, 0.12);
-  --shadow-lg: 0 8px 20px rgba(90, 74, 24, 0.16);
+  --shadow-sm: 0 1px 3px rgba(24, 24, 27, 0.08);
+  --shadow: 0 3px 10px rgba(24, 24, 27, 0.1);
+  --shadow-lg: 0 8px 20px rgba(24, 24, 27, 0.14);
   --shadow-gold: 0 4px 12px rgba(217, 168, 86, 0.3);
 
   /* Sidebar becomes a clean paper surface, matching the rest of the light

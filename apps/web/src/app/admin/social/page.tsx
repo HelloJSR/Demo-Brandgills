@@ -193,7 +193,7 @@ export default async function AdminSocialPage({ searchParams }: { searchParams: 
                     </Link>
                   ),
                 },
-                { label: "Followers", render: (r) => fmtNumber(r.followers ?? 0) },
+                { label: "Followers", render: (r) => fmtNumber(r.followers ?? 0), align: "right" as const, nowrap: true },
                 { label: "Engagement", render: (r) => `${r.engagement ?? 0}%` },
                 { label: "Health", render: (r) => <StatusBadge tone={HEALTH_META[healthOf(r, now)].tone}>{HEALTH_META[healthOf(r, now)].label}</StatusBadge> },
                 { label: "Last sync", render: (r) => (r.last_synced_at ? fmtDate(r.last_synced_at) : "—") },
@@ -457,7 +457,7 @@ export default async function AdminSocialPage({ searchParams }: { searchParams: 
                 </Link>
               ),
             },
-            { label: "Followers", render: (r) => <b>{fmtNumber(r.followers)}</b> },
+            { label: "Followers", render: (r) => <b>{fmtNumber(r.followers)}</b>, align: "right" as const, nowrap: true },
             { label: "Engagement", render: (r) => (r.engagement ? `${r.engagement.toFixed(2)}%` : <span className="text-muted">—</span>) },
             { label: "Top platform", render: (r) => (r.topPlatform ? <PlatformBadge name={r.topPlatform} /> : "—") },
             {
