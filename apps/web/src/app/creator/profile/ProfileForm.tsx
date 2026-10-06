@@ -104,13 +104,13 @@ export function ProfileForm({
         </div>
         <div className="field is-bio">
           <label className="fl" htmlFor="about">
-            About <FieldCount value={about} max={600} aim={300} />
+            About <FieldCount value={about} max={3000} aim={300} />
           </label>
           <RichTextEditor
             id="about"
             name="about"
             rows={6}
-            maxLength={600}
+            maxLength={3000}
             value={about}
             onValueChange={setAbout}
             templates={CREATOR_ABOUT_TEMPLATES}

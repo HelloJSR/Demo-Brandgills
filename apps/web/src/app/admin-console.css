@@ -2690,3 +2690,123 @@
 .vr-form > .admin-form-actions .btn {
   min-width: 180px;
 }
+
+/* ---- Active Creators / Active Brands & Agencies (admin dashboard) ---- */
+.adm-audience {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.adm-aud-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: radial-gradient(120% 140% at 100% 0%, var(--color-gold-soft), transparent 55%), var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.adm-aud-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--color-gold);
+}
+.adm-aud-card.is-brands::before {
+  background: var(--adm-accent, var(--color-gold));
+}
+.adm-aud-card:hover {
+  border-color: var(--color-gold);
+  box-shadow: 0 16px 34px -22px rgba(217, 168, 86, 0.75);
+  transform: translateY(-1px);
+}
+.adm-aud-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm-aud-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--color-gold), color-mix(in srgb, var(--color-gold) 65%, #fff));
+  color: var(--color-on-accent);
+}
+.adm-aud-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
+.adm-aud-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.adm-aud-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.adm-aud-value {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.adm-aud-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.adm-aud-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+.adm-aud-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-gold);
+}
+.adm-aud-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.adm-aud-foot b {
+  color: var(--color-text);
+}
+.adm-aud-split {
+  margin-left: auto;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .adm-audience {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-aud-split {
+    margin-left: 0;
+  }
+}

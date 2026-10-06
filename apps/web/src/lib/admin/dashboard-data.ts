@@ -11,6 +11,12 @@ const LIVE_CAMPAIGN_STATUSES = ["published", "applications_open", "creator_selec
 
 export interface AdminDashboardData {
   users: { total: number; active: number; newLast30: number; byRole: Record<string, number> };
+  /** Active (status = active) accounts per side of the marketplace. */
+  audience: {
+    creators: { active: number; total: number; newLast30: number; pending: number; signupsByDay: number[] };
+    /** Brand + Agency accounts (agencies / agents are brand accounts with a label). */
+    brands: { active: number; total: number; agencies: number; newLast30: number; pending: number; signupsByDay: number[] };
+  };
   campaigns: { total: number; live: number; completed: number };
   collaborations: { active: number; completed: number; gmv: number };
   finance: { commission: number; escrowDeposits: number; payoutsReleased: number; withdrawalsPaid: number };
@@ -61,6 +67,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     { data: recentSignups },
     { data: signupRows },
     signupsPrev14,
+    activeCreators,
+    activeBrands,
+    activeAgencies,
+    newCreators30,
+    newBrands30,
+    pendingCreators,
+    pendingBrands,
   ] = await Promise.all([
     count(supabase.from("profiles").select("id", { count: "exact", head: true })),
     count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "active")),
@@ -87,7 +100,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .select("id, account_type, status, full_name, business_name, username, created_at")
       .order("created_at", { ascending: false })
       .limit(8),
-    supabase.from("profiles").select("created_at").gte("created_at", since14.toISOString()).limit(5000),
+    supabase.from("profiles").select("created_at, account_type").gte("created_at", since14.toISOString()).limit(5000),
     count(
       supabase
         .from("profiles")
@@ -95,14 +108,33 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         .gte("created_at", new Date(since14.getTime() - 14 * 86_400_000).toISOString())
         .lt("created_at", since14.toISOString()),
     ),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator").eq("status", "active")),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", ["brand", "agency"]).eq("status", "active")),
+    count(
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .in("account_type", ["brand", "agency"])
+        .eq("status", "active")
+        .or("account_type.eq.agency,metadata->>business_type.eq.agency,metadata->>business_type.eq.agent"),
+    ),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator").gte("created_at", since30)),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", ["brand", "agency"]).gte("created_at", since30)),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", "creator").in("status", ["pending_verification", "pending_approval"])),
+    count(supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", ["brand", "agency"]).in("status", ["pending_verification", "pending_approval"])),
   ]);
 
   const signupsByDay: { label: string; count: number }[] = [];
   const perDay = new Map<string, number>();
-  for (const r of (signupRows ?? []) as { created_at: string }[]) {
+  const creatorDay = new Map<string, number>();
+  const brandDay = new Map<string, number>();
+  for (const r of (signupRows ?? []) as { created_at: string; account_type: string }[]) {
     const key = new Date(r.created_at).toLocaleDateString("en-CA");
     perDay.set(key, (perDay.get(key) ?? 0) + 1);
+    if (r.account_type === "creator") creatorDay.set(key, (creatorDay.get(key) ?? 0) + 1);
+    else if (r.account_type === "brand" || r.account_type === "agency") brandDay.set(key, (brandDay.get(key) ?? 0) + 1);
   }
+  const days = Array.from({ length: 14 }, (_, i) => new Date(since14.getTime() + i * 86_400_000).toLocaleDateString("en-CA"));
   for (let i = 0; i < 14; i++) {
     const d = new Date(since14.getTime() + i * 86_400_000);
     signupsByDay.push({
@@ -113,6 +145,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   return {
     users: { total, active, newLast30, byRole: { creator: creators, brand: brands, agency: agencies, sales } },
+    audience: {
+      creators: { active: activeCreators, total: creators, newLast30: newCreators30, pending: pendingCreators, signupsByDay: days.map((d) => creatorDay.get(d) ?? 0) },
+      brands: { active: activeBrands, total: brands + agencies, agencies: activeAgencies, newLast30: newBrands30, pending: pendingBrands, signupsByDay: days.map((d) => brandDay.get(d) ?? 0) },
+    },
     campaigns: { total: campaignsTotal, live: campaignsLive, completed: campaignsCompleted },
     collaborations: { active: collabsActive, completed: (doneCollabs ?? []).length, gmv: sum(doneCollabs) },
     finance: {

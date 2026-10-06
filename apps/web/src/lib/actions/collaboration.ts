@@ -791,8 +791,18 @@ export async function deleteChatMessage(messageId: string): Promise<void> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  const { data: message } = await supabase.from("chat_messages").select("id, thread_id, sender_id").eq("id", messageId).maybeSingle();
+  const { data: message } = await supabase.from("chat_messages").select("id, thread_id, sender_id, type, body, file, offer, created_at").eq("id", messageId).maybeSingle();
   if (!message || message.sender_id !== profile.id) return;
+
+  // Admins can still review the full deal conversation: keep the original
+  // (admin-only table, migration 0056) before it is blanked for both parties.
+  try {
+    await createAdminClient()
+      .from("chat_message_archive")
+      .upsert({ message_id: message.id, thread_id: message.thread_id, sender_id: message.sender_id, type: message.type, body: message.body, file: message.file, offer: message.offer, original_created_at: message.created_at });
+  } catch {
+    /* archive is best-effort until migration 0056 has run */
+  }
 
   const { data: thread } = await supabase.from("chat_threads").select("collaboration_id").eq("id", message.thread_id).maybeSingle();
 

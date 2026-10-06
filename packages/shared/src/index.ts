@@ -86,9 +86,9 @@ export const ADMIN_ROLE_META: Record<AdminRole, { label: string; desc: string }>
 };
 const ADMIN_ALWAYS = ["/admin/dashboard", "/admin/notifications"];
 const ADMIN_ROLE_PATHS: Record<Exclude<AdminRole, "super">, string[]> = {
-  operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements"],
+  operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements"],
   finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/invoices", "/admin/memberships", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/collaborations"],
-  support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/agreements", "/admin/deliverables", "/admin/campaigns"],
+  support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/campaigns"],
   content: ["/admin/announcements", "/admin/content", "/admin/support"],
 };
 export function adminCanAccess(role: AdminRole | null | undefined, pathname: string): boolean {

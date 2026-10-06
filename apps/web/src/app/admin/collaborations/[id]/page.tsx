@@ -212,6 +212,11 @@ export default async function AdminCollaborationDetailPage({ params }: { params:
           </SectionCard>
 
           <SectionCard title={`Chat Transcript${thread?.locked ? " (locked)" : ""}`}>
+            {thread && (
+              <Link href={`/admin/chats/${thread.id}`} className="btn btn-secondary btn-sm mb-12">
+                <Icon name="chatDouble" size={13} /> Open full chat — every message, file and deleted message
+              </Link>
+            )}
             {!thread ? (
               <div className="text-sm text-muted">No chat thread yet.</div>
             ) : chat.length === 0 ? (

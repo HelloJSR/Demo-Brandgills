@@ -473,3 +473,22 @@
   max-height: 380px;
   overflow-y: auto;
 }
+
+/* "Read more" on long rich text (components/ui/ExpandableRichText.tsx) */
+.xrt-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.xrt-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

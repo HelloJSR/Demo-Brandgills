@@ -361,7 +361,7 @@ function AppShellInner({
                         </span>
                       )}
                     </Link>
-                    {item.subItems && (active || pathname.startsWith(`${item.href}/`)) && !collapsed && (
+                    {item.subItems && (item.alwaysOpen || active || pathname.startsWith(`${item.href}/`)) && !collapsed && (
                       <div className="nav-subitems">
                         {item.subItems.map((sub) => (
                           <Link

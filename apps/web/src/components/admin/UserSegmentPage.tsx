@@ -1,0 +1,398 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, PAGE_SIZE, accountLabel, displayName, getEmailsMap, pageFrom, sanitizeSearch } from "@/lib/admin/data";
+import { Pagination, StatusBadge } from "@/components/admin/AdminUi";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { fmtAdmin, fmtDate, fmtNumber, initialsOf, nowMs, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgills/shared";
+
+// Admin → All Users → Creators / Brands & Agencies / Sales. One page per side
+// of the platform: segment KPIs, status chips, search and a table with the
+// columns that matter for that kind of account.
+
+export type UserSegment = "creators" | "brands" | "sales";
+type Search = { q?: string; status?: string; view?: string; page?: string };
+
+/** What a KPI tile filters the list to. */
+type View = "" | "active" | "pending" | "blocked" | "new" | "verified" | "agencies";
+const VIEWS: View[] = ["active", "pending", "blocked", "new", "verified", "agencies"];
+
+interface Row {
+  id: string;
+  account_type: AccountType;
+  status: AccountStatus;
+  full_name: string | null;
+  business_name: string | null;
+  username: string | null;
+  mobile: string | null;
+  category: string | null;
+  wallet_balance: number;
+  credits: number;
+  membership_plan: string | null;
+  metadata: Record<string, unknown> | null;
+  referral_code: string | null;
+  sales_commission_pct: number | null;
+  created_at: string;
+}
+
+const META: Record<UserSegment, { title: string; sub: string; icon: IconName; types: AccountType[]; path: string }> = {
+  creators: { title: "Creators", sub: "Influencer accounts — reach, niche, verification and membership.", icon: "creators", types: ["creator"], path: "/admin/users/creators" },
+  brands: { title: "Brands & Agencies", sub: "Brand Portal accounts — brands, agencies and agents, with their campaigns and wallet.", icon: "building", types: ["brand", "agency"], path: "/admin/users/brands" },
+  sales: { title: "Sales Team", sub: "Sales members — referral codes, customers brought in and commission earned.", icon: "sales", types: ["sales"], path: "/admin/users/sales" },
+};
+
+const STATUS_CHIPS: { value: string; label: string }[] = [{ value: "", label: "All" }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: ACCOUNT_STATUS_LABEL[s] }))];
+
+function Avatar({ name, url, square }: { name: string; url?: string | null; square?: boolean }) {
+  return (
+    <span className={`aus-avatar${square ? " is-square" : ""}`} style={url ? { backgroundImage: `url('${url}')` } : undefined}>
+      {!url && initialsOf(name)}
+    </span>
+  );
+}
+
+export async function UserSegmentPage({ segment, searchParams }: { segment: UserSegment; searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  const meta = META[segment];
+  const page = pageFrom(params.page);
+  const q = sanitizeSearch(params.q);
+  const status = ACCOUNT_STATUSES.includes(params.status as AccountStatus) ? (params.status as AccountStatus) : undefined;
+  const supabase = await createClient();
+  const since30 = new Date(nowMs() - 30 * 86_400_000).toISOString();
+  const view: View = VIEWS.includes(params.view as View) ? (params.view as View) : "";
+
+  // Verified creators live in creator_profiles — fetch their ids for the filter.
+  const verifiedIds =
+    view === "verified" && segment === "creators"
+      ? ((await supabase.from("creator_profiles").select("profile_id").eq("verified", true).limit(5000)).data ?? []).map((r) => r.profile_id as string)
+      : null;
+
+  // ---- the page of accounts ----
+  let query = supabase
+    .from("profiles")
+    .select("id, account_type, status, full_name, business_name, username, mobile, category, wallet_balance, credits, membership_plan, metadata, referral_code, sales_commission_pct, created_at", { count: "exact" })
+    .in("account_type", meta.types)
+    .order("created_at", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  if (status) query = query.eq("status", status);
+  if (view === "active") query = query.eq("status", "active");
+  if (view === "pending") query = query.in("status", ["pending_verification", "pending_approval"]);
+  if (view === "blocked") query = query.in("status", ["suspended", "deactivated", "rejected"]);
+  if (view === "new") query = query.gte("created_at", since30);
+  if (view === "agencies" && segment === "brands") query = query.or("account_type.eq.agency,metadata->>business_type.eq.agency,metadata->>business_type.eq.agent");
+  if (verifiedIds) query = query.in("id", verifiedIds.length ? verifiedIds : ["00000000-0000-0000-0000-000000000000"]);
+  if (q) query = query.or(`full_name.ilike.%${q}%,business_name.ilike.%${q}%,username.ilike.%${q}%,mobile.ilike.%${q}%,referral_code.ilike.%${q}%`);
+
+  // ---- segment KPIs ----
+  const count = async (build: (b: ReturnType<typeof base>) => ReturnType<typeof base>) => (await build(base())).count ?? 0;
+  function base() {
+    return supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", meta.types);
+  }
+  const [{ data, count: total }, all, active, pending, blocked, new30] = await Promise.all([
+    query,
+    count((b) => b),
+    count((b) => b.eq("status", "active")),
+    count((b) => b.in("status", ["pending_verification", "pending_approval"])),
+    count((b) => b.in("status", ["suspended", "deactivated", "rejected"])),
+    count((b) => b.gte("created_at", since30)),
+  ]);
+  const rows = (data ?? []) as Row[];
+  const ids = rows.map((r) => r.id);
+
+  const [emails, publicById] = await Promise.all([getEmailsMap(ids), segment === "sales" ? Promise.resolve(new Map()) : getPublicProfilesByIds(ids)]);
+
+  // Segment extras (only for the rows on this page, plus one headline number).
+  let extraKpi: { label: string; value: string; icon: IconName; href: string; view?: View } | null = null;
+  const followersById = new Map<string, number>();
+  const nicheById = new Map<string, { categories: string[]; location: string | null }>();
+  const campaignsById = new Map<string, number>();
+  const salesById = new Map<string, { sales: number; amount: number; commission: number; customers: number }>();
+
+  if (segment === "creators") {
+    const [{ count: verified }, { data: cps }, { data: socials }] = await Promise.all([
+      supabase.from("creator_profiles").select("profile_id", { count: "exact", head: true }).eq("verified", true),
+      ids.length ? supabase.from("creator_profiles").select("profile_id, categories, location").in("profile_id", ids) : Promise.resolve({ data: [] }),
+      ids.length ? supabase.from("social_accounts").select("creator_id, followers").in("creator_id", ids) : Promise.resolve({ data: [] }),
+    ]);
+    extraKpi = { label: "Verified", value: (verified ?? 0).toLocaleString("en-IN"), icon: "shield", href: `${meta.path}?view=verified`, view: "verified" };
+    for (const c of (cps ?? []) as { profile_id: string; categories: string[] | null; location: string | null }[]) nicheById.set(c.profile_id, { categories: c.categories ?? [], location: c.location });
+    for (const s of (socials ?? []) as { creator_id: string; followers: number | null }[]) followersById.set(s.creator_id, (followersById.get(s.creator_id) ?? 0) + Number(s.followers ?? 0));
+  } else if (segment === "brands") {
+    const [{ count: agencies }, { data: camps }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .in("account_type", ["brand", "agency"])
+        .or("account_type.eq.agency,metadata->>business_type.eq.agency,metadata->>business_type.eq.agent"),
+      ids.length ? supabase.from("campaigns").select("brand_id").in("brand_id", ids).limit(5000) : Promise.resolve({ data: [] }),
+    ]);
+    extraKpi = { label: "Agencies & agents", value: (agencies ?? 0).toLocaleString("en-IN"), icon: "brands", href: `${meta.path}?view=agencies`, view: "agencies" };
+    for (const c of (camps ?? []) as { brand_id: string }[]) campaignsById.set(c.brand_id, (campaignsById.get(c.brand_id) ?? 0) + 1);
+  } else {
+    const [{ data: sales }, { data: customers }, { data: allSales }] = await Promise.all([
+      ids.length ? supabase.from("referral_sales").select("sales_id, sale_amount, commission_amount, status").in("sales_id", ids).limit(10000) : Promise.resolve({ data: [] }),
+      ids.length ? supabase.from("profiles").select("referred_by").in("referred_by", ids).limit(10000) : Promise.resolve({ data: [] }),
+      supabase.from("referral_sales").select("commission_amount, status").in("status", ["approved", "paid"]).limit(10000),
+    ]);
+    const earned = ((allSales ?? []) as { commission_amount: number }[]).reduce((n, s) => n + Number(s.commission_amount ?? 0), 0);
+    extraKpi = { label: "Commission earned", value: fmtAdmin(earned), icon: "dirham", href: "/admin/sales" };
+    for (const s of (sales ?? []) as { sales_id: string; sale_amount: number; commission_amount: number; status: string }[]) {
+      const e = salesById.get(s.sales_id) ?? { sales: 0, amount: 0, commission: 0, customers: 0 };
+      if (s.status !== "rejected" && s.status !== "cancelled") {
+        e.sales += 1;
+        e.amount += Number(s.sale_amount ?? 0);
+        if (s.status === "approved" || s.status === "paid") e.commission += Number(s.commission_amount ?? 0);
+      }
+      salesById.set(s.sales_id, e);
+    }
+    for (const c of (customers ?? []) as { referred_by: string }[]) {
+      const e = salesById.get(c.referred_by) ?? { sales: 0, amount: 0, commission: 0, customers: 0 };
+      e.customers += 1;
+      salesById.set(c.referred_by, e);
+    }
+  }
+
+  const kpis: { label: string; value: string; icon: IconName; tone?: string; href: string; view: View | null }[] = [
+    { label: `Total ${meta.title.toLowerCase()}`, value: all.toLocaleString("en-IN"), icon: meta.icon, href: meta.path, view: "" },
+    { label: "Active", value: active.toLocaleString("en-IN"), icon: "checkCircle", tone: "good", href: `${meta.path}?view=active`, view: "active" },
+    { label: "Pending", value: pending.toLocaleString("en-IN"), icon: "clock", tone: pending ? "warn" : undefined, href: `${meta.path}?view=pending`, view: "pending" },
+    { label: "Suspended / closed", value: blocked.toLocaleString("en-IN"), icon: "lock", tone: blocked ? "bad" : undefined, href: `${meta.path}?view=blocked`, view: "blocked" },
+    { label: "New in 30 days", value: `+${new30.toLocaleString("en-IN")}`, icon: "trendUp", href: `${meta.path}?view=new`, view: "new" },
+    ...(extraKpi ? [{ label: extraKpi.label, value: extraKpi.value, icon: extraKpi.icon, href: extraKpi.href, view: extraKpi.view ?? null }] : []),
+  ];
+  const activePct = all ? Math.round((active / all) * 100) : 0;
+  const chipHref = (value: string) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (value) sp.set("status", value);
+    const s = sp.toString();
+    return s ? `${meta.path}?${s}` : meta.path;
+  };
+
+  const csv = rows.map((r) => {
+    const common = [displayName(r), emails.get(r.id) ?? "", accountLabel(r), ACCOUNT_STATUS_LABEL[r.status], r.mobile ?? ""];
+    if (segment === "creators") return [...common, (nicheById.get(r.id)?.categories ?? []).join(" / "), nicheById.get(r.id)?.location ?? "", followersById.get(r.id) ?? 0, r.membership_plan ?? "", fmtDate(r.created_at)];
+    if (segment === "brands") return [...common, r.category ?? "", campaignsById.get(r.id) ?? 0, toAdmin(r.wallet_balance), r.credits ?? 0, fmtDate(r.created_at)];
+    const s = salesById.get(r.id);
+    return [...common, r.referral_code ?? "", s?.customers ?? 0, s?.sales ?? 0, toAdmin(s?.amount ?? 0), toAdmin(s?.commission ?? 0), fmtDate(r.created_at)];
+  });
+  const csvHeaders = [
+    "Name",
+    "Email",
+    "Type",
+    "Status",
+    "Mobile",
+    ...(segment === "creators"
+      ? ["Niche", "Location", "Followers", "Membership", "Joined"]
+      : segment === "brands"
+        ? ["Industry", "Campaigns", `Wallet (${ADMIN_CURRENCY_CODE})`, "Credits", "Joined"]
+        : ["Referral code", "Customers", "Sales", `Sales value (${ADMIN_CURRENCY_CODE})`, `Commission (${ADMIN_CURRENCY_CODE})`, "Joined"]),
+  ];
+
+  return (
+    <div className="aus">
+      <div className="breadcrumb">
+        <Link className="bc-link" href="/admin/users">
+          All Users
+        </Link>
+        <Icon name="chevronRight" size={11} />
+        <span>{meta.title}</span>
+      </div>
+
+      <section className="aus-hero">
+        <span className="aus-hero-ic">
+          <Icon name={meta.icon} size={22} />
+        </span>
+        <div className="aus-hero-main">
+          <h1>{meta.title}</h1>
+          <p>{meta.sub}</p>
+        </div>
+        <div className="aus-hero-meter">
+          <div>
+            <b>{activePct}%</b>
+            <span>active</span>
+          </div>
+          <i>
+            <b style={{ width: `${activePct}%` }} />
+          </i>
+          <small>
+            {active.toLocaleString("en-IN")} of {all.toLocaleString("en-IN")} accounts
+          </small>
+        </div>
+        {segment === "sales" && (
+          <Link href="/admin/sales?add=1" className="btn btn-gold">
+            <Icon name="plus" size={15} /> Add Sales Member
+          </Link>
+        )}
+      </section>
+
+      <div className="aus-kpis">
+        {kpis.map((k) => (
+          <Link key={k.label} href={k.href} className={`aus-kpi${k.tone ? ` is-${k.tone}` : ""}${k.view !== null && k.view === view && !status ? " is-current" : ""}`} aria-current={k.view !== null && k.view === view && !status ? "true" : undefined}>
+            <span className="aus-kpi-ic">
+              <Icon name={k.icon} size={15} />
+            </span>
+            <span className="aus-kpi-label">{k.label}</span>
+            <b className="aus-kpi-value">{k.value}</b>
+          </Link>
+        ))}
+      </div>
+
+      <section className="aus-panel">
+        <div className="aus-toolbar">
+          <div className="aus-chips" role="group" aria-label="Status">
+            {STATUS_CHIPS.map((c) => (
+              <Link key={c.value || "all"} href={chipHref(c.value)} className={(status ?? "") === c.value && (c.value || !view) ? "active" : ""}>
+                {c.label}
+              </Link>
+            ))}
+          </div>
+          <div className="aus-tools">
+            <form method="get" action={meta.path} className="aus-search">
+              {status && <input type="hidden" name="status" value={status} />}
+              {view && <input type="hidden" name="view" value={view} />}
+              <Icon name="search" size={14} />
+              <input name="q" defaultValue={q} placeholder={segment === "sales" ? "Name, username, mobile or code" : "Name, username or mobile"} aria-label={`Search ${meta.title}`} />
+            </form>
+            <ExportCsvButton filename={`brandgills-${segment}.csv`} headers={csvHeaders} rows={csv} />
+          </div>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="aus-empty">
+            <span>
+              <Icon name={meta.icon} size={22} />
+            </span>
+            <b>No {meta.title.toLowerCase()} match</b>
+            <small>Try a different search or status.</small>
+          </div>
+        ) : (
+          <div className="aus-table-wrap">
+            <table className="aus-table">
+              <thead>
+                <tr>
+                  <th>{segment === "brands" ? "Business" : segment === "sales" ? "Member" : "Creator"}</th>
+                  {segment === "creators" && (
+                    <>
+                      <th>Niche & location</th>
+                      <th className="num">Followers</th>
+                      <th>Membership</th>
+                    </>
+                  )}
+                  {segment === "brands" && (
+                    <>
+                      <th>Type & industry</th>
+                      <th className="num">Campaigns</th>
+                      <th className="num">Wallet</th>
+                    </>
+                  )}
+                  {segment === "sales" && (
+                    <>
+                      <th>Referral code</th>
+                      <th className="num">Customers</th>
+                      <th className="num">Sales</th>
+                      <th className="num">Commission</th>
+                    </>
+                  )}
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const pub = publicById.get(r.id) as { avatarUrl?: string | null; verified?: boolean } | undefined;
+                  const name = displayName(r);
+                  const s = salesById.get(r.id);
+                  const niche = nicheById.get(r.id);
+                  return (
+                    <tr key={r.id}>
+                      <td>
+                        <Link href={`/admin/users/${r.id}`} className="aus-user">
+                          <Avatar name={name} url={pub?.avatarUrl} square={segment === "brands"} />
+                          <span>
+                            <b>
+                              {name}
+                              {pub?.verified && (
+                                <span className="aus-tick" title="Verified">
+                                  <Icon name="check" size={9} />
+                                </span>
+                              )}
+                            </b>
+                            <small>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</small>
+                            {segment === "brands" && r.full_name && r.business_name && <small>Contact: {r.full_name}</small>}
+                          </span>
+                        </Link>
+                      </td>
+
+                      {segment === "creators" && (
+                        <>
+                          <td>
+                            <div className="aus-tags">
+                              {(niche?.categories ?? []).slice(0, 2).map((c) => (
+                                <span key={c}>{c}</span>
+                              ))}
+                              {!niche?.categories?.length && <span className="is-empty">No niche</span>}
+                            </div>
+                            <small className="aus-sub">{niche?.location ?? "No city"}</small>
+                          </td>
+                          <td className="num">
+                            <b>{followersById.get(r.id) ? fmtNumber(followersById.get(r.id)!) : "—"}</b>
+                          </td>
+                          <td>{r.membership_plan ? <span className="aus-plan">{r.membership_plan}</span> : <span className="aus-muted">Free</span>}</td>
+                        </>
+                      )}
+
+                      {segment === "brands" && (
+                        <>
+                          <td>
+                            <span className="aus-type">{accountLabel(r)}</span>
+                            <small className="aus-sub">{r.category ?? "No industry"}</small>
+                          </td>
+                          <td className="num">
+                            <b>{campaignsById.get(r.id) ?? 0}</b>
+                          </td>
+                          <td className="num">{fmtAdmin(Number(r.wallet_balance ?? 0))}</td>
+                        </>
+                      )}
+
+                      {segment === "sales" && (
+                        <>
+                          <td>{r.referral_code ? <code className="aus-code">{r.referral_code}</code> : <span className="aus-muted">—</span>}</td>
+                          <td className="num">
+                            <b>{s?.customers ?? 0}</b>
+                          </td>
+                          <td className="num">
+                            <b>{s?.sales ?? 0}</b>
+                            <small className="aus-sub">{fmtAdmin(s?.amount ?? 0)}</small>
+                          </td>
+                          <td className="num">
+                            <b className="aus-gold">{fmtAdmin(s?.commission ?? 0)}</b>
+                            <small className="aus-sub">{r.sales_commission_pct != null ? `${r.sales_commission_pct}% rate` : "Default rate"}</small>
+                          </td>
+                        </>
+                      )}
+
+                      <td>
+                        <StatusBadge tone={ACCOUNT_STATUS_TONE[r.status]}>{ACCOUNT_STATUS_LABEL[r.status]}</StatusBadge>
+                      </td>
+                      <td className="aus-date">{fmtDate(r.created_at)}</td>
+                      <td>
+                        <Link href={`/admin/users/${r.id}`} className="aus-manage">
+                          Manage <Icon name="chevronRight" size={11} />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <Pagination basePath={meta.path} values={params} page={page} pageSize={PAGE_SIZE} total={total ?? 0} />
+      </section>
+    </div>
+  );
+}

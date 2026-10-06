@@ -15,6 +15,8 @@ export interface NavItem {
   label: string;
   icon: IconName;
   href: string;
+  /** Keep the sub-items listed in the sidebar on every page, not only inside this section. */
+  alwaysOpen?: boolean;
   /** Small tag after the label, e.g. "Soon". */
   tag?: string;
   subItems?: NavSubItem[];
@@ -155,7 +157,18 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "User Management",
       items: [
-        { id: "users", label: "All Users", icon: "users", href: "/admin/users" },
+        {
+          id: "users",
+          label: "All Users",
+          icon: "users",
+          href: "/admin/users",
+          alwaysOpen: true,
+          subItems: [
+            { id: "usersBrands", label: "Brands / Agencies", icon: "building", href: "/admin/users/brands" },
+            { id: "usersCreators", label: "Creators", icon: "creators", href: "/admin/users/creators" },
+            { id: "usersSales", label: "Sales", icon: "sales", href: "/admin/users/sales" },
+          ],
+        },
         { id: "approvals", label: "Account Approvals", icon: "checkCircle", href: "/admin/approvals" },
         { id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" },
         { id: "duplicates", label: "Duplicate Accounts", icon: "copy", href: "/admin/duplicates" },
@@ -167,6 +180,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "campaigns", label: "Campaigns", icon: "campaigns", href: "/admin/campaigns" },
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/admin/collaborations" },
+        { id: "dealChats", label: "Deal Chats", icon: "chatDouble", href: "/admin/chats" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/admin/agreements" },
         { id: "deliverables", label: "Deliverables", icon: "upload", href: "/admin/deliverables" },
         { id: "social", label: "Social Integrations", icon: "social", href: "/admin/social" },

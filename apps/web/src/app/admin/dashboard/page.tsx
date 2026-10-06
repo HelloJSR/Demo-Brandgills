@@ -132,6 +132,67 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </div>
       </section>
 
+
+      <div className="adm-audience">
+        {[
+          {
+            key: "creators",
+            title: "Active Creators",
+            icon: "creators" as IconName,
+            a: data.audience.creators,
+            sub: `of ${data.audience.creators.total.toLocaleString("en-IN")} creator accounts`,
+            split: null as string | null,
+            href: "/admin/users?role=creator&status=active",
+          },
+          {
+            key: "brands",
+            title: "Active Brands & Agencies",
+            icon: "building" as IconName,
+            a: data.audience.brands,
+            sub: `of ${data.audience.brands.total.toLocaleString("en-IN")} brand & agency accounts`,
+            split: `${(data.audience.brands.active - data.audience.brands.agencies).toLocaleString("en-IN")} brands · ${data.audience.brands.agencies.toLocaleString("en-IN")} agencies`,
+            href: "/admin/users?role=brand&status=active",
+          },
+        ].map((c) => {
+          const share = c.a.total ? Math.round((c.a.active / c.a.total) * 100) : 0;
+          return (
+            <Link href={c.href} className={`adm-aud-card is-${c.key}`} key={c.key}>
+              <div className="adm-aud-top">
+                <span className="adm-aud-icon">
+                  <Icon name={c.icon} size={18} />
+                </span>
+                <span className="adm-aud-title">{c.title}</span>
+                <span className="adm-aud-go">
+                  View <Icon name="chevronRight" size={11} />
+                </span>
+              </div>
+              <div className="adm-aud-main">
+                <div>
+                  <div className="adm-aud-value">{c.a.active.toLocaleString("en-IN")}</div>
+                  <div className="adm-aud-sub">{c.sub}</div>
+                </div>
+                <Sparkline values={c.a.signupsByDay} id={`aud-${c.key}`} />
+              </div>
+              <div className="adm-aud-bar" aria-hidden>
+                <i style={{ width: `${share}%` }} />
+              </div>
+              <div className="adm-aud-foot">
+                <span>
+                  <b>{share}%</b> active
+                </span>
+                <span>
+                  <b>+{c.a.newLast30.toLocaleString("en-IN")}</b> new in 30 days
+                </span>
+                <span>
+                  <b>{c.a.pending.toLocaleString("en-IN")}</b> pending
+                </span>
+                {c.split && <span className="adm-aud-split">{c.split}</span>}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
       <div className="adm-kpis">
         {kpis.map((k, i) => (
           <div className="adm-kpi" key={k.label}>

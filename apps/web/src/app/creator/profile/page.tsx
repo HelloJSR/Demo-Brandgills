@@ -1,5 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { RichText } from "@/components/ui/RichText";
+import { ExpandableRichText } from "@/components/ui/ExpandableRichText";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -148,7 +148,7 @@ export default async function CreatorProfilePage() {
                   <h3>Creator story</h3>
                 </div>
                 <p className="profile-lead">{creatorProfile?.bio || "Add a short bio from your profile settings."}</p>
-                {creatorProfile?.about && <RichText text={creatorProfile.about} className="text-sm text-muted mt-12" />}
+                {creatorProfile?.about && <ExpandableRichText text={creatorProfile.about} words={200} className="text-sm text-muted mt-12" />}
               </div>
               <div className="profile-facts">
                 <div>
