@@ -1,7 +1,7 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PortfolioSection } from "../profile/PortfolioSection";
+import { PortfolioShowcase } from "@/components/creator/PortfolioShowcase";
 
 export default async function CreatorPortfolioPage() {
   const profile = await getCurrentProfile();
@@ -14,9 +14,9 @@ export default async function CreatorPortfolioPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="form-page-centered">
+    <div>
       <PageHeader title="Portfolio" sub="Past brand work shown on your public profile and Media Kit." />
-      <PortfolioSection items={portfolioItems ?? []} />
+      <PortfolioShowcase items={portfolioItems ?? []} />
     </div>
   );
 }

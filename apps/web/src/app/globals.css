@@ -11074,3 +11074,17 @@ tr.drw-row:focus-visible {
     animation: none;
   }
 }
+
+/* Creator → Portfolio cards: delete button on the cover */
+.pf-card {
+  position: relative;
+}
+.pf-remove {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+.pf-remove .icon-btn {
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}

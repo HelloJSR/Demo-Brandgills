@@ -9,6 +9,8 @@ import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { AreaChart } from "@/components/admin/AdminCharts";
 import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { fmtDate, fmtNumber } from "@/lib/format";
+import { getProfileHealth } from "@/lib/profile-health";
+import { ProfileHealthSection } from "@/components/creator/ProfileHealthSection";
 
 const STAGE_LABEL: Record<string, string> = {
   invitation: "Invitation",
@@ -34,7 +36,7 @@ type BrandRow = { brandId: string; brandName: string; collabs: number; completed
 // §4.16 Reports for creators: earnings, collaboration outcomes, delivery and audience.
 export default async function CreatorReportsPage() {
   const profile = await getCurrentProfile();
-  const r = await getCreatorReport(profile.id);
+  const [r, health] = await Promise.all([getCreatorReport(profile.id), getProfileHealth(profile.id, profile.username)]);
   const money = (n: number) => fmtCurrencyLocalized(n, profile.country);
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
 
@@ -74,6 +76,8 @@ export default async function CreatorReportsPage() {
           />
         }
       />
+
+      <ProfileHealthSection health={health} />
 
       <div className="grid grid-4 mb-16">
         <MetricCard label="Total earned" value={money(r.totalEarned)} icon="wallet" note={`${money(r.monthEarned)} this month`} />

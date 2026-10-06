@@ -329,7 +329,6 @@ export interface ChatThreadDetail {
 const PROGRESS_LABELS: Partial<Record<CollabStage, string>> = {
   invitation: "Invitation sent",
   agreement: "Agreement signed",
-  escrow_funded: "Escrow funded",
   content_submission: "Content submitted",
   approval: "Content approved",
   payment: "Final payment",
@@ -433,7 +432,8 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
   // signed" shouldn't tick green until the collaboration has actually
   // moved past it into "scheduling"). Matches StageTimeline's own
   // done/active split.
-  const progressSteps = COLLAB_STAGE_SEQUENCE.filter((s) => s !== "invitation" || currentIdx >= 0)
+  // "Escrow funded" isn't shown as a step on any timeline.
+  const progressSteps = COLLAB_STAGE_SEQUENCE.filter((s) => s !== "escrow_funded" && (s !== "invitation" || currentIdx >= 0))
     .map((s) => ({
       label: PROGRESS_LABELS[s] ?? COLLAB_STAGE_LABEL[s],
       done: currentIdx >= 0 && COLLAB_STAGE_SEQUENCE.indexOf(s) < currentIdx,
