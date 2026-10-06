@@ -5,7 +5,18 @@ const PLATFORM_ICON_FILES: Record<string, string> = {
   YouTube: "youtube.png",
   Facebook: "facebook.png",
   TikTok: "tiktok.png",
+  LinkedIn: "linkedin.svg",
+  X: "x.svg",
+  Pinterest: "pinterest.svg",
+  Snapchat: "snapchat-color.svg",
+  Website: "website.svg",
 };
+
+/** Path of the platform's real logo, or null when there isn't one. */
+export function platformIconSrc(name: string): string | null {
+  const file = PLATFORM_ICON_FILES[name];
+  return file ? `/icons/${file}` : null;
+}
 
 export function PlatformBadge({ name, iconOnly }: { name: string; iconOnly?: boolean }) {
   const iconFile = PLATFORM_ICON_FILES[name];

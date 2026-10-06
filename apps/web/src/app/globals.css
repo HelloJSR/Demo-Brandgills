@@ -1444,8 +1444,9 @@ input:-webkit-autofill:focus {
   height: 22px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-gold-soft);
-  color: var(--color-gold-light);
+  background: linear-gradient(145deg, var(--color-gold-light), var(--color-gold));
+  color: #111820;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2869,6 +2870,41 @@ input:-webkit-autofill:focus {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* One card per platform: full colour when connected, greyscale skeleton when
+   not, all with the same fixed shape so the grid reads at a glance. */
+.social-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
+.social-section-head h3 { margin: 0; font-size: 15px; }
+.social-count { font-size: 12px; font-weight: 600; color: var(--color-muted); }
+.social-platform-card { height: 100%; animation: social-card-in 0.45s var(--ease-premium) backwards; }
+.social-platform-card .social-account-footer { margin-top: auto; min-height: 30px; }
+.social-platform-card .social-account-name { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.social-platform-card .social-account-handle { margin-top: 5px; min-height: 16px; }
+.social-logo { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: transform 0.25s var(--ease-premium), filter 0.35s var(--ease-premium); }
+.social-logo img { width: 44px; height: 44px; display: block; border-radius: 10px; object-fit: contain; }
+.social-platform-card.is-connected .social-logo img { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14); }
+.social-platform-card.is-empty { border-style: dashed; box-shadow: none; }
+.social-platform-card.is-empty .social-logo { filter: grayscale(1) opacity(0.6) brightness(0.92); }
+.social-platform-card.is-empty:hover { border-color: var(--color-gold); }
+.social-platform-card.is-empty:hover .social-logo { filter: none; transform: translateY(-2px) scale(1.06); }
+.social-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 8px; border-radius: var(--radius-pill); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.social-status-on { color: var(--color-success); background: var(--color-success-bg); }
+.social-status-off { color: var(--color-muted); background: var(--color-neutral-bg); }
+.social-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.social-status-on .social-status-dot { animation: social-pulse 2s ease-in-out infinite; }
+.social-account-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 24px; }
+.social-hint { padding: 2px 9px; border: 1px dashed var(--color-border); border-radius: var(--radius-pill); color: var(--color-muted); font-size: 11px; font-weight: 600; }
+.social-skel { border-radius: 6px; background: linear-gradient(90deg, rgba(128, 128, 128, 0.14) 25%, rgba(128, 128, 128, 0.26) 37%, rgba(128, 128, 128, 0.14) 63%); background-size: 400% 100%; animation: social-shimmer 1.6s ease infinite; }
+.social-skel-handle { height: 11px; width: 62%; margin-top: 8px; }
+.social-skel-stat { height: 23px; width: 56%; }
+.social-connect-btn { white-space: nowrap; }
+@keyframes social-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes social-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@keyframes social-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .social-platform-card, .social-skel, .social-status-on .social-status-dot { animation: none; }
+  .social-logo { transition: none; }
 }
 
 /* ============================================================
@@ -7466,6 +7502,47 @@ small,
 .rate-card-gear-specs { margin-top: 10px; color: var(--color-text-secondary); font-size: 11px; font-style: italic; }
 .rate-card-footer { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--color-border); }
 .rate-card-footer .btn { flex: 1; }
+
+/* Fixed-slot layout: every section of a package card has the same height
+   whether its data is short, long or missing, so cards in a row line up.
+   Missing data shows a quiet placeholder instead of collapsing the card. */
+.rate-card-top { min-height: 30px; }
+.rate-card-title { margin: 0; font-size: 16px; line-height: 1.35; min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rate-card-slot { min-width: 0; }
+.rate-card-slot-meta { height: 22px; margin-top: 6px; display: flex; align-items: center; }
+.rate-card-slot-meta .rate-card-turnaround { margin-top: 0; }
+.rate-card-missing { font-style: italic; opacity: 0.85; }
+.rate-card-slot-desc { min-height: 28px; margin-top: 6px; display: flex; align-items: center; }
+.rate-card-slot-desc > * { width: 100%; }
+.rate-card-slot-platforms { height: 36px; margin-top: 8px; display: flex; align-items: center; }
+.rate-card-slot-platforms > * { width: 100%; }
+.rate-card-slot-deliverables { height: 72px; margin-top: 8px; }
+.rate-card-slot-deliverables .rate-card-deliverables { margin-top: 0; gap: 6px; }
+.rate-card-slot-deliverables .rate-card-deliverables li { height: 20px; min-width: 0; }
+.rate-card-slot-deliverables .rate-card-deliverables li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rate-card-more-line { color: var(--color-muted) !important; font-size: 11.5px !important; padding-left: 20px; }
+.rate-card-deliverables-label { margin-top: 14px; }
+.rate-card-slot-equipment { height: 34px; margin-top: 8px; display: flex; align-items: center; }
+.rate-card-slot-equipment > * { width: 100%; }
+.rate-card-slot-specs { height: 34px; margin-top: 8px; }
+.rate-card-gear-specs { margin-top: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+.rate-card-gear { margin-top: 16px; }
+.rate-card-gear-head { height: 32px; overflow: hidden; }
+.rate-card-gear-head > span:first-child { min-width: 0; line-height: 1.3; }
+.rate-card-gear-head .rate-card-addon-pill { flex-shrink: 0; }
+.rate-card-chips { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; }
+.rate-card-chips > * { flex-shrink: 0; }
+.rate-card-chips > .platform-badge { flex-shrink: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rate-card-more-chip { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: var(--radius-pill); border: 1px dashed var(--color-border); color: var(--color-muted); font-size: 11px; font-weight: 700; }
+.rate-card-placeholder { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 28px; max-height: 100%; padding: 0 10px; border: 1px dashed var(--color-border); border-radius: 6px; color: var(--color-muted); font-size: 11.5px; line-height: 1.3; }
+.rate-card-placeholder svg { flex-shrink: 0; opacity: 0.75; }
+.rate-card-slot-deliverables .rate-card-placeholder,
+.rate-card-slot-specs .rate-card-placeholder { height: 100%; }
+.rate-card-desc-line { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.6; color: var(--color-text-secondary); min-width: 0; }
+.rate-card-desc-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rate-card-more { flex-shrink: 0; padding: 0; border: 0; background: none; color: var(--color-gold); font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.rate-card-more:hover { text-decoration: underline; }
+.rate-card-desc-open .rate-card-desc { margin: 0 0 4px; }
 .profile-rating-summary { font-size: 12px; }
 .profile-rating-summary b { font-size: 22px; }
 .profile-rating-summary span { margin-left: 4px; color: var(--color-muted); font-size: 9.5px; }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { CurrencyGlyph } from "@/components/icons/CurrencyGlyph";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
 import { SearchPalette } from "./SearchPalette";
@@ -495,7 +496,7 @@ function AppShellInner({
             {!consoleChrome && (
               <Link href={`/${role}/wallet`} className="wallet-chip" title={`Wallet & Credits (${currencyForCountry(country).code})`}>
                 <span className="coin">
-                  <Icon name="dirham" size={12} />
+                  <CurrencyGlyph country={country} size={13} />
                 </span>
                 <span>{fmtNumber(Math.round(inrToLocal(walletBalance, country)))}</span>
               </Link>

@@ -4,17 +4,11 @@ import { useActionState, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { upsertSocialAccount, connectYoutubeChannel, type ActionState } from "./actions";
 
-const PLATFORMS = ["Instagram", "Facebook", "YouTube", "LinkedIn", "TikTok", "X", "Pinterest", "Snapchat", "Website"];
 const YOUTUBE = "YouTube";
 const OAUTH_PLATFORMS = new Set(["Instagram", "Facebook"]);
 
-function optionLabel(p: string) {
-  if (p === YOUTUBE || OAUTH_PLATFORMS.has(p)) return `${p} — verified`;
-  return p;
-}
-
-export function SocialForm({ code }: { code: string }) {
-  const [platform, setPlatform] = useState("Instagram");
+/** Connect flow for one platform (the platform card it was opened from). */
+export function SocialForm({ platform, code, onDone }: { platform: string; code: string; onDone?: () => void }) {
   const [copied, setCopied] = useState(false);
   const [manualState, manualAction, manualPending] = useActionState<ActionState, FormData>(upsertSocialAccount, undefined);
   const [ytState, ytAction, ytPending] = useActionState<ActionState, FormData>(connectYoutubeChannel, undefined);
@@ -23,6 +17,14 @@ export function SocialForm({ code }: { code: string }) {
   const isOauth = OAUTH_PLATFORMS.has(platform);
   const state = isYoutube ? ytState : manualState;
   const pending = isYoutube ? ytPending : manualPending;
+
+  // Close the popup once a save succeeds — compared during render so it lands
+  // in the same commit as the action's result. The card behind it updates.
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) {
+    setSeen(state);
+    if (state?.success) onDone?.();
+  }
 
   async function copyCode() {
     try {
@@ -36,17 +38,6 @@ export function SocialForm({ code }: { code: string }) {
 
   return (
     <div className="idn-form">
-      <div className="field">
-        <label htmlFor="platform">Platform</label>
-        <select id="platform" value={platform} onChange={(e) => setPlatform(e.target.value)} autoComplete="off">
-          {PLATFORMS.map((p) => (
-            <option key={p} value={p}>
-              {optionLabel(p)}
-            </option>
-          ))}
-        </select>
-      </div>
-
       {isOauth ? (
         <div className="idn-panel">
           <div className="idn-panel-head">

@@ -1,17 +1,13 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
-import { PlatformBadge } from "@/components/creator/PlatformBadge";
-import { SocialForm } from "./SocialForm";
+import { SocialPlatformCard, SOCIAL_PLATFORMS } from "@/components/creator/SocialPlatformCard";
+import { ConnectPlatform } from "./ConnectPlatform";
 import { refreshYoutubeChannel, refreshMetaAccount } from "./actions";
-import { fmtDate, fmtNumber } from "@/lib/format";
 import { findStaleAccounts } from "@/lib/social-health";
 import { ReconnectBanner } from "@/components/creator/ReconnectBanner";
 import { ownershipCode } from "@/lib/identity";
-
-const AUTO_SYNCED = new Set(["YouTube", "Instagram", "Facebook"]);
 
 export default async function CreatorSocialPage({
   searchParams,
@@ -30,6 +26,8 @@ export default async function CreatorSocialPage({
   const accounts = full.error
     ? ((await supabase.from("social_accounts").select("id, platform, handle, followers, engagement, last_synced_at").eq("creator_id", profile.id).order("followers", { ascending: false })).data ?? []).map((a) => ({ ...a, ownership_verified: false }))
     : (full.data ?? []);
+
+  const byPlatform = new Map(accounts.map((a) => [a.platform, a]));
 
   return (
     <div>
@@ -66,77 +64,27 @@ export default async function CreatorSocialPage({
       {meta_error && <div className="auth-error">{meta_error}</div>}
       <ReconnectBanner accounts={findStaleAccounts(accounts ?? [], new Date().getTime())} showLink={false} />
 
-      {accounts.length === 0 ? (
-        <div className="card mb-16">
-          <EmptyState icon="social" title="No accounts connected yet" desc="Add your first platform below." compact />
-        </div>
-      ) : (
-        <div className="social-accounts-grid mb-16">
-          {accounts.map((a) => {
-            const autoSynced = AUTO_SYNCED.has(a.platform);
-            const refreshAction =
-              a.platform === "YouTube"
-                ? refreshYoutubeChannel.bind(null, a.id, a.handle)
-                : refreshMetaAccount.bind(null, a.id);
-            const platformClass = `platform-${a.platform.toLowerCase()}`;
-            return (
-              <div className="social-account-card" key={a.id}>
-                <div className="social-account-top">
-                  <span className={`social-account-icon ${platformClass}`}>
-                    <PlatformBadge name={a.platform} iconOnly />
-                  </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="social-account-name-row">
-                      <span className="social-account-name">{a.platform}</span>
-                      {autoSynced && <span className="badge badge-gold">Auto-synced</span>}
-                      {a.ownership_verified ? (
-                        <span className="idn-pill ok" title="Ownership verified — this channel is confirmed to be yours">
-                          <Icon name="shield" size={10} /> Verified owner
-                        </span>
-                      ) : (
-                        <span className="idn-pill" title="Self-reported — not verified by BrandGills">
-                          Self-reported
-                        </span>
-                      )}
-                    </div>
-                    <div className="social-account-handle">{a.handle}</div>
-                  </div>
-                </div>
-
-                <div className="social-account-stats">
-                  <div>
-                    <div className="social-account-stat-value">{fmtNumber(a.followers)}</div>
-                    <div className="social-account-stat-label">Followers</div>
-                  </div>
-                  <div>
-                    <div className="social-account-stat-value">{a.engagement > 0 ? `${a.engagement}%` : "—"}</div>
-                    <div className="social-account-stat-label">Engagement</div>
-                  </div>
-                </div>
-
-                <div className="social-account-footer">
-                  <span className="social-account-synced">{a.last_synced_at ? `Last synced ${fmtDate(a.last_synced_at)}` : "Not synced yet"}</span>
-                  <div className="social-account-actions">
-                    {autoSynced && (
-                      <form action={refreshAction}>
-                        <button type="submit" className="icon-btn" title="Sync now" style={{ width: 30, height: 30 }}>
-                          <Icon name="refresh" size={14} />
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="card">
-        <div className="card-header">
-          <h3>Connect a Platform</h3>
-        </div>
-        <SocialForm code={ownershipCode(profile.id)} />
+      <div className="social-section-head">
+        <h3>Your platforms</h3>
+        <span className="social-count">
+          {byPlatform.size} of {SOCIAL_PLATFORMS.length} connected
+        </span>
+      </div>
+      <div className="social-accounts-grid mb-16">
+        {SOCIAL_PLATFORMS.map((platform, i) => {
+          const a = byPlatform.get(platform);
+          const code = ownershipCode(profile.id);
+          return (
+            <SocialPlatformCard
+              key={platform}
+              platform={platform}
+              account={a}
+              index={i}
+              refreshAction={a ? (platform === "YouTube" ? refreshYoutubeChannel.bind(null, a.id, a.handle) : refreshMetaAccount.bind(null, a.id)) : undefined}
+              connectSlot={<ConnectPlatform platform={platform} code={code} connected={!!a} />}
+            />
+          );
+        })}
       </div>
     </div>
   );
