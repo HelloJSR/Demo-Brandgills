@@ -20,8 +20,10 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
   const customer = String(formData.get("customer_name") ?? "").trim().slice(0, 120);
   const reference = String(formData.get("reference") ?? "").trim().slice(0, 120);
   const kind = String(formData.get("item_type") ?? "onsite_service");
+  const otherType = String(formData.get("item_type_other") ?? "").trim().slice(0, 60);
   const amountLocal = Number(String(formData.get("amount") ?? "").trim());
   if (!service) return { error: "Enter the service or package sold." };
+  if (kind === "other" && !otherType) return { error: "You picked Other — say what was sold." };
   if (!customer) return { error: "Enter the customer's name or business." };
   if (!(amountLocal > 0)) return { error: "Enter the sale amount." };
   if (!reference) return { error: "Add the order / invoice reference so the admin can verify it." };
@@ -31,7 +33,7 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
     customerName: customer,
     source: "onsite",
     itemType: kind === "other" ? "other" : "onsite_service",
-    itemLabel: service,
+    itemLabel: kind === "other" ? `${service} (${otherType})`.slice(0, 120) : service,
     saleAmount: Math.round(localToInr(amountLocal, me.country) * 100) / 100,
     createdBy: me.id,
     note: `Reported by member · ref ${reference}`,

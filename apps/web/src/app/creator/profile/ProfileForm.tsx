@@ -2,14 +2,14 @@
 
 import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
-import { FieldCount, FormSectionTitle, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
+import { FieldCount, FormSectionTitle, LockedField, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
 import { AudienceFields, ChipsField, SegmentedField, SwitchField } from "@/components/ui/ProfileFormFields";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_LANGUAGES } from "@brandgills/shared";
 import { REGIONS, countryName } from "@/lib/geo-regions";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
-import { CountrySelect } from "@/components/ui/CountrySelect";
 import type { CreatorProfile } from "@brandgills/shared";
-import { AiTextarea } from "@/components/ai/AiTextarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { CREATOR_ABOUT_TEMPLATES } from "@/lib/editor-templates";
 
 const CATEGORY_SUGGESTIONS = CAMPAIGN_CATEGORIES.filter((c) => c !== "Other");
 
@@ -20,6 +20,9 @@ const CITY_SUGGESTIONS: string[] = Object.entries(REGIONS).flatMap(([code, state
     .map((city) => `${city}, ${countryName(code)}`),
 );
 const AUDIENCE_CITY_SUGGESTIONS = ["Dubai", "Abu Dhabi", "Sharjah", "Mumbai", "Delhi", "Bengaluru", "Pune", "Hyderabad", "Chennai"];
+
+// Locked fields are changed by the admin: this opens a pre-filled support ticket.
+const changeRequest = (subject: string, message: string) => `/creator/support?category=account&subject=${encodeURIComponent(subject)}&message=${encodeURIComponent(message)}`;
 
 const ABOUT_TIPS = [
   { label: "Mentions your niche", test: /\b(beauty|skincare|fashion|tech|gadget|food|travel|fitness|lifestyle|gaming|finance|education|music|parenting|health|home|creator|niche)/i },
@@ -32,16 +35,18 @@ export function ProfileForm({
   creatorProfile,
   country,
   displayName = "",
+  username = null,
 }: {
   creatorProfile: CreatorProfile | null;
   country: string | null;
   /** Shown in the live header at the top of the form. */
   displayName?: string;
+  /** Locked — one identity per account. */
+  username?: string | null;
 }) {
   const [bio, setBio] = useState(creatorProfile?.bio ?? "");
   const [about, setAbout] = useState(creatorProfile?.about ?? "");
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
-  const [selectedCountry, setSelectedCountry] = useState(country ?? "AE");
 
   return (
     <form action={formAction}>
@@ -69,6 +74,14 @@ export function ProfileForm({
 
       <div className="form-section">
         <FormSectionTitle icon="creators" kicker={"About You"} title={"Bio & story"} />
+        <LockedField
+          label="Username"
+          value={username ? `@${username}` : ""}
+          hint="Your username is your identity on BrandGills — one creator, one account. To use a different identity you need to create a new account."
+          requestHref={changeRequest("Account / identity change", "I want to change my identity. Please tell me how to close this account and move to a new one. New username: ")}
+          requestLabel="Contact support"
+        />
+        <LockedField label="Name" value={displayName} hint="Your name can't be edited here." requestHref={changeRequest("Name change request", "I'd like to change my name to: ")} />
         <div className="field">
           <label className="fl" htmlFor="bio">
             Short Bio <FieldCount value={bio} max={80} />
@@ -93,12 +106,14 @@ export function ProfileForm({
           <label className="fl" htmlFor="about">
             About <FieldCount value={about} max={600} aim={300} />
           </label>
-          <AiTextarea
+          <RichTextEditor
             id="about"
             name="about"
             rows={6}
+            maxLength={600}
             value={about}
-            onChange={(e) => setAbout(e.target.value)}
+            onValueChange={setAbout}
+            templates={CREATOR_ABOUT_TEMPLATES}
             placeholder="Tell brands about your content, audience and style"
           />
           <TipChips text={about} checks={ABOUT_TIPS} />
@@ -126,21 +141,31 @@ export function ProfileForm({
           suggestionsLabel="Add:"
           placeholder="English, Hindi"
         />
-        <div className="field">
-          <label htmlFor="location">Location</label>
-          <input id="location" name="location" type="text" list="location-suggestions" defaultValue={creatorProfile?.location ?? ""} placeholder="Mumbai, India" autoComplete="off" />
-          <datalist id="location-suggestions">
-            {CITY_SUGGESTIONS.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          <div className="hint">Start typing a city — suggestions appear as you type.</div>
-        </div>
-        <div className="field">
-          <label htmlFor="country">Country</label>
-          <CountrySelect id="country" name="country" value={selectedCountry} onChange={setSelectedCountry} />
-          <div className="hint">Sets which currency amounts are shown in — {currencyForCountry(selectedCountry).code}.</div>
-        </div>
+        {creatorProfile?.location ? (
+          <LockedField
+            label="City / Location"
+            value={creatorProfile.location}
+            hint="Locked. To change it, send a request to the admin."
+            requestHref={changeRequest("Location change request", `I'd like to change my location from ${creatorProfile.location} to: `)}
+          />
+        ) : (
+          <div className="field">
+            <label htmlFor="location">City / Location</label>
+            <input id="location" name="location" type="text" list="location-suggestions" placeholder="Mumbai, India" autoComplete="off" />
+            <datalist id="location-suggestions">
+              {CITY_SUGGESTIONS.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            <div className="hint">You can add this once. After you save it, only the admin can change it.</div>
+          </div>
+        )}
+        <LockedField
+          label="Country"
+          value={country ? countryName(country) : ""}
+          hint={`The country you registered with. It sets your currency — ${currencyForCountry(country).code}. To change it, send a request to the admin.`}
+          requestHref={changeRequest("Country change request", `I'd like to change my country from ${country ? countryName(country) : "my current country"} to: `)}
+        />
       </div>
 
       <div className="form-section">

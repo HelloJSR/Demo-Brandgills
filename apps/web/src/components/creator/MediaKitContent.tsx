@@ -32,6 +32,7 @@ export function MediaKitContent({
   country,
   afterHero,
   heroActions,
+  editableServices,
 }: {
   data: MediaKitData;
   footerAction: ReactNode;
@@ -40,6 +41,8 @@ export function MediaKitContent({
   afterHero?: ReactNode;
   /** Top-right of the profile banner (the ⋮ menu). */
   heroActions?: ReactNode;
+  /** The creator's own kit: Services & pricing can be added to / edited / removed right here. */
+  editableServices?: boolean;
 }) {
   const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan } = data;
   const accounts = data.socialAccounts;
@@ -293,7 +296,7 @@ export function MediaKitContent({
               <h2>Services &amp; pricing</h2>
             </div>
           </div>
-          <RateCardSection services={services} country={country} />
+          <RateCardSection services={services} country={country} editable={editableServices} inline={editableServices} />
         </div>
         <div>
           <div className="mk-section-head">

@@ -113,6 +113,7 @@ export default async function CreatorMediaKitPage() {
           </>
         }
         country={profile.country}
+        editableServices
         data={{
           name,
           creatorProfile: creatorProfile ?? null,

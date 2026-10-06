@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/ui/RichText";
 import Image from "next/image";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -297,7 +298,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                         </Link>
                       )}
                     </div>
-                    <p className="profile-lead">{brandProfile?.description || "Add a company description from your profile settings."}</p>
+                    {brandProfile?.description ? <RichText text={brandProfile.description} className="profile-lead" /> : <p className="profile-lead">Add a company description from your profile settings.</p>}
                     {attributes.length > 0 && (
                       <div className="brand-chip-row mt-12">
                         {attributes.map((a) => (

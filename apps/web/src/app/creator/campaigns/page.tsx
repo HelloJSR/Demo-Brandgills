@@ -2,6 +2,8 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorCampaignBoard } from "@/lib/creator-campaigns-data";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocation } from "@/lib/geo-regions";
+import { resolvePlaces } from "@/lib/geo-resolve";
+import { haversineKm, isAnywhere } from "@/lib/geo-distance";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CampaignBrowseBoard } from "@/components/campaigns/CampaignBrowseBoard";
 
@@ -16,16 +18,28 @@ export default async function CreatorCampaignsPage() {
   // My Collaborations.
   const browsable = items.filter((i) => i.status === "open" || i.status === "applied" || i.status === "rejected");
 
-  // Start on the creator's registered country, narrowed to the state their
-  // profile location falls in (only when it's in that same country).
+  // Start on the creator's registered country. Within it, campaigns are
+  // ordered by distance from the creator's city — the circle widens from there.
   const home = parseLocation(creatorProfile?.location);
   const country = profile.country ?? home.country;
-  const defaultRegion = { country, state: home.state && (!country || home.country === country) ? home.state : null, city: null };
+  const defaultRegion = { country, state: null, city: null };
+
+  const homeText = creatorProfile?.location?.trim() || null;
+  const originPoint = homeText ? (await resolvePlaces([homeText], country)).get(homeText) ?? null : null;
+  const distances: Record<string, number> = {};
+  if (originPoint) {
+    const spots = await resolvePlaces(browsable.map((i) => i.campaign.location ?? "").filter((l) => !isAnywhere(l)));
+    for (const i of browsable) {
+      const at = spots.get((i.campaign.location ?? "").trim());
+      if (at) distances[i.campaign.id] = Math.round(haversineKm(originPoint, at));
+    }
+  }
+  const origin = homeText ? { label: homeText.split(",")[0].trim(), located: !!originPoint } : null;
 
   return (
     <div>
       <PageHeader title="Find Collaborations" sub="Discover new brand collaborations you can apply to." />
-      <CampaignBrowseBoard items={browsable} country={profile.country} defaultRegion={defaultRegion} />
+      <CampaignBrowseBoard items={browsable} country={profile.country} defaultRegion={defaultRegion} origin={origin} distances={distances} />
     </div>
   );
 }

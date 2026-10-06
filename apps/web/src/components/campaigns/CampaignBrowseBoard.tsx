@@ -6,17 +6,19 @@ import { Icon } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { PlatformFilterDropdown } from "@/components/ui/PlatformFilterDropdown";
+import { NicheFilterDropdown } from "@/components/ui/NicheFilterDropdown";
 import { ALL_LOCATIONS, CountryStateFilter, locationLabel, type LocationValue } from "@/components/ui/CountryStateFilter";
 import { matchesRegion, parseLocation, type Region } from "@/lib/geo-regions";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtDate, fmtDateRange } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META, CAMPAIGN_PLATFORMS } from "@brandgills/shared";
+import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META, CAMPAIGN_PLATFORMS, CAMPAIGN_CATEGORIES } from "@brandgills/shared";
 import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
+import { isAnywhere } from "@/lib/geo-distance";
 
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
@@ -29,6 +31,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "saved", label: "Saved" },
 ];
 
+const NEAREST_OPTION = { label: "Nearest to me", value: "nearest" };
 const SORT_OPTIONS = [
   { label: "Newest first", value: "newest" },
   { label: "Best fit for me", value: "fit" },
@@ -182,41 +185,62 @@ export function CampaignBrowseBoard({
   items,
   country,
   defaultRegion,
+  origin = null,
+  distances = {},
 }: {
   items: CampaignBoardItem[];
   country: string | null;
   /** The creator's own country/state — the starting filter, which they can clear or change. */
   defaultRegion?: Region;
+  /** The creator's own city (from their profile) — the centre of the circles. */
+  origin?: { label: string; located: boolean } | null;
+  /** Campaign id → km from the creator, for campaigns that could be placed on the map. */
+  distances?: Record<string, number>;
 }) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [tab, setTab] = useState<Tab>("open");
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [region, setRegion] = useState<LocationValue>({ country: defaultRegion?.country ?? "", state: defaultRegion?.state ?? "", city: defaultRegion?.city ?? "" });
-  const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<string[]>([]);
   const [type, setType] = useState("");
-  const [sort, setSort] = useState("newest");
+  const hasOrigin = !!origin?.located;
+  const [sort, setSort] = useState(hasOrigin ? "nearest" : "newest");
+  const [radius, setRadius] = useState(0);
+  const includeRemote = true;
   const [view, setView] = useState<"grid" | "list">("grid");
   const { saved, toggle: toggleSaved } = useSavedCollabs();
 
   const platformOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_PLATFORMS, ...items.flatMap((i) => splitPlatforms(i.campaign.platforms))])), [items]);
   const regions = useMemo(() => new Map(items.map((i) => [i, parseLocation(i.campaign.location)])), [items]);
-  const categoryOptions = useMemo(() => Array.from(new Set(items.map((i) => i.campaign.category).filter((c): c is string => !!c))).sort(), [items]);
+  // Every niche Instagram supports, plus any other category already on a campaign.
+  const categoryOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_CATEGORIES.filter((c) => c !== "Other"), ...items.map((i) => i.campaign.category).filter((c): c is string => !!c)])).sort((a, b) => a.localeCompare(b)), [items]);
   const typeOptions = useMemo(() => Array.from(new Set(items.map((i) => i.campaign.campaign_type))), [items]);
 
   const q = search.trim().toLowerCase();
-  const base = items.filter((i) => {
+  const inTab = (i: CampaignBoardItem, t: Tab) => (t === "saved" ? saved.has(i.campaign.id) : i.status === t);
+  const passesFilters = (i: CampaignBoardItem) => {
     if (platforms.length && !platforms.some((p) => splitPlatforms(i.campaign.platforms).includes(p))) return false;
     if (!matchesRegion(i.campaign.location, regions.get(i)!, region)) return false;
-    if (category && i.campaign.category !== category) return false;
+    if (categories.length && !categories.includes(i.campaign.category ?? "")) return false;
     if (type && i.campaign.campaign_type !== type) return false;
     if (q && !`${i.campaign.title} ${i.brandName} ${i.campaign.category ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
-  });
-  const inTab = (i: CampaignBoardItem, t: Tab) => (t === "saved" ? saved.has(i.campaign.id) : i.status === t);
+  };
+  const km = (i: CampaignBoardItem): number | undefined => distances[i.campaign.id];
+  const isRemote = (i: CampaignBoardItem) => isAnywhere(i.campaign.location);
+  // Inside the chosen circle — or open to everyone, when remote ones are included.
+  const inRadius = (i: CampaignBoardItem) => !radius || (isRemote(i) ? includeRemote : (km(i) ?? Infinity) <= radius);
+  const base = items.filter((i) => passesFilters(i) && inRadius(i));
   const countFor = (t: Tab) => base.filter((i) => inTab(i, t)).length;
   const filtered = base.filter((i) => inTab(i, tab));
 
   const sorted = [...filtered].sort((a, b) => {
+    if (sort === "nearest") {
+      const d = (km(a) ?? Infinity) - (km(b) ?? Infinity);
+      if (d !== 0 && Number.isFinite(d)) return d;
+      if (km(a) !== undefined && km(b) === undefined) return -1;
+      if (km(a) === undefined && km(b) !== undefined) return 1;
+    }
     if (sort === "fit") return (b.fitScore ?? -1) - (a.fitScore ?? -1);
     if (sort === "budget_high") return (payoutOf(b) ?? 0) - (payoutOf(a) ?? 0);
     if (sort === "deadline_soon") {
@@ -231,14 +255,16 @@ export function CampaignBrowseBoard({
     ...(q ? [{ key: "q", label: `“${search.trim()}”`, clear: () => setSearch("") }] : []),
     ...platforms.map((p) => ({ key: `p-${p}`, label: p, clear: () => setPlatforms((xs) => xs.filter((x) => x !== p)) })),
     ...(region.country ? [{ key: "location", label: locationLabel(region), clear: () => setRegion(ALL_LOCATIONS) }] : []),
-    ...(category ? [{ key: "cat", label: category, clear: () => setCategory("") }] : []),
+    ...(radius ? [{ key: "radius", label: `Within ${radius.toLocaleString("en-IN")} km`, clear: () => setRadius(0) }] : []),
+    ...categories.map((c) => ({ key: `cat-${c}`, label: c, clear: () => setCategories((xs) => xs.filter((x) => x !== c)) })),
     ...(type ? [{ key: "type", label: typeLabel(type), clear: () => setType("") }] : []),
   ];
   const clearAll = () => {
     setSearch("");
     setPlatforms([]);
     setRegion(ALL_LOCATIONS);
-    setCategory("");
+    setRadius(0);
+    setCategories([]);
     setType("");
   };
 
@@ -257,7 +283,7 @@ export function CampaignBrowseBoard({
           </label>
           <div className="fx-sort">
             <Icon name="filter" size={13} />
-            <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+            <CustomSelect ariaLabel="Sort" value={sort} onChange={setSort} options={hasOrigin ? [NEAREST_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS} />
           </div>
           <div className="fx-view" role="group" aria-label="View">
             <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Grid view">
@@ -282,16 +308,7 @@ export function CampaignBrowseBoard({
           </div>
           <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />
           <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
-          {categoryOptions.length > 0 && (
-            <div className="fx-niche">
-              <CustomSelect
-                ariaLabel="Niche"
-                value={category}
-                onChange={setCategory}
-                options={[{ label: "All niches", value: "" }, ...categoryOptions.map((c) => ({ label: c, value: c }))]}
-              />
-            </div>
-          )}
+          {categoryOptions.length > 0 && <NicheFilterDropdown options={categoryOptions} selected={categories} onChange={setCategories} />}
           {typeOptions.length > 1 && (
             <div className="fx-seg" role="group" aria-label="Collaboration type">
               <button type="button" className={type === "" ? "active" : ""} onClick={() => setType("")}>

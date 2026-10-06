@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/ui/RichText";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -47,7 +48,7 @@ export default async function AdminSupportTicketPage({ params }: { params: Promi
                   <div className="admin-chat-meta">
                     <b>{m.is_staff ? `Support (${displayName(people.get(m.sender_id ?? ""))})` : displayName(user)}</b> · {fmtDateTime(m.created_at)}
                   </div>
-                  <div className="admin-chat-body admin-prewrap">{m.body}</div>
+                  <RichText text={m.body} className="admin-chat-body" />
                 </div>
               ))}
             </div>

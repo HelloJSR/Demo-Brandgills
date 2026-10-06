@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/ui/RichText";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -96,7 +97,7 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
             {campaign.description && (
               <div className="form-section">
                 <div className="text-sm fw-600 mb-8">Description</div>
-                <p className="text-sm admin-prewrap">{campaign.description}</p>
+                <RichText text={campaign.description} className="text-sm" />
               </div>
             )}
           </SectionCard>

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { plainText } from "@/lib/markdown-lite";
 
 // The collaboration card shared by Find Collaborations, My Collaborations
 // and Deliverables: cover image, brand row (logo · name · approved tick),
@@ -111,7 +112,7 @@ export function CollabCard({
         <h3 className="cc-title" title={title}>
           <Link href={href}>{title}</Link>
         </h3>
-        <p className={`cc-desc${description?.trim() ? "" : " is-empty"}`}>{description?.trim() || "No description added yet."}</p>
+        <p className={`cc-desc${description?.trim() ? "" : " is-empty"}`}>{plainText(description).trim() || "No description added yet."}</p>
 
         {extra}
 

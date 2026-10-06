@@ -108,7 +108,6 @@ function EventCard({ e, registered, basePath, past }: { e: PlatformEvent; regist
           </div>
         )}
         <div className="fx-actions">
-          {!past && <RegisterButton eventId={e.id} registered={registered} size="btn-sm" />}
           <Link href={`${basePath}/${e.id}`} className="btn btn-secondary btn-sm">
             Details
           </Link>
@@ -148,7 +147,6 @@ function EventRow({ e, registered, basePath, past }: { e: PlatformEvent; registe
       <div className="fx-row-stat" />
       <div className="fx-row-stat" />
       <div className="fx-actions">
-        {!past && <RegisterButton eventId={e.id} registered={registered} size="btn-sm" />}
         <Link href={`${basePath}/${e.id}`} className="btn btn-secondary btn-sm">
           Details
         </Link>

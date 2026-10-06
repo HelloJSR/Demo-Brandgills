@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { RichText } from "@/components/ui/RichText";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -100,7 +101,7 @@ export function ApplicationReviewRow({
             <div className="application-message-label">
               <Icon name="chat" size={12} /> Creator&apos;s Message
             </div>
-            <div className="application-notes">{notes}</div>
+            <RichText text={notes} className="application-notes" />
           </>
         )}
         {tags.length > 0 && (

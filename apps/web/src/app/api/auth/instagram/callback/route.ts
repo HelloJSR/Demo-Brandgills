@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getExternalOrigin } from "@/lib/external-origin";
+import { ALREADY_LINKED_MESSAGE, findPlatformAccountOwner, isUniqueViolation } from "@/lib/identity";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -79,6 +80,9 @@ export async function GET(request: Request) {
     const expiresAt = expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
     const roundedEngagement = Math.round(engagementPct * 100) / 100;
 
+    // One Instagram account, one BrandGills account.
+    if (await findPlatformAccountOwner("Instagram", String(profile.user_id), user.id)) throw new Error(ALREADY_LINKED_MESSAGE);
+
     const { error: dbError } = await supabase.from("social_accounts").upsert(
       {
         creator_id: user.id,
@@ -91,10 +95,11 @@ export async function GET(request: Request) {
         access_token: accessToken,
         token_expires_at: expiresAt,
         platform_account_id: String(profile.user_id),
+        ownership_verified: true,
       },
       { onConflict: "creator_id,platform" },
     );
-    if (dbError) throw new Error(dbError.message);
+    if (dbError) throw new Error(isUniqueViolation(dbError) ? ALREADY_LINKED_MESSAGE : dbError.message);
 
     await supabase.from("social_engagement_snapshots").insert({ creator_id: user.id, platform: "Instagram", followers, engagement: roundedEngagement });
 

@@ -3,7 +3,10 @@
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { applyToCampaign, type ActionState } from "@/lib/actions/applications";
 import { aiAssist } from "@/lib/actions/ai-assist";
-import { AiTextarea } from "@/components/ai/AiTextarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { RichText } from "@/components/ui/RichText";
+import { PITCH_TEMPLATES } from "@/lib/editor-templates";
+import { countWordsOf } from "@/lib/markdown-lite";
 import { Icon } from "@/components/icons/Icon";
 import { daysLeftLabel } from "@/components/campaigns/CollabCard";
 
@@ -49,7 +52,6 @@ const CHECKS: { label: string; test: RegExp }[] = [
   { label: "Points to past work", test: /(https?:\/\/|www\.|worked with|previous(ly)?|past (work|campaign|collab)|portfolio|collaborated|brands like)/i },
 ];
 
-const countWords = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 
 export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { campaignId: string; currencySymbol: string; context: ApplyContext }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(applyToCampaign, undefined);
@@ -62,7 +64,7 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
 
   const cur = currencySymbol.trim();
   const timeLeft = daysLeftLabel(context.deadline, "Closed");
-  const words = countWords(pitch);
+  const words = countWordsOf(pitch);
   const passed = CHECKS.map((c) => c.test.test(pitch));
   const lengthOk = words >= 50 && words <= 150;
   const score = passed.filter(Boolean).length + (lengthOk ? 1 : 0); // 0–5
@@ -196,13 +198,14 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
           ))}
         </div>
 
-        <AiTextarea
+        <RichTextEditor
           id="notes"
           name="notes"
           rows={7}
           maxLength={2000}
           value={pitch}
-          onChange={(e) => setPitch(e.target.value)}
+          onValueChange={setPitch}
+          templates={PITCH_TEMPLATES}
           placeholder={PLACEHOLDER}
           aiContext={aiContext}
         />
@@ -243,7 +246,7 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
             </div>
             <span className="ap-preview-amount">{shownAmount}</span>
           </div>
-          <p className={pitch.trim() ? undefined : "is-empty"}>{pitch.trim() || "Your pitch will appear here."}</p>
+          {pitch.trim() ? <RichText text={pitch} /> : <p className="is-empty">Your pitch will appear here.</p>}
         </div>
       )}
 

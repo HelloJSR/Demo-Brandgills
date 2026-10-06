@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { RichText } from "@/components/ui/RichText";
+import { plainText } from "@/lib/markdown-lite";
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCampaignDetailForCreator } from "@/lib/creator-campaigns-data";
@@ -120,7 +122,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
           <section className="card cd-section">
             <div className="camp-section-eyebrow">01 · Collaboration brief</div>
             <div className="camp-section-title">What the brand is looking for</div>
-            <p className="camp-desc cd-pre">{c.description || "No additional brief was provided for this collaboration."}</p>
+            {c.description ? <RichText text={c.description} className="camp-desc" /> : <p className="camp-desc cd-pre">No additional brief was provided for this collaboration.</p>}
           </section>
 
           {/* Scope */}
@@ -353,7 +355,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                 <span>Campaigns posted</span>
               </div>
             </div>
-            {trust.description && <p className="camp-desc cd-clamp">{trust.description}</p>}
+            {trust.description && <p className="camp-desc cd-clamp">{plainText(trust.description)}</p>}
             {(trust.website || trust.socialLinks.length > 0) && (
               <div className="cd-brand-links">
                 {trust.website && (

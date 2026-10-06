@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Icon } from "@/components/icons/Icon";
-import { PortfolioSection } from "../PortfolioSection";
+import { PortfolioSection } from "../profile/PortfolioSection";
 
 export default async function CreatorPortfolioPage() {
   const profile = await getCurrentProfile();
@@ -17,22 +15,7 @@ export default async function CreatorPortfolioPage() {
 
   return (
     <div className="form-page-centered">
-      <div className="breadcrumb">
-        <Link className="bc-link" href="/creator/profile">
-          My Profile
-        </Link>
-        <Icon name="chevronRight" size={11} />
-        <span>Portfolio</span>
-      </div>
-      <PageHeader
-        title="Portfolio"
-        sub="Past brand work shown on your public profile and Media Kit."
-        actions={
-          <Link href="/creator/profile" className="btn btn-secondary">
-            <Icon name="close" size={15} /> Close
-          </Link>
-        }
-      />
+      <PageHeader title="Portfolio" sub="Past brand work shown on your public profile and Media Kit." />
       <PortfolioSection items={portfolioItems ?? []} />
     </div>
   );

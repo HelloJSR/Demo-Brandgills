@@ -1830,3 +1830,58 @@ a.deliv-calendar-item:hover {
 .loc-filter-head.static {
   cursor: default;
 }
+
+/* ---- Niche filter (multi-select) ---- */
+.niche-filter {
+  min-width: 170px;
+}
+.niche-filter .custom-select-trigger > span {
+  flex: 1;
+  text-align: left;
+}
+.niche-count {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+.niche-popover {
+  min-width: 250px;
+  max-height: 340px;
+}
+.niche-search {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px -6px 6px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+.niche-search input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font-size: 12.5px;
+  outline: none;
+}
+.niche-none {
+  padding: 10px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.niche-filter .plat-filter-option.selected svg {
+  color: var(--color-on-accent);
+}

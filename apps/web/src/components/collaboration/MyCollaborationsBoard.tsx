@@ -6,12 +6,13 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { PlatformFilterDropdown } from "@/components/ui/PlatformFilterDropdown";
+import { NicheFilterDropdown } from "@/components/ui/NicheFilterDropdown";
 import { ALL_LOCATIONS, CountryStateFilter, locationLabel, type LocationValue } from "@/components/ui/CountryStateFilter";
 import { matchesRegion, parseLocation } from "@/lib/geo-regions";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
-import { CAMPAIGN_PLATFORMS } from "@brandgills/shared";
+import { CAMPAIGN_PLATFORMS, CAMPAIGN_CATEGORIES } from "@brandgills/shared";
 import type { MyCollabGroup, MyCollabItem } from "@/lib/my-collaborations-data";
 import { CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
@@ -120,20 +121,21 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
   const [q, setQ] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [region, setRegion] = useState<LocationValue>(ALL_LOCATIONS);
-  const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<string[]>([]);
   const [sort, setSort] = useState("latest");
   const [view, setView] = useState<"grid" | "list">("grid");
   const { saved, toggle: toggleSaved } = useSavedCollabs();
 
   const platformOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_PLATFORMS, ...items.flatMap(platformsOf)])), [items]);
   const regions = useMemo(() => new Map(items.map((i) => [i, parseLocation(i.location)])), [items]);
-  const categoryOptions = useMemo(() => Array.from(new Set(items.map((i) => i.category).filter((c): c is string => !!c))).sort(), [items]);
+  // Every niche Instagram supports, plus any other category already on a collaboration.
+  const categoryOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_CATEGORIES.filter((c) => c !== "Other"), ...items.map((i) => i.category).filter((c): c is string => !!c)])).sort((a, b) => a.localeCompare(b)), [items]);
 
   const query = q.trim().toLowerCase();
   const base = items.filter((i) => {
     if (platforms.length && !platformsOf(i).some((p) => platforms.includes(p))) return false;
     if (!matchesRegion(i.location, regions.get(i)!, region)) return false;
-    if (category && i.category !== category) return false;
+    if (categories.length && !categories.includes(i.category ?? "")) return false;
     if (query && !`${i.title} ${i.brandName} ${platformsOf(i).join(" ")} ${i.category ?? ""}`.toLowerCase().includes(query)) return false;
     return true;
   });
@@ -151,13 +153,13 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
     ...(query ? [{ key: "q", label: `“${q.trim()}”`, clear: () => setQ("") }] : []),
     ...platforms.map((p) => ({ key: `p-${p}`, label: p, clear: () => setPlatforms((xs) => xs.filter((x) => x !== p)) })),
     ...(region.country ? [{ key: "location", label: locationLabel(region), clear: () => setRegion(ALL_LOCATIONS) }] : []),
-    ...(category ? [{ key: "cat", label: category, clear: () => setCategory("") }] : []),
+    ...categories.map((c) => ({ key: `cat-${c}`, label: c, clear: () => setCategories((xs) => xs.filter((x) => x !== c)) })),
   ];
   const clearAll = () => {
     setQ("");
     setPlatforms([]);
     setRegion(ALL_LOCATIONS);
-    setCategory("");
+    setCategories([]);
   };
 
   return (
@@ -200,16 +202,7 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
           </div>
           {platformOptions.length > 0 && <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />}
           <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
-          {categoryOptions.length > 1 && (
-            <div className="fx-niche">
-              <CustomSelect
-                ariaLabel="Niche"
-                value={category}
-                onChange={setCategory}
-                options={[{ label: "All niches", value: "" }, ...categoryOptions.map((c) => ({ label: c, value: c }))]}
-              />
-            </div>
-          )}
+          {categoryOptions.length > 1 && <NicheFilterDropdown options={categoryOptions} selected={categories} onChange={setCategories} />}
         </div>
       </div>
 

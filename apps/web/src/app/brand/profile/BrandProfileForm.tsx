@@ -5,6 +5,8 @@ import { updateBrandProfile, type ActionState } from "./actions";
 import { FieldCount, FormSectionTitle, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
 import type { BrandProfile, Profile } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { BRAND_ABOUT_TEMPLATES } from "@/lib/editor-templates";
 
 const BRAND_TIPS = [
   { label: "Says what you sell", test: /\b(sell|make|offer|brand|products?|services?|platform|collection|range|app|store)/i },
@@ -73,12 +75,14 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
           <label className="fl" htmlFor="description">
             Description <FieldCount value={description} max={800} aim={300} />
           </label>
-          <AiTextarea
+          <RichTextEditor
             id="description"
             name="description"
             rows={6}
+            maxLength={800}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onValueChange={setDescription}
+            templates={BRAND_ABOUT_TEMPLATES}
             placeholder="Tell creators about your company, products and campaign style"
           />
           <TipChips text={description} checks={BRAND_TIPS} />

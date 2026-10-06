@@ -38,19 +38,12 @@ export default async function EditCreatorProfilePage() {
         }
       />
       <div className="card">
-        <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} displayName={profile.full_name || profile.username || ""} />
+        <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} displayName={profile.full_name || profile.username || ""} username={profile.username} />
       </div>
       <CertificationsEditor initial={creatorProfile?.certifications ?? []} />
       <ChangePasswordCard />
       <CreatorVerificationCard profileId={profile.id} country={profile.country} status={creatorProfile?.verification_status ?? "unverified"} />
       <div className="input-row mt-16">
-        <Link href="/creator/profile/portfolio" className="card card-interactive card-link-row">
-          <div>
-            <div className="fw-600">Portfolio</div>
-            <div className="text-xs text-muted mt-8">Add and manage your past brand work</div>
-          </div>
-          <Icon name="chevronRight" size={14} />
-        </Link>
         <Link href="/creator/profile/packages" className="card card-interactive card-link-row">
           <div>
             <div className="fw-600">Packages &amp; Pricing</div>

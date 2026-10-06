@@ -11028,3 +11028,49 @@ tr.drw-row:focus-visible {
   align-items: center;
   gap: 10px;
 }
+.nav-subitem.active {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+.nav-subitem.active .nav-ic { opacity: 1; }
+.nav-item .nav-tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
+  color: var(--color-gold);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sidebar.collapsed .nav-item .nav-tag {
+  display: none;
+}
+.rate-card-add {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+/* Extra detail box shown when "Other" / "Custom" is picked (components/ui/OtherDetailField.tsx). */
+.other-detail {
+  padding-left: 12px;
+  border-left: 2px solid var(--color-gold);
+  animation: other-detail-in 0.18s ease-out;
+}
+@keyframes other-detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .other-detail {
+    animation: none;
+  }
+}

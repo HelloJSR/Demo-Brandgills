@@ -89,8 +89,8 @@ export function PortfolioSection({ items }: { items: PortfolioItem[] }) {
           <label htmlFor="cover_photo">Banner Photo</label>
           <input id="cover_photo" name="cover_photo" type="file" accept="image/*" />
         </div>
-        <button className="btn btn-secondary btn-sm" type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add Portfolio Item"}
+        <button className="btn btn-secondary" type="submit" disabled={pending}>
+          <Icon name="plus" size={15} /> {pending ? "Adding…" : "Add Portfolio Item"}
         </button>
       </form>
     </div>

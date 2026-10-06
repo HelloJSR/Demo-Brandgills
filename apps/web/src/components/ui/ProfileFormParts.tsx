@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
+import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons/Icon";
 
 // Building blocks for the profile editors (creator + brand): a live profile
@@ -207,6 +208,29 @@ export function TipChips({ text, checks }: { text: string; checks: { label: stri
           </span>
         );
       })}
+    </div>
+  );
+}
+
+// ---- A value that can't be edited here (name, registration location) ----
+export function LockedField({ label, value, hint, requestHref, requestLabel = "Request a change" }: { label: string; value: string; hint?: string; requestHref?: string; requestLabel?: string }) {
+  return (
+    <div className="field lockf">
+      <label className="fl">
+        {label}
+        <em className="fc">
+          <Icon name="lock" size={11} /> Locked
+        </em>
+      </label>
+      <div className="lockf-box">
+        <span className={value ? "" : "is-empty"}>{value || "Not set"}</span>
+        {requestHref && (
+          <Link href={requestHref} className="lockf-req">
+            {requestLabel}
+          </Link>
+        )}
+      </div>
+      {hint && <div className="hint">{hint}</div>}
     </div>
   );
 }

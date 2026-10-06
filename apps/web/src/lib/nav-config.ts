@@ -5,13 +5,18 @@ export interface NavSubItem {
   id: string;
   label: string;
   icon: IconName;
-  hash: string;
+  /** Jump to a section of the parent page… */
+  hash?: string;
+  /** …or open a page of its own. */
+  href?: string;
 }
 export interface NavItem {
   id: string;
   label: string;
   icon: IconName;
   href: string;
+  /** Small tag after the label, e.g. "Soon". */
+  tag?: string;
   subItems?: NavSubItem[];
 }
 export interface NavSection {
@@ -44,22 +49,16 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
           label: "My Profile",
           icon: "creators",
           href: "/creator/profile",
-          subItems: [
-            { id: "overview", label: "Overview", icon: "dashboard", hash: "profile-overview" },
-            { id: "social", label: "Social Accounts", icon: "social", hash: "profile-social" },
-            { id: "audience", label: "Audience & Analytics", icon: "reports", hash: "profile-audience" },
-            { id: "portfolio", label: "Portfolio", icon: "image", hash: "profile-portfolio" },
-            { id: "services", label: "Services & Pricing", icon: "wallet", hash: "profile-services" },
-            { id: "reviews", label: "Ratings & Reviews", icon: "star", hash: "profile-reviews" },
-          ],
+          subItems: [{ id: "editProfile", label: "Edit Profile", icon: "pen", href: "/creator/profile/edit" }],
         },
+        { id: "portfolio", label: "Portfolio", icon: "image", href: "/creator/portfolio" },
         { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
       ],
     },
     {
       section: "AI Marketing",
       items: [
-        { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/creator/ai-studio" },
+        { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/creator/ai-studio", tag: "Soon" },
         { id: "social", label: "Social Accounts", icon: "social", href: "/creator/social" },
       ],
     },
@@ -67,7 +66,14 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Finance",
       items: [
         { id: "wallet", label: "Wallet, Credits & Membership", icon: "wallet", href: "/creator/wallet" },
-        { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
+        { id: "billing", label: "Billing", icon: "list", href: "/creator/billing" },
+        {
+          id: "reports",
+          label: "Reports",
+          icon: "reports",
+          href: "/creator/reports",
+          subItems: [{ id: "profileHealth", label: "Profile Health", icon: "shield", href: "/creator/reports/profile-health" }],
+        },
       ],
     },
     {
@@ -126,6 +132,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "wallet", label: "Wallet & Credits", icon: "wallet", href: "/brand/wallet" },
         { id: "payments", label: "Payments", icon: "dirham", href: "/brand/payments" },
+        { id: "billing", label: "Billing", icon: "list", href: "/brand/billing" },
         { id: "reports", label: "Reports", icon: "reports", href: "/brand/reports" },
       ],
     },
@@ -151,6 +158,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "users", label: "All Users", icon: "users", href: "/admin/users" },
         { id: "approvals", label: "Account Approvals", icon: "checkCircle", href: "/admin/approvals" },
         { id: "verifications", label: "Creator Verifications", icon: "shield", href: "/admin/verifications" },
+        { id: "duplicates", label: "Duplicate Accounts", icon: "copy", href: "/admin/duplicates" },
         { id: "reviews", label: "Ratings & Featured", icon: "star", href: "/admin/reviews" },
       ],
     },

@@ -229,7 +229,7 @@ function AppShellInner({
   const pendingIntegrations = systemStatus ? systemStatus.total - systemStatus.connected : 0;
   // Chat and the AI Studio open full screen (Teams / WhatsApp style): no portal sidebar or
   // topbar; their own bar has a Back button to the last portal page.
-  const focusMode = !isAdmin && /^\/(creator|brand)\/(chat|ai-studio)(\/|$)/.test(pathname);
+  const focusMode = !isAdmin && /^\/(creator\/chat|brand\/chat|brand\/ai-studio)(\/|$)/.test(pathname);
 
   useEffect(() => {
     if (isAdmin || focusMode) return;
@@ -353,6 +353,7 @@ function AppShellInner({
                         <Icon name={item.icon} size={18} className="nav-ic" />
                       )}
                       <span className="label">{item.label}</span>
+                      {item.tag && <span className="nav-tag">{item.tag}</span>}
                       {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
                       {navLocks[item.href] === "locked" && (
                         <span className="nav-lock" title="Unlock with credits">
@@ -360,13 +361,13 @@ function AppShellInner({
                         </span>
                       )}
                     </Link>
-                    {item.subItems && active && !collapsed && (
+                    {item.subItems && (active || pathname.startsWith(`${item.href}/`)) && !collapsed && (
                       <div className="nav-subitems">
                         {item.subItems.map((sub) => (
                           <Link
                             key={sub.id}
-                            href={`${item.href}#${sub.hash}`}
-                            className="nav-subitem"
+                            href={sub.href ?? `${item.href}#${sub.hash}`}
+                            className={`nav-subitem${sub.href && pathname === sub.href ? " active" : ""}`}
                             onClick={() => setMobileOpen(false)}
                           >
                             <Icon name={sub.icon} size={14} className="nav-ic" />

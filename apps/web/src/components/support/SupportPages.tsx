@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { RichText } from "@/components/ui/RichText";
+import { plainText } from "@/lib/markdown-lite";
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +35,7 @@ const QUICK_HELP: { label: string; sub: string; icon: IconName; href: string }[]
 ];
 type StatusFilter = "all" | "open" | "resolved";
 
-export async function SupportListPage({ searchParams }: { searchParams?: Promise<{ collab?: string; category?: string; subject?: string; status?: string }> } = {}) {
+export async function SupportListPage({ searchParams }: { searchParams?: Promise<{ collab?: string; category?: string; subject?: string; message?: string; status?: string }> } = {}) {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const sp = (await searchParams) ?? {};
@@ -42,6 +44,7 @@ export async function SupportListPage({ searchParams }: { searchParams?: Promise
     preset = {
       category: SUPPORT_CATEGORIES.includes(sp.category as SupportCategory) ? (sp.category as SupportCategory) : undefined,
       subject: sp.subject?.slice(0, 150),
+      message: sp.message?.slice(0, 1000),
     };
     if (sp.collab) {
       const { data: collab } = await supabase.from("collaborations").select("id, brand_id, creator_id").eq("id", sp.collab).maybeSingle();
@@ -172,7 +175,7 @@ export async function SupportListPage({ searchParams }: { searchParams?: Promise
                           </Link>
                           {th?.last && (
                             <span className="hs-ticket-preview">
-                              <em>{th.last.is_staff ? "BrandGills Support" : "You"}:</em> {th.last.body}
+                              <em>{th.last.is_staff ? "BrandGills Support" : "You"}:</em> {plainText(th.last.body)}
                             </span>
                           )}
                         </td>
@@ -246,7 +249,7 @@ export async function SupportTicketPage({ ticketId }: { ticketId: string }) {
               <div className="admin-chat-meta">
                 <b>{m.is_staff ? "BrandGills Support" : "You"}</b> · {fmtDateTime(m.created_at)}
               </div>
-              <div className="admin-chat-body admin-prewrap">{m.body}</div>
+              <RichText text={m.body} className="admin-chat-body" />
             </div>
           ))}
         </div>

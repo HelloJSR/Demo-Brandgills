@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { isSupportedCountry, localToInr } from "@/lib/currency";
+import { localToInr } from "@/lib/currency";
 import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -56,7 +56,7 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
 
   const bio = String(formData.get("bio") ?? "").trim();
   const about = String(formData.get("about") ?? "").trim();
-  const location = String(formData.get("location") ?? "").trim();
+  const requestedLocation = String(formData.get("location") ?? "").trim();
   const priceFromRaw = String(formData.get("price_from") ?? "").trim();
   const availability = String(formData.get("availability") ?? "Available");
   const isPublic = formData.get("is_public") === "on";
@@ -89,6 +89,12 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
   const coverUrlUpdate = "url" in cover ? { cover_url: cover.url } : {};
   const avatarUrlUpdate = "url" in avatar ? { avatar_url: avatar.url } : {};
 
+  // Name and location are locked once set — the location picked at
+  // registration (country) and the city can only be changed by an admin, on
+  // request. A city that was never filled in can still be added once.
+  const { data: existing } = await supabase.from("creator_profiles").select("location").eq("profile_id", profile.id).maybeSingle();
+  const location = existing?.location?.trim() || requestedLocation;
+
   const { error } = await supabase
     .from("creator_profiles")
     .update({
@@ -111,13 +117,6 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
     .eq("profile_id", profile.id);
 
   if (error) return { error: error.message };
-
-  const country = String(formData.get("country") ?? "").trim().toUpperCase();
-  if (isSupportedCountry(country) && country !== profile.country) {
-    await supabase.from("profiles").update({ country }).eq("id", profile.id);
-    // Every page shows money in this currency — refresh them all.
-    revalidatePath("/", "layout");
-  }
 
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
@@ -154,7 +153,7 @@ export async function addPortfolioItem(_prev: ActionState, formData: FormData): 
   if (error) return { error: error.message };
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
-  revalidatePath("/creator/profile/portfolio");
+  revalidatePath("/creator/portfolio");
   revalidatePath("/creator/media-kit");
   return { success: "Portfolio item added." };
 }
@@ -164,7 +163,7 @@ export async function deletePortfolioItem(id: string) {
   const supabase = await createClient();
   await supabase.from("portfolio_items").delete().eq("id", id).eq("creator_id", profile.id);
   revalidatePath("/creator/profile");
-  revalidatePath("/creator/profile/portfolio");
+  revalidatePath("/creator/portfolio");
   revalidatePath("/creator/media-kit");
 }
 
@@ -175,7 +174,12 @@ function parseServiceFields(formData: FormData) {
     description: String(formData.get("description") ?? "").trim(),
     deliverables: String(formData.get("deliverables") ?? "").trim(),
     turnaroundRaw: String(formData.get("turnaround_days") ?? "").trim(),
-    category: String(formData.get("category") ?? "").trim(),
+    // "Custom": the creator's own package type.
+    category: (() => {
+      const choice = String(formData.get("category") ?? "").trim();
+      const other = String(formData.get("category_other") ?? "").trim().slice(0, 60);
+      return choice === "Custom" ? other || "Custom" : choice;
+    })(),
     platforms: formData.getAll("platforms").map(String),
     equipment: formData.getAll("equipment").map(String),
     gearSpecs: String(formData.get("gear_specs") ?? "").trim(),

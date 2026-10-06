@@ -4,9 +4,11 @@ import { useActionState, useState } from "react";
 import { addService, updateService, type ActionState } from "./actions";
 import { CAMPAIGN_PLATFORMS, SERVICE_CATEGORIES, SERVICE_EQUIPMENT_OPTIONS, type CreatorService } from "@brandgills/shared";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
-import { AiTextarea } from "@/components/ai/AiTextarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { PACKAGE_TEMPLATES } from "@/lib/editor-templates";
+import { OtherDetailField } from "@/components/ui/OtherDetailField";
 
-function PackageForm({
+export function PackageForm({
   action,
   pending,
   error,
@@ -24,6 +26,9 @@ function PackageForm({
   /** Prices are typed in the creator's own currency (stored in INR). */
   country: string | null;
 }) {
+  // A package type that isn't in the list reopens as Custom + its own name.
+  const listed = !defaults?.category || (SERVICE_CATEGORIES as readonly string[]).includes(defaults.category);
+  const [categoryChoice, setCategoryChoice] = useState(defaults?.category ? (listed ? defaults.category : "Custom") : "");
   return (
     <form action={action}>
       {error && <div className="auth-error">{error}</div>}
@@ -60,7 +65,7 @@ function PackageForm({
       </div>
       <div className="field">
         <label htmlFor="category">Category</label>
-        <select id="category" name="category" defaultValue={defaults?.category ?? ""}>
+        <select id="category" name="category" value={categoryChoice} onChange={(e) => setCategoryChoice(e.target.value)}>
           <option value="">No category</option>
           {SERVICE_CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -69,6 +74,14 @@ function PackageForm({
           ))}
         </select>
       </div>
+      <OtherDetailField
+        show={categoryChoice === "Custom"}
+        name="category_other"
+        label="Name your package type"
+        placeholder="e.g. Podcast mention, Event appearance"
+        defaultValue={listed || defaults?.category === "Custom" ? "" : (defaults?.category ?? "")}
+        maxLength={60}
+      />
       <div className="field">
         <label>Platforms</label>
         <div className="chip-select">
@@ -103,10 +116,12 @@ function PackageForm({
       </div>
       <div className="field">
         <label htmlFor="description">Package Description &amp; Terms</label>
-        <AiTextarea
+        <RichTextEditor
           id="description"
           name="description"
-          rows={3}
+          rows={4}
+          maxLength={1200}
+          templates={PACKAGE_TEMPLATES}
           placeholder="Ideal for premium tech & luxury lifestyle launches requiring cinematic 4K aesthetic and maximum engagement."
           defaultValue={defaults?.description ?? ""}
         />
@@ -158,6 +173,7 @@ export function ServicesSection({ items, initialEditId, country }: { items: Crea
         </div>
         {editingItem ? (
           <PackageForm
+            key={editingItem.id}
             action={updateAction}
             pending={updatePending}
             error={updateState?.error}

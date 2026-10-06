@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { fetchYoutubeChannelStats } from "@/lib/youtube";
+import { ALREADY_LINKED_MESSAGE, VERIFIED_ONLY_PLATFORMS, findHandleOwner, findPlatformAccountOwner, isUniqueViolation, normalizeHandle, ownershipCode } from "@/lib/identity";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -33,7 +34,15 @@ export async function upsertSocialAccount(_prev: ActionState, formData: FormData
   const engagementRaw = String(formData.get("engagement") ?? "0").trim();
 
   if (!PLATFORMS.includes(platform)) return { error: "Choose a valid platform." };
+  // Instagram, Facebook and YouTube are linked by logging in / proving
+  // ownership — typing someone else's handle must never work.
+  if (VERIFIED_ONLY_PLATFORMS.has(platform)) return { error: `${platform} has to be connected with its own verified login, not typed in.` };
   if (!handle) return { error: "Enter a handle or URL." };
+
+  // One handle, one BrandGills account.
+  const key = normalizeHandle(platform, handle);
+  if (!key) return { error: "That doesn't look like a valid handle or URL." };
+  if (await findHandleOwner(platform, key, profile.id)) return { error: ALREADY_LINKED_MESSAGE };
 
   const followers = Number(followersRaw) || 0;
   const engagement = Number(engagementRaw) || 0;
@@ -46,16 +55,17 @@ export async function upsertSocialAccount(_prev: ActionState, formData: FormData
       followers,
       engagement,
       connected: true,
+      ownership_verified: false,
       last_synced_at: new Date().toISOString(),
     },
     { onConflict: "creator_id,platform" },
   );
 
-  if (error) return { error: error.message };
+  if (error) return { error: isUniqueViolation(error) ? ALREADY_LINKED_MESSAGE : error.message };
   await logEngagementSnapshot(supabase, profile.id, platform, followers, engagement);
   revalidatePath("/creator/social");
   revalidatePath("/creator/dashboard");
-  return { success: `${platform} connected.` };
+  return { success: `${platform} added — it shows as self-reported until you verify it.` };
 }
 
 export async function removeSocialAccount(id: string) {
@@ -80,6 +90,20 @@ export async function connectYoutubeChannel(_prev: ActionState, formData: FormDa
     return { error: err instanceof Error ? err.message : "Could not fetch that channel." };
   }
 
+  // One channel, one BrandGills account…
+  if (await findPlatformAccountOwner("YouTube", stats.channelId, profile.id)) return { error: ALREADY_LINKED_MESSAGE };
+  const key = normalizeHandle("YouTube", stats.handle || stats.title);
+  if (key && (await findHandleOwner("YouTube", key, profile.id))) return { error: ALREADY_LINKED_MESSAGE };
+
+  // …and only the channel's real owner can link it: the code has to be in the
+  // channel description, which only someone who can edit the channel can do.
+  const code = ownershipCode(profile.id);
+  if (!stats.description.toUpperCase().includes(code)) {
+    return {
+      error: `To prove this channel is yours, add the code ${code} to your YouTube channel description (YouTube Studio → Customization → Basic info), save, then press Verify & Connect again. You can remove it afterwards.`,
+    };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from("social_accounts").upsert(
     {
@@ -89,16 +113,18 @@ export async function connectYoutubeChannel(_prev: ActionState, formData: FormDa
       followers: stats.subscriberCount,
       engagement: stats.engagementPct,
       connected: true,
+      ownership_verified: true,
+      platform_account_id: stats.channelId,
       last_synced_at: new Date().toISOString(),
     },
     { onConflict: "creator_id,platform" },
   );
-  if (error) return { error: error.message };
+  if (error) return { error: isUniqueViolation(error) ? ALREADY_LINKED_MESSAGE : error.message };
   await logEngagementSnapshot(supabase, profile.id, "YouTube", stats.subscriberCount, stats.engagementPct);
 
   revalidatePath("/creator/social");
   revalidatePath("/creator/dashboard");
-  return { success: `${stats.title} connected — ${stats.subscriberCount.toLocaleString("en-IN")} subscribers.` };
+  return { success: `${stats.title} verified and connected — ${stats.subscriberCount.toLocaleString("en-IN")} subscribers.` };
 }
 
 export async function refreshYoutubeChannel(id: string, handle: string) {

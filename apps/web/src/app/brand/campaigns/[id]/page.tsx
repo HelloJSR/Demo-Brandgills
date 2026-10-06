@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/ui/RichText";
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getBrandCampaignById } from "@/lib/campaign-data";
@@ -106,9 +107,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
               <div className="card-header">
                 <h3>Campaign Brief</h3>
               </div>
-              <p className="text-sm" style={{ lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
-                {c.description}
-              </p>
+              <RichText text={c.description} className="text-sm" />
             </div>
           )}
 

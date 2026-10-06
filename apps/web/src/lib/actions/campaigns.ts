@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { countWords } from "@/lib/format";
+import { countWordsOf } from "@/lib/markdown-lite";
 import { imageSize } from "@/lib/image-size";
 import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
@@ -52,7 +52,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
 
   const campaignType = String(formData.get("campaign_type") ?? "paid") as CampaignBriefType;
   const title = String(formData.get("title") ?? "").trim();
-  const category = String(formData.get("category") ?? "").trim();
+  const categoryChoice = String(formData.get("category") ?? "").trim();
+  const categoryOther = String(formData.get("category_other") ?? "").trim().slice(0, 80);
+  // "Other": the brand's own wording becomes the niche.
+  const category = categoryChoice === "Other" ? categoryOther : categoryChoice;
+  const customTypeDetails = String(formData.get("custom_type_details") ?? "").trim().slice(0, 300);
   const budgetRaw = String(formData.get("budget") ?? "").trim();
   const slotsRaw = String(formData.get("creator_slots") ?? "").trim();
   const location = String(formData.get("location") ?? "").trim();
@@ -93,8 +97,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
 
   if (!CAMPAIGN_TYPES.includes(campaignType)) return { error: "Choose a campaign type." };
   if (!title) return { error: "Enter a campaign title." };
+  if (categoryChoice === "Other" && !categoryOther) return { error: "You picked Other — tell us your category." };
   if (!category) return { error: "Choose a category." };
-  const descriptionWordCount = countWords(description);
+  if (campaignType === "custom" && !customTypeDetails) return { error: "You picked a custom campaign — describe it." };
+  // Counted without formatting marks — same as the editor's live count.
+  const descriptionWordCount = countWordsOf(description);
   if (descriptionWordCount < CAMPAIGN_DESCRIPTION_MIN_WORDS || descriptionWordCount > CAMPAIGN_DESCRIPTION_MAX_WORDS) {
     return { error: `Campaign brief / description must be between ${CAMPAIGN_DESCRIPTION_MIN_WORDS} and ${CAMPAIGN_DESCRIPTION_MAX_WORDS} words.` };
   }
@@ -191,7 +198,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     .insert({
       brand_id: profile.id,
       title,
-      description: description || null,
+      description: (campaignType === "custom" ? `Custom campaign — ${customTypeDetails}\n\n${description}` : description) || null,
       campaign_type: campaignType,
       visibility,
       status: visibility === "private" ? "draft" : "applications_open",

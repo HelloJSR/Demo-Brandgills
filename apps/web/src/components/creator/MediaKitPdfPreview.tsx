@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { RichText } from "@/components/ui/RichText";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons/Icon";
 import { payForClientFeature } from "@/lib/actions/features";
@@ -239,7 +240,7 @@ export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; o
                       </div>
                       <div className="pdfkit-package-name">{s.name}</div>
                       {s.turnaround_days && <div className="pdfkit-package-turnaround">{s.turnaround_days} Day Delivery</div>}
-                      {s.description && <p className="pdfkit-package-desc">{s.description}</p>}
+                      {s.description && <RichText text={s.description} className="pdfkit-package-desc" />}
                       {deliverableLines.length > 0 && (
                         <ul>
                           {deliverableLines.map((d) => (

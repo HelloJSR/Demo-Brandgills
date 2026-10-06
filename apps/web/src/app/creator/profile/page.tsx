@@ -1,4 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { RichText } from "@/components/ui/RichText";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -147,7 +148,7 @@ export default async function CreatorProfilePage() {
                   <h3>Creator story</h3>
                 </div>
                 <p className="profile-lead">{creatorProfile?.bio || "Add a short bio from your profile settings."}</p>
-                {creatorProfile?.about && <p className="text-sm text-muted mt-12">{creatorProfile.about}</p>}
+                {creatorProfile?.about && <RichText text={creatorProfile.about} className="text-sm text-muted mt-12" />}
               </div>
               <div className="profile-facts">
                 <div>
@@ -237,7 +238,7 @@ export default async function CreatorProfilePage() {
                 <span className="section-kicker">04 · Selected work</span>
                 <h2>Portfolio</h2>
               </div>
-              <Link href="/creator/profile/portfolio" className="btn btn-secondary btn-sm">
+              <Link href="/creator/portfolio" className="btn btn-secondary btn-sm">
                 <Icon name="edit" size={13} /> Manage Portfolio
               </Link>
             </div>

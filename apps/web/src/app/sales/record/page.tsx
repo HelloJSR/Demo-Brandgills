@@ -4,6 +4,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { reportOnsiteSale } from "@/lib/actions/sales";
+import { ItemTypeSelect } from "./ItemTypeSelect";
 import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 
@@ -30,13 +31,7 @@ export default async function SalesRecordPage() {
               <label htmlFor="service">Service / package</label>
               <input id="service" name="service" required placeholder="e.g. Restaurant shoot — Gold package" />
             </div>
-            <div className="field">
-              <label htmlFor="item_type">Type</label>
-              <select id="item_type" name="item_type" defaultValue="onsite_service">
-                <option value="onsite_service">On-site service</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
+            <ItemTypeSelect />
           </div>
           <div className="input-row">
             <div className="field">

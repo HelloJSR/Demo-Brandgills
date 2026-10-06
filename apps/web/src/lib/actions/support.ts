@@ -14,7 +14,10 @@ export async function openSupportTicket(_prev: ActionState, formData: FormData):
   const profile = await getCurrentProfile();
   const subject = String(formData.get("subject") ?? "").trim();
   const category = String(formData.get("category") ?? "other") as SupportCategory;
-  const body = String(formData.get("body") ?? "").trim();
+  const topic = String(formData.get("category_other") ?? "").trim().slice(0, 120);
+  const bodyRaw = String(formData.get("body") ?? "").trim();
+  // "Something else": what it is goes at the top of the message.
+  const body = category === "other" && topic ? `Topic: ${topic}\n\n${bodyRaw}` : bodyRaw;
   if (!subject || subject.length > 150) return { error: "Enter a subject (max 150 characters)." };
   if (!body) return { error: "Describe the issue." };
   if (!SUPPORT_CATEGORIES.includes(category)) return { error: "Choose a category." };

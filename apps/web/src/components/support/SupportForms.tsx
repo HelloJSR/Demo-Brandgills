@@ -6,12 +6,17 @@ import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { SUPPORT_CATEGORIES, type SupportCategory } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { SUPPORT_TEMPLATES } from "@/lib/editor-templates";
+import { OtherDetailField } from "@/components/ui/OtherDetailField";
 
 import { SUPPORT_CATEGORY_LABEL as CATEGORY_LABEL } from "@/lib/support-meta";
 
 export interface TicketPreset {
   category?: SupportCategory;
   subject?: string;
+  /** Pre-filled text for the description box. */
+  message?: string;
   collaborationId?: string;
   /** Shown as context, e.g. "Collaboration with Luxeva Cosmetics". */
   collaborationLabel?: string;
@@ -38,6 +43,7 @@ export function NewTicketButton({ preset }: { preset?: TicketPreset }) {
 
 export function NewTicketForm({ preset }: { preset?: TicketPreset }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(openSupportTicket, undefined);
+  const [category, setCategory] = useState<string>(preset?.category ?? "other");
   return (
     <form action={formAction}>
       {preset?.collaborationId && (
@@ -50,7 +56,7 @@ export function NewTicketForm({ preset }: { preset?: TicketPreset }) {
       )}
       <div className="field">
         <label>Category</label>
-        <select name="category" defaultValue={preset?.category ?? "other"}>
+        <select name="category" value={category} onChange={(e) => setCategory(e.target.value)}>
           {SUPPORT_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {CATEGORY_LABEL[c]}
@@ -58,16 +64,20 @@ export function NewTicketForm({ preset }: { preset?: TicketPreset }) {
           ))}
         </select>
       </div>
+      <OtherDetailField show={category === "other"} name="category_other" label="What is it about?" placeholder="e.g. Partnership idea, Press enquiry" required={false} />
       <div className="field">
         <label>Subject</label>
         <input name="subject" maxLength={150} required defaultValue={preset?.subject} />
       </div>
       <div className="field">
         <label>Describe the issue</label>
-        <AiTextarea
+        <RichTextEditor
           name="body"
           rows={5}
           required
+          maxLength={5000}
+          templates={SUPPORT_TEMPLATES}
+          defaultValue={preset?.message}
           placeholder={preset?.category === "dispute" ? "What went wrong, what you expected, and what you'd like BrandGills to do (e.g. release payment, refund, extend deadline)." : undefined}
         />
       </div>

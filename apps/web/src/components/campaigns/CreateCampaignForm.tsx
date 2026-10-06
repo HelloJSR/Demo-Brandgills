@@ -1,5 +1,6 @@
 "use client";
 
+import { OtherDetailField } from "@/components/ui/OtherDetailField";
 import { Fragment, useActionState, useRef, useState, type ChangeEvent } from "react";
 import { createCampaign, type ActionState } from "@/lib/actions/campaigns";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -11,7 +12,7 @@ import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignBriefCard } from "@/components/campaigns/CampaignBriefCard";
-import { fmtDate, truncateWords, countWords, fmtDateRange } from "@/lib/format";
+import { fmtDate, truncateWords, fmtDateRange } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 import {
   CAMPAIGN_TYPE_META,
@@ -30,7 +31,10 @@ import {
   CAMPAIGN_DESCRIPTION_MAX_WORDS,
   type CampaignBriefType,
 } from "@brandgills/shared";
-import { AiTextarea } from "@/components/ai/AiTextarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { RichText } from "@/components/ui/RichText";
+import { CAMPAIGN_BRIEF_TEMPLATES } from "@/lib/editor-templates";
+import { countWordsOf, plainText } from "@/lib/markdown-lite";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
@@ -136,6 +140,10 @@ export function CreateCampaignForm({
   const [step, setStep] = useState(0);
 
   const [campaignType, setCampaignType] = useState<CampaignBriefType>(prefill?.campaignType ?? "paid");
+  // "Other" niche → the brand names it; a duplicated campaign with an unlisted niche reopens as Other + that text.
+  const prefillListed = !prefill?.category || (CAMPAIGN_CATEGORIES as readonly string[]).includes(prefill.category);
+  const [categoryChoice, setCategoryChoice] = useState(prefill?.category ? (prefillListed ? prefill.category : "Other") : "");
+  const [categoryOther, setCategoryOther] = useState(prefillListed ? "" : (prefill?.category ?? ""));
   const [visibility, setVisibility] = useState<CampaignVisibility>(prefill?.visibility ?? "public");
   const [budget, setBudget] = useState(prefill?.budget ?? "");
   const [slots, setSlots] = useState(prefill?.slots ?? "1");
@@ -172,7 +180,7 @@ export function CreateCampaignForm({
       setPreview((p) => ({ ...p, [key]: e.target.value }));
   }
 
-  const descriptionWordCount = countWords(preview.description);
+  const descriptionWordCount = countWordsOf(preview.description);
   const descriptionTooShort = descriptionWordCount > 0 && descriptionWordCount < CAMPAIGN_DESCRIPTION_MIN_WORDS;
   const descriptionTooLong = descriptionWordCount > CAMPAIGN_DESCRIPTION_MAX_WORDS;
 
@@ -315,6 +323,16 @@ export function CreateCampaignForm({
               </label>
             ))}
           </div>
+          <OtherDetailField
+            show={campaignType === "custom"}
+            name="custom_type_details"
+            label="Describe your custom campaign"
+            placeholder="What kind of collaboration is this, and what are the terms?"
+            rows={3}
+            maxLength={300}
+            defaultValue={""}
+            hint="Creators see this at the top of your brief."
+          />
         </div>
 
         <div className="form-section">
@@ -348,26 +366,18 @@ export function CreateCampaignForm({
               <label htmlFor="description">
                 Campaign Brief / Description <span className="req">*</span>
               </label>
-              <AiTextarea
+              <RichTextEditor
                 id="description"
                 name="description"
-                placeholder={`What are you looking for from creators? (${CAMPAIGN_DESCRIPTION_MIN_WORDS}-${CAMPAIGN_DESCRIPTION_MAX_WORDS} words)`}
-                rows={3}
+                placeholder="What are you looking for from creators? Pick a template to start fast."
+                rows={6}
                 required
                 defaultValue={prefill?.description}
-                onChange={updatePreview("description")}
+                minWords={CAMPAIGN_DESCRIPTION_MIN_WORDS}
+                maxWords={CAMPAIGN_DESCRIPTION_MAX_WORDS}
+                templates={CAMPAIGN_BRIEF_TEMPLATES}
+                onValueChange={(v) => setPreview((p) => ({ ...p, description: v }))}
               />
-              <div
-                className="hint"
-                style={{
-                  textAlign: "right",
-                  color: descriptionTooShort || descriptionTooLong ? "var(--color-danger)" : "var(--color-muted)",
-                }}
-              >
-                {descriptionWordCount} / {CAMPAIGN_DESCRIPTION_MAX_WORDS} words
-                {descriptionTooShort && ` — minimum ${CAMPAIGN_DESCRIPTION_MIN_WORDS} required`}
-                {descriptionTooLong && ` — maximum ${CAMPAIGN_DESCRIPTION_MAX_WORDS} exceeded`}
-              </div>
             </div>
           </div>
           <div className="input-row">
@@ -375,7 +385,16 @@ export function CreateCampaignForm({
               <label htmlFor="category">
                 Category / Niche <span className="req">*</span>
               </label>
-              <select id="category" name="category" defaultValue={prefill?.category ?? ""} onChange={updatePreview("category")} required>
+              <select
+                id="category"
+                name="category"
+                value={categoryChoice}
+                onChange={(e) => {
+                  setCategoryChoice(e.target.value);
+                  setPreview((p) => ({ ...p, category: e.target.value === "Other" ? categoryOther.trim() || "Other" : e.target.value }));
+                }}
+                required
+              >
                 <option value="" disabled>
                   Select a category
                 </option>
@@ -385,6 +404,17 @@ export function CreateCampaignForm({
                   </option>
                 ))}
               </select>
+              <OtherDetailField
+                show={categoryChoice === "Other"}
+                name="category_other"
+                label="Specify your category"
+                placeholder="e.g. Pet Care, Photography, Wedding Planning"
+                value={categoryOther}
+                onChange={(e) => {
+                  setCategoryOther(e.target.value);
+                  setPreview((p) => ({ ...p, category: e.target.value.trim() || "Other" }));
+                }}
+              />
             </div>
             <div className="field">
               <label htmlFor="location">
@@ -851,7 +881,7 @@ export function CreateCampaignForm({
           {preview.description && (
             <div className="card card-tight">
               <div className="cc-review-title">Description</div>
-              <p className="text-sm">{preview.description}</p>
+              <RichText text={preview.description} className="text-sm" />
             </div>
           )}
         </div>
@@ -930,7 +960,7 @@ export function CreateCampaignForm({
             visibilityLabel={visibility !== "public" ? CAMPAIGN_VISIBILITY_META[visibility].label : undefined}
             title={preview.title || "Your campaign title"}
             location={preview.location}
-            description={preview.description ? truncateWords(preview.description, PREVIEW_DESCRIPTION_MAX_WORDS) : undefined}
+            description={preview.description ? truncateWords(plainText(preview.description), PREVIEW_DESCRIPTION_MAX_WORDS) : undefined}
             deliverablesLabel={selectedFormats.length ? selectedFormats.join(", ") : "—"}
             creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
             payoutLabel={perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}

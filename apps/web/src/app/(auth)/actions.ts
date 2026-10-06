@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_TYPES, type RegistrableAccountType } from "@brandgills/shared";
 import { isSupportedCountry } from "@/lib/currency";
+import { isDisposableEmail } from "@/lib/identity";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -50,6 +51,10 @@ export async function registerAction(
   }
   if (!isSupportedCountry(country)) {
     return { error: "Select your country." };
+  }
+  // One person, one account: throw-away mailboxes are how duplicates get made.
+  if (isDisposableEmail(email)) {
+    return { error: "Temporary or disposable email addresses can't be used. Please sign up with your own email address." };
   }
   if (password.length < 8) {
     return { error: "Password must be at least 8 characters." };

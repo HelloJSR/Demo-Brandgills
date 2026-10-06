@@ -25,7 +25,7 @@ const ACTIVITY_ICON: Record<string, IconName> = {
 
 const STUDIO: { href: string; title: string; text: string; icon: IconName; cta: string }[] = [
   { href: "/creator/campaigns", title: "Find collaborations", text: "Open brand briefs that match your niche, reach and platforms.", icon: "discovery", cta: "Browse" },
-  { href: "/creator/ai-studio", title: "AI Content Studio", text: "Captions, hashtags, scripts, images and short videos in seconds.", icon: "ai", cta: "Create" },
+  { href: "/creator/ai-studio", title: "AI Content Studio", text: "Captions, hashtags, scripts, images and short videos in seconds.", icon: "ai", cta: "Coming soon" },
   { href: "/creator/media-kit", title: "Media kit", text: "A public, shareable page with your reach, audience and rate card.", icon: "mediakit", cta: "Share" },
   { href: "/creator/wallet", title: "Wallet & payouts", text: "Escrow-protected earnings, withdrawals and invoices.", icon: "wallet", cta: "Open" },
 ];

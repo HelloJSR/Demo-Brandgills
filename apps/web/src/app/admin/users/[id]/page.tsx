@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plainText } from "@/lib/markdown-lite";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -257,7 +258,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   { label: "Website", value: brandProfile?.website },
                   { label: "Headquarters", value: brandProfile?.headquarters },
                   { label: "Tagline", value: brandProfile?.tagline },
-                  { label: "Description", value: brandProfile?.description },
+                  { label: "Description", value: brandProfile?.description ? plainText(brandProfile.description) : brandProfile?.description },
                 ]}
               />
               <div className="form-section">

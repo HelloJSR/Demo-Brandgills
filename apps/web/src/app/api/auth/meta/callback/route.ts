@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getExternalOrigin } from "@/lib/external-origin";
+import { ALREADY_LINKED_MESSAGE, findPlatformAccountOwner, isUniqueViolation } from "@/lib/identity";
 
 const GRAPH = "https://graph.facebook.com/v19.0";
 
@@ -100,6 +101,11 @@ export async function GET(request: Request) {
 
     const roundedEngagement = Math.round(engagementPct * 100) / 100;
 
+    // One Instagram / Facebook account, one BrandGills account.
+    const fbPageId = pages.find((p) => p.access_token === pageToken)?.id ?? null;
+    if (await findPlatformAccountOwner("Instagram", igAccountId, user.id)) throw new Error(ALREADY_LINKED_MESSAGE);
+    if (fbPageId && (await findPlatformAccountOwner("Facebook", fbPageId, user.id))) throw new Error(ALREADY_LINKED_MESSAGE);
+
     // 7. Save Instagram (primary — this is what the connect flow is for).
     const { error: igError } = await supabase.from("social_accounts").upsert(
       {
@@ -113,10 +119,11 @@ export async function GET(request: Request) {
         access_token: pageToken,
         token_expires_at: expiresAt,
         platform_account_id: igAccountId,
+        ownership_verified: true,
       },
       { onConflict: "creator_id,platform" },
     );
-    if (igError) throw new Error(igError.message);
+    if (igError) throw new Error(isUniqueViolation(igError) ? ALREADY_LINKED_MESSAGE : igError.message);
 
     // 8. Also save the linked Facebook Page, since we already have its data.
     await supabase.from("social_accounts").upsert(
@@ -130,7 +137,8 @@ export async function GET(request: Request) {
         last_synced_at: new Date().toISOString(),
         access_token: pageToken,
         token_expires_at: expiresAt,
-        platform_account_id: pages.find((p) => p.access_token === pageToken)?.id ?? null,
+        platform_account_id: fbPageId,
+        ownership_verified: true,
       },
       { onConflict: "creator_id,platform" },
     );

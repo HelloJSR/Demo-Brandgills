@@ -7,6 +7,8 @@ const API_BASE = "https://www.googleapis.com/youtube/v3";
 export interface YoutubeChannelStats {
   channelId: string;
   title: string;
+  /** Channel description — used to check the ownership code. */
+  description: string;
   handle: string;
   subscriberCount: number;
   viewCount: number;
@@ -83,6 +85,7 @@ export async function fetchYoutubeChannelStats(channelInput: string): Promise<Yo
   return {
     channelId: channel.id,
     title: channel.snippet?.title ?? channelInput,
+    description: String(channel.snippet?.description ?? ""),
     handle: channel.snippet?.customUrl ?? channelInput,
     subscriberCount,
     viewCount,

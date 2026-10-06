@@ -1,20 +1,13 @@
-import { getCurrentProfile } from "@/lib/auth/require-role";
-import { getPlatformSettings } from "@/lib/platform-settings";
-import { getAiAllowance, getAiHistory, portalOf, studioTools } from "@/lib/ai-studio";
-import { AiStudio } from "@/components/ai/AiStudio";
+import { ComingSoon } from "@/components/ui/ComingSoon";
 
-export default async function AiStudioPage() {
-  const profile = await getCurrentProfile();
-  const settings = await getPlatformSettings();
-  const portal = portalOf(profile);
-  const [allowance, history] = await Promise.all([getAiAllowance(profile, settings), getAiHistory(profile.id)]);
+// The studio itself (components/ai/AiStudio.tsx, lib/actions/ai.ts) is kept
+// as is — this page just shows "Coming Soon" until it is switched back on.
+export default function AiStudioPage() {
   return (
-    <AiStudio
-      tools={studioTools(portal, settings)}
-      allowance={allowance}
-      credits={profile.credits ?? 0}
-      history={history}
-      walletHref={`/${portal}/wallet`}
+    <ComingSoon
+      title="AI Content Studio"
+      icon="ai"
+      note="Captions, hashtags, scripts, images and short videos — written and created with AI, all saved to your library. We're polishing it and it will be available soon."
     />
   );
 }

@@ -10,6 +10,8 @@ export type ActionState = { error?: string; success?: string } | undefined;
 
 export async function updateCountry(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
+  // Creators' location is locked from registration; only an admin can change it.
+  if (profile.account_type === "creator") return { error: "Your location is locked. Send a request to the admin from Support to change it." };
   const supabase = await createClient();
   const country = String(formData.get("country") ?? "").trim().toUpperCase();
   if (!isSupportedCountry(country)) return { error: "Choose a country." };

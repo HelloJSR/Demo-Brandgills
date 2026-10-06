@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { RichText } from "@/components/ui/RichText";
 import type { CreatorService } from "@brandgills/shared";
 
 const EQUIPMENT_ICON: Record<string, IconName> = {
@@ -30,7 +31,7 @@ export function ServicePackageCard({ service, footer, country }: { service: Crea
             <Icon name="clock" size={11} /> {service.turnaround_days} day delivery
           </span>
         )}
-        {service.description && <p className="rate-card-desc">{service.description}</p>}
+        {service.description && <RichText text={service.description} className="rate-card-desc" />}
         {service.platforms.length > 0 && (
           <div className="flex gap-8 mt-8" style={{ flexWrap: "nowrap", overflowX: "auto" }}>
             {service.platforms.map((p) => (
