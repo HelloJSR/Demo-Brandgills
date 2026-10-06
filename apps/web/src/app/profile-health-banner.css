@@ -9,6 +9,11 @@
   --phb-ok: var(--color-success);
   --phb-warn: var(--color-warning);
   --phb-bad: var(--color-danger);
+  --phb-ic-bg: radial-gradient(circle at 35% 30%, #2a2416, #14110b 75%);
+  --phb-ic-ring: rgba(217, 168, 86, 0.55);
+  --phb-ic-halo: rgba(217, 168, 86, 0.08);
+  --phb-ic-color: #f4c15d;
+  --phb-label: #f1f3f7;
 
   position: relative;
   overflow: hidden;
@@ -30,6 +35,11 @@
   --phb-gold-text: #a87a2a;
   --phb-track: color-mix(in srgb, var(--color-gold) 16%, transparent);
   --phb-warn: #e3a32e;
+  --phb-ic-bg: radial-gradient(circle at 35% 30%, #fff8e8, #f6ead0 75%);
+  --phb-ic-ring: rgba(192, 143, 60, 0.6);
+  --phb-ic-halo: rgba(217, 168, 86, 0.1);
+  --phb-ic-color: #a87a2a;
+  --phb-label: var(--color-text);
   box-shadow: 0 10px 28px -14px rgba(120, 90, 30, 0.35);
 }
 .phb-glow {
@@ -88,18 +98,20 @@
 .phb-ring-num small { margin-top: 6px; font-size: 11px; color: var(--color-muted); }
 
 /* Metrics */
-.phb-metrics { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-.phb-metrics li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; font-size: 13px; }
+.phb-metrics { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.phb-metrics li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; font-size: 14px; }
 .phb-m-ic {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--phb-ic-color);
+  background: var(--phb-ic-bg);
+  border: 1.5px solid var(--phb-ic-ring);
+  box-shadow: 0 0 0 3px var(--phb-ic-halo), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
-.phb-m-label { color: var(--color-text-secondary); }
+.phb-m-label { color: var(--phb-label); font-weight: 500; }
 .phb-metrics b { color: var(--color-text); font-weight: 700; }
 .phb-m-mark { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .phb-m-mark svg { stroke-width: 3.2; }

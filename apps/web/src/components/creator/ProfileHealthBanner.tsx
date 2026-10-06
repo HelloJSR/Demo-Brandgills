@@ -74,7 +74,7 @@ export function ProfileHealthBanner({ name, avatarUrl, score, metrics }: { name:
           return (
             <li key={m.label}>
               <span className="phb-m-ic">
-                <Icon name={m.icon} size={13} />
+                <Icon name={m.icon} size={15} />
               </span>
               <span className="phb-m-label">{m.label}</span>
               <b>{m.value}%</b>

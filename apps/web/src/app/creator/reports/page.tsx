@@ -61,10 +61,10 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
   const engagement = totalFollowers > 0 ? r.platforms.reduce((n, p) => n + p.engagement * p.followers, 0) / totalFollowers : 0;
   const live = r.collabs.filter((c) => c.stage !== "declined" && c.stage !== "cancelled").length;
   const healthMetrics: HealthMetric[] = [
-    { label: "Profile Completeness", icon: "users", value: clamp(health.score) },
-    { label: "Content Performance", icon: "image", value: clamp(d.approved > 0 ? (d.onTime / d.approved) * 100 : d.total > 0 ? (d.approved / d.total) * 100 : 0) },
+    { label: "Profile Completeness", icon: "creators", value: clamp(health.score) },
+    { label: "Content Performance", icon: "trendUp", value: clamp(d.approved > 0 ? (d.onTime / d.approved) * 100 : d.total > 0 ? (d.approved / d.total) * 100 : 0) },
     // +5% followers over 90 days = full marks, flat = 50.
-    { label: "Audience Growth", icon: "trendUp", value: clamp(growth == null ? 0 : 50 + growth * 10) },
+    { label: "Audience Growth", icon: "users", value: clamp(growth == null ? 0 : 50 + growth * 10) },
     // 6% weighted engagement rate = full marks.
     { label: "Engagement Rate", icon: "heart", value: clamp((engagement / 6) * 100) },
     { label: "Collaboration Activity", icon: "collab", value: clamp(r.collabs.length ? (live / r.collabs.length) * 100 : 0) },
