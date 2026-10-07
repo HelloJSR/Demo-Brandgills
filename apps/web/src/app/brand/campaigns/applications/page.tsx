@@ -25,6 +25,7 @@ export default async function BrandApplicationsPage() {
     const applicant = applicantById.get(a.creator_id);
     return {
       id: a.id,
+      creatorId: a.creator_id,
       creatorName: applicant?.fullName || applicant?.username || "Creator",
       nameLocked: applicant?.nameLocked ?? false,
       unlockCost: applicant?.nameLocked ? unlockCost : 0,

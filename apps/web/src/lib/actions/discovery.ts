@@ -8,6 +8,7 @@ import { accessCost } from "@brandgills/shared";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
+import { checkPlanLimit } from "@/lib/plan-limits";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -32,6 +33,9 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
     .maybeSingle();
   if (existing) return { success: "Already unlocked." };
 
+  // The plan's cap on creator profiles unlocked per membership period.
+  const unlockLimit = await checkPlanLimit(profile.id, "rule.creator_profile");
+  if (!unlockLimit.ok) return { error: unlockLimit.error };
   const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
   if ((profile.credits ?? 0) < unlockCost) {
     return { error: `You need ${unlockCost} credits to unlock this creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };
@@ -52,7 +56,13 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
   if (error) return { error: error.message };
 
   revalidatePath("/brand/discovery");
+  revalidatePath("/brand/campaigns/applications");
   return { success: "Profile unlocked." };
+}
+
+/** Form-action wrapper for <UnlockButton> (Creators Applications → "Unlock profile"). */
+export async function unlockCreatorForm(creatorId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  return unlockCreator(creatorId);
 }
 
 // -----------------------------------------------------------------------

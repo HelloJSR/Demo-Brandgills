@@ -10,6 +10,7 @@ import type { ApplicationStatus } from "@brandgills/shared";
 
 export interface ApplicationCardData {
   id: string;
+  creatorId: string;
   creatorName: string;
   /** Access Control: creatorName is masked until the creator is unlocked. */
   nameLocked?: boolean;
@@ -59,6 +60,7 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortBy, setSortBy] = useState<SortBy>("newest");
+  const [tab, setTab] = useState<"pending" | "reviewed">("pending");
 
   const hasActiveFilters = !!(search.trim() || dateFrom || dateTo || sortBy !== "newest");
 
@@ -120,6 +122,18 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
         )}
       </div>
 
+      <div className="fx-bar mb-16">
+        <div className="fx-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "pending"} className={tab === "pending" ? "active" : ""} onClick={() => setTab("pending")}>
+            <Icon name="clock" size={13} /> Pending Review <span>{pending.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "reviewed"} className={tab === "reviewed" ? "active" : ""} onClick={() => setTab("reviewed")}>
+            <Icon name="checkCircle" size={13} /> Reviewed <span>{reviewed.length}</span>
+          </button>
+        </div>
+      </div>
+
+      {tab === "pending" && (
       <div className="card mb-16">
         <div className="app-section-header">
           <span className="app-section-icon pending">
@@ -147,6 +161,7 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
               <ApplicationReviewRow
                 key={r.id}
                 applicationId={r.id}
+                creatorId={r.creatorId}
                 creatorName={r.creatorName}
                 nameLocked={r.nameLocked}
                 unlockCost={r.unlockCost}
@@ -166,8 +181,9 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
           </div>
         )}
       </div>
+      )}
 
-      {(reviewed.length > 0 || hasActiveFilters) && (
+      {tab === "reviewed" && (
         <div className="card">
           <div className="app-section-header">
             <span className="app-section-icon done">
@@ -179,13 +195,19 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
             </div>
           </div>
           {reviewed.length === 0 ? (
-            <EmptyState icon="checkCircle" title="No matching applications" desc="Try a different search term or widen the date range." compact />
+            <EmptyState
+              icon="checkCircle"
+              title={hasActiveFilters ? "No matching applications" : "Nothing reviewed yet"}
+              desc={hasActiveFilters ? "Try a different search term or widen the date range." : "Applications you approve or decline will show up here."}
+              compact
+            />
           ) : (
             <div className="application-list">
               {reviewed.map((r) => (
                 <ApplicationReviewRow
                   key={r.id}
                   applicationId={r.id}
+                  creatorId={r.creatorId}
                   creatorName={r.creatorName}
                   nameLocked={r.nameLocked}
                   unlockCost={r.unlockCost}

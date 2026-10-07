@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { reviewApplication } from "@/lib/actions/applications";
+import { unlockCreatorForm } from "@/lib/actions/discovery";
+import { UnlockButton } from "@/components/access/UnlockButton";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -21,6 +23,7 @@ const STATUS_TONE: Record<ApplicationStatus, string> = {
 
 export function ApplicationReviewRow({
   applicationId,
+  creatorId,
   creatorName,
   nameLocked,
   unlockCost = 0,
@@ -37,6 +40,7 @@ export function ApplicationReviewRow({
   country,
 }: {
   applicationId: string;
+  creatorId: string;
   creatorName: string;
   /** Access Control: creatorName is masked until the creator is unlocked. */
   nameLocked?: boolean;
@@ -110,6 +114,17 @@ export function ApplicationReviewRow({
           <div className="application-row-date">
             <Icon name="calendar" size={11} /> {appliedAt}
           </div>
+          {nameLocked && (
+            <div className="mt-8">
+              <UnlockButton
+                action={unlockCreatorForm.bind(null, creatorId)}
+                credits={unlockCost}
+                label="Unlock name & profile"
+                what="this creator's name and full profile"
+                className="btn btn-secondary btn-sm"
+              />
+            </div>
+          )}
         </div>
       </div>
 
