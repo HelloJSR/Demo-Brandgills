@@ -6,21 +6,14 @@ import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { PlatformMultiSelect } from "@/components/ui/PlatformMultiSelect";
+import { fmtDate } from "@/lib/format";
+import { PORTFOLIO_PLATFORMS as PLATFORMS, platformsOf, type PortfolioCollab, type PortfolioItem } from "@/lib/portfolio";
 
 // Creator → Portfolio: stats, the brands worked with, filterable cards (grid
-// or list) with platform badge and result chips, and Add / Edit in a popup
-// with a live banner preview.
-
-export interface PortfolioItem {
-  id: string;
-  brand_name: string;
-  campaign_name: string | null;
-  platform: string | null;
-  result_text: string | null;
-  cover_url: string | null;
-}
-
-const PLATFORMS = ["Instagram", "YouTube", "TikTok", "Facebook", "LinkedIn", "X", "Snapchat", "Pinterest"];
+// or list) with platform badges and result chips, and Add / Edit in a popup
+// with a live banner preview. Add can start from a completed BrandGills
+// collaboration ("Verified on BrandGills") or be filled in manually.
 
 /** "220K reach, 8.4% engagement" → ["220K reach", "8.4% engagement"] */
 function chipsOf(text: string | null): string[] {
@@ -41,9 +34,99 @@ function scoreOf(text: string | null): number {
   return best;
 }
 
-function PortfolioForm({ item, onDone }: { item: PortfolioItem | null; onDone: () => void }) {
+/** "From BrandGills": the creator's completed collaborations to pick from. */
+function CollabPicker({ collabs, onPick, onManual }: { collabs: PortfolioCollab[]; onPick: (c: PortfolioCollab) => void; onManual: () => void }) {
+  return (
+    <div className="pfs-collabs">
+      {collabs.length === 0 ? (
+        <div className="pfs-collabs-empty">
+          <b>No completed collaborations yet</b>
+          Once a BrandGills collaboration is completed, it shows up here and can be added in one click.
+        </div>
+      ) : (
+        <>
+          <p className="pfs-collabs-lead">
+            Your completed collaborations on BrandGills. Pick one: brand, campaign, platforms and what you delivered fill in automatically, and it gets a <b>Verified on BrandGills</b> badge.
+          </p>
+          {collabs.map((c) => (
+            <button type="button" key={c.id} className="pfs-collab" disabled={c.inPortfolio} onClick={() => onPick(c)}>
+              <span className="pfs-collab-logo">{c.brand.slice(0, 1).toUpperCase()}</span>
+              <span className="pfs-collab-main">
+                <b>{c.campaign || "Direct collaboration"}</b>
+                <small>
+                  {c.brand} · completed {fmtDate(c.completedAt)}
+                </small>
+                <span className="pfs-collab-meta">
+                  {c.platforms.map((p) => (
+                    <span key={p}>
+                      <PlatformBadge name={p} iconOnly /> {p}
+                    </span>
+                  ))}
+                  {c.delivered && <span>{c.delivered}</span>}
+                  {c.rating != null && <span>★ {c.rating}</span>}
+                </span>
+              </span>
+              <span className="pfs-collab-cta">
+                {c.inPortfolio ? (
+                  <>
+                    <Icon name="check" size={13} /> In portfolio
+                  </>
+                ) : (
+                  <>
+                    Use this <Icon name="chevronRight" size={13} />
+                  </>
+                )}
+              </span>
+            </button>
+          ))}
+        </>
+      )}
+      <button type="button" className="pfs-manual-link" onClick={onManual}>
+        Work done outside BrandGills? <b>Add it manually</b>
+      </button>
+    </div>
+  );
+}
+
+/** Add: choose "From BrandGills" or "Add manually" first. Edit: straight to the form. */
+function PortfolioAdd({ collabs, onDone }: { collabs: PortfolioCollab[]; onDone: () => void }) {
+  const open = collabs.filter((c) => !c.inPortfolio).length;
+  const [mode, setMode] = useState<"brandgills" | "manual">(open ? "brandgills" : "manual");
+  const [picked, setPicked] = useState<PortfolioCollab | null>(null);
+  return (
+    <>
+      <div className="pfs-src" role="tablist" aria-label="Add from">
+        <button type="button" role="tab" aria-selected={mode === "brandgills"} className={mode === "brandgills" ? "active" : ""} onClick={() => setMode("brandgills")}>
+          <Icon name="collab" size={14} /> From BrandGills {open > 0 && <b>{open}</b>}
+        </button>
+        <button type="button" role="tab" aria-selected={mode === "manual"} className={mode === "manual" ? "active" : ""} onClick={() => setMode("manual")}>
+          <Icon name="edit" size={14} /> {picked ? "Details" : "Add manually"}
+        </button>
+      </div>
+      {mode === "brandgills" ? (
+        <CollabPicker
+          collabs={collabs}
+          onPick={(c) => {
+            setPicked(c);
+            setMode("manual");
+          }}
+          onManual={() => {
+            setPicked(null);
+            setMode("manual");
+          }}
+        />
+      ) : (
+        <PortfolioForm key={picked?.id ?? "manual"} item={null} collab={picked} onUnlink={() => setPicked(null)} onDone={onDone} />
+      )}
+    </>
+  );
+}
+
+function PortfolioForm({ item, collab, onUnlink, onDone }: { item: PortfolioItem | null; collab?: PortfolioCollab | null; onUnlink?: () => void; onDone: () => void }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(item ? updatePortfolioItem : addPortfolioItem, undefined);
   const [preview, setPreview] = useState<string | null>(item?.cover_url ?? null);
+  const [platforms, setPlatforms] = useState<string[]>(() => (collab ? collab.platforms : platformsOf(item?.platform)));
+  const verified = !!collab || !!item?.collaboration_id;
   const [seen, setSeen] = useState(state);
   if (state !== seen) {
     setSeen(state);
@@ -61,6 +144,21 @@ function PortfolioForm({ item, onDone }: { item: PortfolioItem | null; onDone: (
     <form action={formAction} className="pfs-form">
       {state?.error && <div className="auth-error">{state.error}</div>}
       {item && <input type="hidden" name="id" value={item.id} />}
+      {collab && <input type="hidden" name="collaboration_id" value={collab.id} />}
+      {verified && (
+        <div className="pfs-verified">
+          <Icon name="shield" size={14} />
+          <span>
+            <b>Verified on BrandGills</b>
+            {collab ? ` · ${collab.campaign || "Direct collaboration"} with ${collab.brand}` : " · the brand comes from your completed collaboration"}
+          </span>
+          {collab && onUnlink && (
+            <button type="button" onClick={onUnlink}>
+              Unlink
+            </button>
+          )}
+        </div>
+      )}
       <label className={`pfs-banner${preview ? "" : " is-empty"}`} style={preview ? { backgroundImage: `url('${preview}')` } : undefined}>
         {!preview && (
           <span>
@@ -78,27 +176,20 @@ function PortfolioForm({ item, onDone }: { item: PortfolioItem | null; onDone: (
           <label htmlFor="pf_brand">
             Brand Name <span className="req">*</span>
           </label>
-          <input id="pf_brand" name="brand_name" type="text" placeholder="Luxeva Cosmetics" defaultValue={item?.brand_name ?? ""} required />
+          <input id="pf_brand" name="brand_name" type="text" placeholder="Luxeva Cosmetics" defaultValue={collab?.brand ?? item?.brand_name ?? ""} readOnly={verified} required />
         </div>
         <div className="field">
           <label htmlFor="pf_project">Project / collaboration</label>
-          <input id="pf_project" name="campaign_name" type="text" placeholder="Vitamin C Glow Week" defaultValue={item?.campaign_name ?? ""} />
+          <input id="pf_project" name="campaign_name" type="text" placeholder="Vitamin C Glow Week" defaultValue={collab ? (collab.campaign ?? "") : (item?.campaign_name ?? "")} />
         </div>
       </div>
       <div className="field">
         <label htmlFor="pf_platform">Platform</label>
-        <select id="pf_platform" name="platform" defaultValue={item?.platform ?? ""}>
-          <option value="">Select a platform</option>
-          {[...PLATFORMS, ...(item?.platform && !PLATFORMS.includes(item.platform) ? [item.platform] : [])].map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+        <PlatformMultiSelect id="pf_platform" name="platform" options={PLATFORMS} value={platforms} onChange={setPlatforms} placeholder="Select platforms" />
       </div>
       <div className="field">
         <label htmlFor="pf_result">Results</label>
-        <input id="pf_result" name="result_text" type="text" placeholder="220K reach, 8.4% engagement, 1.2K saves" defaultValue={item?.result_text ?? ""} />
+        <input id="pf_result" name="result_text" type="text" placeholder="220K reach, 8.4% engagement, 1.2K saves" defaultValue={collab ? collab.delivered : (item?.result_text ?? "")} />
         <div className="hint">Separate results with commas — each becomes a highlight chip.</div>
       </div>
       <div className="pfs-form-actions">
@@ -113,19 +204,39 @@ function PortfolioForm({ item, onDone }: { item: PortfolioItem | null; onDone: (
   );
 }
 
-export function PortfolioShowcase({ items }: { items: PortfolioItem[] }) {
+/** Platform badge on a card: every icon, then the name (or "3 platforms"). */
+function PlatformTag({ value }: { value: string | null }) {
+  const list = platformsOf(value);
+  if (!list.length) return null;
+  return (
+    <span className="pfs-plat">
+      {list.map((p) => (
+        <PlatformBadge key={p} name={p} iconOnly />
+      ))}{" "}
+      {list.length === 1 ? list[0] : `${list.length} platforms`}
+    </span>
+  );
+}
+
+const VerifiedBadge = () => (
+  <span className="pfs-verified-badge" title="Imported from a completed BrandGills collaboration">
+    <Icon name="shield" size={11} /> Verified on BrandGills
+  </span>
+);
+
+export function PortfolioShowcase({ items, collabs = [] }: { items: PortfolioItem[]; collabs?: PortfolioCollab[] }) {
   const [editing, setEditing] = useState<PortfolioItem | "new" | null>(null);
   const [platform, setPlatform] = useState("");
   const [sort, setSort] = useState<"newest" | "best" | "az">("newest");
   const [view, setView] = useState<"grid" | "list">("grid");
 
   const brands = useMemo(() => Array.from(new Set(items.map((i) => i.brand_name.trim()).filter(Boolean))), [items]);
-  const platforms = useMemo(() => Array.from(new Set(items.map((i) => i.platform).filter((p): p is string => !!p))), [items]);
+  const platforms = useMemo(() => Array.from(new Set(items.flatMap((i) => platformsOf(i.platform)))), [items]);
   const ALL_PLATFORMS = useMemo(() => Array.from(new Set([...PLATFORMS, ...platforms])), [platforms]);
   const best = useMemo(() => [...items].sort((a, b) => scoreOf(b.result_text) - scoreOf(a.result_text))[0], [items]);
 
   const shown = items
-    .filter((i) => !platform || i.platform === platform)
+    .filter((i) => !platform || platformsOf(i.platform).includes(platform))
     .slice()
     .sort((a, b) => (sort === "best" ? scoreOf(b.result_text) - scoreOf(a.result_text) : sort === "az" ? (a.campaign_name || a.brand_name).localeCompare(b.campaign_name || b.brand_name) : 0));
 
@@ -203,7 +314,7 @@ export function PortfolioShowcase({ items }: { items: PortfolioItem[] }) {
               onChange={setPlatform}
               options={[
                 { label: `All platforms (${items.length})`, value: "" },
-                ...ALL_PLATFORMS.map((p) => ({ label: `${p} (${items.filter((i) => i.platform === p).length})`, value: p })),
+                ...ALL_PLATFORMS.map((p) => ({ label: `${p} (${items.filter((i) => platformsOf(i.platform).includes(p)).length})`, value: p })),
               ]}
             />
           </div>
@@ -256,9 +367,10 @@ export function PortfolioShowcase({ items }: { items: PortfolioItem[] }) {
                   <span className="pfs-cover-ph">{(p.campaign_name || p.brand_name).slice(0, 1).toUpperCase()}</span>
                 )}
                 <span className="pfs-shade" />
-                {p.platform && (
-                  <span className="pfs-plat">
-                    <PlatformBadge name={p.platform} iconOnly /> {p.platform}
+                {(p.platform || p.collaboration_id) && (
+                  <span className="pfs-tags">
+                    <PlatformTag value={p.platform} />
+                    {p.collaboration_id && <VerifiedBadge />}
                   </span>
                 )}
                 {actions(p)}
@@ -284,8 +396,9 @@ export function PortfolioShowcase({ items }: { items: PortfolioItem[] }) {
                 <b>{p.campaign_name || p.brand_name}</b>
                 <small>
                   {p.brand_name}
-                  {p.platform ? ` · ${p.platform}` : ""}
+                  {p.platform ? ` · ${platformsOf(p.platform).join(", ")}` : ""}
                 </small>
+                {p.collaboration_id && <VerifiedBadge />}
               </span>
               <span className="pfs-chipsrow">
                 {chipsOf(p.result_text).map((c) => (
@@ -299,7 +412,8 @@ export function PortfolioShowcase({ items }: { items: PortfolioItem[] }) {
       )}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing && editing !== "new" ? "Edit portfolio item" : "Add a portfolio item"} wide>
-        {editing !== null && <PortfolioForm key={editing === "new" ? "new" : editing.id} item={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}
+        {editing === "new" && <PortfolioAdd collabs={collabs} onDone={() => setEditing(null)} />}
+        {editing !== null && editing !== "new" && <PortfolioForm key={editing.id} item={editing} onDone={() => setEditing(null)} />}
       </Modal>
     </div>
   );

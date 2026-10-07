@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { localToInr } from "@/lib/currency";
 import { gateActionFeature } from "@/lib/features";
+import { joinPlatforms } from "@/lib/portfolio";
+import { COMPLETED_STAGES } from "@/lib/portfolio-data";
+import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -124,14 +127,44 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
   return { success: "Profile updated." };
 }
 
+/** The portfolio form's platforms (one hidden "platform" input per pick) → "Instagram, YouTube". */
+const platformsFrom = (formData: FormData) => joinPlatforms(formData.getAll("platform").map((v) => String(v)));
+
+/** Missing column = migration 0062 not run yet; the item is then saved without the link. */
+const missingCollabColumn = (error: { code?: string; message?: string } | null) =>
+  !!error && (error.code === "PGRST204" || error.code === "42703") && /collaboration_id/.test(error.message ?? "");
+
 export async function addPortfolioItem(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  const brandName = String(formData.get("brand_name") ?? "").trim();
+  let brandName = String(formData.get("brand_name") ?? "").trim();
   const campaignName = String(formData.get("campaign_name") ?? "").trim();
-  const platform = String(formData.get("platform") ?? "").trim();
+  const platform = platformsFrom(formData);
   const resultText = String(formData.get("result_text") ?? "").trim();
+  const collaborationId = String(formData.get("collaboration_id") ?? "").trim() || null;
+
+  // "From BrandGills": only the creator's own finished collaboration, and the
+  // brand name always comes from it — that's what "Verified" vouches for.
+  if (collaborationId) {
+    const { data: collab } = await supabase
+      .from("collaborations")
+      .select("id, brand_id")
+      .eq("id", collaborationId)
+      .eq("creator_id", profile.id)
+      .in("stage", COMPLETED_STAGES)
+      .maybeSingle();
+    if (!collab) return { error: "That collaboration can't be added — only your completed BrandGills collaborations can." };
+    const b = (await getPublicProfilesByIds([collab.brand_id])).get(collab.brand_id);
+    brandName = b?.business_name || b?.full_name || brandName;
+    const { data: existing, error: lookupError } = await supabase
+      .from("portfolio_items")
+      .select("id")
+      .eq("creator_id", profile.id)
+      .eq("collaboration_id", collaborationId)
+      .limit(1);
+    if (!lookupError && existing?.length) return { error: "This collaboration is already in your portfolio." };
+  }
 
   if (!brandName) return { error: "Brand name is required." };
 
@@ -142,15 +175,19 @@ export async function addPortfolioItem(_prev: ActionState, formData: FormData): 
   const cover = await uploadPhoto(supabase, profile.id, formData, "cover_photo", "remove_cover", "portfolio");
   if (cover.error) return { error: cover.error };
 
-  const { error } = await supabase.from("portfolio_items").insert({
+  const row = {
     creator_id: profile.id,
     brand_name: brandName,
     campaign_name: campaignName || null,
-    platform: platform || null,
+    platform,
     result_text: resultText || null,
     cover_url: cover.url ?? null,
-  });
-  if (error) return { error: error.message };
+  };
+  let { error } = collaborationId
+    ? await supabase.from("portfolio_items").insert({ ...row, collaboration_id: collaborationId })
+    : await supabase.from("portfolio_items").insert(row);
+  if (missingCollabColumn(error)) ({ error } = await supabase.from("portfolio_items").insert(row));
+  if (error) return { error: error.code === "23505" ? "This collaboration is already in your portfolio." : error.message };
   revalidatePath("/creator/profile");
   revalidatePath("/creator/profile/edit");
   revalidatePath("/creator/portfolio");
@@ -291,10 +328,14 @@ export async function updatePortfolioItem(_prev: ActionState, formData: FormData
   const id = String(formData.get("id") ?? "");
   const brandName = String(formData.get("brand_name") ?? "").trim();
   const campaignName = String(formData.get("campaign_name") ?? "").trim();
-  const platform = String(formData.get("platform") ?? "").trim();
+  const platform = platformsFrom(formData);
   const resultText = String(formData.get("result_text") ?? "").trim();
   if (!id) return { error: "Missing portfolio item." };
   if (!brandName) return { error: "Brand name is required." };
+
+  // A verified (BrandGills) item keeps the brand it was imported with.
+  const { data: current, error: lookupError } = await supabase.from("portfolio_items").select("collaboration_id").eq("id", id).eq("creator_id", profile.id).maybeSingle();
+  const locked = !lookupError && !!(current as { collaboration_id: string | null } | null)?.collaboration_id;
 
   // Only touch the banner when a new one was picked.
   const cover = await uploadPhoto(supabase, profile.id, formData, "cover_photo", "remove_cover", "portfolio");
@@ -302,7 +343,13 @@ export async function updatePortfolioItem(_prev: ActionState, formData: FormData
 
   const { error } = await supabase
     .from("portfolio_items")
-    .update({ brand_name: brandName, campaign_name: campaignName || null, platform: platform || null, result_text: resultText || null, ...("url" in cover ? { cover_url: cover.url } : {}) })
+    .update({
+      ...(locked ? {} : { brand_name: brandName }),
+      campaign_name: campaignName || null,
+      platform,
+      result_text: resultText || null,
+      ...("url" in cover ? { cover_url: cover.url } : {}),
+    })
     .eq("id", id)
     .eq("creator_id", profile.id);
   if (error) return { error: error.message };

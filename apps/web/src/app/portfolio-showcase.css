@@ -500,3 +500,194 @@
 .pfs-bar .pfs-filter + .pfs-tools {
   margin-left: auto;
 }
+
+/* ── Platform multi-select dropdown (components/ui/PlatformMultiSelect.tsx) ── */
+.pms { position: relative; }
+.pms-trigger {
+  width: 100%;
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pms-trigger > svg { margin-left: auto; flex: none; color: var(--color-text-secondary); transition: transform 0.15s; }
+.pms.is-open .pms-trigger { border-color: var(--color-gold); box-shadow: 0 0 0 3px var(--color-gold-soft); }
+.pms.is-open .pms-trigger > svg { transform: rotate(180deg); }
+.pms-placeholder { color: var(--color-text); padding: 4px 0; }
+.pms-values { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pms-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--color-surface-alt);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 35%, var(--color-border));
+}
+.pms-tag .platform-icon { width: 15px; height: 15px; }
+.pms-tag .pb-dot,
+.pms-menu .pb-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.pms-tag-x { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 4px; color: var(--color-muted); }
+.pms-tag-x:hover { color: var(--color-danger); background: var(--color-danger-bg); }
+.pms-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg, 0 16px 40px rgba(0, 0, 0, 0.3));
+}
+.pms-menu > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pms-menu > button:hover { background: var(--color-gold-soft); }
+.pms-menu > button.is-on { font-weight: 600; }
+.pms-menu .platform-icon { width: 18px; height: 18px; }
+.pms-menu .pb-dot { margin: 0 4px; }
+.pms-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1.5px solid var(--color-border-strong);
+  color: var(--color-on-accent);
+}
+.pms-menu > button.is-on .pms-check { background: var(--color-gold); border-color: var(--color-gold); }
+.pms-foot {
+  position: sticky;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px -6px -6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.pms-foot span { margin-right: auto; }
+.pms-foot button { border: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.pms-foot button:hover { background: var(--color-surface-alt); }
+.pms-foot .pms-done { color: var(--color-on-accent); background: var(--color-gold); }
+.pms-foot .pms-done:hover { background: var(--color-gold-light); }
+
+/* ── Add popup: "From BrandGills" / "Add manually" ── */
+.pfs-src { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: 12px; background: var(--color-surface-alt); border: 1px solid var(--color-border); }
+.pfs-src button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pfs-src button.active { color: var(--color-text); background: var(--color-surface); box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35); }
+.pfs-src button.active svg { color: var(--color-gold); }
+.pfs-src b { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 11px; color: var(--color-on-accent); background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold)); }
+
+.pfs-collabs { display: grid; gap: 10px; }
+.pfs-collabs-lead { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.pfs-collabs-lead b { color: var(--color-gold); }
+.pfs-collab {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.pfs-collab:hover:not(:disabled) { border-color: var(--color-gold); transform: translateY(-1px); box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--color-gold) 80%, transparent); }
+.pfs-collab:disabled { opacity: 0.55; cursor: default; }
+.pfs-collab-logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: var(--color-gold); background: var(--color-gold-soft); border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent); }
+.pfs-collab-main { display: grid; gap: 3px; min-width: 0; }
+.pfs-collab-main b { font-size: 14px; }
+.pfs-collab-main small { font-size: 12px; color: var(--color-muted); }
+.pfs-collab-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pfs-collab-meta > span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); }
+.pfs-collab-meta .platform-icon { width: 13px; height: 13px; }
+.pfs-collab-meta .pb-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.pfs-collab-cta { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-gold); white-space: nowrap; }
+.pfs-collab:disabled .pfs-collab-cta { color: var(--color-success); }
+.pfs-collabs-empty { padding: 22px 16px; text-align: center; border-radius: 12px; border: 1px dashed var(--color-border); color: var(--color-muted); font-size: 13px; line-height: 1.5; }
+.pfs-collabs-empty b { display: block; margin-bottom: 4px; color: var(--color-text); font-size: 14px; }
+.pfs-manual-link { justify-self: center; margin-top: 4px; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.pfs-manual-link b { color: var(--color-gold); }
+
+.pfs-verified {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  background: var(--color-success-bg);
+  border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+.pfs-verified svg { color: var(--color-success); flex: none; }
+.pfs-verified b { color: var(--color-success); }
+.pfs-verified span { flex: 1; min-width: 0; }
+.pfs-verified button { border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+
+/* Cards: several platform icons + verified badge */
+.pfs-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+  background: color-mix(in srgb, var(--color-success) 85%, #000);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.pfs-tags { position: absolute; top: 10px; left: 10px; z-index: 2; display: grid; justify-items: start; gap: 6px; max-width: calc(100% - 90px); }
+.pfs-tags .pfs-plat { position: static; }
+.pfs-row-main .pfs-verified-badge { justify-self: start; margin-top: 2px; }
