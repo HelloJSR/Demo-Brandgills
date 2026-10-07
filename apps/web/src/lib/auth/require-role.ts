@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PROFILE_HEADER } from "@/lib/supabase/middleware";
 import { dashboardPathFor, type AccountType, type Profile } from "@brandgills/shared";
+import { inferCountryFromMobile } from "@/lib/currency";
 
 // A layout and every page it renders each need the signed-in user's profile.
 // Two optimizations here, both aimed at the same problem: this used to be a
@@ -19,13 +20,16 @@ import { dashboardPathFor, type AccountType, type Profile } from "@brandgills/sh
 //    instead of re-querying. Re-checked for status === "active" here too,
 //    so a stale/malformed header just falls through to a real DB fetch
 //    rather than being trusted blindly.
+// Accounts created before the signup country existed fall back to their mobile prefix.
+const withCountry = (p: Profile): Profile => (p.country ? p : { ...p, country: inferCountryFromMobile(p.mobile) });
+
 const fetchCurrentProfile = cache(async (): Promise<Profile | null> => {
   const headerList = await headers();
   const fromMiddleware = headerList.get(PROFILE_HEADER);
   if (fromMiddleware) {
     try {
       const parsed = JSON.parse(fromMiddleware) as Profile;
-      if (parsed.status === "active") return parsed;
+      if (parsed.status === "active") return withCountry(parsed);
     } catch {
       // Malformed — fall through to a real fetch below.
     }
@@ -38,7 +42,7 @@ const fetchCurrentProfile = cache(async (): Promise<Profile | null> => {
   if (!user) return null;
 
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single<Profile>();
-  return profile ?? null;
+  return profile ? withCountry(profile) : null;
 });
 
 // Defense-in-depth: middleware already gates routes by role, but every

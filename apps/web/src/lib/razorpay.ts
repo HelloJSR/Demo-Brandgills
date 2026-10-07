@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 // Razorpay Standard Checkout, server side. Keys are read from the environment
 // (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET) and the secret never leaves the
-// server. Amounts are always in paise (INR × 100).
+// server. Amounts are in the charge currency's minor unit (INR paise by default).
 
 const API = "https://api.razorpay.com/v1";
 
@@ -39,14 +39,15 @@ export interface RazorpayPayment {
   method?: string;
 }
 
-export function createRazorpayOrder(amountPaise: number, receipt: string, notes: Record<string, string>) {
-  return call<RazorpayOrder>("/orders", { method: "POST", body: { amount: amountPaise, currency: "INR", receipt, notes } });
+/** `amountMinor` is in the currency's smallest unit (paise, fils, cents…). */
+export function createRazorpayOrder(amountMinor: number, receipt: string, notes: Record<string, string>, currency = "INR") {
+  return call<RazorpayOrder>("/orders", { method: "POST", body: { amount: amountMinor, currency, receipt, notes } });
 }
 export function getRazorpayPayment(paymentId: string) {
   return call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`);
 }
-export function captureRazorpayPayment(paymentId: string, amountPaise: number) {
-  return call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}/capture`, { method: "POST", body: { amount: amountPaise, currency: "INR" } });
+export function captureRazorpayPayment(paymentId: string, amountMinor: number, currency = "INR") {
+  return call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}/capture`, { method: "POST", body: { amount: amountMinor, currency } });
 }
 
 /** The signature Razorpay Checkout returns: HMAC-SHA256(order_id|payment_id, key secret). */

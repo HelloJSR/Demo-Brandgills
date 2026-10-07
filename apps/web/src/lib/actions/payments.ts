@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages } from "@/lib/platform-settings";
-import { fmtCurrencyLocalized, localToInr } from "@/lib/currency";
+import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { activateMembership } from "@/lib/membership";
 import {
   captureRazorpayPayment,
@@ -28,53 +28,162 @@ export type PaymentPurpose = "wallet_topup" | "credits" | "membership";
 export type StartPaymentResult =
   | { error: string }
   | { done: string }
-  | { orderId: string; amountPaise: number; keyId: string; title: string; description: string; test: boolean; prefill: { name?: string; contact?: string } };
+  | { orderId: string; amountPaise: number; currency: string; keyId: string; title: string; description: string; test: boolean; prefill: { name?: string; contact?: string } };
 
 export type ConfirmPaymentResult = { error: string } | { success: string };
 
 const MIN_INR = 1;
 const MAX_INR = 10_000_000;
 
+type Profile = Awaited<ReturnType<typeof getCurrentProfile>>;
+
+interface PricedOrder {
+  amountInr: number;
+  /** Shown in the Razorpay window. */
+  description: string;
+  /** Short name of what is being bought, for the summary. */
+  item: string;
+  kind: string;
+  lines: { label: string; value: string }[];
+  /** A free plan: nothing to pay, activate it straight away. */
+  freePlanId?: string;
+  /** Wallet top-ups charge exactly what the user typed, in their own currency. */
+  typedLocal?: number;
+}
+
+// Works out what is being bought and what it costs — always on the server, so
+// the summary the user confirms and the amount charged come from one place.
+async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: string, amountLocal?: number): Promise<{ error: string } | PricedOrder> {
+  const admin = createAdminClient();
+  if (purpose === "wallet_topup") {
+    if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brand accounts can top up the wallet." };
+    if (!amountLocal || !(amountLocal > 0)) return { error: "Enter a valid amount." };
+    const amountInr = localToInr(amountLocal, profile.country);
+    return {
+      amountInr,
+      description: "Wallet top-up",
+      typedLocal: amountLocal,
+      item: "Wallet top-up",
+      kind: "Wallet",
+      lines: [
+        { label: "Amount added to wallet", value: fmtCurrencyLocalized(amountInr, profile.country) },
+        { label: "Use it for", value: "Campaign payments & escrow" },
+      ],
+    };
+  }
+  if (purpose === "credits") {
+    const pkg = (await getCreditPackages()).find((p) => p.id === reference);
+    if (!pkg) return { error: "Select a credit package." };
+    return {
+      amountInr: Number(pkg.priceInr),
+      description: `${pkg.credits} credits`,
+      item: `${pkg.credits} credits`,
+      kind: "Credit pack",
+      lines: [
+        { label: "Package", value: pkg.label },
+        { label: "Credits you get", value: String(pkg.credits) },
+      ],
+    };
+  }
+  if (purpose === "membership") {
+    const { data: plan } = await admin.from("membership_plans").select("id, name, audience, price_inr, duration_days, credits_included, active").eq("id", reference).maybeSingle();
+    if (!plan || !plan.active) return { error: "This plan isn't available." };
+    const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
+    if (!audienceOk) return { error: "This plan isn't available for your account type." };
+    const lines = [
+      { label: "Plan", value: plan.name },
+      { label: "Valid for", value: `${plan.duration_days} days` },
+    ];
+    if (Number(plan.credits_included) > 0) lines.push({ label: "Credits included", value: String(plan.credits_included) });
+    return {
+      amountInr: Number(plan.price_inr),
+      description: `${plan.name} membership`,
+      item: `${plan.name} membership`,
+      kind: "Membership",
+      lines,
+      freePlanId: Number(plan.price_inr) <= 0 ? plan.id : undefined,
+    };
+  }
+  return { error: "Unknown payment type." };
+}
+
+/**
+ * What the card is charged: the user's own currency when Razorpay supports it
+ * (so the Razorpay window shows the same amount as the summary), otherwise INR.
+ * `amountInr` is always what gets credited / recorded.
+ */
+function chargeFor(profile: Profile, priced: PricedOrder) {
+  const cur = chargeCurrencyFor(profile.country);
+  const major = priced.typedLocal && cur.code === currencyForCountry(profile.country).code ? priced.typedLocal : priced.amountInr * cur.perInr;
+  const minor = Math.round(major * 100);
+  const display = `${cur.symbol}${(minor / 100).toLocaleString(cur.locale, { minimumFractionDigits: cur.decimals, maximumFractionDigits: 2 })}`;
+  return { code: cur.code, minor, display };
+}
+
+export interface PaymentSummary {
+  kind: string;
+  item: string;
+  lines: { label: string; value: string }[];
+  /** Total in the user's own currency, and in INR (what the card is charged). */
+  totalLocal: string;
+  totalInr: string;
+  chargedInDifferentCurrency: boolean;
+  free: boolean;
+  test: boolean;
+  payer: string;
+}
+export type PreviewPaymentResult = { error: string } | PaymentSummary;
+
+/** The "review your order" step: what is being bought and what will be charged. Creates nothing. */
+export async function previewPayment(purpose: PaymentPurpose, reference: string, amountLocal?: number): Promise<PreviewPaymentResult> {
+  if (!razorpayConfigured()) return { error: "Online payments aren't set up yet." };
+  const profile = await getCurrentProfile();
+  const priced = await priceOrder(profile, purpose, reference, amountLocal);
+  if ("error" in priced) return priced;
+
+  const amountInr = Math.round(priced.amountInr * 100) / 100;
+  if (amountInr > 0 && amountInr < MIN_INR) return { error: `The minimum payment is ${fmtCurrencyLocalized(MIN_INR, profile.country)}.` };
+  if (amountInr > MAX_INR) return { error: "That amount is too large for one payment." };
+
+  const charge = chargeFor(profile, priced);
+  return {
+    kind: priced.kind,
+    item: priced.item,
+    lines: priced.lines,
+    // What the card is charged, in the currency it is charged in.
+    totalLocal: charge.display,
+    totalInr: fmtCurrencyLocalized(amountInr, "IN"),
+    // True only when the user's own currency can't be charged and INR is used instead.
+    chargedInDifferentCurrency: charge.code !== currencyForCountry(profile.country).code,
+    free: amountInr <= 0,
+    test: razorpayIsTest(),
+    payer: profile.full_name ?? profile.business_name ?? profile.username ?? "Your account",
+  };
+}
+
 export async function startPayment(purpose: PaymentPurpose, reference: string, amountLocal?: number): Promise<StartPaymentResult> {
   if (!razorpayConfigured()) return { error: "Online payments aren't set up yet." };
   const profile = await getCurrentProfile();
   const admin = createAdminClient();
 
-  let amountInr = 0;
-  let description = "";
-  if (purpose === "wallet_topup") {
-    if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brand accounts can top up the wallet." };
-    if (!amountLocal || !(amountLocal > 0)) return { error: "Enter a valid amount." };
-    amountInr = localToInr(amountLocal, profile.country);
-    description = "Wallet top-up";
-  } else if (purpose === "credits") {
-    const pkg = (await getCreditPackages()).find((p) => p.id === reference);
-    if (!pkg) return { error: "Select a credit package." };
-    amountInr = Number(pkg.priceInr);
-    description = `${pkg.credits} credits`;
-  } else if (purpose === "membership") {
-    const { data: plan } = await admin.from("membership_plans").select("id, name, audience, price_inr, active").eq("id", reference).maybeSingle();
-    if (!plan || !plan.active) return { error: "This plan isn't available." };
-    const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
-    if (!audienceOk) return { error: "This plan isn't available for your account type." };
-    amountInr = Number(plan.price_inr);
-    description = `${plan.name} membership`;
-    // A free plan needs no payment.
-    if (amountInr <= 0) {
-      const res = await activateMembership(profile, reference);
-      return "error" in res ? { error: res.error } : { done: res.success };
-    }
-  } else {
-    return { error: "Unknown payment type." };
+  const priced = await priceOrder(profile, purpose, reference, amountLocal);
+  if ("error" in priced) return priced;
+  let amountInr = priced.amountInr;
+  const description = priced.description;
+  // A free plan needs no payment.
+  if (priced.freePlanId) {
+    const res = await activateMembership(profile, priced.freePlanId);
+    return "error" in res ? { error: res.error } : { done: res.success };
   }
 
   amountInr = Math.round(amountInr * 100) / 100;
   if (amountInr < MIN_INR) return { error: `The minimum payment is ${fmtCurrencyLocalized(MIN_INR, profile.country)}.` };
   if (amountInr > MAX_INR) return { error: "That amount is too large for one payment." };
-  const amountPaise = Math.round(amountInr * 100);
+  const charge = chargeFor(profile, { ...priced, amountInr });
+  const amountPaise = charge.minor;
 
   try {
-    const order = await createRazorpayOrder(amountPaise, `bg_${profile.id.slice(0, 8)}_${Date.now()}`, { profile_id: profile.id, purpose, reference });
+    const order = await createRazorpayOrder(amountPaise, `bg_${profile.id.slice(0, 8)}_${Date.now()}`, { profile_id: profile.id, purpose, reference, currency: charge.code }, charge.code);
     const { error } = await admin.from("razorpay_payments").insert({
       profile_id: profile.id,
       purpose,
@@ -89,6 +198,7 @@ export async function startPayment(purpose: PaymentPurpose, reference: string, a
     return {
       orderId: order.id,
       amountPaise,
+      currency: charge.code,
       keyId: razorpayKeyId(),
       title: "BrandGills",
       description,
@@ -115,10 +225,11 @@ export async function confirmPayment(input: { orderId: string; paymentId: string
 
   try {
     let payment = await getRazorpayPayment(paymentId);
-    if (payment.order_id !== orderId || payment.amount !== Number(row.amount_paise) || payment.currency !== "INR") {
+    const chargeCode = chargeCurrencyFor(profile.country).code;
+    if (payment.order_id !== orderId || payment.amount !== Number(row.amount_paise) || payment.currency !== chargeCode) {
       return { error: "The payment doesn't match the order. Nothing was added." };
     }
-    if (payment.status === "authorized") payment = await captureRazorpayPayment(paymentId, Number(row.amount_paise));
+    if (payment.status === "authorized") payment = await captureRazorpayPayment(paymentId, Number(row.amount_paise), chargeCode);
     if (payment.status !== "captured") return { error: "The payment hasn't been completed. Nothing was added." };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't confirm the payment with Razorpay." };

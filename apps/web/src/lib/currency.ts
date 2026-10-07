@@ -296,6 +296,34 @@ export const DIAL_CODES: Record<string, string> = Object.fromEntries(ROWS.map((r
 
 const DEFAULT_COUNTRY = "AE";
 
+/**
+ * Older accounts have no country saved. Their mobile number still carries the
+ * dialling prefix of the country they signed up from, so use that rather than
+ * falling back to the platform default.
+ */
+export function inferCountryFromMobile(mobile: string | null | undefined): string | null {
+  const m = (mobile ?? "").replace(/[\s()-]/g, "");
+  if (!m.startsWith("+")) return null;
+  // Several countries share one prefix; these are the ones people mean.
+  const SHARED_PREFIX: Record<string, string> = { "+1": "US", "+7": "RU", "+44": "GB", "+61": "AU", "+47": "NO", "+358": "FI" };
+  let best: { code: string; len: number } | null = null;
+  for (const [code, dial] of Object.entries(DIAL_CODES)) {
+    if (!m.startsWith(dial)) continue;
+    if (!best || dial.length > best.len || (dial.length === best.len && SHARED_PREFIX[dial] === code)) best = { code, len: dial.length };
+  }
+  return best?.code ?? null;
+}
+
+// Currencies Razorpay Checkout can charge (all two-decimal ones). Anyone else
+// is charged in INR and told so before they pay.
+const RAZORPAY_CURRENCIES = new Set(["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "NZD", "HKD", "CHF", "SAR", "QAR", "MYR", "THB", "ZAR"]);
+
+/** What a user's card is actually charged in: their own currency when Razorpay supports it, otherwise INR. */
+export function chargeCurrencyFor(country: string | null | undefined): CurrencyInfo {
+  const own = currencyForCountry(country);
+  return RAZORPAY_CURRENCIES.has(own.code) && own.decimals === 2 ? own : CURRENCIES.IN;
+}
+
 export function currencyForCountry(country: string | null | undefined): CurrencyInfo {
   return CURRENCIES[(country || DEFAULT_COUNTRY).toUpperCase()] ?? CURRENCIES[DEFAULT_COUNTRY];
 }

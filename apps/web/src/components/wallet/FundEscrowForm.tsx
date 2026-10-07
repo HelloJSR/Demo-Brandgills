@@ -55,7 +55,7 @@ export function FundEscrowForm({ country, razorpay }: { country: string | null; 
           ))}
         </div>
         {razorpay?.enabled ? (
-          <PayWithRazorpay purpose="wallet_topup" amountLocal={Number(amount)} disabled={!(Number(amount) > 0)} test={razorpay.test} label={`Pay ${Number(amount) > 0 ? `${currency.symbol}${Number(amount).toLocaleString(currency.locale)}` : ""} & add to wallet`.replace("  ", " ")} />
+          <PayWithRazorpay purpose="wallet_topup" amountLocal={Number(amount)} disabled={!(Number(amount) > 0)} label={`Pay ${Number(amount) > 0 ? `${currency.symbol}${Number(amount).toLocaleString(currency.locale)}` : ""} & add to wallet`.replace("  ", " ")} />
         ) : (
           <button className="btn btn-gold btn-sm" type="submit" disabled={pending}>
             {pending ? "Adding…" : "Add to Wallet"}

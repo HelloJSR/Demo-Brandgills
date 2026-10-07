@@ -283,7 +283,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
           <ProfileTabs
             panels={{
               about: (
-                <div className="profile-rich-stack">
+                <div className="profile-rich-stack brand-profile-stack">
                   <div className="card">
                     <div className="card-header">
                       <div className="brand-card-header-title">

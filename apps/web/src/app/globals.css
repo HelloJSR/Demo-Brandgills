@@ -7286,6 +7286,9 @@ small,
 .creator-profile-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; }
 .creator-profile-layout-full { grid-template-columns: minmax(0, 1fr); }
 .profile-rich-stack { min-width: 0; }
+/* Brand About tab: cards and card rows are stacked with an even gap between them. */
+.brand-profile-stack { display: flex; flex-direction: column; gap: 16px; }
+.brand-profile-stack > * { min-width: 0; }
 .profile-rich-section { margin-bottom: 18px; scroll-margin-top: 18px; }
 .marketing-section { scroll-margin-top: 18px; }
 .wa-template-card {
@@ -11313,3 +11316,22 @@ tr.drw-row:focus-visible {
   background: var(--color-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
+
+/* ---- Payment: order summary shown before the Razorpay window ---- */
+.pay-summary-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.pay-summary-kind { color: var(--color-gold-light); font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.pay-summary-item { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.pay-summary-lines { border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
+.pay-summary-line { display: flex; justify-content: space-between; gap: 16px; padding: 11px 14px; font-size: 13px; }
+.pay-summary-line + .pay-summary-line { border-top: 1px solid var(--color-border); }
+.pay-summary-line > span:first-child { color: var(--color-muted); }
+.pay-summary-line b { text-align: right; }
+.pay-summary-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 14px; border-radius: var(--radius); background: var(--color-neutral-bg); font-size: 13px; font-weight: 600; }
+.pay-summary-total strong { color: var(--color-gold-light); font-size: 23px; }
+.pay-summary-note { margin-top: 8px; color: var(--color-muted); font-size: 11.5px; }
+.pay-summary-secure { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--color-muted); font-size: 11.5px; line-height: 1.5; }
+.pay-summary-secure svg { flex-shrink: 0; margin-top: 2px; color: var(--color-success); }
+.pay-summary-test { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--color-gold); border-radius: var(--radius); color: var(--color-text-secondary); font-size: 11.5px; line-height: 1.5; }
+.pay-summary-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.pay-skel { border-radius: 8px; background: linear-gradient(90deg, rgba(128, 128, 128, 0.14) 25%, rgba(128, 128, 128, 0.26) 37%, rgba(128, 128, 128, 0.14) 63%); background-size: 400% 100%; animation: social-shimmer 1.6s ease infinite; }
+@media (prefers-reduced-motion: reduce) { .pay-skel { animation: none; } }

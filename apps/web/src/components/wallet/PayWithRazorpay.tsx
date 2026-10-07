@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { confirmPayment, startPayment, type PaymentPurpose } from "@/lib/actions/payments";
+import { Icon } from "@/components/icons/Icon";
+import { Modal } from "@/components/ui/Modal";
+import { confirmPayment, previewPayment, startPayment, type PaymentPurpose, type PaymentSummary } from "@/lib/actions/payments";
 
 interface CheckoutResponse {
   razorpay_order_id: string;
@@ -31,9 +33,11 @@ function loadCheckoutScript(): Promise<boolean> {
 }
 
 /**
- * The "Pay" button for wallet top-ups, credit packs and memberships. The price
- * is worked out on the server; the browser only opens Razorpay Checkout and
- * hands the result back for verification.
+ * The "Pay" button for wallet top-ups, credit packs and memberships. Clicking
+ * it first opens an order summary (what is being bought and the total); only
+ * "Continue to payment" opens Razorpay Checkout. The price is worked out on
+ * the server; the browser only opens Checkout and hands the result back for
+ * verification.
  */
 export function PayWithRazorpay({
   purpose,
@@ -41,7 +45,6 @@ export function PayWithRazorpay({
   amountLocal,
   label,
   disabled,
-  test,
   className = "btn btn-gold btn-sm",
 }: {
   purpose: PaymentPurpose;
@@ -51,33 +54,52 @@ export function PayWithRazorpay({
   amountLocal?: number;
   label: string;
   disabled?: boolean;
-  /** Razorpay is running with test keys — show the test card hint. */
-  test?: boolean;
   className?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  // Order summary step.
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [summary, setSummary] = useState<PaymentSummary | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
+  async function openReview() {
+    setMessage(null);
+    setSummary(null);
+    setReviewError(null);
+    setReviewOpen(true);
+    try {
+      const res = await previewPayment(purpose, reference, amountLocal);
+      if ("error" in res) setReviewError(res.error);
+      else setSummary(res);
+    } catch {
+      setReviewError("Couldn't load the order summary. Please try again.");
+    }
+  }
 
   async function pay() {
-    setMessage(null);
+    setReviewError(null);
     setBusy(true);
     try {
       const started = await startPayment(purpose, reference, amountLocal);
-      if ("error" in started) return setMessage({ tone: "error", text: started.error });
+      if ("error" in started) return setReviewError(started.error);
       if ("done" in started) {
+        setReviewOpen(false);
         setMessage({ tone: "success", text: started.done });
         router.refresh();
         return;
       }
-      if (!(await loadCheckoutScript()) || !window.Razorpay) return setMessage({ tone: "error", text: "Couldn't load the payment window. Check your connection and try again." });
+      if (!(await loadCheckoutScript()) || !window.Razorpay) return setReviewError("Couldn't load the payment window. Check your connection and try again.");
+      // The summary has done its job - the secure card window takes over.
+      setReviewOpen(false);
 
       await new Promise<void>((resolve) => {
         const checkout = new window.Razorpay!({
           key: started.keyId,
           order_id: started.orderId,
           amount: started.amountPaise,
-          currency: "INR",
+          currency: started.currency,
           name: started.title,
           description: started.description,
           prefill: started.prefill,
@@ -110,10 +132,78 @@ export function PayWithRazorpay({
           {message.text}
         </div>
       )}
-      <button type="button" className={className} disabled={busy || disabled} onClick={pay}>
-        {busy ? "Opening payment…" : label}
+      <button type="button" className={className} disabled={busy || disabled} onClick={openReview}>
+        {label}
       </button>
-      {test && <div className="text-xs text-muted mt-8">Test mode — card 4386 2894 0766 0153 (Indian Visa), any future date, any CVV — or UPI: success@razorpay. No real money moves.</div>}
+
+      <Modal open={reviewOpen} onClose={() => !busy && setReviewOpen(false)} title="Review your order">
+        {reviewError ? (
+          <>
+            <div className="auth-error">{reviewError}</div>
+            <div className="pay-summary-actions">
+              <button type="button" className="btn btn-secondary" onClick={() => setReviewOpen(false)}>
+                Close
+              </button>
+            </div>
+          </>
+        ) : !summary ? (
+          <div aria-busy="true" aria-label="Loading order summary">
+            <div className="pay-skel" style={{ width: "40%", height: 12 }} />
+            <div className="pay-skel" style={{ width: "70%", height: 22, marginTop: 10 }} />
+            <div className="pay-skel" style={{ height: 96, marginTop: 16 }} />
+            <div className="pay-skel" style={{ height: 56, marginTop: 14 }} />
+          </div>
+        ) : (
+          <>
+            <div className="pay-summary-head">
+              <span className="pay-summary-kind">{summary.kind}</span>
+              <span className="pay-summary-item">{summary.item}</span>
+            </div>
+
+            <div className="pay-summary-lines">
+              {summary.lines.map((l) => (
+                <div className="pay-summary-line" key={l.label}>
+                  <span>{l.label}</span>
+                  <b>{l.value}</b>
+                </div>
+              ))}
+              <div className="pay-summary-line">
+                <span>Paying as</span>
+                <b>{summary.payer}</b>
+              </div>
+            </div>
+
+            <div className="pay-summary-total">
+              <span>{summary.free ? "Total" : "Total payable"}</span>
+              <strong>{summary.free ? "Free" : summary.totalLocal}</strong>
+            </div>
+            {!summary.free && summary.chargedInDifferentCurrency && (
+              <div className="pay-summary-note">Payments in your currency aren&apos;t available yet, so your card is charged in Indian Rupees ({summary.totalInr}). Your bank may add its own conversion fee.</div>
+            )}
+
+            {!summary.free && (
+              <div className="pay-summary-secure">
+                <Icon name="lock" size={14} />
+                <span>You&apos;ll enter your card or UPI details in Razorpay&apos;s secure window on the next step. BrandGills never sees or stores them.</span>
+              </div>
+            )}
+            {summary.test && !summary.free && (
+              <div className="pay-summary-test">
+                <b>Test mode: no real money moves.</b> Card 4386 2894 0766 0153 (Indian Visa), any future date, any CVV, or UPI: success@razorpay.
+              </div>
+            )}
+
+            <div className="pay-summary-actions">
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setReviewOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-gold" disabled={busy} onClick={pay}>
+                {busy ? "Opening secure payment…" : summary.free ? "Activate plan" : "Continue to payment"}
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
     </>
   );
 }
