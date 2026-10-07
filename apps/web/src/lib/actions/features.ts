@@ -11,12 +11,13 @@ export type FeatureActionResult = { ok: true } | { ok: false; error: string };
 export async function unlockFeature(key: string): Promise<FeatureActionResult> {
   const profile = await getCurrentProfile();
   const item = featureItem(key);
-  if (!item?.href || !item.key.startsWith(`${profile.account_type === "agency" ? "brand" : profile.account_type}.`)) {
+  // Screens without a sidebar link (campaign details, reports …) unlock the same way.
+  if (!item || item.kind !== "page" || !item.key.startsWith(`${profile.account_type === "agency" ? "brand" : profile.account_type}.`)) {
     return { ok: false, error: "Unknown feature." };
   }
   const res = await unlockPageFeature(profile.id, key);
   if (!res.ok) return res;
-  revalidatePath(item.href, "layout");
+  if (item.href) revalidatePath(item.href, "layout");
   revalidatePath(`/${profile.account_type}`, "layout");
   return { ok: true };
 }
