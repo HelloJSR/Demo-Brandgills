@@ -88,9 +88,7 @@ export async function WalletPage() {
   ]);
   // Live rate sheet built from the admin's Access Control settings.
   const a = await accessRulesFor(profile.id);
-  const chatRule = settings.access.chat_contact;
-  const chatUnlock: CreditRateSheetItem[] =
-    chatRule.locked && chatRule.allow_unlock !== false ? [{ label: "Share contact details in a chat", credits: accessCost(chatRule) }] : [];
+  const chatUnlock: CreditRateSheetItem[] = [];
   const rateSheet: CreditRateSheetItem[] = isCreator
     ? [
         { label: "Reveal the brand on a paid campaign", credits: accessCost(a.brand_identity_paid) },

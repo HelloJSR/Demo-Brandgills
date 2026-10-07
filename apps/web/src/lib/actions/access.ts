@@ -31,20 +31,7 @@ export async function unlockCampaignBrand(campaignId: string, _prev: ActionState
 }
 
 /** Brand or creator: open contact sharing in one collaboration's chat. */
-export async function unlockChatContact(collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
-  const profile = await getCurrentProfile();
-  const rule = await getAccessRule("chat_contact");
-  if (!rule.locked) return { success: "Contact sharing is already open." };
-  if (rule.allow_unlock === false) return { error: "Sharing contact details isn't allowed on BrandGills." };
-
-  const supabase = await createClient();
-  const { data: collab } = await supabase.from("collaborations").select("id, brand_id, creator_id").eq("id", collaborationId).maybeSingle();
-  if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
-
-  const result = await performUnlock(profile.id, "chat_contact", collab.id);
-  if (!result.ok) return { error: result.error };
-
-  revalidatePath(`/${profile.account_type}/chat`, "layout");
-  revalidatePath(`/${profile.account_type}/wallet`);
-  return { success: "Contact sharing is now open in this chat." };
+export async function unlockChatContact(_collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  // Contact details are never shared in chat, for any price.
+  return { error: "Sharing contact details isn't allowed on BrandGills." };
 }

@@ -84,16 +84,9 @@ export interface ChatContactState {
  * party opens it for both, so this reads the other party's unlock too
  * (service role — access_unlocks RLS only shows a user their own rows).
  */
-export async function getChatContactState(collaborationId: string): Promise<ChatContactState> {
-  const rule = await getAccessRule("chat_contact");
-  if (!rule.locked) return { hidden: false, canUnlock: false, credits: 0 };
-  const { count } = await createAdminClient()
-    .from("access_unlocks")
-    .select("profile_id", { count: "exact", head: true })
-    .eq("rule_key", "chat_contact")
-    .eq("target_id", collaborationId);
-  const unlocked = (count ?? 0) > 0;
-  return { hidden: !unlocked, canUnlock: !unlocked && rule.allow_unlock !== false, credits: accessCost(rule) };
+export async function getChatContactState(_collaborationId: string): Promise<ChatContactState> {
+  // Phone numbers, e-mails, links and @handles stay hidden in every chat — there is no paid unlock any more.
+  return { hidden: true, canUnlock: false, credits: 0 };
 }
 
 /**
