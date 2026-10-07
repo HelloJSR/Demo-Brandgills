@@ -20,7 +20,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent("Instagram OAuth is not configured.")}`);
   }
 
-  const scopes = ["instagram_business_basic", "instagram_business_manage_comments", "instagram_business_manage_messages"].join(",");
+  // Only what we read (profile, followers, recent media). Comment / message
+  // permissions need their own App Review and nothing here uses them, so
+  // asking for them only adds ways for the login to be refused.
+  const scopes = ["instagram_business_basic"].join(",");
 
   const authUrl = new URL("https://www.instagram.com/oauth/authorize");
   authUrl.searchParams.set("client_id", appId);

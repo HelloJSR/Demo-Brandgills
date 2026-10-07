@@ -3,6 +3,27 @@ import { createClient } from "@/lib/supabase/server";
 import { getExternalOrigin } from "@/lib/external-origin";
 import { ALREADY_LINKED_MESSAGE, findPlatformAccountOwner, isUniqueViolation } from "@/lib/identity";
 
+// Instagram's own errors are terse ("Insufficient developer role") — turn the
+// common ones into what the creator (or admin) actually has to do.
+function friendlyError(raw: string): string {
+  const m = raw.toLowerCase();
+  if (m.includes("user_denied") || m.includes("user denied") || m.includes("access_denied"))
+    return "Instagram connection was cancelled. Click “Verify & connect Instagram” again and tap Allow.";
+  if (m.includes("developer role") || m.includes("tester"))
+    return "This Instagram account isn't allowed yet: the BrandGills Meta app is in Development mode, so only accounts added as Instagram Testers (and accepted in Instagram → Settings → Apps and websites → Tester invites) can connect. Ask the admin to add you.";
+  if (m.includes("redirect_uri") || m.includes("redirect uri"))
+    return "Instagram rejected the return address (redirect URI). The admin needs to set the same URL in the Meta app's Instagram login settings and in INSTAGRAM_REDIRECT_URI.";
+  if (m.includes("invalid platform app") || m.includes("invalid client_id") || m.includes("client_id"))
+    return "Instagram app ID/secret is wrong. The admin needs to use the Instagram app ID and secret (not the Facebook ones) in INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET.";
+  if (m.includes("scope"))
+    return "Instagram refused the requested permissions. The admin needs to enable “instagram_business_basic” for the Meta app.";
+  if (m.includes("has been used") || m.includes("expired"))
+    return "That Instagram login link expired. Please click “Verify & connect Instagram” again.";
+  if (m.includes("personal") || m.includes("professional account") || m.includes("not a business"))
+    return "Only Instagram Business or Creator accounts can connect. Switch it in Instagram → Settings → Account type and tools, then try again.";
+  return raw;
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const appUrl = getExternalOrigin(request);
@@ -10,7 +31,13 @@ export async function GET(request: Request) {
   const oauthError = url.searchParams.get("error_description") || url.searchParams.get("error_reason") || url.searchParams.get("error");
 
   if (oauthError) {
-    return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent(oauthError)}`);
+    return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent(friendlyError(oauthError))}`);
+  }
+  const appId = process.env.INSTAGRAM_APP_ID;
+  const appSecret = process.env.INSTAGRAM_APP_SECRET;
+  const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
+  if (!appId || !appSecret || !redirectUri) {
+    return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent("Instagram OAuth is not configured.")}`);
   }
   if (!code) {
     return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent("Missing authorization code.")}`);
@@ -23,10 +50,6 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.redirect(`${appUrl}/login`);
 
   try {
-    const appId = process.env.INSTAGRAM_APP_ID!;
-    const appSecret = process.env.INSTAGRAM_APP_SECRET!;
-    const redirectUri = process.env.INSTAGRAM_REDIRECT_URI!;
-
     // 1. Exchange the auth code for a short-lived token (POST, form-encoded —
     // Instagram Login's token endpoint, unlike Facebook's, doesn't accept GET).
     const shortLivedRes = await fetch("https://api.instagram.com/oauth/access_token", {
@@ -107,7 +130,7 @@ export async function GET(request: Request) {
       `${appUrl}/creator/social?meta_success=${encodeURIComponent(`@${profile.username} connected — ${followers.toLocaleString("en-IN")} followers.`)}`,
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Something went wrong connecting Instagram.";
+    const message = friendlyError(err instanceof Error ? err.message : "Something went wrong connecting Instagram.");
     return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent(message)}`);
   }
 }
