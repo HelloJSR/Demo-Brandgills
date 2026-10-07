@@ -78,6 +78,7 @@ export async function uploadVerificationDoc(audience: VerificationAudience, docK
     await admin.from("creator_profiles").update({ verification_status: "unverified" }).eq("profile_id", profile.id).eq("verification_status", "rejected");
   }
   revalidatePath("/creator/profile/edit");
+  revalidatePath("/creator/verification");
   revalidatePath("/brand/profile");
   revalidatePath("/pending-approval");
   return { success: `${req.label} uploaded.` };
@@ -104,6 +105,8 @@ export async function submitCreatorVerification(_prev: VerificationActionState, 
     .eq("profile_id", profile.id);
   if (error) return { error: error.message };
   revalidatePath("/creator/profile/edit");
+  // "layout" so the sidebar gate (under review / locked) updates straight away.
+  revalidatePath("/creator", "layout");
   revalidatePath("/admin/verifications");
   return { success: "Submitted for review — we'll notify you once it's approved." };
 }

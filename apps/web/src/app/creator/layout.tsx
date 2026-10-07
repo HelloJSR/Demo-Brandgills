@@ -7,6 +7,7 @@ import { getPendingSignatureCount } from "@/lib/agreement-data";
 import { getDeliverablesActionCount } from "@/lib/deliverables-data";
 import { getShellExtras } from "@/lib/shell-extras";
 import { navFeatureLocks } from "@/lib/features";
+import { creatorGateApplies, type GateStatus } from "@/lib/creator-gate";
 
 export default async function CreatorLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("creator");
@@ -19,7 +20,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       .eq("profile_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(20),
-    supabase.from("creator_profiles").select("avatar_url").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("creator_profiles").select("avatar_url, verification_status").eq("profile_id", profile.id).maybeSingle(),
     getUnreadChatCount(profile.id, "creator"),
     getPendingSignatureCount(profile.id, "creator"),
     getDeliverablesActionCount(profile.id, "creator"),
@@ -39,6 +40,10 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
 
   const name = profile.full_name || profile.username || "Creator";
 
+  // A new creator who isn't verified yet only gets the Verification section.
+  const verification = creatorProfile?.verification_status ?? "unverified";
+  const verificationGate: GateStatus | null = creatorGateApplies(profile.created_at) && verification !== "verified" ? (verification as GateStatus) : null;
+
   const navBadges = {
     chat: chatUnread,
     agreements: pendingSignatures,
@@ -56,6 +61,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       notifications={notifications}
       navBadges={navBadges}
       navLocks={navLocks}
+      verificationGate={verificationGate}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}

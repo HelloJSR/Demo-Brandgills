@@ -8,19 +8,24 @@ import type { BrandPrefs, DiscoveryCreator } from "@/lib/discovery-types";
 
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getAccessRule, maskName } from "@/lib/access";
+import { creatorsHiddenFromBrands, isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 
 export type { DiscoveryCreator } from "@/lib/discovery-types";
 
 export async function getDiscoverableCreators(brandId: string): Promise<DiscoveryCreator[]> {
   const supabase = await createClient();
-  const { data: profiles } = await supabase
+  const { data: allProfiles } = await supabase
     .from("creator_profiles")
     .select("profile_id, location, categories, languages, price_from, verified, featured, avatar_url, availability")
     .eq("is_public", true)
     // Admin-featured creators (Admin → Ratings & Featured) lead the list.
     .order("featured", { ascending: false })
     .limit(300);
-  if (!profiles || profiles.length === 0) return [];
+  if (!allProfiles || allProfiles.length === 0) return [];
+  // Creators still waiting for BrandGills to verify their documents aren't shown to brands.
+  const hidden = await creatorsHiddenFromBrands(allProfiles.map((p) => p.profile_id));
+  const profiles = hidden.size ? allProfiles.filter((p) => !hidden.has(p.profile_id)) : allProfiles;
+  if (profiles.length === 0) return [];
 
   const ids = profiles.map((p) => p.profile_id);
   // profiles is RLS-locked to "own row only" — a brand has no relationship
@@ -91,6 +96,7 @@ export async function getUnlockedCreatorMediaKit(
   brandId: string,
   creatorId: string,
 ): Promise<{ name: string; username: string | null; mediaKit: MediaKitData } | null> {
+  if (await isCreatorHiddenFromBrands(creatorId)) return null;
   const supabase = await createClient();
   const { data: unlock } = await supabase
     .from("creator_unlocks")

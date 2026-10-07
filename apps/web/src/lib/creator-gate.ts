@@ -1,0 +1,26 @@
+// New creators only get the Verification section until their documents are
+// submitted and approved by BrandGills; every other panel stays locked.
+//
+// Only creators who joined on or after CREATOR_GATE_FROM are gated, so
+// accounts that already exist keep working exactly as before. To change the
+// date set CREATOR_VERIFICATION_GATE_FROM (ISO date) on the server; to switch
+// the gate off completely set CREATOR_VERIFICATION_GATE=off.
+
+export const VERIFICATION_PATH = "/creator/verification";
+
+const DEFAULT_GATE_FROM = "2026-10-07T00:00:00Z";
+
+/** Server-side only (reads the environment). */
+export function creatorGateApplies(createdAt: string | null | undefined): boolean {
+  if (process.env.CREATOR_VERIFICATION_GATE === "off") return false;
+  const from = new Date(process.env.CREATOR_VERIFICATION_GATE_FROM || DEFAULT_GATE_FROM).getTime();
+  const created = createdAt ? new Date(createdAt).getTime() : NaN;
+  return Number.isFinite(created) && Number.isFinite(from) && created >= from;
+}
+
+/** The one creator section a not-yet-verified creator can open. */
+export function isGateAllowedPath(pathname: string): boolean {
+  return pathname === VERIFICATION_PATH || pathname.startsWith(`${VERIFICATION_PATH}/`);
+}
+
+export type GateStatus = "unverified" | "pending" | "rejected";

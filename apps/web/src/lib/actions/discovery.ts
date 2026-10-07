@@ -7,6 +7,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessCost } from "@brandgills/shared";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
+import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -20,6 +21,7 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
   if (profile.account_type !== "brand" && profile.account_type !== "agency") {
     return { error: "Only brands can unlock creators." };
   }
+  if (await isCreatorHiddenFromBrands(creatorId)) return { error: "This creator isn't available." };
   const supabase = await createClient();
 
   const { data: existing } = await supabase

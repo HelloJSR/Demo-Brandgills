@@ -11335,3 +11335,24 @@ tr.drw-row:focus-visible {
 .pay-summary-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .pay-skel { border-radius: 8px; background: linear-gradient(90deg, rgba(128, 128, 128, 0.14) 25%, rgba(128, 128, 128, 0.26) 37%, rgba(128, 128, 128, 0.14) 63%); background-size: 400% 100%; animation: social-shimmer 1.6s ease infinite; }
 @media (prefers-reduced-motion: reduce) { .pay-skel { animation: none; } }
+
+/* ---- Creator verification gate: banner on the Verification page + popups ---- */
+.vg-banner { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); margin-bottom: 4px; }
+.vg-banner-icon { width: 42px; height: 42px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--color-gold-soft); color: var(--color-gold-light); }
+.vg-banner-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.vg-banner-top b { font-size: 15px; }
+.vg-banner p { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.55; }
+.vg-banner .vg-banner-meta { color: var(--color-muted); font-size: 12px; }
+.vg-status { padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-muted); }
+.vg-banner-warn { border-color: var(--color-warning, #d9a856); }
+.vg-banner-warn .vg-banner-icon, .vg-status-warn { background: var(--color-warning-bg, rgba(217, 168, 86, 0.16)); color: var(--color-warning, #d9a856); }
+.vg-banner-ok .vg-banner-icon, .vg-status-ok { background: var(--color-success-bg); color: var(--color-success); }
+.vg-banner-danger .vg-banner-icon, .vg-status-danger { background: var(--color-danger-bg, rgba(220, 70, 70, 0.14)); color: var(--color-danger, #dc4646); }
+.vg-popup { text-align: center; padding: 6px 4px 2px; }
+.vg-popup-icon { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--color-gold-soft); color: var(--color-gold-light); }
+.vg-popup h3 { margin: 0 0 8px; font-size: 19px; }
+.vg-popup p { margin: 0 0 10px; color: var(--color-text-secondary); font-size: 13.5px; line-height: 1.6; }
+.vg-steps { list-style: none; margin: 14px 0 4px; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.vg-steps li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 13px; }
+.vg-steps li span { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--color-gold-soft); color: var(--color-gold-light); font-size: 11px; font-weight: 700; }
+.vg-popup-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }

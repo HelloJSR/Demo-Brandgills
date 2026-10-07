@@ -15,6 +15,7 @@ import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@br
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
+import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -95,7 +96,7 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
   if (usagePreset === "Custom" && !usageCustom) return { error: "Describe the custom usage rights." };
 
   const creator = await findCreatorByUsername(creatorUsername);
-  if (!creator) return { error: `No creator found with username @${creatorUsername}.` };
+  if (!creator || (await isCreatorHiddenFromBrands(creator.id))) return { error: `No creator found with username @${creatorUsername}.` };
 
   // Access Control: inviting a creator may be turned off or cost credits.
   const inviteGate = await gateActionFeature(profile.id, "brand.invite");

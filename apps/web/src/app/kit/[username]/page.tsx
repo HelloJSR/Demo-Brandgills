@@ -7,6 +7,7 @@ import { MediaKitContent } from "@/components/creator/MediaKitContent";
 import { Icon } from "@/components/icons/Icon";
 import { getReviewsWithReviewers, getOnTimePostingRate } from "@/lib/media-kit-data";
 import { kitSlug } from "@/lib/media-kit-link";
+import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 import { getInfluencerScore } from "@/lib/influencer-score";
 import { InfluencerScoreCard } from "@/components/creator/InfluencerScoreCard";
 import type { CreatorProfile, CreatorService } from "@brandgills/shared";
@@ -26,6 +27,8 @@ async function getCreator(username: string) {
     .eq("account_type", "creator")
     .maybeSingle();
   if (!profile || profile.status !== "active") return null;
+  // Not shown until BrandGills has verified the creator.
+  if (await isCreatorHiddenFromBrands(profile.id)) return null;
   const { data: creatorProfile } = await admin.from("creator_profiles").select("*").eq("profile_id", profile.id).maybeSingle<CreatorProfile>();
   if (!creatorProfile || creatorProfile.is_public === false) return null;
   return { profile, creatorProfile };

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { CurrencyGlyph } from "@/components/icons/CurrencyGlyph";
+import { VerificationGate } from "@/components/creator/VerificationGate";
+import { isGateAllowedPath, type GateStatus } from "@/lib/creator-gate";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
 import { SearchPalette } from "./SearchPalette";
@@ -136,6 +138,8 @@ export function AppShell(props: {
   navBadges?: Record<string, number>;
   /** Access Control: route → "off" (hidden from the sidebar) or "locked" (lock icon until unlocked). */
   navLocks?: Record<string, "off" | "locked">;
+  /** Creators not verified yet: every section except Verification is locked behind a popup. */
+  verificationGate?: GateStatus | null;
   /** Live admin announcements / maintenance notice shown above the page. */
   banners?: ShellBanner[];
   /** Auto sign-out after this many idle minutes (admin setting). */
@@ -168,6 +172,7 @@ function AppShellInner({
   notifications,
   navBadges = {},
   navLocks = {},
+  verificationGate = null,
   banners = [],
   idleTimeoutMinutes,
   roleLabel,
@@ -189,6 +194,8 @@ function AppShellInner({
   navBadges?: Record<string, number>;
   /** Access Control: route → "off" (hidden from the sidebar) or "locked" (lock icon until unlocked). */
   navLocks?: Record<string, "off" | "locked">;
+  /** Creators not verified yet: every section except Verification is locked behind a popup. */
+  verificationGate?: GateStatus | null;
   banners?: ShellBanner[];
   idleTimeoutMinutes?: number;
   roleLabel?: string;
@@ -383,6 +390,11 @@ function AppShellInner({
                       {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
                       {navLocks[item.href] === "locked" && (
                         <span className="nav-lock" title="Unlock with credits">
+                          <Icon name="lock" size={12} />
+                        </span>
+                      )}
+                      {verificationGate && !isGateAllowedPath(item.href) && (
+                        <span className="nav-lock" title="Unlocks after verification">
                           <Icon name="lock" size={12} />
                         </span>
                       )}
@@ -662,6 +674,7 @@ function AppShellInner({
           {children}
         </main>
         {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}
+        {verificationGate && <VerificationGate status={verificationGate} name={name} />}
       </div>
     </div>
   );

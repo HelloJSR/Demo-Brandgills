@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminCanAccess, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
+import { creatorGateApplies, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
 
 // Header used to hand the profile row middleware already fetched down to the
 // Server Component render, so requireRole()/getCurrentProfile() don't redo
@@ -134,6 +135,24 @@ export async function updateSession(request: NextRequest) {
         const url = request.nextUrl.clone();
         url.pathname = dashboardPathFor(profile.account_type);
         return NextResponse.redirect(url);
+      }
+
+      // New creators: only the Verification section opens until their documents
+      // are submitted and approved (the sidebar shows a popup for the rest).
+      if (
+        requestedRole === "creator" &&
+        profile.account_type === "creator" &&
+        profile.status === "active" &&
+        !isGateAllowedPath(pathname) &&
+        creatorGateApplies(profile.created_at)
+      ) {
+        const { data: cp } = await supabase.from("creator_profiles").select("verification_status").eq("profile_id", profile.id).maybeSingle<{ verification_status: string }>();
+        if (cp?.verification_status !== "verified") {
+          const url = request.nextUrl.clone();
+          url.pathname = VERIFICATION_PATH;
+          url.search = "";
+          return NextResponse.redirect(url);
+        }
       }
 
       // Admin team roles (migration 0048): a limited admin only opens their own sections.
