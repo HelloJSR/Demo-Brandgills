@@ -430,6 +430,7 @@ export const CAMPAIGN_AUDIENCE_LOCATIONS = [
 ] as const;
 
 export const FOLLOWER_TIERS = [
+  { value: "starter", label: "Starter (0 – 1K)" },
   { value: "nano", label: "Nano (1K – 10K)" },
   { value: "micro", label: "Micro (10K – 50K)" },
   { value: "mid", label: "Mid (50K – 250K)" },

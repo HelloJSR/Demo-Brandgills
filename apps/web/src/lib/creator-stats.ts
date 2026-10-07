@@ -29,18 +29,20 @@ export function totalFollowers(accounts: SocialAccountStat[]): number {
  *  (packages/shared) labels — used wherever a follower-tier filter needs
  *  to be applied against real numbers rather than just displaying the
  *  static label list. */
-export function tierForFollowers(count: number): "nano" | "micro" | "mid" | "macro" | "mega" {
+export function tierForFollowers(count: number): "starter" | "nano" | "micro" | "mid" | "macro" | "mega" {
   if (count >= 1_000_000) return "mega";
   if (count >= 250_000) return "macro";
   if (count >= 50_000) return "mid";
   if (count >= 10_000) return "micro";
-  return "nano";
+  if (count >= 1_000) return "nano";
+  return "starter";
 }
 
 // Same numeric boundaries as tierForFollowers above, keyed by tier value —
 // lets a campaign's follower_tier be checked against a real follower count
 // instead of just displayed as a label.
 const FOLLOWER_TIER_RANGES: Record<string, { min: number; max: number | null }> = {
+  starter: { min: 0, max: 999 },
   nano: { min: 1_000, max: 10_000 },
   micro: { min: 10_000, max: 50_000 },
   mid: { min: 50_000, max: 250_000 },

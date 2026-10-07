@@ -77,6 +77,7 @@ export const SORT_PRESETS: { label: string; value: DiscoverySortBy }[] = [
 ];
 
 const FOLLOWER_TIERS = [
+  { label: "Starter (0 - 1K)", min: 0, max: 999 },
   { label: "Nano (1K - 10K)", min: 1000, max: 10000 },
   { label: "Micro (10K - 100K)", min: 10000, max: 100000 },
   { label: "Mid (100K - 1M)", min: 100000, max: 1000000 },

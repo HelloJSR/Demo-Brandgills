@@ -57,6 +57,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       name={name}
       avatarUrl={creatorProfile?.avatar_url ?? null}
       walletBalance={profile.wallet_balance ?? 0}
+      credits={profile.credits ?? 0}
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}

@@ -11648,3 +11648,9 @@ tr.drw-row:focus-visible {
     align-items: flex-start;
   }
 }
+
+/* Top bar: credits chip next to the wallet balance */
+.wallet-chip.credits-chip .chip-label {
+  font-size: 11px;
+  color: var(--color-muted);
+}

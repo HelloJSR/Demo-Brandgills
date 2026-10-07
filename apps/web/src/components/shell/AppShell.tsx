@@ -131,6 +131,8 @@ export function AppShell(props: {
   name: string;
   avatarUrl?: string | null;
   walletBalance: number;
+  /** Credits balance shown next to the wallet in the top bar. */
+  credits?: number;
   /** Viewer country — the wallet chip shows the balance in its currency. */
   country?: string | null;
   notifications: ShellNotification[];
@@ -171,6 +173,7 @@ function AppShellInner({
   name,
   avatarUrl,
   walletBalance,
+  credits,
   country,
   notifications,
   navBadges = {},
@@ -192,6 +195,8 @@ function AppShellInner({
   name: string;
   avatarUrl?: string | null;
   walletBalance: number;
+  /** Credits balance shown next to the wallet in the top bar. */
+  credits?: number;
   /** Viewer country — the wallet chip shows the balance in its currency. */
   country?: string | null;
   notifications: ShellNotification[];
@@ -517,12 +522,23 @@ function AppShellInner({
             )}
             <ThemeToggle />
             {!consoleChrome && (
-              <Link href={`/${role}/wallet`} className="wallet-chip" title={`Wallet & Credits (${currencyForCountry(country).code})`}>
-                <span className="coin">
-                  <CurrencyGlyph country={country} size={13} />
-                </span>
-                <span>{fmtNumber(Math.round(inrToLocal(walletBalance, country)))}</span>
-              </Link>
+              <>
+                {credits !== undefined && (
+                  <Link href={`/${role}/wallet`} className="wallet-chip credits-chip" title="Credits balance — used for unlocks and AI tools">
+                    <span className="coin">
+                      <Icon name="ai" size={13} />
+                    </span>
+                    <span>{credits.toLocaleString("en-IN")}</span>
+                    <span className="chip-label hide-mobile">credits</span>
+                  </Link>
+                )}
+                <Link href={`/${role}/wallet`} className="wallet-chip" title={`Wallet balance in ${currencyForCountry(country).code}`}>
+                  <span className="coin">
+                    <CurrencyGlyph country={country} size={13} />
+                  </span>
+                  <span>{fmtNumber(Math.round(inrToLocal(walletBalance, country)))}</span>
+                </Link>
+              </>
             )}
 
             <div style={{ position: "relative" }}>

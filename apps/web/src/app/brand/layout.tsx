@@ -79,6 +79,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       role="brand"
       name={actor ? actor.name : name}
       walletBalance={profile.wallet_balance ?? 0}
+      credits={profile.credits ?? 0}
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}
