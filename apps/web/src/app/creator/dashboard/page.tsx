@@ -11,6 +11,8 @@ import { fmtCurrencyLocalized } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/server";
 import { findStaleAccounts } from "@/lib/social-health";
 import { ReconnectBanner } from "@/components/creator/ReconnectBanner";
+import { ProfileSetupBar } from "@/components/creator/ProfileChecklist";
+import { buildCreatorChecklist } from "@/lib/creator-checklist";
 
 // Creator home — portfolio-style layout: a hero with the creator front and
 // centre, then "sections" (overview, studio, reach, work, reviews, up next),
@@ -61,6 +63,19 @@ export default async function CreatorDashboardPage() {
   const niche = cp?.categories?.[0] ?? "Creator";
   const earnings = fmtCurrencyLocalized(data.earningsThisMonth, profile.country);
   const completion = Math.round(data.profileCompletionPct);
+  const checklist = buildCreatorChecklist({
+    avatarUrl: cp?.avatar_url,
+    bio: cp?.bio,
+    categories: cp?.categories,
+    location: cp?.location,
+    priceFrom: cp?.price_from,
+    socials: data.socialAccounts.length,
+    portfolio: data.portfolioCount,
+    services: data.servicesCount,
+  });
+  // The sign-in session id: hiding a bar lasts until the next login.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const sessionKey = String((claimsData?.claims as { session_id?: string } | undefined)?.session_id ?? profile.id);
   const available = (cp?.availability ?? "Available") === "Available";
   const accounts = [...data.socialAccounts].sort((a, b) => b.followers - a.followers);
   const maxFollowers = Math.max(1, ...accounts.map((a) => a.followers));
@@ -86,6 +101,11 @@ export default async function CreatorDashboardPage() {
 
   return (
     <div className="db">
+      <ProfileSetupBar
+        items={checklist.items.filter((i) => !i.done).map(({ key, label, hint, href, cta, icon }) => ({ key, label, hint, href, cta, icon }))}
+        pct={checklist.pct}
+        sessionKey={sessionKey}
+      />
       <ReconnectBanner accounts={staleAccounts} />
       {/* ---------------- Hero ---------------- */}
       <section className="db-hero">

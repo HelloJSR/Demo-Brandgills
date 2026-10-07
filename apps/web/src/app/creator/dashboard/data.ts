@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { buildCreatorChecklist } from "@/lib/creator-checklist";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { parseDeliverableTypes } from "@/lib/deliverables";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -256,16 +257,17 @@ export async function getCreatorDashboardData(profileId: string, country: string
     createdAt: n.created_at,
   }));
 
-  const completionChecks = [
-    !!creatorProfile?.bio,
-    (creatorProfile?.categories?.length ?? 0) > 0,
-    !!creatorProfile?.location,
-    !!creatorProfile?.price_from,
-    (socialAccounts?.length ?? 0) > 0,
-    (portfolioCount ?? 0) > 0,
-    (servicesCount ?? 0) > 0,
-  ];
-  const profileCompletionPct = (completionChecks.filter(Boolean).length / completionChecks.length) * 100;
+  // Same checklist as Find Collaborations, so the two percentages always agree.
+  const profileCompletionPct = buildCreatorChecklist({
+    avatarUrl: creatorProfile?.avatar_url,
+    bio: creatorProfile?.bio,
+    categories: creatorProfile?.categories,
+    location: creatorProfile?.location,
+    priceFrom: creatorProfile?.price_from,
+    socials: socialAccounts?.length ?? 0,
+    portfolio: portfolioCount ?? 0,
+    services: servicesCount ?? 0,
+  }).pct;
 
   return {
     creatorProfile: creatorProfile ?? null,
