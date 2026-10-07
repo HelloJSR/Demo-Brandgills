@@ -458,3 +458,38 @@
     width: 140px;
   }
 }
+
+/* Billing history rows open their invoice / receipt */
+.bl-table tbody tr.clickable {
+  cursor: pointer;
+}
+.bl-doc {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+.bl-doc small {
+  font-size: 10.5px;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.bl-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.bl-act {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+}
+.bl-act:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}

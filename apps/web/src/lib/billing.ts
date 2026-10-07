@@ -21,6 +21,8 @@ export interface BillingRow {
   feeInr: number | null;
   /** Platform invoice number, when BrandGills charged / invoiced this. */
   invoice: string | null;
+  /** The document that opens from this row: a tax invoice (plans, credit packs) or a receipt (wallet movements). */
+  doc: { type: "invoice" | "receipt"; number: string } | null;
   status: "Paid" | "Completed" | "Refunded";
 }
 
@@ -43,6 +45,12 @@ const WALLET_KIND: Record<string, { kind: BillingKind; title: string }> = {
   admin_deduction: { kind: "other", title: "Adjustment by BrandGills" },
 };
 
+/** Receipt number for a wallet movement — stable, derived from the ledger row. */
+export function receiptNo(id: string, date: string): string {
+  const d = new Date(date);
+  return `BG-RC-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}-${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+}
+
 const titleCase = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export async function getBillingOverview(profileId: string): Promise<BillingOverview> {
@@ -55,7 +63,14 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
 
   const rows: BillingRow[] = [];
 
-  for (const w of (wallet.data ?? []) as { id: string; type: string; description: string; amount: number; direction: string; created_at: string; platform_fee?: number | null }[]) {
+  const walletRows = (wallet.data ?? []) as { id: string; type: string; description: string; amount: number; direction: string; created_at: string; platform_fee?: number | null; collaboration_id?: string | null }[];
+  // A collaboration paid from the campaign's already-secured budget has a release (credit) next to its hold (debit): wallet unchanged.
+  const releasedFor = new Map<string, number>();
+  for (const w of walletRows) if (w.type === "campaign_escrow_release" && w.collaboration_id) releasedFor.set(w.collaboration_id, (releasedFor.get(w.collaboration_id) ?? 0) + Number(w.amount));
+
+  for (const w of walletRows) {
+    if (w.type === "campaign_escrow_release") continue;
+    const fromCampaign = w.type === "escrow_hold" && w.collaboration_id ? Math.min(Number(w.amount), releasedFor.get(w.collaboration_id) ?? 0) : 0;
     const meta = WALLET_KIND[w.type] ?? { kind: "other" as BillingKind, title: titleCase(w.type) };
     const amount = Number(w.amount) || 0;
     const fee = w.platform_fee != null ? Number(w.platform_fee) : null;
@@ -64,11 +79,12 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
       date: w.created_at,
       kind: meta.kind,
       title: meta.title,
-      description: w.description,
-      amountInr: w.direction === "credit" ? amount : -amount,
+      description: fromCampaign > 0 ? `${w.description} — already secured with the campaign, so ${fromCampaign >= amount ? "nothing" : "only the remainder"} was taken from your wallet` : w.description,
+      amountInr: w.direction === "credit" ? amount : -(amount - fromCampaign),
       feeInr: fee && fee > 0 ? fee : null,
       // The commission BrandGills keeps on a payout is a platform invoice.
       invoice: w.type === "collaboration_payout" && fee && fee > 0 ? invoiceNo("commission", w.id, w.created_at) : null,
+      doc: { type: "receipt", number: receiptNo(w.id, w.created_at) },
       status: meta.kind === "refund" ? "Refunded" : "Completed",
     });
   }
@@ -84,6 +100,7 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
       amountInr: -price,
       feeInr: null,
       invoice: price > 0 ? invoiceNo("credits", c.id, c.created_at) : null,
+      doc: price > 0 ? { type: "invoice", number: invoiceNo("credits", c.id, c.created_at) } : null,
       status: "Paid",
     });
   }
@@ -100,6 +117,7 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
       amountInr: -price,
       feeInr: null,
       invoice: price > 0 ? invoiceNo("membership", m.id, m.created_at) : null,
+      doc: price > 0 ? { type: "invoice", number: invoiceNo("membership", m.id, m.created_at) } : null,
       status: "Paid",
     });
   }

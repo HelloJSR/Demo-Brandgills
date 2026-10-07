@@ -286,7 +286,9 @@ function StageActions({
     if (isBrand) {
       return (
         <div>
-          <p className="text-sm text-muted mb-12">Secure the funds so the creator can start work — funds are held securely until you approve the content.</p>
+          <p className="text-sm text-muted mb-12">
+            Secure the funds so the creator can start work — they are held securely until you approve the content. If this campaign&apos;s budget is already secured, this collaboration is paid from it and nothing more is deducted from your wallet.
+          </p>
           <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label="Secure Funds" pendingLabel="Funding…" />
         </div>
       );

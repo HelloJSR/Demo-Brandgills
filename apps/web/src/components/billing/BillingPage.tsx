@@ -164,7 +164,7 @@ export async function BillingPage({ profile, portal }: { profile: Profile; porta
         </div>
       </div>
 
-      <BillingHistory rows={overview.rows} country={profile.country} />
+      <BillingHistory rows={overview.rows} country={profile.country} portal={portal} />
     </div>
   );
 }

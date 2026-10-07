@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -32,7 +34,8 @@ const KIND_ICON: Record<BillingKind, IconName> = {
 
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-export function BillingHistory({ rows, country }: { rows: BillingRow[]; country: string | null }) {
+export function BillingHistory({ rows, country, portal }: { rows: BillingRow[]; country: string | null; portal: "brand" | "creator" }) {
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const money = (inr: number) => fmtCurrencyLocalized(Math.abs(inr), country);
@@ -56,8 +59,8 @@ export function BillingHistory({ rows, country }: { rows: BillingRow[]; country:
           </label>
           <ExportCsvButton
             filename="billing-history.csv"
-            headers={["Date", "Type", "Description", "Amount", "Direction", "Platform fee", "Invoice", "Status"]}
-            rows={shown.map((r) => [fmtDay(r.date), r.title, r.description, money(r.amountInr), r.amountInr >= 0 ? "In" : "Out", r.feeInr ? money(r.feeInr) : "", r.invoice ?? "", r.status])}
+            headers={["Date", "Type", "Description", "Amount", "Direction", "Platform fee", "Document", "Status"]}
+            rows={shown.map((r) => [fmtDay(r.date), r.title, r.description, money(r.amountInr), r.amountInr >= 0 ? "In" : "Out", r.feeInr ? money(r.feeInr) : "", r.doc?.number ?? "", r.status])}
           />
         </div>
       </div>
@@ -85,14 +88,15 @@ export function BillingHistory({ rows, country }: { rows: BillingRow[]; country:
               <tr>
                 <th>Date</th>
                 <th>Details</th>
-                <th>Invoice</th>
+                <th>Invoice / receipt</th>
                 <th>Status</th>
                 <th className="num">Amount</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} className={r.doc ? "clickable" : undefined} onClick={r.doc ? () => router.push(`/${portal}/billing/${r.id}`) : undefined}>
                   <td className="bl-date">{fmtDay(r.date)}</td>
                   <td>
                     <div className="bl-detail">
@@ -105,7 +109,16 @@ export function BillingHistory({ rows, country }: { rows: BillingRow[]; country:
                       </span>
                     </div>
                   </td>
-                  <td>{r.invoice ? <code className="bl-inv">{r.invoice}</code> : <span className="bl-muted">—</span>}</td>
+                  <td>
+                    {r.doc ? (
+                      <span className="bl-doc">
+                        <code className="bl-inv">{r.doc.number}</code>
+                        <small>{r.doc.type === "invoice" ? "Invoice" : "Receipt"}</small>
+                      </span>
+                    ) : (
+                      <span className="bl-muted">—</span>
+                    )}
+                  </td>
                   <td>
                     <span className={`bl-status s-${r.status.toLowerCase()}`}>{r.status}</span>
                   </td>
@@ -115,6 +128,18 @@ export function BillingHistory({ rows, country }: { rows: BillingRow[]; country:
                       {money(r.amountInr)}
                     </b>
                     {r.feeInr ? <small className="bl-fee">Fee {money(r.feeInr)}</small> : null}
+                  </td>
+                  <td className="bl-actions" onClick={(e) => e.stopPropagation()}>
+                    {r.doc && (
+                      <>
+                        <Link href={`/${portal}/billing/${r.id}`} className="bl-act" title={`View ${r.doc.type}`}>
+                          <Icon name="eye" size={14} />
+                        </Link>
+                        <Link href={`/${portal}/billing/${r.id}?print=1`} className="bl-act" title="Download PDF">
+                          <Icon name="download" size={14} />
+                        </Link>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

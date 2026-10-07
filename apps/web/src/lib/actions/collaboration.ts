@@ -557,7 +557,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
 
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id, amount, stage")
+    .select("id, brand_id, creator_id, amount, stage, campaign_id")
     .eq("id", collaborationId)
     .eq("brand_id", profile.id)
     .single();
@@ -565,27 +565,75 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for securing funds yet." };
 
   const amount = Number(collab.amount ?? 0);
-  if ((profile.wallet_balance ?? 0) < amount) {
-    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(amount, profile.country)} but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
+  const admin = createAdminClient();
+
+  // The campaign's budget was already secured when the brief was posted. This
+  // collaboration is paid from that first — the wallet is only debited for
+  // what the campaign's secured budget doesn't cover any more.
+  let fromCampaign = 0;
+  if (collab.campaign_id) {
+    const { data: lock } = await admin
+      .from("wallet_transactions")
+      .select("amount")
+      .eq("campaign_id", collab.campaign_id)
+      .eq("type", "campaign_escrow_lock")
+      .eq("profile_id", profile.id)
+      .maybeSingle();
+    if (lock) {
+      const { data: released } = await admin.from("wallet_transactions").select("amount").eq("campaign_id", collab.campaign_id).eq("type", "campaign_escrow_release");
+      const used = (released ?? []).reduce((s, r) => s + Number(r.amount), 0);
+      fromCampaign = Math.max(0, Math.min(amount, Number(lock.amount) - used));
+    }
+  }
+  const fromWallet = Math.round((amount - fromCampaign) * 100) / 100;
+  if ((profile.wallet_balance ?? 0) < fromWallet) {
+    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(fromWallet, profile.country)} more but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
   }
 
   // wallet_transactions is admin-insert-only under RLS — this action has
   // already validated ownership and balance above, so route the actual
   // ledger write through the service-role client.
-  const { error: txError } = await createAdminClient().from("wallet_transactions").insert({
+  if (fromCampaign > 0) {
+    // Moves that part of the campaign's secured budget onto this collaboration (wallet unchanged).
+    const { error: releaseError } = await admin.from("wallet_transactions").insert({
+      profile_id: profile.id,
+      type: "campaign_escrow_release",
+      description: "Released from the campaign's secured budget for a collaboration",
+      amount: fromCampaign,
+      direction: "credit",
+      collaboration_id: collaborationId,
+      campaign_id: collab.campaign_id,
+    });
+    if (releaseError) return { error: releaseError.message };
+  }
+  const { error: txError } = await admin.from("wallet_transactions").insert({
     profile_id: profile.id,
     type: "escrow_hold",
-    description: "Funds secured for collaboration",
+    description: fromCampaign > 0 ? "Funds secured for collaboration (from the campaign's secured budget)" : "Funds secured for collaboration",
     amount,
     direction: "debit",
     collaboration_id: collaborationId,
   });
-  if (txError) return { error: txError.message };
+  if (txError) {
+    if (fromCampaign > 0) {
+      // Put the release back so the campaign's budget stays secured.
+      await admin.from("wallet_transactions").insert({
+        profile_id: profile.id,
+        type: "campaign_escrow_lock",
+        description: "Campaign budget re-secured (collaboration funding did not complete)",
+        amount: fromCampaign,
+        direction: "debit",
+        collaboration_id: collaborationId,
+        campaign_id: collab.campaign_id,
+      });
+    }
+    return { error: txError.message };
+  }
 
   await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
   await notify(collab.creator_id, "payment", "Funds secured", "The brand secured the funds — you can start creating content.", "/creator/collaborations");
   revalidateCollab(collaborationId);
-  return { success: "Funds secured." };
+  return { success: fromCampaign >= amount && amount > 0 ? "Funds secured from your campaign's secured budget — nothing extra was deducted." : "Funds secured." };
 }
 
 // -----------------------------------------------------------------------

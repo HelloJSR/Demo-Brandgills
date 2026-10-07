@@ -240,13 +240,16 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     // to write it directly). This action has already validated the balance
     // and business rules above, so it's a trusted, server-only insert.
     const admin = createAdminClient();
-    const { error: txError } = await admin.from("wallet_transactions").insert({
+    const lockRow = {
       profile_id: profile.id,
       type: "campaign_escrow_lock",
       description: `Funds secured for campaign brief "${title}"`,
       amount: budget,
       direction: "debit",
-    });
+    };
+    // campaign_id comes from migration 0061; until it has run, lock without the link.
+    let { error: txError } = await admin.from("wallet_transactions").insert({ ...lockRow, campaign_id: campaign.id });
+    if (txError && /campaign_id/.test(txError.message)) ({ error: txError } = await admin.from("wallet_transactions").insert(lockRow));
     if (txError) {
       // The campaign row and its escrow lock must exist together or not at
       // all — PostgREST gives no cross-call transaction, so undo the insert
