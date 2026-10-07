@@ -14,10 +14,11 @@ import type { MembershipPlan, Profile } from "@brandgills/shared";
 export async function MembershipRequired({ profile, usage = [] }: { profile: Profile; usage?: PlanUsageRow[] }) {
   const supabase = await createClient();
   const [{ data: plans }, settings] = await Promise.all([
-    supabase.from("membership_plans").select("*").eq("active", true).in("audience", ["brand", "all"]).order("sort_order"),
+    supabase.from("membership_plans").select("*").eq("active", true).in("audience", profile.account_type === "creator" ? ["creator", "all"] : ["brand", "all"]).order("sort_order"),
     getPlatformSettings(),
   ]);
   const list = (plans ?? []) as MembershipPlan[];
+  const isCreator = profile.account_type === "creator";
   const active = hasActiveMembership(profile);
   const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - Date.now()) / 86_400_000)) : null;
   const current = active ? list.find((p) => p.name === profile.membership_plan) : undefined;
@@ -33,11 +34,13 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
           </span>
           <div className="mr-hero-text">
             <small>{active ? "Your membership" : "No active plan"}</small>
-            <h2>{active ? profile.membership_plan : "Choose a plan to unlock your brand panel"}</h2>
+            <h2>{active ? profile.membership_plan : "Choose a plan to unlock your panel"}</h2>
             <p>
               {active
                 ? `Valid until ${fmtDate(profile.membership_expires_at as string)} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
-                : "Campaigns, creator discovery, collaborations, AI tools and more come with a plan. Your profile, wallet, notifications, events and support are always open."}
+                : isCreator
+                  ? "Finding collaborations, chats, agreements, deliverables, AI tools and more come with a plan. Your profile, social accounts, wallet, notifications, events and support are always open."
+                  : "Campaigns, creator discovery, collaborations, AI tools and more come with a plan. Your profile, wallet, notifications, events and support are always open."}
             </p>
             {active && (
               <div className="mr-period" aria-hidden>
@@ -79,7 +82,7 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
       ) : (
         <div className="card mt-16">
           <p className="text-sm">No membership plans are available yet. Please check back soon or contact support.</p>
-          <Link href="/brand/support" className="btn btn-secondary btn-sm mt-8">
+          <Link href={isCreator ? "/creator/support" : "/brand/support"} className="btn btn-secondary btn-sm mt-8">
             Contact support
           </Link>
         </div>

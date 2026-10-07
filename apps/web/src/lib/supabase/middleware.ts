@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminCanAccess, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
-import { BRAND_MEMBERSHIP_PATH, brandNeedsMembership, isBrandGeneralPath } from "@/lib/brand-membership";
+import { BRAND_MEMBERSHIP_PATH, CREATOR_MEMBERSHIP_PATH, brandNeedsMembership, creatorNeedsMembership, isBrandGeneralPath, isCreatorGeneralPath } from "@/lib/brand-membership";
 import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
 
 // Header used to hand the profile row middleware already fetched down to the
@@ -212,6 +212,14 @@ export async function updateSession(request: NextRequest) {
       if (requestedRole === "brand" && profile.account_type === "brand" && profile.status === "active" && brandNeedsMembership(profile) && !isBrandGeneralPath(pathname)) {
         const url = request.nextUrl.clone();
         url.pathname = BRAND_MEMBERSHIP_PATH;
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+
+      // Same for a creator: only the general sections open until a plan is bought.
+      if (requestedRole === "creator" && profile.account_type === "creator" && profile.status === "active" && creatorNeedsMembership(profile) && !isCreatorGeneralPath(pathname)) {
+        const url = request.nextUrl.clone();
+        url.pathname = CREATOR_MEMBERSHIP_PATH;
         url.search = "";
         return NextResponse.redirect(url);
       }

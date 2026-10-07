@@ -54,6 +54,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "portfolio", label: "Portfolio", icon: "image", href: "/creator/portfolio" },
         { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
         { id: "verification", label: "Verification", icon: "shield", href: "/creator/verification" },
+        { id: "creatorMembership", label: "Membership", icon: "loyalty", href: "/creator/membership" },
       ],
     },
     {

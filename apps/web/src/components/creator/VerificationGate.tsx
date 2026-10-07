@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
-import { BRAND_MEMBERSHIP_PATH, isBrandGeneralPath } from "@/lib/brand-membership";
+import { isGeneralPath, membershipPathFor } from "@/lib/brand-membership";
 import { BRAND_VERIFICATION_PATH, VERIFICATION_PATH, isGatePathAllowed, type GateStatus } from "@/lib/creator-gate";
 
 type Portal = "creator" | "brand";
@@ -52,7 +52,7 @@ export function VerificationGate({ status, name, portal = "creator", kind = "ver
         return;
       }
       if (url.origin !== window.location.origin) return;
-      if (!url.pathname.startsWith(`/${portal}`) || (membership ? isBrandGeneralPath(url.pathname) : isGatePathAllowed(portal, url.pathname))) return;
+      if (!url.pathname.startsWith(`/${portal}`) || (membership ? isGeneralPath(portal, url.pathname) : isGatePathAllowed(portal, url.pathname))) return;
       e.preventDefault();
       e.stopPropagation();
       setPopup("lock");
@@ -64,7 +64,7 @@ export function VerificationGate({ status, name, portal = "creator", kind = "ver
   function goToVerification() {
     setPopup(null);
     if (membership) {
-      router.push(BRAND_MEMBERSHIP_PATH);
+      router.push(membershipPathFor(portal));
       return;
     }
     if (!isGatePathAllowed(portal, pathname)) router.push(verificationPath);
@@ -111,8 +111,12 @@ export function VerificationGate({ status, name, portal = "creator", kind = "ver
             <Icon name="loyalty" size={26} />
           </span>
           <h3>Pick a plan to unlock this section</h3>
-          <p>Campaigns, creator discovery, collaborations, AI tools and more are part of our membership plans. Choose the one that suits your brand and everything opens right away.</p>
-          <p>Your profile, wallet, notifications, events and support stay open for you.</p>
+          <p>
+            {brand
+              ? "Campaigns, creator discovery, collaborations, AI tools and more are part of our membership plans. Choose the one that suits your brand and everything opens right away."
+              : "Finding collaborations, chats, agreements, deliverables, AI tools and more are part of our membership plans. Choose the one that suits you and everything opens right away."}
+          </p>
+          <p>{brand ? "Your profile, wallet, notifications, events and support stay open for you." : "Your profile, social accounts, wallet, notifications, events and support stay open for you."}</p>
           <div className="vg-popup-actions">
             <button type="button" className="btn btn-secondary" onClick={() => setPopup(null)}>
               Close

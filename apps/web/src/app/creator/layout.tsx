@@ -8,6 +8,7 @@ import { getDeliverablesActionCount } from "@/lib/deliverables-data";
 import { getShellExtras } from "@/lib/shell-extras";
 import { navFeatureLocks } from "@/lib/features";
 import { creatorGateApplies, type GateStatus } from "@/lib/creator-gate";
+import { creatorNeedsMembership } from "@/lib/brand-membership";
 
 export default async function CreatorLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("creator");
@@ -63,6 +64,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       navBadges={navBadges}
       navLocks={navLocks}
       verificationGate={verificationGate}
+      membershipGate={creatorNeedsMembership(profile)}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}

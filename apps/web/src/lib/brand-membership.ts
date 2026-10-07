@@ -15,6 +15,46 @@ export function isBrandGeneralPath(pathname: string): boolean {
   return GENERAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+// Creators work the same way: everything that is part of the plans stays locked
+// until a plan is bought. Profile, social accounts, wallet, billing, notifications,
+// events and support are general and always open.
+export const CREATOR_MEMBERSHIP_PATH = "/creator/membership";
+const CREATOR_GENERAL_PATHS = [
+  "/creator/dashboard",
+  "/creator/profile",
+  "/creator/portfolio",
+  "/creator/media-kit",
+  "/creator/verification",
+  "/creator/social",
+  "/creator/membership",
+  "/creator/wallet",
+  "/creator/billing",
+  "/creator/notifications",
+  "/creator/support",
+  "/creator/calendar",
+];
+
+export function isCreatorGeneralPath(pathname: string): boolean {
+  return CREATOR_GENERAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/** Sections that stay open without a plan, for either portal. */
+export function isGeneralPath(portal: string, pathname: string): boolean {
+  return portal === "creator" ? isCreatorGeneralPath(pathname) : isBrandGeneralPath(pathname);
+}
+
+/** Where the "choose a plan" screen lives in each portal. */
+export function membershipPathFor(portal: string): string {
+  return portal === "creator" ? CREATOR_MEMBERSHIP_PATH : BRAND_MEMBERSHIP_PATH;
+}
+
+/** True when this creator has to buy a plan before the plan sections open. CREATOR_MEMBERSHIP_REQUIRED=off switches it off. */
+export function creatorNeedsMembership(profile: Pick<Profile, "account_type" | "membership_plan" | "membership_expires_at">): boolean {
+  if (process.env.CREATOR_MEMBERSHIP_REQUIRED === "off") return false;
+  if (profile.account_type !== "creator") return false;
+  return !hasActiveMembership(profile);
+}
+
 export const MEMBERSHIP_REQUIRED_MESSAGE = "Choose a membership plan to start creating campaigns.";
 
 export function hasActiveMembership(profile: Pick<Profile, "membership_plan" | "membership_expires_at">): boolean {
