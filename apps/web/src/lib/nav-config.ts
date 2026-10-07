@@ -54,7 +54,6 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "portfolio", label: "Portfolio", icon: "image", href: "/creator/portfolio" },
         { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
         { id: "verification", label: "Verification", icon: "shield", href: "/creator/verification" },
-        { id: "creatorMembership", label: "Membership", icon: "loyalty", href: "/creator/membership" },
       ],
     },
     {
@@ -67,6 +66,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Finance",
       items: [
+        { id: "creatorMembership", label: "Membership", icon: "loyalty", href: "/creator/membership" },
         { id: "wallet", label: "Wallet, Credits & Membership", icon: "wallet", href: "/creator/wallet" },
         { id: "billing", label: "Billing", icon: "list", href: "/creator/billing" },
         { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
@@ -87,7 +87,6 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "brandProfile", label: "Brand Profile", icon: "building", href: "/brand/profile" },
         { id: "brandVerification", label: "Verification", icon: "shield", href: "/brand/verification" },
-        { id: "brandMembership", label: "Membership", icon: "loyalty", href: "/brand/membership" },
       ],
     },
     {
@@ -130,6 +129,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Finance",
       items: [
+        { id: "brandMembership", label: "Membership", icon: "loyalty", href: "/brand/membership" },
         { id: "wallet", label: "Wallet & Credits", icon: "wallet", href: "/brand/wallet" },
         { id: "payments", label: "Payments", icon: "dirham", href: "/brand/payments" },
         { id: "billing", label: "Billing", icon: "list", href: "/brand/billing" },

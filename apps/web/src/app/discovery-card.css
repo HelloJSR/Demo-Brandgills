@@ -1,0 +1,49 @@
+/* Brand → Creator Discovery card footer: "Unlock" and "Send Offer" always sit
+   side by side. Wide card: rate on the left, both buttons on the right. Narrow
+   card: the rate moves above and the two buttons share the row half and half. */
+
+.creator-disco-card {
+  container-type: inline-size;
+  container-name: disco-card;
+}
+.creator-disco-card .cdc-footer {
+  flex-wrap: wrap;
+}
+.creator-disco-card .cdc-actions {
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+.creator-disco-card .cdc-actions .btn {
+  white-space: nowrap;
+}
+
+@container disco-card (max-width: 420px) {
+  .creator-disco-card .cdc-footer > div:first-child {
+    width: 100%;
+  }
+  /* Two equal halves (Unlock is wrapped in a div for its error line). */
+  .creator-disco-card .cdc-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    margin-left: 0;
+  }
+  .creator-disco-card .cdc-actions > * {
+    min-width: 0;
+  }
+  .creator-disco-card .cdc-actions .btn {
+    width: 100%;
+    justify-content: center;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+@container disco-card (max-width: 250px) {
+  .creator-disco-card .cdc-actions .btn {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .creator-disco-card .cdc-actions .btn svg {
+    display: none;
+  }
+}
