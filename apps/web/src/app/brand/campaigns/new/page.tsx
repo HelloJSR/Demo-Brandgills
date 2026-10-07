@@ -12,10 +12,29 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { getFeatureConfig } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { accessCost } from "@brandgills/shared";
+import { brandNeedsMembership } from "@/lib/brand-membership";
+import { MembershipRequired } from "@/components/brand/MembershipRequired";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
   const profile = await getCurrentProfile();
+  // A brand needs one of the admin's membership plans before it can post a campaign.
+  if (brandNeedsMembership(profile)) {
+    return (
+      <div className="form-page-centered">
+        <PageHeader
+          title="Create New Campaign Brief"
+          sub="Post campaign requirements for creators — budget, slots, platforms and deadlines."
+          actions={
+            <Link href="/brand/campaigns" className="btn btn-secondary">
+              <Icon name="close" size={15} /> Cancel
+            </Link>
+          }
+        />
+        <MembershipRequired profile={profile} />
+      </div>
+    );
+  }
   const currency = currencyForCountry(profile.country);
   const supabase = await createClient();
   const [creators, { data: brandProfile }, settings, source] = await Promise.all([

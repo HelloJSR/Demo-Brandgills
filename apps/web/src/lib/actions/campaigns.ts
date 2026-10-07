@@ -13,6 +13,7 @@ import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
+import { brandNeedsMembership, MEMBERSHIP_REQUIRED_MESSAGE } from "@/lib/brand-membership";
 import {
   CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
@@ -49,6 +50,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   if (profile.account_type !== "brand" && profile.account_type !== "agency") {
     return { error: "Only brands can post a campaign brief." };
   }
+  if (brandNeedsMembership(profile)) return { error: MEMBERSHIP_REQUIRED_MESSAGE };
   const supabase = await createClient();
 
   const campaignType = String(formData.get("campaign_type") ?? "paid") as CampaignBriefType;

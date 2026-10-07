@@ -69,5 +69,8 @@ export async function activateMembership(profile: Profile, planId: string): Prom
   }
 
   revalidatePath(`/${profile.account_type}/wallet`);
+  // A brand's campaign form opens once it has a plan.
+  revalidatePath("/brand/campaigns");
+  revalidatePath("/brand/campaigns/new");
   return { success: renewing ? `${plan.name} renewed until ${expiresAt.toLocaleDateString("en-IN")}.` : `${plan.name} is now active.` };
 }

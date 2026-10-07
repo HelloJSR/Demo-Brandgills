@@ -10,6 +10,7 @@ import { CollabCard, SavedHeart } from "@/components/campaigns/CollabCard";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { verifiedBrandIds } from "@/lib/verification";
 import { CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
+import { brandNeedsMembership } from "@/lib/brand-membership";
 
 // Status badge colour on the card cover.
 const STATUS_TONE: Record<string, "muted" | "green" | "gold" | "red" | "blue"> = {
@@ -42,8 +43,26 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
   const brandLogoUrl = brandProfile?.logo_url ?? null;
   const brandVerified = (await verifiedBrandIds([{ id: profile.id, country: profile.country }])).has(profile.id);
 
+  const needsPlan = brandNeedsMembership(profile);
+
   return (
     <div>
+      {needsPlan && (
+        <div className="vg-banner vg-banner-info" style={{ marginBottom: 16 }}>
+          <span className="vg-banner-icon">
+            <Icon name="loyalty" size={22} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="vg-banner-top">
+              <b>Choose a membership plan to start creating campaigns</b>
+            </div>
+            <p>Pick one of our plans and the campaign form opens right away.</p>
+            <Link href="/brand/campaigns/new" className="btn btn-gold btn-sm mt-8">
+              View membership plans <Icon name="arrowRight" size={14} />
+            </Link>
+          </div>
+        </div>
+      )}
       <PageHeader
         title="Create Campaign & Brief Desk"
         sub="Post campaign briefs with custom requirements, target platforms, follower tiers, delivery modes, and secured budgets."
