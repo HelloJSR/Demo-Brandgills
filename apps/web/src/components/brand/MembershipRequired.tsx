@@ -6,10 +6,11 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { parsePlanLimits, type PlanUsageRow } from "@/lib/plan-limits";
 import { hasActiveMembership } from "@/lib/brand-membership";
+import { fmtDate } from "@/lib/format";
 import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
 import type { MembershipPlan, Profile } from "@brandgills/shared";
 
-/** The brand's membership: plan cards to choose from, and (once on a plan) how much of it is used. */
+/** The brand's membership: where it stands, how much of the plan is used, and the plans to choose from. */
 export async function MembershipRequired({ profile, usage = [] }: { profile: Profile; usage?: PlanUsageRow[] }) {
   const supabase = await createClient();
   const [{ data: plans }, settings] = await Promise.all([
@@ -19,50 +20,52 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
   const list = (plans ?? []) as MembershipPlan[];
   const active = hasActiveMembership(profile);
   const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - Date.now()) / 86_400_000)) : null;
+  const current = active ? list.find((p) => p.name === profile.membership_plan) : undefined;
+  const periodDays = current?.duration_days ?? 30;
+  const elapsedPct = active && daysLeft !== null ? Math.min(100, Math.max(0, Math.round(((periodDays - daysLeft) / periodDays) * 100))) : 0;
 
   return (
     <div className="mr-wrap">
-      <div className={`vg-banner vg-banner-${active ? "ok" : "info"}`}>
-        <span className="vg-banner-icon">
-          <Icon name={active ? "checkCircle" : "loyalty"} size={22} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="vg-banner-top">
-            <b>{active ? `You're on the ${profile.membership_plan} plan` : "Choose a membership plan to unlock your brand panel"}</b>
-            {active && <span className="vg-status vg-status-ok">{daysLeft} day{daysLeft === 1 ? "" : "s"} left</span>}
+      <section className={`mr-hero${active ? " on" : ""}`}>
+        <div className="mr-hero-main">
+          <span className="mr-hero-icon">
+            <Icon name={active ? "loyalty" : "lock"} size={24} />
+          </span>
+          <div className="mr-hero-text">
+            <small>{active ? "Your membership" : "No active plan"}</small>
+            <h2>{active ? profile.membership_plan : "Choose a plan to unlock your brand panel"}</h2>
+            <p>
+              {active
+                ? `Valid until ${fmtDate(profile.membership_expires_at as string)} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
+                : "Campaigns, creator discovery, collaborations, AI tools and more come with a plan. Your profile, wallet, notifications, events and support are always open."}
+            </p>
+            {active && (
+              <div className="mr-period" aria-hidden>
+                <u style={{ width: `${elapsedPct}%` }} />
+              </div>
+            )}
           </div>
-          <p>
-            {active
-              ? "Everything in your plan is open. Renew or switch below whenever you like."
-              : "Campaigns, creator discovery, collaborations, AI tools and more come with a plan. Pick one below and every section opens right away. Your profile, wallet, notifications, events and support are always open."}
-          </p>
         </div>
-      </div>
-
-      {usage.length > 0 && (
-        <div className="card mt-16">
-          <div className="card-header">
-            <h3>Your plan usage</h3>
-          </div>
-          <div className="mr-usage">
+        {usage.length > 0 && (
+          <div className="mr-tiles">
             {usage.map((u) => {
               const pct = Math.min(100, Math.round((u.used / u.limit) * 100));
               return (
-                <div className="mr-usage-row" key={u.key}>
-                  <span>{u.noun}</span>
+                <div className={`mr-tile${pct >= 100 ? " full" : ""}`} key={u.key}>
+                  <small>{u.noun}</small>
                   <b>
-                    {u.used.toLocaleString("en-IN")} / {u.limit.toLocaleString("en-IN")}
+                    {u.used.toLocaleString("en-IN")}
+                    <span> / {u.limit.toLocaleString("en-IN")}</span>
                   </b>
-                  <i className={pct >= 100 ? "full" : ""}>
+                  <i>
                     <u style={{ width: `${pct}%` }} />
                   </i>
                 </div>
               );
             })}
           </div>
-          <p className="text-xs text-muted mt-8">Counted from the day your current plan started.</p>
-        </div>
-      )}
+        )}
+      </section>
 
       {list.length > 0 ? (
         <MembershipPlans
