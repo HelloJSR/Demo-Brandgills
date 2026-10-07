@@ -54,8 +54,10 @@ export async function requireRole(role: AccountType): Promise<Profile> {
 
   if (!profile) redirect("/login");
   if (profile.status === "pending_verification") redirect("/verify-otp");
-  if (profile.status === "pending_approval") redirect("/pending-approval");
-  if (profile.status !== "active") redirect("/account-status");
+  // A brand waiting for approval still opens its portal (the proxy limits it to /brand/verification).
+  const pendingBrand = profile.status === "pending_approval" && role === "brand" && profile.account_type === "brand";
+  if (profile.status === "pending_approval" && !pendingBrand) redirect("/pending-approval");
+  if (profile.status !== "active" && !pendingBrand) redirect("/account-status");
   if (profile.account_type !== role) redirect(dashboardPathFor(profile.account_type));
 
   return profile;

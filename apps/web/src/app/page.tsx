@@ -26,7 +26,7 @@ export default async function Home() {
     redirect("/verify-otp");
   }
   if (profile.status === "pending_approval") {
-    redirect("/pending-approval");
+    redirect(profile.account_type === "brand" ? "/brand/verification" : "/pending-approval");
   }
   if (profile.status !== "active") {
     redirect("/account-status");

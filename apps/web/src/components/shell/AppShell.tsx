@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { CurrencyGlyph } from "@/components/icons/CurrencyGlyph";
 import { VerificationGate } from "@/components/creator/VerificationGate";
-import { isGateAllowedPath, type GateStatus } from "@/lib/creator-gate";
+import { isGatePathAllowed, type GateStatus } from "@/lib/creator-gate";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
 import { SearchPalette } from "./SearchPalette";
@@ -393,7 +393,7 @@ function AppShellInner({
                           <Icon name="lock" size={12} />
                         </span>
                       )}
-                      {verificationGate && !isGateAllowedPath(item.href) && (
+                      {verificationGate && !isGatePathAllowed(role, item.href) && (
                         <span className="nav-lock" title="Unlocks after verification">
                           <Icon name="lock" size={12} />
                         </span>
@@ -674,7 +674,7 @@ function AppShellInner({
           {children}
         </main>
         {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}
-        {verificationGate && <VerificationGate status={verificationGate} name={name} />}
+        {verificationGate && <VerificationGate status={verificationGate} name={name} portal={role === "brand" ? "brand" : "creator"} />}
       </div>
     </div>
   );

@@ -80,6 +80,7 @@ export async function uploadVerificationDoc(audience: VerificationAudience, docK
   revalidatePath("/creator/profile/edit");
   revalidatePath("/creator/verification");
   revalidatePath("/brand/profile");
+  revalidatePath("/brand/verification");
   revalidatePath("/pending-approval");
   return { success: `${req.label} uploaded.` };
 }

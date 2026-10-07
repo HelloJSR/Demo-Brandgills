@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { createClient } from "@/lib/supabase/server";
 import { BrandVerificationCard } from "@/components/verification/BrandVerificationCard";
@@ -15,6 +16,8 @@ export default async function PendingApprovalPage() {
   let brand: { id: string; country: string | null } | null = null;
   if (user) {
     const { data } = await supabase.from("profiles").select("status_reason, account_type, country").eq("id", user.id).maybeSingle();
+    // Brands now verify inside their portal, like creators.
+    if (data?.account_type === "brand") redirect("/brand/verification");
     infoRequest = data?.status_reason ?? null;
     if (data?.account_type === "brand") brand = { id: user.id, country: data.country ?? null };
   }

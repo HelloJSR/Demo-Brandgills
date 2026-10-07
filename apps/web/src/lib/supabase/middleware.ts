@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminCanAccess, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
-import { creatorGateApplies, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
+import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
 
 // Header used to hand the profile row middleware already fetched down to the
 // Server Component render, so requireRole()/getCurrentProfile() don't redo
@@ -113,9 +113,20 @@ export async function updateSession(request: NextRequest) {
 
     if (profile) {
       if (profile.status === "pending_approval" && requestedRole) {
-        const url = request.nextUrl.clone();
-        url.pathname = "/pending-approval";
-        return NextResponse.redirect(url);
+        if (profile.account_type === "brand" && requestedRole === "brand") {
+          // A brand waiting for approval works inside its own portal, but only
+          // the Verification section opens (the sidebar shows a popup for the rest).
+          if (!isBrandGateAllowedPath(pathname)) {
+            const url = request.nextUrl.clone();
+            url.pathname = BRAND_VERIFICATION_PATH;
+            url.search = "";
+            return NextResponse.redirect(url);
+          }
+        } else {
+          const url = request.nextUrl.clone();
+          url.pathname = "/pending-approval";
+          return NextResponse.redirect(url);
+        }
       }
 
       if (

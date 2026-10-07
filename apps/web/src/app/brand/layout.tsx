@@ -10,6 +10,8 @@ import { getShellExtras } from "@/lib/shell-extras";
 import { navFeatureLocks } from "@/lib/features";
 import { BUSINESS_TYPE_LABEL, businessTypeOf, WORKSPACE_ROLE_META, workspaceRoleAtLeast } from "@brandgills/shared";
 import { canManageClients, getActor, listWorkspaces } from "@/lib/workspace";
+import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
+import type { GateStatus } from "@/lib/creator-gate";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
@@ -54,6 +56,13 @@ export default async function BrandLayout({ children }: { children: ReactNode })
 
   const name = profile.business_name || profile.full_name || profile.username || "Brand";
 
+  // A brand waiting for approval only gets the Verification section.
+  let verificationGate: GateStatus | null = null;
+  if (profile.status === "pending_approval") {
+    const [reqs, docs] = await Promise.all([requirementsFor("brand", profile.country), uploadedDocs(profile.id, "brand")]);
+    verificationGate = profile.status_reason ? "rejected" : missingRequired(reqs, docs).length ? "unverified" : "pending";
+  }
+
   const navBadges = {
     chat: chatUnread,
     campaignApplications: pendingApplications,
@@ -70,6 +79,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       notifications={notifications}
       navBadges={navBadges}
       navLocks={locks}
+      verificationGate={verificationGate}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}

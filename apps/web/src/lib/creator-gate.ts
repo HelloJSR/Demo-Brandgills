@@ -24,3 +24,17 @@ export function isGateAllowedPath(pathname: string): boolean {
 }
 
 export type GateStatus = "unverified" | "pending" | "rejected";
+
+// Brands work the same way: while their business documents are being
+// reviewed (profile status "pending_approval") they only get the Verification
+// section of the brand portal; every other panel stays locked.
+export const BRAND_VERIFICATION_PATH = "/brand/verification";
+
+export function isBrandGateAllowedPath(pathname: string): boolean {
+  return pathname === BRAND_VERIFICATION_PATH || pathname.startsWith(`${BRAND_VERIFICATION_PATH}/`);
+}
+
+/** The one section a not-yet-verified creator / brand can open. */
+export function isGatePathAllowed(role: string, pathname: string): boolean {
+  return role === "brand" ? isBrandGateAllowedPath(pathname) : isGateAllowedPath(pathname);
+}
