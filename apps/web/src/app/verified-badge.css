@@ -1,0 +1,6 @@
+/* The verified tick (components/ui/VerifiedBadge.tsx) — one blue badge everywhere. */
+.vbadge { display: inline-block; flex: none; vertical-align: -0.16em; }
+/* On a photo: the badge sits on the corner, outside the round crop. */
+.avatar-badge-wrap { position: relative; flex: none; display: inline-flex; }
+.avatar-verified-badge { position: absolute; right: -4px; bottom: -4px; z-index: 1; display: inline-flex; padding: 1px; border-radius: 50%; background: var(--color-surface); line-height: 0; }
+.aus-vbadge { margin-left: 4px; }

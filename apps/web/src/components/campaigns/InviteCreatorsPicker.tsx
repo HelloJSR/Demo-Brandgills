@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { fmtNumber } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 
@@ -70,7 +71,7 @@ export function InviteCreatorsPicker({
                       <div className="fw-600 text-sm flex items-center gap-6">
                         {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                         {c.full_name || "Creator"}
-                        {c.verified && <Icon name="checkCircle" size={12} />}
+                        {c.verified && <VerifiedBadge size={13} title="Verified creator" />}
                         {!c.unlocked && <span className="badge badge-neutral">Unlock</span>}
                       </div>
                       <div className="text-xs text-muted">

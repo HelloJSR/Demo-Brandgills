@@ -10,6 +10,7 @@ import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { City, State } from "country-state-city";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { fmtAdmin, fmtDate, fmtNumber, initialsOf, nowMs, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgills/shared";
 
@@ -429,9 +430,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                             <b>
                               {name}
                               {pub?.verified && (
-                                <span className="aus-tick" title="Verified">
-                                  <Icon name="check" size={9} />
-                                </span>
+                                <VerifiedBadge size={15} className="aus-vbadge" />
                               )}
                             </b>
                             <small>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</small>

@@ -10,6 +10,7 @@ import { unlockCreatorForm } from "@/lib/actions/discovery";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from "@brandgills/shared";
 
@@ -99,9 +100,15 @@ export function ApplicationReviewRow({
     <div className="application-row">
       {confirmDialog}
       <div className="application-row-identity">
-        <div className="avatar sz-40">
-          {avatarUrl ? <Image src={avatarUrl} alt={creatorName} fill sizes="40px" /> : <Icon name="creators" size={18} />}
-          {verified && <span className="avatar-verified-dot" />}
+        <div className="avatar-badge-wrap">
+          <div className="avatar sz-40">
+            {avatarUrl ? <Image src={avatarUrl} alt={creatorName} fill sizes="40px" /> : <Icon name="creators" size={18} />}
+          </div>
+          {verified && (
+            <span className="avatar-verified-badge">
+              <VerifiedBadge size={16} title="Verified creator" />
+            </span>
+          )}
         </div>
         <div style={{ minWidth: 0 }}>
           <div className="fw-600">

@@ -2,6 +2,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { ExpandableRichText } from "@/components/ui/ExpandableRichText";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
@@ -69,7 +70,7 @@ export default async function CreatorProfilePage() {
               <div>
                 <div className="flex items-center gap-8">
                   <h2>{name}</h2>
-                  {creatorProfile?.verified && <span className="verified-tick">{"✓"}</span>}
+                  {creatorProfile?.verified && <VerifiedBadge size={18} title="Verified creator" />}
                   <span className="badge badge-gold">This is you</span>
                 </div>
                 <div className="text-sm text-muted">

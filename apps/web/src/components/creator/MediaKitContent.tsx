@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { AudienceInsights } from "@/components/creator/AudienceInsights";
 import { RateCardSection } from "@/components/creator/RateCardSection";
@@ -76,7 +77,7 @@ export function MediaKitContent({
           </div>
           <div>
             <h2 className="mk-hero-name" style={{ fontSize: 22 }}>
-              {name} {creatorProfile?.verified && <span className="verified-tick">{"✓"}</span>}
+              {name} {creatorProfile?.verified && <VerifiedBadge size={18} title="Verified creator" />}
             </h2>
             <div className="mk-hero-sub">
               {niche}

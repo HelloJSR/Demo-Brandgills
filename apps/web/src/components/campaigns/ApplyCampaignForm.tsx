@@ -8,6 +8,7 @@ import { RichText } from "@/components/ui/RichText";
 import { PITCH_TEMPLATES } from "@/lib/editor-templates";
 import { countWordsOf } from "@/lib/markdown-lite";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { daysLeftLabel } from "@/components/campaigns/CollabCard";
 
 // Creator → Apply to a campaign. The pitch gets the help: the brief at a
@@ -130,7 +131,7 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
         <div className="ap-context-text">
           <b>
             Applying to &ldquo;{context.campaignTitle}&rdquo; · {context.brandName}
-            {context.brandVerified && <Icon name="checkCircle" size={13} />}
+            {context.brandVerified && <VerifiedBadge size={14} title="Verified brand" />}
           </b>
           <small>
             {[context.deliverables.join(" + "), context.platforms.join(", "), context.payoutLabel && `${context.payoutLabel} per creator`, timeLeft && (timeLeft === "Closed" ? "applications closed" : `closes in ${timeLeft.toLowerCase()}`)]

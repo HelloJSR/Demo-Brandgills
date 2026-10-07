@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { plainText } from "@/lib/markdown-lite";
 
 // The collaboration card shared by Find Collaborations, My Collaborations
@@ -155,13 +156,7 @@ export function CollabCard({
 function VerifiedTick() {
   return (
     <span className="cc-verified" title="Verified by BrandGills" aria-label="Verified by BrandGills">
-      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
-        <path
-          fill="currentColor"
-          d="M12 1.6l2.5 1.9 3.1-.2 1 3 2.6 1.7-.8 3 .8 3-2.6 1.7-1 3-3.1-.2L12 22.4l-2.5-1.9-3.1.2-1-3-2.6-1.7.8-3-.8-3 2.6-1.7 1-3 3.1.2z"
-        />
-        <path d="M8 12.2l2.7 2.7L16.2 9.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <VerifiedBadge size={17} title="Verified by BrandGills" />
     </span>
   );
 }

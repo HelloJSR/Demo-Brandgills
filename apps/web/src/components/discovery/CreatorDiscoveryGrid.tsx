@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
+import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { unlockCreator, setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
@@ -123,7 +124,7 @@ function RecommendedCard({
       <div className="cdc-name">
         {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
         {c.full_name || "Creator"}
-        {c.verified && <Icon name="checkCircle" size={14} />}
+        {c.verified && <VerifiedBadge size={15} title="Verified creator" />}
       </div>
       <div className="cdc-sub">
         {subLine(c.categories[0] || c.primaryPlatform, c.location) || "—"}
@@ -321,7 +322,7 @@ export function CreatorDiscoveryGrid({
                   <div className="cdc-name">
                     {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                     {c.full_name || "Creator"}
-                    {c.verified && <Icon name="checkCircle" size={14} />}
+                    {c.verified && <VerifiedBadge size={15} title="Verified creator" />}
                   </div>
                   <div className="cdc-handle">{c.unlocked ? handle(c.username) : "•••••••• (Unlock Handle)"}</div>
                   <div className="cdc-sub">
@@ -405,7 +406,7 @@ export function CreatorDiscoveryGrid({
                         <div className="fw-600">
                           {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                           {c.full_name || "Creator"}
-                          {c.verified && <Icon name="checkCircle" size={12} />}
+                          {c.verified && <VerifiedBadge size={13} title="Verified creator" />}
                         </div>
                         <div className="cdc-handle sm">{c.unlocked ? handle(c.username) : "(Locked)"}</div>
                       </div>
@@ -451,7 +452,7 @@ export function CreatorDiscoveryGrid({
             <div className="cdc-name">
               {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
               {c.full_name || "Creator"}
-              {c.verified && <Icon name="checkCircle" size={12} />}
+              {c.verified && <VerifiedBadge size={13} title="Verified creator" />}
             </div>
             <div className="cdc-sub">
               {subLine(c.primaryPlatform, c.location) || "—"}
