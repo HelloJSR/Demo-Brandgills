@@ -86,6 +86,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "brandProfile", label: "Brand Profile", icon: "building", href: "/brand/profile" },
         { id: "brandVerification", label: "Verification", icon: "shield", href: "/brand/verification" },
+        { id: "brandMembership", label: "Membership", icon: "loyalty", href: "/brand/membership" },
       ],
     },
     {

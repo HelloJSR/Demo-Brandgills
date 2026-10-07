@@ -1281,6 +1281,17 @@ export const FEATURE_EXTRAS: FeatureExtra[] = [
   { portal: "brand", module: "finance", key: "brand.payments", title: "Payments", description: "Payouts to creators and payment history.", kind: "page", href: "/brand/payments", extra: true },
 ];
 
+/**
+ * Functions a membership plan can cap per membership period ("up to 10
+ * campaigns"). Only things that are counted for real and checked in every
+ * code path that does them.
+ */
+export const PLAN_LIMITS: Record<string, { noun: string; portal: FeaturePortal }> = {
+  "brand.campaign_create": { noun: "campaigns", portal: "brand" },
+  "rule.creator_profile": { noun: "creator profiles unlocked", portal: "brand" },
+  "rule.campaign_apply": { noun: "campaign applications", portal: "creator" },
+};
+
 /** A portal's modules with the extras the admin has added merged in. */
 export function featureModules(portal: FeaturePortal, added: string[]): FeatureModule[] {
   const extras = FEATURE_EXTRAS.filter((e) => e.portal === portal && added.includes(e.key));

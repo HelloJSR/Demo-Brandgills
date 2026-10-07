@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { checkPlanLimit } from "@/lib/plan-limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessCost, ACCESS_RULE_KEYS, type AccessRuleConfig, type AccessRuleKey } from "@brandgills/shared";
@@ -46,6 +47,14 @@ export type UnlockResult = { ok: true; charged: number; already: boolean } | { o
  * admin's settings, never from the client.
  */
 export async function performUnlock(profileId: string, rule: AccessRuleKey, targetId: string): Promise<UnlockResult> {
+  // The plan's cap on creator profiles unlocked per period (opening one already unlocked stays free).
+  if (rule === "creator_profile") {
+    const { data: had } = await createAdminClient().from("creator_unlocks").select("creator_id").eq("brand_id", profileId).eq("creator_id", targetId).maybeSingle();
+    if (!had) {
+      const limit = await checkPlanLimit(profileId, "rule.creator_profile");
+      if (!limit.ok) return { ok: false, error: limit.error };
+    }
+  }
   const config = await getAccessRule(rule, profileId);
   const cost = accessCost(config);
   const { data, error } = await createAdminClient().rpc("unlock_access", {

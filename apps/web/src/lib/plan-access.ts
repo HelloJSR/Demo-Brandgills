@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ACCESS_RULE_KEYS, FEATURE_KEYS, FEATURE_MODES, featureItem, type AccessRuleConfig, type AccessRuleKey, type FeatureConfig, type FeatureMode, type PlatformSettings } from "@brandgills/shared";
+import { ACCESS_RULE_KEYS, FEATURE_KEYS, PLAN_LIMITS, FEATURE_MODES, featureItem, type AccessRuleConfig, type AccessRuleKey, type FeatureConfig, type FeatureMode, type PlatformSettings } from "@brandgills/shared";
 
 // Per-membership-plan overrides of the feature access matrix (migration 0059).
 // A plan can open, price or switch off any screen / action for its members;
@@ -52,7 +52,8 @@ export const activePlanAccess = cache(async (profileId: string): Promise<PlanAcc
 const modeText = (f: FeatureConfig) => (f.mode === "off" ? "Off" : f.mode === "free" || f.credits === 0 ? "Free" : `${f.credits} credits`);
 
 /** Plain-language perks of a plan's overrides, for the plan card users see on their Wallet page. */
-export function planHighlights(access: PlanAccess, settings: PlatformSettings): string[] {
+export function planHighlights(access: PlanAccess, settings: PlatformSettings, limits: Record<string, number> = {}): string[] {
+  const caps = Object.entries(limits).map(([k, n]) => `Up to ${n.toLocaleString("en-IN")} ${PLAN_LIMITS[k]?.noun ?? "uses"} per period`);
   const free: string[] = [];
   const cheaper: string[] = [];
   const off: string[] = [];
@@ -67,6 +68,7 @@ export function planHighlights(access: PlanAccess, settings: PlatformSettings): 
     else if (cfg.mode === "credits") cheaper.push(`${title}: ${cfg.credits} credits`);
   }
   return [
+    ...caps,
     ...free.slice(0, 4).map((t) => `${t} — free for members`),
     ...cheaper.slice(0, 3),
     ...(off.length ? [`Not included: ${off.slice(0, 3).join(", ")}${off.length > 3 ? "…" : ""}`] : []),

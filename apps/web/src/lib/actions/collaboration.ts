@@ -14,6 +14,7 @@ import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliv
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
+import { checkPlanLimit } from "@/lib/plan-limits";
 import { getAccessRule } from "@/lib/access";
 import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 
@@ -110,6 +111,8 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
     .maybeSingle();
 
   if (!existingUnlock) {
+    const unlockLimit = await checkPlanLimit(profile.id, "rule.creator_profile");
+    if (!unlockLimit.ok) return { error: unlockLimit.error };
     const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
     if ((profile.credits ?? 0) < unlockCost) {
       return { error: `You need ${unlockCost} credits to start with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };

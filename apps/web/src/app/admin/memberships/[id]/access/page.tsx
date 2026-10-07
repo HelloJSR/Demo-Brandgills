@@ -7,8 +7,9 @@ import { PlanAccessEditor, type PlanValue } from "@/components/admin/PlanAccessE
 import { isUuid } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { parsePlanAccess } from "@/lib/plan-access";
+import { parsePlanLimits } from "@/lib/plan-limits";
 import { fmtAdmin } from "@/lib/format";
-import { featureModules, type FeatureConfig, type FeaturePortal, type MembershipPlan } from "@brandgills/shared";
+import { featureModules, PLAN_LIMITS, type FeatureConfig, type FeaturePortal, type MembershipPlan } from "@brandgills/shared";
 import { AUDIENCE_LABEL } from "../../fields";
 import { savePlanAccess } from "../../actions";
 
@@ -78,7 +79,14 @@ export default async function PlanAccessPage({ params, searchParams }: { params:
         </Link>
       </div>
 
-      <PlanAccessEditor action={savePlanAccess.bind(null, plan.id)} portals={portals} defaults={defaults} initial={initial} />
+      <PlanAccessEditor
+        action={savePlanAccess.bind(null, plan.id)}
+        portals={portals}
+        defaults={defaults}
+        initial={initial}
+        limitable={Object.fromEntries(Object.entries(PLAN_LIMITS).filter(([, m]) => portalIds.includes(m.portal)).map(([k, m]) => [k, m.noun]))}
+        limitsInitial={parsePlanLimits(plan.access)}
+      />
     </div>
   );
 }

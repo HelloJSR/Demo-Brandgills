@@ -4,6 +4,17 @@ import type { Profile } from "@brandgills/shared";
 // the admin created (Admin → Membership Plans). Set BRAND_MEMBERSHIP_REQUIRED=off
 // on the server to switch the rule off.
 
+export const BRAND_MEMBERSHIP_PATH = "/brand/membership";
+
+// Everything else in the brand portal is part of the membership plans; until a
+// plan is bought only these general sections open (the wallet stays open so a
+// plan and credits can be bought).
+const GENERAL_PATHS = ["/brand/dashboard", "/brand/profile", "/brand/verification", "/brand/membership", "/brand/wallet", "/brand/billing", "/brand/notifications", "/brand/support", "/brand/calendar"];
+
+export function isBrandGeneralPath(pathname: string): boolean {
+  return GENERAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export const MEMBERSHIP_REQUIRED_MESSAGE = "Choose a membership plan to start creating campaigns.";
 
 export function hasActiveMembership(profile: Pick<Profile, "membership_plan" | "membership_expires_at">): boolean {

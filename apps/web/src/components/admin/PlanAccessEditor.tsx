@@ -109,11 +109,17 @@ export function PlanAccessEditor({
   defaults,
   initial,
   variant = "plan",
+  limitable = {},
+  limitsInitial = {},
   stats = {},
   rulePer = {},
   ruleExtrasHref = {},
 }: {
   variant?: "plan" | "platform";
+  /** plan: functions that can be capped per membership period → what is counted ("campaigns"). */
+  limitable?: Record<string, string>;
+  /** plan: the saved caps. */
+  limitsInitial?: Record<string, number>;
   /** platform: unlock counts per feature. */
   stats?: Record<string, { count: number; credits: number }>;
   /** platform: what one unlock covers, per lock point. */
@@ -131,8 +137,16 @@ export function PlanAccessEditor({
   const [saved, setSaved] = useState<Record<string, PlanValue>>(initial);
   const [open, setOpen] = useState<Set<string>>(() => new Set([`${portals[0]?.id}:${portals[0]?.modules[0]?.id}`]));
   const [query, setQuery] = useState("");
+  const [limits, setLimits] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(limitsInitial).map(([k, n]) => [k, String(n)])));
+  const [savedLimits, setSavedLimits] = useState<Record<string, string>>(limits);
 
-  const dirty = useMemo(() => Object.keys(values).filter((k) => values[k].mode !== saved[k]?.mode || (values[k].mode === "credits" && values[k].credits !== saved[k]?.credits)), [values, saved]);
+  const dirty = useMemo(
+    () => [
+      ...Object.keys(values).filter((k) => values[k].mode !== saved[k]?.mode || (values[k].mode === "credits" && values[k].credits !== saved[k]?.credits)),
+      ...Object.keys({ ...limits, ...savedLimits }).filter((k) => (limits[k] ?? "") !== (savedLimits[k] ?? "")).map((k) => `limit:${k}`),
+    ],
+    [values, saved, limits, savedLimits],
+  );
   const isPlatform = variant === "platform";
   const customised = Object.values(values).filter((v) => (isPlatform ? v.mode !== "free" : v.mode !== "default")).length;
   const q = query.trim().toLowerCase();
@@ -166,6 +180,7 @@ export function PlanAccessEditor({
     <form
       action={(fd) => {
         setSaved(values);
+        setSavedLimits(limits);
         return formAction(fd);
       }}
       className="pa"
@@ -175,6 +190,10 @@ export function PlanAccessEditor({
           <input type="hidden" name={`mode:${key}`} value={v.mode} />
           <input type="hidden" name={`credits:${key}`} value={v.credits} />
         </span>
+      ))}
+
+      {Object.entries(limits).map(([key, n]) => (
+        <input key={`limit-${key}`} type="hidden" name={`limit:${key}`} value={n} />
       ))}
 
       <div className="pa-bar">
@@ -281,7 +300,26 @@ export function PlanAccessEditor({
                                     </label>
                                   )}
                                 </div>
-                                <div className={`pa-result tone-${res.tone}`}>{res.text}</div>
+                                {!isPlatform && limitable[item.key] && v.mode !== "off" && (
+                                  <label className="pa-limit">
+                                    <span>Up to</span>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={1000000}
+                                      step={1}
+                                      placeholder="Unlimited"
+                                      value={limits[item.key] ?? ""}
+                                      onChange={(e) => setLimits((p) => ({ ...p, [item.key]: e.target.value.replace(/[^\d]/g, "").slice(0, 7) }))}
+                                      aria-label={`${item.title}: how many ${limitable[item.key]} this plan allows`}
+                                    />
+                                    <span>{limitable[item.key]} per membership period</span>
+                                  </label>
+                                )}
+                                <div className={`pa-result tone-${res.tone}`}>
+                                  {res.text}
+                                  {!isPlatform && limitable[item.key] && limits[item.key] ? ` · up to ${Number(limits[item.key]).toLocaleString("en-IN")} ${limitable[item.key]}` : ""}
+                                </div>
                               </>
                             )}
                           </div>
@@ -326,7 +364,10 @@ export function PlanAccessEditor({
             isPlatform ? "All changes saved · applies to everyone with no plan straight away" : "All changes saved · members of this plan get them straight away"
           )}
         </div>
-        <button type="button" className="btn btn-secondary" disabled={!dirty.length || pending} onClick={() => setValues(saved)}>
+        <button type="button" className="btn btn-secondary" disabled={!dirty.length || pending} onClick={() => {
+            setValues(saved);
+            setLimits(savedLimits);
+          }}>
           Undo
         </button>
         <button type="submit" className="btn btn-gold" disabled={!dirty.length || pending}>

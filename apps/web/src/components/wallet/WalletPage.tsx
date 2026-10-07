@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { parsePlanLimits } from "@/lib/plan-limits";
 import { Icon } from "@/components/icons/Icon";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -151,7 +152,7 @@ export async function WalletPage() {
       content: (
         <MembershipPlans
           razorpay={razorpay}
-          highlights={Object.fromEntries(((plans ?? []) as MembershipPlan[]).map((p) => [p.id, planHighlights(parsePlanAccess(p.access), settings)]))}
+          highlights={Object.fromEntries(((plans ?? []) as MembershipPlan[]).map((p) => [p.id, planHighlights(parsePlanAccess(p.access), settings, parsePlanLimits(p.access))]))}
           plans={(plans ?? []) as MembershipPlan[]}
           country={profile.country}
           currentPlan={membershipActive ? profile.membership_plan : null}

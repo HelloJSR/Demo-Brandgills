@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { CurrencyGlyph } from "@/components/icons/CurrencyGlyph";
 import { VerificationGate } from "@/components/creator/VerificationGate";
 import { isGatePathAllowed, type GateStatus } from "@/lib/creator-gate";
+import { isBrandGeneralPath } from "@/lib/brand-membership";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchProvider } from "./SearchContext";
 import { SearchPalette } from "./SearchPalette";
@@ -140,6 +141,8 @@ export function AppShell(props: {
   navLocks?: Record<string, "off" | "locked">;
   /** Creators not verified yet: every section except Verification is locked behind a popup. */
   verificationGate?: GateStatus | null;
+  /** Brand with no membership plan: only the general sections open. */
+  membershipGate?: boolean;
   /** Live admin announcements / maintenance notice shown above the page. */
   banners?: ShellBanner[];
   /** Auto sign-out after this many idle minutes (admin setting). */
@@ -173,6 +176,7 @@ function AppShellInner({
   navBadges = {},
   navLocks = {},
   verificationGate = null,
+  membershipGate = false,
   banners = [],
   idleTimeoutMinutes,
   roleLabel,
@@ -196,6 +200,8 @@ function AppShellInner({
   navLocks?: Record<string, "off" | "locked">;
   /** Creators not verified yet: every section except Verification is locked behind a popup. */
   verificationGate?: GateStatus | null;
+  /** Brand with no membership plan: only the general sections open. */
+  membershipGate?: boolean;
   banners?: ShellBanner[];
   idleTimeoutMinutes?: number;
   roleLabel?: string;
@@ -395,6 +401,11 @@ function AppShellInner({
                       )}
                       {verificationGate && !isGatePathAllowed(role, item.href) && (
                         <span className="nav-lock" title="Unlocks after verification">
+                          <Icon name="lock" size={12} />
+                        </span>
+                      )}
+                      {!verificationGate && membershipGate && !isBrandGeneralPath(item.href) && (
+                        <span className="nav-lock" title="Unlocks with a membership plan">
                           <Icon name="lock" size={12} />
                         </span>
                       )}
@@ -675,6 +686,7 @@ function AppShellInner({
         </main>
         {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}
         {verificationGate && <VerificationGate status={verificationGate} name={name} portal={role === "brand" ? "brand" : "creator"} />}
+        {!verificationGate && membershipGate && <VerificationGate kind="membership" status="unverified" name={name} portal="brand" />}
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import { getAccessRule } from "@/lib/access";
 import { accessCost } from "@brandgills/shared";
 import { brandNeedsMembership } from "@/lib/brand-membership";
 import { MembershipRequired } from "@/components/brand/MembershipRequired";
+import { planUsage } from "@/lib/plan-limits";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
@@ -36,6 +37,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
     );
   }
   const currency = currencyForCountry(profile.country);
+  const campaignUsage = (await planUsage(profile.id)).find((u) => u.key === "brand.campaign_create");
   const supabase = await createClient();
   const [creators, { data: brandProfile }, settings, source] = await Promise.all([
     getDiscoverableCreators(profile.id),
@@ -88,6 +90,11 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
           </Link>
         }
       />
+      {campaignUsage && (
+        <p className="text-sm text-muted" style={{ marginBottom: 12 }}>
+          Your plan: <b>{campaignUsage.used.toLocaleString("en-IN")}</b> of <b>{campaignUsage.limit.toLocaleString("en-IN")}</b> campaigns used this membership period.
+        </p>
+      )}
       <CreateCampaignForm
         prefill={prefill}
         currencySymbol={currency.symbol}

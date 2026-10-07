@@ -7,7 +7,7 @@ import { logAdminAction } from "@/lib/admin/audit";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
 import { redirect } from "next/navigation";
-import { FEATURE_KEYS, FEATURE_MODES, featureItem, type FeatureMode } from "@brandgills/shared";
+import { FEATURE_KEYS, FEATURE_MODES, featureItem, type FeatureMode, PLAN_LIMITS } from "@brandgills/shared";
 import { PLAN_RULE_KEYS } from "@/lib/plan-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanAccess } from "@/lib/plan-access";
@@ -84,18 +84,30 @@ export async function savePlanAccess(planId: string, _prev: AdminActionState, fo
     access[key] = { mode: mode as FeatureMode, credits: mode === "credits" ? credits : 0 };
   }
 
+  // Quantity caps ("up to 10 campaigns"); blank = unlimited.
+  const limits: Record<string, number> = {};
+  for (const [key, meta] of Object.entries(PLAN_LIMITS)) {
+    const raw = String(formData.get(`limit:${key}`) ?? "").trim();
+    if (!raw) continue;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 1_000_000) return { error: `The limit for “${meta.noun}” must be a whole number from 1 to 1,000,000 — or leave it empty for unlimited.` };
+    limits[key] = n;
+  }
+  const toSave: Record<string, unknown> = { ...access };
+  if (Object.keys(limits).length) toSave.limits = limits;
+
   const { data: before } = await createAdminClient().from("membership_plans").select("name, access").eq("id", planId).maybeSingle();
   if (!before) return { error: "Plan not found." };
-  const { error } = await createAdminClient().from("membership_plans").update({ access }).eq("id", planId);
+  const { error } = await createAdminClient().from("membership_plans").update({ access: toSave }).eq("id", planId);
   if (error) {
     return { error: /access/.test(error.message) ? "Plan access isn't ready yet (run migration 0059)." : error.message };
   }
 
-  await logAdminAction(admin.id, "membership_plan.access", { entityType: "membership_plan", entityId: planId, metadata: { plan: before.name, before: before.access, after: access } });
+  await logAdminAction(admin.id, "membership_plan.access", { entityType: "membership_plan", entityId: planId, metadata: { plan: before.name, before: before.access, after: toSave } });
   revalidatePath("/admin/memberships");
   revalidatePath(`/admin/memberships/${planId}/access`);
   revalidatePath("/creator", "layout");
   revalidatePath("/brand", "layout");
-  const n = Object.keys(access).length;
+  const n = Object.keys(access).length + Object.keys(limits).length;
   return { success: n ? `Saved — ${n} custom setting${n === 1 ? "" : "s"} are live for this plan's members.` : "Saved — this plan now follows the default access everywhere." };
 }

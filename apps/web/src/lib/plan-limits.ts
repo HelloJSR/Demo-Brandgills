@@ -1,0 +1,102 @@
+import { cache } from "react";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PLAN_LIMITS } from "@brandgills/shared";
+
+// Quantity caps of a membership plan ("up to 10 campaigns per membership
+// period"). They live in membership_plans.access under "limits". Usage is
+// counted from the real records created since the current subscription
+// started, so there is no separate counter to drift.
+
+export type PlanLimits = Record<string, number>;
+
+export function parsePlanLimits(raw: unknown): PlanLimits {
+  const out: PlanLimits = {};
+  const limits = raw && typeof raw === "object" ? (raw as Record<string, unknown>).limits : null;
+  if (!limits || typeof limits !== "object") return out;
+  for (const [key, v] of Object.entries(limits as Record<string, unknown>)) {
+    const n = Math.round(Number(v));
+    if (key in PLAN_LIMITS && Number.isFinite(n) && n >= 1) out[key] = Math.min(1_000_000, n);
+  }
+  return out;
+}
+
+export interface ActivePlan {
+  name: string;
+  limits: PlanLimits;
+  /** Start of the current membership period. */
+  since: Date;
+  expiresAt: Date;
+}
+
+/** The plan this user is on right now (null with no active plan). One lookup per request. */
+export const activePlan = cache(async (profileId: string): Promise<ActivePlan | null> => {
+  const admin = createAdminClient();
+  const { data: profile } = await admin.from("profiles").select("membership_plan, membership_expires_at").eq("id", profileId).maybeSingle();
+  if (!profile?.membership_plan || !profile.membership_expires_at) return null;
+  const expiresAt = new Date(profile.membership_expires_at);
+  if (expiresAt.getTime() <= Date.now()) return null;
+  const { data: plan } = await admin.from("membership_plans").select("access, duration_days").eq("name", profile.membership_plan).limit(1).maybeSingle();
+  const { data: sub } = await admin
+    .from("membership_subscriptions")
+    .select("starts_at")
+    .eq("profile_id", profileId)
+    .lte("starts_at", new Date().toISOString())
+    .gt("expires_at", new Date().toISOString())
+    .order("starts_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const since = sub ? new Date(sub.starts_at) : new Date(expiresAt.getTime() - (plan?.duration_days ?? 30) * 86_400_000);
+  return { name: profile.membership_plan, limits: parsePlanLimits(plan?.access), since, expiresAt };
+});
+
+async function countUsage(key: string, profileId: string, since: Date): Promise<number> {
+  const admin = createAdminClient();
+  const from = since.toISOString();
+  if (key === "brand.campaign_create") {
+    const { count } = await admin.from("campaigns").select("id", { count: "exact", head: true }).eq("brand_id", profileId).gte("created_at", from);
+    return count ?? 0;
+  }
+  if (key === "rule.creator_profile") {
+    const { count } = await admin.from("creator_unlocks").select("creator_id", { count: "exact", head: true }).eq("brand_id", profileId).gte("unlocked_at", from);
+    return count ?? 0;
+  }
+  if (key === "rule.campaign_apply") {
+    const { count } = await admin.from("campaign_applications").select("id", { count: "exact", head: true }).eq("creator_id", profileId).gte("applied_at", from);
+    return count ?? 0;
+  }
+  return 0;
+}
+
+export type LimitCheck = { ok: true } | { ok: false; error: string };
+
+/** Blocks a function once the member's plan cap for this period is used up. `adding` = how many it is about to use. */
+export async function checkPlanLimit(profileId: string, key: string, adding = 1): Promise<LimitCheck> {
+  if (!(key in PLAN_LIMITS)) return { ok: true };
+  const plan = await activePlan(profileId);
+  const limit = plan?.limits[key];
+  if (!plan || !limit) return { ok: true };
+  const used = await countUsage(key, profileId, plan.since);
+  if (used + adding <= limit) return { ok: true };
+  return {
+    ok: false,
+    error: `Your ${plan.name} plan includes up to ${limit.toLocaleString("en-IN")} ${PLAN_LIMITS[key].noun} per membership period and you've used ${used.toLocaleString("en-IN")}. Renew or upgrade your plan to add more.`,
+  };
+}
+
+export interface PlanUsageRow {
+  key: string;
+  noun: string;
+  used: number;
+  limit: number;
+}
+
+/** Used / allowed for every capped function of the member's plan. */
+export async function planUsage(profileId: string): Promise<PlanUsageRow[]> {
+  const plan = await activePlan(profileId);
+  if (!plan) return [];
+  const rows: PlanUsageRow[] = [];
+  for (const [key, limit] of Object.entries(plan.limits)) {
+    rows.push({ key, noun: PLAN_LIMITS[key].noun, used: await countUsage(key, profileId, plan.since), limit });
+  }
+  return rows;
+}

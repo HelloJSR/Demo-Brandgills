@@ -14,6 +14,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { brandNeedsMembership, MEMBERSHIP_REQUIRED_MESSAGE } from "@/lib/brand-membership";
+import { checkPlanLimit } from "@/lib/plan-limits";
 import {
   CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
@@ -184,6 +185,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       .in("creator_id", invitedCreatorIds);
     alreadyUnlockedIds = new Set((unlocks ?? []).map((u) => u.creator_id));
     const newUnlockCount = invitedCreatorIds.filter((id) => !alreadyUnlockedIds.has(id)).length;
+    if (newUnlockCount > 0) {
+      const unlockLimit = await checkPlanLimit(profile.id, "rule.creator_profile", newUnlockCount);
+      if (!unlockLimit.ok) return { error: unlockLimit.error };
+    }
     const creditsNeeded = newUnlockCount * unlockCost;
     if (creditsNeeded > (profile.credits ?? 0)) {
       return {

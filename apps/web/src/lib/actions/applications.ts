@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { checkPlanLimit } from "@/lib/plan-limits";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -92,6 +93,10 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
     .eq("creator_id", profile.id)
     .maybeSingle();
   if (existing) return { error: "You've already applied to this campaign." };
+
+  // The plan's cap on applications per membership period.
+  const applyLimit = await checkPlanLimit(profile.id, "rule.campaign_apply");
+  if (!applyLimit.ok) return { error: applyLimit.error };
 
   // Optional per-application charge (Access Control → "Applying to a campaign").
   // Recorded per campaign, so a failed insert + retry never charges twice.

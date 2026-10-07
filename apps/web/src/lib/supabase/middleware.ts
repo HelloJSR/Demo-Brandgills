@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminCanAccess, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
+import { BRAND_MEMBERSHIP_PATH, brandNeedsMembership, isBrandGeneralPath } from "@/lib/brand-membership";
 import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
 
 // Header used to hand the profile row middleware already fetched down to the
@@ -205,6 +206,14 @@ export async function updateSession(request: NextRequest) {
             return NextResponse.redirect(url);
           }
         }
+      }
+
+      // A brand with no membership plan only opens the general sections (the sidebar shows a popup for the rest).
+      if (requestedRole === "brand" && profile.account_type === "brand" && profile.status === "active" && brandNeedsMembership(profile) && !isBrandGeneralPath(pathname)) {
+        const url = request.nextUrl.clone();
+        url.pathname = BRAND_MEMBERSHIP_PATH;
+        url.search = "";
+        return NextResponse.redirect(url);
       }
 
       if (pathname === "/" && profile.status === "active") {

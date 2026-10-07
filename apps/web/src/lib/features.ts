@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { checkPlanLimit } from "@/lib/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -100,6 +101,9 @@ export async function unlockPageFeature(profileId: string, key: string): Promise
 export async function gateActionFeature(profileId: string, key: string): Promise<{ ok: true; charged: number } | { ok: false; error: string }> {
   const f = await getFeatureConfig(key, profileId);
   if (f.mode === "off") return { ok: false, error: `${featureItem(key)?.title ?? "This feature"} isn't available on your current plan.` };
+  // The plan's quantity cap ("up to 10 campaigns") is checked before anything is charged.
+  const limit = await checkPlanLimit(profileId, key);
+  if (!limit.ok) return limit;
   const cost = featureCost(f);
   if (cost === 0) return { ok: true, charged: 0 };
   const res = await charge(profileId, key, randomUUID(), cost);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { BRAND_MEMBERSHIP_PATH, isBrandGeneralPath } from "@/lib/brand-membership";
 import { BRAND_VERIFICATION_PATH, VERIFICATION_PATH, isGatePathAllowed, type GateStatus } from "@/lib/creator-gate";
 
 type Portal = "creator" | "brand";
@@ -16,8 +17,9 @@ type Popup = "welcome" | "lock" | null;
  * server also blocks the pages, so typing the address doesn't get around it),
  * and a welcome popup greets them the first time they come in.
  */
-export function VerificationGate({ status, name, portal = "creator" }: { status: GateStatus; name: string; portal?: Portal }) {
+export function VerificationGate({ status, name, portal = "creator", kind = "verification" }: { status: GateStatus; name: string; portal?: Portal; kind?: "verification" | "membership" }) {
   const brand = portal === "brand";
+  const membership = kind === "membership";
   const WELCOME_KEY = `bg_${portal}_welcome_seen`;
   const verificationPath = brand ? BRAND_VERIFICATION_PATH : VERIFICATION_PATH;
   const router = useRouter();
@@ -27,7 +29,7 @@ export function VerificationGate({ status, name, portal = "creator" }: { status:
 
   // Welcome once per browser session, only while documents are still to be sent.
   useEffect(() => {
-    if (underReview) return;
+    if (underReview || membership) return;
     try {
       if (sessionStorage.getItem(WELCOME_KEY)) return;
       sessionStorage.setItem(WELCOME_KEY, "1");
@@ -35,7 +37,7 @@ export function VerificationGate({ status, name, portal = "creator" }: { status:
       /* storage blocked — greet on every load instead */
     }
     setPopup("welcome");
-  }, [underReview, WELCOME_KEY]);
+  }, [underReview, membership, WELCOME_KEY]);
 
   // Any click on a link to another creator section opens the "locked" popup.
   useEffect(() => {
@@ -50,17 +52,21 @@ export function VerificationGate({ status, name, portal = "creator" }: { status:
         return;
       }
       if (url.origin !== window.location.origin) return;
-      if (!url.pathname.startsWith(`/${portal}`) || isGatePathAllowed(portal, url.pathname)) return;
+      if (!url.pathname.startsWith(`/${portal}`) || (membership ? isBrandGeneralPath(url.pathname) : isGatePathAllowed(portal, url.pathname))) return;
       e.preventDefault();
       e.stopPropagation();
       setPopup("lock");
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [portal]);
+  }, [portal, membership]);
 
   function goToVerification() {
     setPopup(null);
+    if (membership) {
+      router.push(BRAND_MEMBERSHIP_PATH);
+      return;
+    }
     if (!isGatePathAllowed(portal, pathname)) router.push(verificationPath);
   }
 
@@ -99,7 +105,26 @@ export function VerificationGate({ status, name, portal = "creator" }: { status:
         </div>
       </Modal>
 
-      <Modal open={popup === "lock"} onClose={() => setPopup(null)} title={underReview ? "Your profile is under review" : "Complete your verification"}>
+      <Modal open={popup === "lock" && membership} onClose={() => setPopup(null)} title="Choose a membership plan">
+        <div className="vg-popup">
+          <span className="vg-popup-icon">
+            <Icon name="loyalty" size={26} />
+          </span>
+          <h3>Pick a plan to unlock this section</h3>
+          <p>Campaigns, creator discovery, collaborations, AI tools and more are part of our membership plans. Choose the one that suits your brand and everything opens right away.</p>
+          <p>Your profile, wallet, notifications, events and support stay open for you.</p>
+          <div className="vg-popup-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setPopup(null)}>
+              Close
+            </button>
+            <button type="button" className="btn btn-gold" onClick={goToVerification}>
+              View membership plans
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={popup === "lock" && !membership} onClose={() => setPopup(null)} title={underReview ? "Your profile is under review" : "Complete your verification"}>
         <div className="vg-popup">
           <span className="vg-popup-icon">
             <Icon name={underReview ? "clock" : "lock"} size={26} />

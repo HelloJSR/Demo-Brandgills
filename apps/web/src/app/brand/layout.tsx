@@ -12,6 +12,7 @@ import { BUSINESS_TYPE_LABEL, businessTypeOf, WORKSPACE_ROLE_META, workspaceRole
 import { canManageClients, getActor, listWorkspaces } from "@/lib/workspace";
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 import type { GateStatus } from "@/lib/creator-gate";
+import { brandNeedsMembership } from "@/lib/brand-membership";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
@@ -56,6 +57,9 @@ export default async function BrandLayout({ children }: { children: ReactNode })
 
   const name = profile.business_name || profile.full_name || profile.username || "Brand";
 
+  // No membership plan yet: only the general sections open.
+  const membershipGate = profile.status === "active" && brandNeedsMembership(profile);
+
   // A brand waiting for approval only gets the Verification section.
   let verificationGate: GateStatus | null = null;
   if (profile.status === "pending_approval") {
@@ -80,6 +84,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       navBadges={navBadges}
       navLocks={locks}
       verificationGate={verificationGate}
+      membershipGate={membershipGate}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}

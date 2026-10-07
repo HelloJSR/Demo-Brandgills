@@ -11376,3 +11376,39 @@ tr.drw-row:focus-visible {
 .psb-more:hover { background: var(--color-surface); }
 @media (max-width: 560px) { .psb-text small { display: none; } .psb-row { min-height: 46px; } }
 @media (prefers-reduced-motion: reduce) { .psb { animation: none; } }
+
+/* Brand → Membership: plan usage */
+.mr-usage {
+  display: grid;
+  gap: 14px;
+}
+.mr-usage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+.mr-usage-row span {
+  text-transform: capitalize;
+  color: var(--color-text-secondary);
+}
+.mr-usage-row b {
+  font-variant-numeric: tabular-nums;
+}
+.mr-usage-row i {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+.mr-usage-row u {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--color-gold);
+}
+.mr-usage-row i.full u {
+  background: var(--color-danger);
+}
