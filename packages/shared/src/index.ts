@@ -748,9 +748,11 @@ export interface PlatformSettings {
     tax_pct: number;
   };
   commission: {
-    /** Default % held back from a creator's payout. */
+    /** Creator fee: the % held back from a creator's payout (kept under its old name, default_pct). */
     default_pct: number;
-    /** Per campaign-type overrides of default_pct (missing = use default). */
+    /** Brand fee: the % the brand pays on top of the agreed amount when it secures the funds. */
+    brand_pct: number;
+    /** No longer used — every campaign type now has the same two fees. */
     by_campaign_type: Partial<Record<CampaignBriefType, number>>;
   };
   payouts: {
@@ -1340,7 +1342,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
   billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
   verification: DEFAULT_VERIFICATION_DOCS,
-  commission: { default_pct: PLATFORM_FEE_PCT, by_campaign_type: {} },
+  commission: { default_pct: PLATFORM_FEE_PCT, brand_pct: 0, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0 },
   credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0, validity_days: 0 },
   ai: {

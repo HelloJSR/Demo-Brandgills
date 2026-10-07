@@ -200,7 +200,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
 
   // ---- totals for one period: follow the dates and the user filters (not Type / Direction, which describe the table) ----
   const fetchTotals = async (f: string | null, t: string | null) => {
-    const [payouts, withdrawalFees, creditSales, memberships, refunds, salesCommission, paidOut] = await Promise.all([
+    const [payouts, withdrawalFees, creditSales, memberships, refunds, salesCommission, paidOut, brandFees] = await Promise.all([
       totalsOf(supabase.from("wallet_transactions").select(withOwner("amount, platform_fee, created_at")).eq("type", "collaboration_payout"), "profile_id", true, f, t),
       totalsOf(supabase.from("wallet_transactions").select(withOwner("platform_fee, created_at")).eq("type", "withdrawal").gt("platform_fee", 0), "profile_id", true, f, t),
       totalsOf(supabase.from("credit_transactions").select(withOwner("price_inr, created_at")).eq("type", "credit_purchase"), "profile_id", true, f, t),
@@ -217,9 +217,12 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
         if (group && !group.types.includes("creator")) w = w.in("creator_id", [NO_MATCH]);
         return w.limit(10000);
       })(),
+      totalsOf(supabase.from("wallet_transactions").select(withOwner("amount, type, created_at")).in("type", ["brand_platform_fee", "brand_fee_refund"]), "profile_id", true, f, t),
     ]);
     const sum = (list: unknown[] | null, key: string) => ((list ?? []) as unknown as Record<string, number | null>[]).reduce((n, r) => n + Number(r[key] ?? 0), 0);
+    const brandFeeNet = ((brandFees.data ?? []) as unknown as { amount: number; type: string }[]).reduce((n, r) => n + (r.type === "brand_platform_fee" ? Number(r.amount) : -Number(r.amount)), 0);
     const out = {
+      brandFee: brandFeeNet,
       commission: sum(payouts.data, "platform_fee"),
       withdrawalFee: sum(withdrawalFees.data, "platform_fee"),
       creditRevenue: sum(creditSales.data, "price_inr"),
@@ -238,7 +241,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
       },
       earnings: 0,
     };
-    out.earnings = out.commission + out.withdrawalFee + out.creditRevenue + out.membershipRevenue;
+    out.earnings = out.commission + out.brandFee + out.withdrawalFee + out.creditRevenue + out.membershipRevenue;
     return out;
   };
 
@@ -525,6 +528,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
             <div>
               <div className="ta-sub">Earnings</div>
               <OverviewRow icon="target" label="Commission on creator payouts" value={commission} />
+              <OverviewRow icon="target" label="Fee charged to brands" value={cur.brandFee} />
               <OverviewRow icon="dirham" label="Withdrawal fees" value={withdrawalFee} />
               <OverviewRow icon="ai" label="Credit sales" value={creditRevenue} />
               <OverviewRow icon="loyalty" label="Membership sales" value={membershipRevenue} />

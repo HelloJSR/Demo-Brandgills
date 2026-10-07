@@ -12,7 +12,8 @@ import { fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliverableTypes, type DeliverableAttachment } from "@/lib/deliverables";
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
-import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
+import { brandFeePctFor, commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
+import { refundBrandFee } from "@/lib/brand-fee";
 import { gateActionFeature } from "@/lib/features";
 import { checkPlanLimit } from "@/lib/plan-limits";
 import { getAccessRule } from "@/lib/access";
@@ -411,6 +412,8 @@ export async function closeDealByCreator(_prev: ActionState, formData: FormData)
     refunded = toRefund;
   }
 
+  if (refunded > 0) refunded += await refundBrandFee(collaborationId, collab.brand_id, "the creator closed this deal");
+
   const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (thread) {
     await supabase.from("chat_messages").insert({
@@ -585,9 +588,12 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
       fromCampaign = Math.max(0, Math.min(amount, Number(lock.amount) - used));
     }
   }
-  const fromWallet = Math.round((amount - fromCampaign) * 100) / 100;
+  // The brand fee is paid on top of the agreed amount, from the wallet.
+  const brandFeePct = brandFeePctFor(await getPlatformSettings());
+  const brandFee = platformFeeFor(amount, brandFeePct);
+  const fromWallet = Math.round((amount - fromCampaign + brandFee) * 100) / 100;
   if ((profile.wallet_balance ?? 0) < fromWallet) {
-    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(fromWallet, profile.country)} more but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
+    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(fromWallet, profile.country)} more${brandFee > 0 ? ` (including the ${brandFeePct}% platform fee)` : ""} but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
   }
 
   // wallet_transactions is admin-insert-only under RLS — this action has
@@ -606,6 +612,31 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
     });
     if (releaseError) return { error: releaseError.message };
   }
+  if (brandFee > 0) {
+    const { error: feeError } = await admin.from("wallet_transactions").insert({
+      profile_id: profile.id,
+      type: "brand_platform_fee",
+      description: `Platform fee (${brandFeePct}%) on a collaboration`,
+      amount: brandFee,
+      direction: "debit",
+      collaboration_id: collaborationId,
+      platform_fee: brandFee,
+    });
+    if (feeError) {
+      if (fromCampaign > 0) {
+        await admin.from("wallet_transactions").insert({
+          profile_id: profile.id,
+          type: "campaign_escrow_lock",
+          description: "Campaign budget re-secured (collaboration funding did not complete)",
+          amount: fromCampaign,
+          direction: "debit",
+          collaboration_id: collaborationId,
+          campaign_id: collab.campaign_id,
+        });
+      }
+      return { error: feeError.message };
+    }
+  }
   const { error: txError } = await admin.from("wallet_transactions").insert({
     profile_id: profile.id,
     type: "escrow_hold",
@@ -615,6 +646,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
     collaboration_id: collaborationId,
   });
   if (txError) {
+    if (brandFee > 0) await refundBrandFee(collaborationId, profile.id, "funding did not complete");
     if (fromCampaign > 0) {
       // Put the release back so the campaign's budget stays secured.
       await admin.from("wallet_transactions").insert({
@@ -633,7 +665,14 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
   await notify(collab.creator_id, "payment", "Funds secured", "The brand secured the funds — you can start creating content.", "/creator/collaborations");
   revalidateCollab(collaborationId);
-  return { success: fromCampaign >= amount && amount > 0 ? "Funds secured from your campaign's secured budget — nothing extra was deducted." : "Funds secured." };
+  return {
+    success:
+      fromCampaign >= amount && amount > 0
+        ? brandFee > 0
+          ? `Funds secured from your campaign's secured budget. Only the ${brandFeePct}% platform fee was taken from your wallet.`
+          : "Funds secured from your campaign's secured budget — nothing extra was deducted."
+        : "Funds secured.",
+  };
 }
 
 // -----------------------------------------------------------------------

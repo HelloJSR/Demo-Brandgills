@@ -5,7 +5,7 @@
  * A smooth line through the points (monotone cubic — it follows the data and
  * never dips below the lowest or above the highest value between two points).
  */
-function pathFor(values: number[], w: number, h: number, pad = 4) {
+export function pathFor(values: number[], w: number, h: number, pad = 4) {
   const max = Math.max(1, ...values);
   const step = values.length > 1 ? (w - pad * 2) / (values.length - 1) : 0;
   const pts = values.map((v, i) => [pad + i * step, h - pad - (v / max) * (h - pad * 2)] as const);

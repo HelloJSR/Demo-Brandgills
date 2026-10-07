@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
 import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
+import { refundBrandFee } from "@/lib/brand-fee";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fmtAdmin } from "@/lib/format";
 import { fmtForProfile } from "@/lib/profile-currency";
@@ -65,6 +66,7 @@ export async function cancelCollaboration(id: string, _prev: AdminActionState, f
       collaboration_id: id,
     });
     if (error) return { error: error.message };
+    await refundBrandFee(id, collab.brand_id, "collaboration cancelled by BrandGills");
   }
 
   const { error } = await supabase.from("collaborations").update({ stage: "cancelled" }).eq("id", id);

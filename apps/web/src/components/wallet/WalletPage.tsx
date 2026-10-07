@@ -69,14 +69,14 @@ export async function WalletPage() {
           // platform_fee / net_amount arrive with migration 0057; read without them until it has run.
           const full = await supabase
             .from("withdrawal_requests")
-            .select("id, amount, payout_method, status, requested_at, processed_at, platform_fee, net_amount")
+            .select("id, amount, payout_method, status, requested_at, processed_at, platform_fee, net_amount, wallet_transaction_id")
             .eq("creator_id", profile.id)
             .order("requested_at", { ascending: false })
             .limit(50);
           if (!full.error) return full;
           return supabase
             .from("withdrawal_requests")
-            .select("id, amount, payout_method, status, requested_at, processed_at")
+            .select("id, amount, payout_method, status, requested_at, processed_at, wallet_transaction_id")
             .eq("creator_id", profile.id)
             .order("requested_at", { ascending: false })
             .limit(50);
@@ -103,6 +103,11 @@ export async function WalletPage() {
   const rows = (transactions ?? []) as WalletTxRow[];
   const creditRows = (creditTx ?? []) as CreditTxRow[];
   const withdrawalRows = (withdrawals ?? []) as WithdrawalRequest[];
+  // A withdrawal request reserves its amount straight away (so it can't be spent twice) and gives it
+  // back if BrandGills declines it. Until then it's shown as "on hold", not as money that has left.
+  const pendingWithdrawals = withdrawalRows.filter((r) => r.status === "pending");
+  const heldTxIds = new Set(pendingWithdrawals.map((r) => (r as unknown as { wallet_transaction_id?: string | null }).wallet_transaction_id).filter((v): v is string => !!v));
+  const onHoldInr = pendingWithdrawals.reduce((s, r) => s + Number(r.amount), 0);
 
   const balance = fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country);
   const tabs: WalletTab[] = [
@@ -171,16 +176,21 @@ export async function WalletPage() {
             <DataTable
               columns={[
                 { label: "Date", render: (r: WalletTxRow) => fmtDate(r.created_at) },
-                { label: "Type", render: (r) => r.type },
-                { label: "Description", render: (r) => r.description },
+                { label: "Type", render: (r) => (heldTxIds.has(r.id) ? "withdrawal · on hold" : r.type) },
+                { label: "Description", render: (r) => (heldTxIds.has(r.id) ? "Withdrawal requested — on hold until BrandGills approves it (returned if declined)" : r.description) },
                 {
                   label: "Amount",
-                  render: (r) => (
-                    <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
-                      {r.direction === "credit" ? "+" : "-"}
-                      {fmtCurrencyLocalized(r.amount, profile.country)}
-                    </span>
-                  ),
+                  render: (r) =>
+                    heldTxIds.has(r.id) ? (
+                      <span style={{ color: "var(--color-warning)" }} title="Reserved for your pending withdrawal">
+                        {fmtCurrencyLocalized(r.amount, profile.country)} <small>on hold</small>
+                      </span>
+                    ) : (
+                      <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
+                        {r.direction === "credit" ? "+" : "-"}
+                        {fmtCurrencyLocalized(r.amount, profile.country)}
+                      </span>
+                    ),
                 },
               ]}
               rows={rows}
@@ -224,6 +234,11 @@ export async function WalletPage() {
           <span className="db-eyebrow">Wallet</span>
           <div className="wl-balance">{balance}</div>
           <p>{isCreator ? "Available to withdraw — payouts land here when a brand approves your content." : "Available to secure funds for your collaborations."}</p>
+          {isCreator && onHoldInr > 0 && (
+            <p className="wl-hold">
+              <Icon name="clock" size={13} /> {fmtCurrencyLocalized(onHoldInr, profile.country)} is on hold for your pending withdrawal — it is paid out when BrandGills approves it, and comes back here if it is declined.
+            </p>
+          )}
           <div className="wl-hero-actions">
             {isCreator && (
               <Link href="/creator/wallet/invoices" className="db-btn ghost sm">

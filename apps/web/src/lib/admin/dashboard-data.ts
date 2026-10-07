@@ -166,13 +166,17 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
   const other = total - (creators + brands + agencies + sales + admins);
   if (other > 0) byRole.other = other;
 
+  // Fees charged to brands (net of those returned on cancelled deals) count as platform revenue too.
+  const { data: brandFeeRows } = await inRange(supabase.from("wallet_transactions").select("amount, type").in("type", ["brand_platform_fee", "brand_fee_refund"])).limit(5000);
+  const brandFeeNet = ((brandFeeRows ?? []) as { amount: number; type: string }[]).reduce((s, r) => s + (r.type === "brand_platform_fee" ? Number(r.amount) : -Number(r.amount)), 0);
+
   return {
     period: { ranged, label, from: fromIso, to: toIso },
     users: { total, active, newInPeriod, byRole },
     campaigns: { total: campaignsTotal, live: campaignsLive, completed: campaignsCompleted },
     collaborations: { active: collabsActive, completed: (doneCollabs ?? []).length, gmv: sum(doneCollabs) },
     finance: {
-      commission: sum(payouts, "platform_fee"),
+      commission: sum(payouts, "platform_fee") + brandFeeNet,
       escrowDeposits: sum(escrow),
       payoutsReleased: sum(payouts),
       withdrawalsPaid: sum(withdrawals),

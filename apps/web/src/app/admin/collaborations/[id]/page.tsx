@@ -10,7 +10,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { DetailsTable, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data";
 import { AGREEMENT_STATUS_TONE, COLLAB_STAGE_TONE, DELIVERABLE_STATUS_TONE } from "@/lib/admin/status";
-import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
+import { brandFeePctFor, commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 import { setChatLock } from "../actions";
@@ -91,6 +91,8 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
   const amount = Number(c.amount ?? 0);
   const pct = commissionPctFor(settings, c.campaigns?.campaign_type);
   const fee = platformFeeFor(amount, pct);
+  const brandPct = brandFeePctFor(settings);
+  const brandFee = platformFeeFor(amount, brandPct);
   const escrowHeld = ESCROW_HELD_STAGES.includes(c.stage);
   const closed = CLOSED_STAGES.includes(c.stage);
   const base = `/admin/collaborations/${id}`;
@@ -152,8 +154,11 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
               icon: "wallet",
               rows: [
                 { label: "Agreed amount", value: fmtAdmin(amount) },
-                { label: `Platform fee (${pct}%)`, value: fmtAdmin(fee) },
+                { label: `Creator fee (${pct}%)`, value: fmtAdmin(fee) },
                 { label: "Creator receives", value: fmtAdmin(amount - fee) },
+                { label: `Brand fee (${brandPct}%)`, value: fmtAdmin(brandFee) },
+                { label: "Brand pays", value: fmtAdmin(amount + brandFee) },
+                { label: "BrandGills earns", value: fmtAdmin(fee + brandFee) },
                 { label: "Funds", value: <StatusBadge tone={escrowHeld ? "warning" : "neutral"}>{escrowHeld ? "Secured" : "Not secured"}</StatusBadge> },
               ],
             },

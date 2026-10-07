@@ -169,7 +169,10 @@ export function DetailsTable({ groups }: { groups: { title: string; icon?: IconN
           <Fragment key={g.title}>
             <tr className="dtl-group">
               <th colSpan={2}>
-                {g.icon && <Icon name={g.icon} size={14} />} {g.title}
+                <span className="dtl-group-title">
+                  {g.icon && <Icon name={g.icon} size={13} />}
+                  {g.title}
+                </span>
               </th>
             </tr>
             {g.rows.map((r) => (

@@ -36,10 +36,14 @@ export const getPlatformSettings = cache(async (): Promise<PlatformSettings> => 
   return value.catch(() => mergePlatformSettings(null));
 });
 
-/** Commission % for a collaboration, honouring per-campaign-type overrides. */
-export function commissionPctFor(settings: PlatformSettings, campaignType: CampaignBriefType | string | null | undefined): number {
-  const override = campaignType ? settings.commission.by_campaign_type[campaignType as CampaignBriefType] : undefined;
-  return typeof override === "number" ? override : settings.commission.default_pct;
+/** Creator fee %: held back from a creator's payout. The same for every campaign type. */
+export function commissionPctFor(settings: PlatformSettings, _campaignType?: CampaignBriefType | string | null): number {
+  return Math.max(0, Math.min(100, Number(settings.commission.default_pct) || 0));
+}
+
+/** Brand fee %: what the brand pays on top of the agreed amount when it secures the funds. */
+export function brandFeePctFor(settings: PlatformSettings): number {
+  return Math.max(0, Math.min(100, Number(settings.commission.brand_pct) || 0));
 }
 
 /** Commission % that applies to one collaboration (via its campaign's type). */

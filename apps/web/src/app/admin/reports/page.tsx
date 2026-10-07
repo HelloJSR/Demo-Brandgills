@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { ReportsDashboard } from "@/components/admin/ReportsDashboard";
 import { DataTable } from "@/components/ui/DataTable";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
@@ -9,7 +9,7 @@ import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtAdmin, nowMs } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 
-type Search = { from?: string; to?: string };
+type Search = { from?: string; to?: string; range?: string };
 type Row = [string, number | string, ...(number | string)[]];
 
 function countBy<T>(rows: T[], key: (r: T) => string): Record<string, number> {
@@ -110,7 +110,8 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     ["Secured deposits (brand top-ups)", fmtAdmin(walletSum("escrow_deposit"))],
     ["Funds secured for collaborations", fmtAdmin(walletSum("escrow_hold"))],
     ["Payouts released to creators", fmtAdmin(walletSum("collaboration_payout"))],
-    ["Platform commission", fmtAdmin(commission)],
+    ["Platform commission (creator fee)", fmtAdmin(commission)],
+    ["Platform fee (brand fee, net of returns)", fmtAdmin(walletSum("brand_platform_fee") - walletSum("brand_fee_refund"))],
     ["Credit package sales", fmtAdmin(creditSales)],
     ["Membership sales", fmtAdmin(membershipSales)],
     ["Refunds issued", fmtAdmin(walletSum("refund") + walletSum("escrow_refund"))],
@@ -151,16 +152,11 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader title="Reports" />
-      <div className="table-wrap mb-16">
-        <FilterBar basePath="/admin/reports" values={{ from, to }} dates />
-      </div>
+      <ReportsDashboard from={from} to={to} range={params.range} />
 
-      <div className="grid grid-4 mb-16">
-        <MetricCard label="New Users" value={userRows.length} icon="users" note={`${from} → ${to}`} />
-        <MetricCard label="New Campaigns" value={campaignRows.length} icon="campaigns" />
-        <MetricCard label="Collaboration Completion" value={closed ? `${Math.round((completed / closed) * 100)}%` : "—"} icon="checkCircle" note={`${completed} completed of ${closed} closed`} />
-        <MetricCard label="Platform Revenue" value={fmtAdmin(commission + creditSales + membershipSales)} icon="dirham" />
+      <div className="rp-section">
+        <h3>Detailed reports &amp; exports</h3>
+        <p>Every table below follows the same dates and downloads as a CSV file.</p>
       </div>
 
       <div className="admin-two-col">

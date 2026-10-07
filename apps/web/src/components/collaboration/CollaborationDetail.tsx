@@ -27,6 +27,7 @@ export function CollaborationDetail({
   viewerRole,
   currencyCountry,
   feePct,
+  brandFeePct = 0,
 }: {
   collab: CollabDetail;
   viewerId: string;
@@ -34,6 +35,8 @@ export function CollaborationDetail({
   currencyCountry: string | null;
   /** Platform commission % for this collaboration (admin-configured). */
   feePct: number;
+  /** Brand fee % — shown to the brand only (added when it secures the funds). */
+  brandFeePct?: number;
 }) {
   const isBrand = viewerRole === "brand";
   const otherParty = isBrand
@@ -105,6 +108,12 @@ export function CollaborationDetail({
           <span>Platform Fee ({feePct}%)</span>
           <b>{fmtCurrencyLocalized(fee, currencyCountry)}</b>
         </div>
+        {viewerRole === "brand" && brandFeePct > 0 && (
+          <div>
+            <span>Your Platform Fee ({brandFeePct}%)</span>
+            <b>{fmtCurrencyLocalized(Math.round(amount * brandFeePct) / 100, currencyCountry)}</b>
+          </div>
+        )}
         <div>
           <span>Creator Receives</span>
           <b>{fmtCurrencyLocalized(payout, currencyCountry)}</b>

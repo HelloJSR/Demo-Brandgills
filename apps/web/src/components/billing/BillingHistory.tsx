@@ -135,7 +135,7 @@ export function BillingHistory({ rows, country, portal }: { rows: BillingRow[]; 
                         <Link href={`/${portal}/billing/${r.id}`} className="bl-act" title={`View ${r.doc.type}`}>
                           <Icon name="eye" size={14} />
                         </Link>
-                        <Link href={`/${portal}/billing/${r.id}?print=1`} className="bl-act" title="Download PDF">
+                        <Link href={`/${portal}/billing/${r.id}?download=1`} className="bl-act" title="Download PDF">
                           <Icon name="download" size={14} />
                         </Link>
                       </>

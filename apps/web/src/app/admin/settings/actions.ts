@@ -40,17 +40,11 @@ function parseSection(section: Section, fd: FormData): object | string {
       };
     }
     case "commission": {
-      const def = num(fd, "default_pct", { min: 0, max: 100 });
-      if (typeof def === "string") return def;
-      const byType: Record<string, number> = {};
-      for (const t of CAMPAIGN_TYPES) {
-        const raw = text(fd, `type_${t}`);
-        if (!raw) continue;
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > 100) return `Commission for ${t.replace(/_/g, " ")} must be 0–100.`;
-        byType[t] = n;
-      }
-      return { default_pct: def, by_campaign_type: byType };
+      const creator = num(fd, "creator_pct", { min: 0, max: 100 });
+      if (typeof creator === "string") return creator;
+      const brand = num(fd, "brand_pct", { min: 0, max: 100 });
+      if (typeof brand === "string") return brand;
+      return { default_pct: creator, brand_pct: brand, by_campaign_type: {} };
     }
     case "payouts": {
       // Entered in the admin currency (AED); stored in INR.

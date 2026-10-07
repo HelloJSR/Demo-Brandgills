@@ -78,27 +78,22 @@ export default async function AdminPricingPage() {
               <Icon name="dirham" size={16} />
             </span>
             <div className="adm-summary-title">
-              <h4>Platform commission</h4>
-              <p>Deducted from creator payouts</p>
+              <h4>Platform fees</h4>
+              <p>Creator fee and brand fee</p>
             </div>
           </div>
           <div className="adm-price">
-            {settings.commission.default_pct}% <small>default</small>
+            {settings.commission.default_pct}% <small>creator</small>
           </div>
           <div className="adm-summary-rows">
-            {overrides.length === 0 ? (
-              <div>
-                <span>Per campaign type</span>
-                <b>All use default</b>
-              </div>
-            ) : (
-              overrides.map((t) => (
-                <div key={t}>
-                  <span>{CAMPAIGN_TYPE_META[t].label}</span>
-                  <b>{settings.commission.by_campaign_type[t]}%</b>
-                </div>
-              ))
-            )}
+            <div>
+              <span>From the creator (deducted from payout)</span>
+              <b>{settings.commission.default_pct}%</b>
+            </div>
+            <div>
+              <span>From the brand (added when funds are secured)</span>
+              <b>{settings.commission.brand_pct}%</b>
+            </div>
           </div>
           <div className="adm-summary-foot">
             <span />
