@@ -2,37 +2,87 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { PrintButton } from "@/components/wallet/PrintButton";
-import { DownloadPdfButton } from "@/components/billing/DownloadPdfButton";
+import { DownloadPdfButton, PreviewPdfButton } from "@/components/billing/DownloadPdfButton";
 import { getBillingOverview } from "@/lib/billing";
 import { taxSplit } from "@/lib/admin/invoices";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
+import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import type { Profile } from "@brandgills/shared";
 
 // One document for any line of the billing history: a tax invoice for what
 // BrandGills sells (memberships, credit packs), a receipt for money moving in
-// the wallet (top-ups, secured funds, payouts, refunds). It downloads as a PDF
-// file and can also be printed. Only ever reads the signed-in account's own rows.
+// the wallet (top-ups, secured funds, payouts, refunds). A4 paper in the
+// website's light colours; downloads as a PDF of exactly this layout and can
+// also be printed. Only ever reads the signed-in account's own rows.
+
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+const below100 = (n: number) => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? `-${ONES[n % 10]}` : ""}`);
+const below1000 = (n: number) => [n >= 100 ? `${ONES[Math.floor(n / 100)]} Hundred` : "", below100(n % 100)].filter(Boolean).join(" ");
+function integerWords(n: number): string {
+  if (n === 0) return "Zero";
+  const parts: string[] = [];
+  for (const [size, name] of [
+    [1e12, "Trillion"],
+    [1e9, "Billion"],
+    [1e6, "Million"],
+    [1e3, "Thousand"],
+  ] as const) {
+    if (n >= size) {
+      parts.push(`${below1000(Math.floor(n / size))} ${name}`);
+      n %= size;
+    }
+  }
+  if (n) parts.push(below1000(n));
+  return parts.join(" ");
+}
+/** 1234.5 + "UAE Dirham" → "One Thousand Two Hundred Thirty-Four UAE Dirham and 50/100 Only" */
+function amountInWords(amount: number, currencyName: string, decimals: number): string {
+  const whole = Math.floor(amount);
+  const frac = decimals > 0 ? Math.round((amount - whole) * 10 ** decimals) : 0;
+  return `${integerWords(whole)} ${currencyName}${frac ? ` and ${frac}/${10 ** decimals}` : ""} Only`;
+}
+
+function displayName(type: "currency" | "region", code: string | null | undefined): string | null {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames(["en"], { type }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 export async function BillingDocument({ profile, portal, id, autoDownload }: { profile: Profile; portal: "brand" | "creator"; id: string; autoDownload?: boolean }) {
   const [overview, settings] = await Promise.all([getBillingOverview(profile.id), getPlatformSettings()]);
   const row = overview.rows.find((r) => r.id === id);
   if (!row || !row.doc) notFound();
 
   const { billing, general, branding } = settings;
-  const money = (inr: number) => fmtCurrencyLocalized(Math.abs(inr), profile.country);
   const currency = currencyForCountry(profile.country);
-  const seller = billing.company_name || general.platform_name || "BrandGills";
+  const currencyName = displayName("currency", currency.code) ?? currency.code;
+  const money = (inr: number) => fmtCurrencyLocalized(Math.abs(inr), profile.country);
+  const numFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: currency.decimals, maximumFractionDigits: currency.decimals });
+  const num = (inr: number) => numFmt.format(inrToLocal(Math.abs(inr), profile.country));
+
+  const platformName = general.platform_name || "BrandGills";
+  const seller = billing.company_name || platformName;
   const buyer = profile.business_name || profile.full_name || profile.username || "Account holder";
+  const country = profile.country && profile.country.length === 2 ? displayName("region", profile.country) : profile.country;
+  const accountId = `BG-${profile.id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const taxName = profile.country === "IN" ? "GST" : "VAT";
+
   const isInvoice = row.doc.type === "invoice";
+  const incoming = row.amountInr >= 0;
   const gross = Math.abs(row.amountInr);
   const { net, tax } = taxSplit(gross, billing.tax_pct);
+  const fee = !isInvoice && incoming && row.feeInr ? row.feeInr : 0;
+  const lineAmount = isInvoice ? net : gross + fee;
   const paymentRef = /pay_[A-Za-z0-9]+/.exec(row.description)?.[0] ?? null;
   const viaRazorpay = /razorpay/i.test(row.description);
-  const incoming = row.amountInr >= 0;
-  const accountId = `BG-${profile.id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
-  const method = isInvoice ? "Paid online" : viaRazorpay ? "Razorpay" : "BrandGills wallet";
-  const totalLabel = isInvoice ? "Total paid" : incoming ? "Amount received" : "Amount debited";
+  const method = isInvoice ? (viaRazorpay ? "Razorpay" : "Paid online") : viaRazorpay ? "Razorpay" : "BrandGills wallet";
+  const totalLabel = isInvoice ? "Total" : fee ? "Net received" : incoming ? "Amount received" : "Amount debited";
+  const totalLocal = inrToLocal(gross, profile.country);
 
   return (
     <div className="bd-page">
@@ -42,130 +92,206 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
         </Link>
         <div className="bd-toolbar-actions">
           <PrintButton label="Print" />
+          <PreviewPdfButton targetId="bd-doc" />
           <DownloadPdfButton targetId="bd-doc" filename={row.doc.number} auto={autoDownload} />
         </div>
       </div>
 
-      <article className="bd-doc" id="bd-doc">
-        <div className="bd-band" />
-        <div className="bd-body">
-          <header className="bd-head">
-            <div className="bd-brand">
-              {branding.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={branding.logo_url} alt="" crossOrigin="anonymous" style={{ height: 44, borderRadius: 8 }} />
-              ) : (
-                <div className="bd-logo">
-                  {general.platform_name || "BrandGills"}
-                  <span>.</span>
-                </div>
-              )}
-              <small>{isInvoice ? "Tax invoice" : "Payment receipt"}</small>
+      <div className="bdx-scroll">
+        <article className="bdx" id="bd-doc">
+          <div className="bdx-band" />
+          <span className="bdx-watermark" aria-hidden style={row.status.length > 5 ? { fontSize: 104 } : undefined}>
+            {row.status}
+          </span>
+
+          <header className="bdx-head">
+            <div className="bdx-from">
+              <div className="bdx-logo">
+                {branding.logo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={branding.logo_url} alt="" crossOrigin="anonymous" style={{ height: 38, borderRadius: 10 }} />
+                ) : (
+                  <span className="bdx-logo-mark">{platformName.slice(0, 1).toUpperCase()}</span>
+                )}
+                <span>
+                  {platformName}
+                  <i>.</i>
+                </span>
+              </div>
+              <b>{seller}</b>
+              {billing.address && <small style={{ whiteSpace: "pre-line" }}>{billing.address}</small>}
+              {billing.tax_id && <small>Tax no. {billing.tax_id}</small>}
+              {general.support_email && <small>{general.support_email}</small>}
             </div>
-            <div className="bd-title">
-              <h1>{isInvoice ? "INVOICE" : "RECEIPT"}</h1>
-              <span className="bd-stamp">{row.status}</span>
+            <div className="bdx-title">
+              <h1>{isInvoice ? "Tax Invoice" : "Payment Receipt"}</h1>
+              <div className="bdx-no">
+                <span># {row.doc.number}</span>
+              </div>
+              <span className="bdx-status">
+                <Icon name="check" size={11} /> {row.status}
+              </span>
             </div>
           </header>
 
-          <section className="bd-facts">
+          <section className="bdx-meta">
             <div>
-              <span>{isInvoice ? "Invoice no." : "Receipt no."}</span>
-              <b>{row.doc.number}</b>
-            </div>
-            <div>
-              <span>Date</span>
+              <span>{isInvoice ? "Invoice date" : "Receipt date"}</span>
               <b>{fmtDate(row.date)}</b>
             </div>
             <div>
-              <span>Payment</span>
+              <span>{isInvoice ? "Paid on" : incoming ? "Credited on" : "Debited on"}</span>
+              <b>{fmtDate(row.date)}</b>
+            </div>
+            <div>
+              <span>Payment method</span>
               <b>{method}</b>
             </div>
             <div>
               <span>Currency</span>
-              <b>{currency.code}</b>
+              <b>
+                {currency.code} · {currencyName}
+              </b>
             </div>
           </section>
 
-          <section className="bd-parties">
+          <section className="bdx-parties">
             <div>
-              <span>{isInvoice ? "From" : "Issued by"}</span>
-              <b>{seller}</b>
-              {billing.address && <small style={{ whiteSpace: "pre-line" }}>{billing.address}</small>}
-              {billing.tax_id && <small>Tax no. {billing.tax_id}</small>}
-            </div>
-            <div>
-              <span>{isInvoice ? "Billed to" : incoming ? "Received for" : "Paid by"}</span>
+              <span className="bdx-label">{isInvoice ? "Billed to" : incoming ? "Paid to" : "Paid by"}</span>
               <b>{buyer}</b>
               {profile.username && <small>@{profile.username.replace(/^@/, "")}</small>}
               <small>Account {accountId}</small>
-              {profile.country && <small>{profile.country}</small>}
+              {country && <small>{country}</small>}
+            </div>
+            <div>
+              <span className="bdx-label">Payment details</span>
+              <dl>
+                <dt>Status</dt>
+                <dd className="ok">{row.status}</dd>
+                <dt>Method</dt>
+                <dd>{method}</dd>
+                {paymentRef && (
+                  <>
+                    <dt>Transaction ID</dt>
+                    <dd className="mono">{paymentRef}</dd>
+                  </>
+                )}
+                {!isInvoice && row.invoice && (
+                  <>
+                    <dt>Fee invoice</dt>
+                    <dd className="mono">{row.invoice}</dd>
+                  </>
+                )}
+                <dt>{isInvoice ? "Amount paid" : totalLabel}</dt>
+                <dd>{money(gross)}</dd>
+              </dl>
             </div>
           </section>
 
-          <table className="bd-lines">
+          <table className="bdx-lines">
             <thead>
               <tr>
-                <th>Description</th>
+                <th className="c">#</th>
+                <th>Item &amp; description</th>
                 <th className="n">Qty</th>
-                <th className="n">Amount ({currency.code})</th>
+                <th className="n">Rate</th>
+                {isInvoice && <th className="n">{taxName}</th>}
+                <th className="n">Amount</th>
               </tr>
             </thead>
             <tbody>
               <tr>
+                <td className="c">1</td>
                 <td>
                   <b>{row.title}</b>
                   <small>{row.description}</small>
                 </td>
                 <td className="n">1</td>
-                <td className="n">{money(isInvoice ? net : gross)}</td>
+                <td className="n">{num(lineAmount)}</td>
+                {isInvoice && <td className="n">{billing.tax_pct}%</td>}
+                <td className="n">
+                  <b>{num(lineAmount)}</b>
+                </td>
               </tr>
             </tbody>
           </table>
 
-          <div className="bd-totals">
-            {isInvoice && (
-              <>
-                <div>
-                  <span>Subtotal</span>
-                  <b>{money(net)}</b>
-                </div>
-                <div>
-                  <span>VAT / GST ({billing.tax_pct}%)</span>
-                  <b>{money(tax)}</b>
-                </div>
-              </>
-            )}
-            {!isInvoice && row.feeInr ? (
-              <div>
-                <span>Platform fee already deducted</span>
-                <b>{money(row.feeInr)}</b>
-              </div>
-            ) : null}
-            <div className="bd-grand">
-              <span>{totalLabel}</span>
-              <b>{money(gross)}</b>
+          <section className="bdx-sum">
+            <div className="bdx-words">
+              <span className="bdx-label">Amount in words</span>
+              <p>{amountInWords(totalLocal, currencyName, currency.decimals)}</p>
+              <span className="bdx-label">Notes</span>
+              <p className="bdx-note">
+                {isInvoice
+                  ? `Paid in full at the time of purchase. Prices include ${taxName}.`
+                  : fee
+                    ? `The ${platformName} platform fee was deducted before the amount reached your wallet. Keep this receipt for your records.`
+                    : `Recorded in your ${platformName} account for your records.`}
+              </p>
             </div>
-          </div>
+            <div className="bdx-totals">
+              {isInvoice ? (
+                <>
+                  <div>
+                    <span>Subtotal</span>
+                    <b>{num(net)}</b>
+                  </div>
+                  <div>
+                    <span>
+                      {taxName} ({billing.tax_pct}%)
+                    </span>
+                    <b>{num(tax)}</b>
+                  </div>
+                </>
+              ) : fee ? (
+                <>
+                  <div>
+                    <span>Gross amount</span>
+                    <b>{num(gross + fee)}</b>
+                  </div>
+                  <div>
+                    <span>Platform fee</span>
+                    <b>− {num(fee)}</b>
+                  </div>
+                </>
+              ) : null}
+              <div className="bdx-total">
+                <span>{totalLabel}</span>
+                <b>{money(gross)}</b>
+              </div>
+              {isInvoice && (
+                <>
+                  <div>
+                    <span>Amount paid</span>
+                    <b>{num(gross)}</b>
+                  </div>
+                  <div className="bdx-due">
+                    <span>Balance due</span>
+                    <b>{money(0)}</b>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
 
-          <footer className="bd-foot">
-            {!isInvoice && paymentRef && (
-              <p>
-                <b>Payment reference:</b> {paymentRef}
-              </p>
-            )}
-            {!isInvoice && row.invoice && (
-              <p>
-                <b>Platform fee invoice:</b> {row.invoice}
-              </p>
-            )}
-            <p>{isInvoice ? "Paid to the platform at the time of purchase. Prices include tax." : "Recorded in your BrandGills account for your records."}</p>
-            <p className="bd-thanks">
-              Thank you for using {general.platform_name || "BrandGills"}. This {isInvoice ? "invoice" : "receipt"} was generated automatically and does not need a signature.
-            </p>
+          <footer className="bdx-foot">
+            <div className="bdx-sign">
+              <span className="bdx-seal">
+                <Icon name="shield" size={18} />
+              </span>
+              <span>
+                <b>Digitally issued by {seller}</b>
+                <small>This is a computer-generated {isInvoice ? "invoice" : "receipt"} and does not require a signature.</small>
+              </span>
+            </div>
+            <div className="bdx-bottom">
+              <span>{general.support_email ? `Questions? ${general.support_email}` : `Thank you for using ${platformName}.`}</span>
+              <span>Account {accountId}</span>
+              <span>Page 1 of 1</span>
+            </div>
           </footer>
-        </div>
-      </article>
+        </article>
+      </div>
     </div>
   );
 }
