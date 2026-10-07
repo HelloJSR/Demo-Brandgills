@@ -5,7 +5,8 @@ import { updateCreatorProfile, type ActionState } from "./actions";
 import { FieldCount, FormSectionTitle, LockedField, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
 import { AudienceFields, ChipsField, SegmentedField, SwitchField } from "@/components/ui/ProfileFormFields";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_LANGUAGES } from "@brandgills/shared";
-import { REGIONS, countryName } from "@/lib/geo-regions";
+import { countryName } from "@/lib/geo-regions";
+import { LocationChips, LocationSelect } from "@/components/ui/LocationSelect";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import type { CreatorProfile } from "@brandgills/shared";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -13,13 +14,6 @@ import { CREATOR_ABOUT_TEMPLATES } from "@/lib/editor-templates";
 
 const CATEGORY_SUGGESTIONS = CAMPAIGN_CATEGORIES.filter((c) => c !== "Other");
 
-// "City, Country" suggestions for the Location box (and the audience cities).
-const CITY_SUGGESTIONS: string[] = Object.entries(REGIONS).flatMap(([code, states]) =>
-  Object.values(states)
-    .flat()
-    .map((city) => `${city}, ${countryName(code)}`),
-);
-const AUDIENCE_CITY_SUGGESTIONS = ["Dubai", "Abu Dhabi", "Sharjah", "Mumbai", "Delhi", "Bengaluru", "Pune", "Hyderabad", "Chennai"];
 
 // Locked fields are changed by the admin: this opens a pre-filled support ticket.
 const changeRequest = (subject: string, message: string) => `/creator/support?category=account&subject=${encodeURIComponent(subject)}&message=${encodeURIComponent(message)}`;
@@ -151,12 +145,7 @@ export function ProfileForm({
         ) : (
           <div className="field">
             <label htmlFor="location">City / Location</label>
-            <input id="location" name="location" type="text" list="location-suggestions" placeholder="Mumbai, India" autoComplete="off" />
-            <datalist id="location-suggestions">
-              {CITY_SUGGESTIONS.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
+            <LocationSelect name="location" id="creator-location" defaultCountry={country} />
             <div className="hint">You can add this once. After you save it, only the admin can change it.</div>
           </div>
         )}
@@ -209,16 +198,11 @@ export function ProfileForm({
 
       <div className="form-section">
         <FormSectionTitle icon="users" kicker="Audience Insights (optional)" title="Helps brands see who you reach" />
-        <ChipsField
-          id="top_cities"
-          name="top_cities"
-          label="Top Audience Cities"
-          initial={creatorProfile?.top_cities ?? []}
-          suggestions={AUDIENCE_CITY_SUGGESTIONS}
-          suggestionsLabel="Add:"
-          max={5}
-          placeholder="Mumbai, Pune, Delhi, Bengaluru"
-        />
+        <div className="field">
+          <label>Top Audience Cities</label>
+          <LocationChips name="top_cities" id="top-cities" initial={creatorProfile?.top_cities ?? []} max={5} defaultCountry={country} addLabel="Add city" />
+          <div className="hint">Pick the cities where most of your audience lives — up to 5.</div>
+        </div>
         <AudienceFields femalePct={creatorProfile?.gender_female_pct ?? null} ageBands={creatorProfile?.age_bands ?? null} />
       </div>
 

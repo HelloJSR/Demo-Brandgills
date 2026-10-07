@@ -6,6 +6,7 @@ import { resolvePlaces } from "@/lib/geo-resolve";
 import { haversineKm, isAnywhere } from "@/lib/geo-distance";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CampaignBrowseBoard } from "@/components/campaigns/CampaignBrowseBoard";
+import { pageAccess } from "@/lib/features";
 
 export default async function CreatorCampaignsPage() {
   const profile = await getCurrentProfile();
@@ -35,12 +36,13 @@ export default async function CreatorCampaignsPage() {
       if (at) distances[i.campaign.id] = Math.round(haversineKm(originPoint, at));
     }
   }
+  const detailsLocked = (await pageAccess(profile.id, "creator.campaign_details")).state !== "open";
   const origin = homeText ? { label: homeText.split(",")[0].trim(), located: !!originPoint } : null;
 
   return (
     <div>
       <PageHeader title="Find Collaborations" sub="Discover new brand collaborations you can apply to." />
-      <CampaignBrowseBoard items={browsable} country={profile.country} defaultRegion={defaultRegion} origin={origin} distances={distances} />
+      <CampaignBrowseBoard items={browsable} country={profile.country} defaultRegion={defaultRegion} origin={origin} distances={distances} detailsLocked={detailsLocked} />
     </div>
   );
 }

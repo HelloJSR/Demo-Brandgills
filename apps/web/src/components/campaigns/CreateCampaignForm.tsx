@@ -9,7 +9,7 @@ import { PhotoField } from "@/components/ui/PhotoField";
 import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
 import { InviteCreatorsPicker } from "@/components/campaigns/InviteCreatorsPicker";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
-import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
+import { LocationChips, LocationSelect } from "@/components/ui/LocationSelect";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignBriefCard } from "@/components/campaigns/CampaignBriefCard";
 import { fmtDate, truncateWords, fmtDateRange } from "@/lib/format";
@@ -24,7 +24,6 @@ import {
   PLATFORM_CONTENT_FORMATS,
   FOLLOWER_TIERS,
   CAMPAIGN_LANGUAGES,
-  CAMPAIGN_AUDIENCE_LOCATIONS,
   EXECUTION_MODES,
   CAMPAIGN_VISIBILITY_META,
   CAMPAIGN_DESCRIPTION_MIN_WORDS,
@@ -125,7 +124,10 @@ export function CreateCampaignForm({
   brandName,
   brandWebsite,
   brandLogoUrl,
+  brandCountry,
 }: {
+  /** ISO code the location dropdowns start from (the brand's own country). */
+  brandCountry?: string | null;
   prefill?: CampaignPrefill | null;
   currencySymbol: string;
   creators: DiscoveryCreator[];
@@ -153,6 +155,7 @@ export function CreateCampaignForm({
   const [audienceAgeBands, setAudienceAgeBands] = useState<string[]>(prefill?.audienceAgeBands ?? []);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(prefill?.languages ?? []);
   const [selectedAudienceLocations, setSelectedAudienceLocations] = useState<string[]>(prefill?.audienceLocations ?? []);
+  const [remoteAnywhere, setRemoteAnywhere] = useState<boolean>(/^(remote|online|anywhere|worldwide|global)$/i.test((prefill?.location ?? "").trim()));
   const [selectedCreatorIds, setSelectedCreatorIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<PreviewFields>(() =>
     prefill
@@ -420,14 +423,30 @@ export function CreateCampaignForm({
               <label htmlFor="location">
                 Campaign Location <span className="req">*</span>
               </label>
-              <LocationAutocomplete
-                id="location"
-                name="location"
-                value={preview.location}
-                onChange={(v) => setPreview((p) => ({ ...p, location: v }))}
-                placeholder="Search any address, city or country…"
-                required
-              />
+              {remoteAnywhere ? (
+                <input type="hidden" name="location" value="Remote" />
+              ) : (
+                <LocationSelect
+                  name="location"
+                  id="campaign-location"
+                  defaultValue={prefill?.location}
+                  defaultCountry={brandCountry}
+                  required
+                  requireCity
+                  onChange={(v) => setPreview((p) => ({ ...p, location: v }))}
+                />
+              )}
+              <label className="loc-remote">
+                <input
+                  type="checkbox"
+                  checked={remoteAnywhere}
+                  onChange={(e) => {
+                    setRemoteAnywhere(e.target.checked);
+                    setPreview((p) => ({ ...p, location: e.target.checked ? "Remote" : "" }));
+                  }}
+                />
+                Remote — open to creators anywhere
+              </label>
             </div>
           </div>
         </div>
@@ -686,16 +705,8 @@ export function CreateCampaignForm({
           </div>
           <div className="field">
             <label htmlFor="audience_locations">Audience Locations</label>
-            <input type="hidden" name="audience_locations" value={selectedAudienceLocations.join(",")} />
-            <MultiSelectDropdown
-              id="audience_locations"
-              options={CAMPAIGN_AUDIENCE_LOCATIONS}
-              selected={selectedAudienceLocations}
-              onChange={updateAudienceLocations}
-              placeholder="Search or type any city, state or country…"
-              allowCustom
-            />
-            <div className="hint">Pick a suggestion or type any place in the world and add it.</div>
+            <LocationChips name="audience_locations" id="audience-locations" initial={selectedAudienceLocations} defaultCountry={brandCountry} addLabel="Add location" onChange={updateAudienceLocations} />
+            <div className="hint">Where the creator's audience should be. Pick a country, state or city and add it — as many as you need.</div>
           </div>
         </div>
         <div className="field">

@@ -7,6 +7,7 @@ import { FilterSelect } from "@/components/admin/FilterSelect";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { loadUserMetrics, metricsFor, type UserMetrics } from "@/lib/admin/user-metrics";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { City, State } from "country-state-city";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtAdmin, fmtDate, fmtNumber, initialsOf, nowMs, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
@@ -24,6 +25,8 @@ type Search = {
   page?: string;
   country?: string;
   location?: string;
+  state?: string;
+  city?: string;
   sort?: string;
   min_rating?: string;
   min_followers?: string;
@@ -109,7 +112,15 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
   // The top-bar location (if any) wins over this page's own country filter.
   const geo = await getLocationScope();
   const country = geo.country ?? (COUNTRY_OPTIONS.some((c) => c.code === params.country) ? params.country : undefined);
-  const location = segment === "creators" && country && !geo.country ? sanitizeSearch(params.location) : "";
+  // State and city follow the chosen country (creators: profile location; brands: headquarters).
+  const geoStates = segment !== "sales" && country && !geo.country ? State.getStatesOfCountry(country).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const stateSel = geoStates.find((s) => s.name === params.state);
+  const geoCities = stateSel
+    ? [...new Set(City.getCitiesOfState(country!, stateSel.isoCode).map((c) => c.name))].sort((a, b) => a.localeCompare(b))
+    : [];
+  const citySel = geoCities.includes(params.city ?? "") ? (params.city as string) : "";
+  // Stored places read "City, State, Country"; "Abu Dhabi Emirate" is stored as "Abu Dhabi".
+  const location = citySel || (stateSel ? stateSel.name.replace(/\s+(Emirate|Region|Province|Governorate|Prefecture|County)$/i, "") : "");
   const sort = SORTS[segment].some((s) => s.value === params.sort) ? params.sort! : "";
   const minRating = Number(params.min_rating) || 0;
   const minFollowers = segment === "creators" ? Number(params.min_followers) || 0 : 0;
@@ -124,10 +135,13 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
       ? ((await supabase.from("creator_profiles").select("profile_id").eq("verified", true).limit(5000)).data ?? []).map((r) => r.profile_id as string)
       : null;
 
-  // City / state text matches a creator's profile location.
+  // The chosen state / city matches a creator's profile location or a brand's headquarters.
   let locationIds: string[] | null = null;
   if (location) {
-    const { data: found } = await supabase.from("creator_profiles").select("profile_id").ilike("location", `%${location}%`).limit(1000);
+    const { data: found } =
+      segment === "brands"
+        ? await supabase.from("brand_profiles").select("profile_id").ilike("headquarters", `%${location}%`).limit(1000)
+        : await supabase.from("creator_profiles").select("profile_id").ilike("location", `%${location}%`).limit(1000);
     locationIds = (found ?? []).map((r) => r.profile_id as string);
     if (locationIds.length === 0) locationIds = [NO_MATCH];
   }
@@ -331,8 +345,9 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
           {segment !== "sales" && (
             <>
               {!geo.country && <FilterSelect name="country" label="Country" value={country ?? ""} options={COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label }))} />}
-              {/* City / state only makes sense once a country is picked. */}
-              {segment === "creators" && country && !geo.country && <input type="text" name="location" defaultValue={location} placeholder="City or state" aria-label="City or state" className="aus-city" />}
+              {/* State and city follow the chosen country. */}
+              {geoStates.length > 0 && <FilterSelect name="state" label="State" value={stateSel?.name ?? ""} options={geoStates.map((s) => ({ value: s.name, label: s.name }))} />}
+              {geoCities.length > 0 && <FilterSelect name="city" label="City" value={citySel} options={geoCities.map((c) => ({ value: c, label: c }))} />}
               <FilterSelect name="min_rating" label="Rating" value={params.min_rating ?? ""} options={[{ value: "3", label: "3★ and up" }, { value: "4", label: "4★ and up" }, { value: "4.5", label: "4.5★ and up" }]} />
               <FilterSelect name="min_completed" label="Completed" value={params.min_completed ?? ""} options={[{ value: "1", label: "1+ collaborations" }, { value: "5", label: "5+ collaborations" }, { value: "10", label: "10+ collaborations" }]} />
               {segment === "creators" && (

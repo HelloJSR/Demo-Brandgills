@@ -6,6 +6,7 @@ import { FieldCount, FormSectionTitle, ProfileHeaderPhotos, TipChips } from "@/c
 import type { BrandProfile, Profile } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { LocationSelect } from "@/components/ui/LocationSelect";
 import { BRAND_ABOUT_TEMPLATES } from "@/lib/editor-templates";
 
 const BRAND_TIPS = [
@@ -114,7 +115,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
           </div>
           <div className="field">
             <label htmlFor="headquarters">Headquarters</label>
-            <input id="headquarters" name="headquarters" type="text" defaultValue={brandProfile?.headquarters ?? ""} placeholder="Gurugram, Haryana, India" />
+            <LocationSelect name="headquarters" id="headquarters" defaultValue={brandProfile?.headquarters ?? ""} defaultCountry={profile.country} />
           </div>
           <div className="field">
             <label htmlFor="website">Website</label>

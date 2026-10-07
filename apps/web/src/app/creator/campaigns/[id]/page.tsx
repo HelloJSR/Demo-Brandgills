@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/campaigns/CampaignBrowseBoard";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { UnlockButton } from "@/components/access/UnlockButton";
+import { FeatureGate } from "@/components/access/FeatureGate";
 import { unlockCampaignBrand } from "@/lib/actions/access";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
@@ -20,7 +21,16 @@ const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, 
 const FIT_ICON: Record<FitState, IconName> = { pass: "checkCircle", fail: "close", unknown: "info" };
 const PRETTY_KEY = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 
-export default async function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
+// The full brief is its own function in Access Control / the plans: it can be free, cost credits once, or be left out of a plan (shown locked).
+export default async function CampaignDetailPage(props: { params: Promise<{ id: string }> }) {
+  return (
+    <FeatureGate featureKey="creator.campaign_details">
+      <CampaignDetailContent {...props} />
+    </FeatureGate>
+  );
+}
+
+async function CampaignDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
   const item = await getCampaignDetailForCreator(id, profile.id);

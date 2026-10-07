@@ -41,19 +41,24 @@ async function unlockedPages(profileId: string, keys: string[]): Promise<Set<str
   return new Set((data ?? []).map((r) => r.rule_key as string));
 }
 
-export type PageAccess = { state: "open" } | { state: "off" } | { state: "locked"; credits: number };
+/** "off" with plan = the member's plan doesn't include it (shown locked); without = switched off for everyone. */
+export type PageAccess = { state: "open" } | { state: "off"; plan?: boolean } | { state: "locked"; credits: number };
 
 /** Can this user open a page feature right now? */
 export async function pageAccess(profileId: string, key: string): Promise<PageAccess> {
   const f = await getFeatureConfig(key, profileId);
-  if (f.mode === "off") return { state: "off" };
+  if (f.mode === "off") return { state: "off", plan: (await activePlanAccess(profileId))[key]?.mode === "off" };
   if (f.mode === "free" || featureCost(f) === 0) return { state: "open" };
   const unlocked = await unlockedPages(profileId, [key]);
   return unlocked.has(key) ? { state: "open" } : { state: "locked", credits: featureCost(f) };
 }
 
-/** Sidebar state per route for one portal: hidden (off) or locked (not yet unlocked). */
-export async function navFeatureLocks(profileId: string, portal: FeaturePortal): Promise<Record<string, "off" | "locked">> {
+/**
+ * Sidebar state per route for one portal: "off" (switched off for everyone —
+ * hidden), "locked" (costs credits, not yet unlocked) or "plan" (the member's
+ * plan doesn't include it — shown with a lock instead of disappearing).
+ */
+export async function navFeatureLocks(profileId: string, portal: FeaturePortal): Promise<Record<string, "off" | "locked" | "plan">> {
   const settings = await getPlatformSettings();
   const pages = featureModules(portal, settings.feature_extras.added)
     .flatMap((m) => m.items)
@@ -66,10 +71,10 @@ export async function navFeatureLocks(profileId: string, portal: FeaturePortal):
     profileId,
     paid.map((i) => i.key),
   );
-  const out: Record<string, "off" | "locked"> = {};
+  const out: Record<string, "off" | "locked" | "plan"> = {};
   for (const i of pages) {
     const mode = cfg(i.key)?.mode;
-    if (mode === "off") out[i.href!] = "off";
+    if (mode === "off") out[i.href!] = plan[i.key]?.mode === "off" ? "plan" : "off";
     else if (paid.includes(i) && !unlocked.has(i.key)) out[i.href!] = "locked";
   }
   return out;

@@ -176,6 +176,10 @@ const STATE_ALIASES: Record<string, [string, string]> = {
   "abu dhabi emirate": ["AE", "Abu Dhabi"],
   "emirate of abu dhabi": ["AE", "Abu Dhabi"],
   "emirate of sharjah": ["AE", "Sharjah"],
+  "sharjah emirate": ["AE", "Sharjah"],
+  "ajman emirate": ["AE", "Ajman"],
+  "umm al-quwain": ["AE", "Umm Al Quwain"],
+  "ras al-khaimah": ["AE", "Ras Al Khaimah"],
 };
 
 /** Old or local spellings → the city name used in REGIONS. */

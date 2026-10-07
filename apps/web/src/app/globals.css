@@ -11654,3 +11654,71 @@ tr.drw-row:focus-visible {
   font-size: 11px;
   color: var(--color-muted);
 }
+
+/* ---------- Location dropdowns: country -> state -> city ---------- */
+.loc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.loc-cell select {
+  width: 100%;
+}
+.loc-cell select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.loc-err,
+.loc-note {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--color-danger);
+}
+.loc-chips {
+  display: grid;
+  gap: 10px;
+}
+.loc-chips .chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.loc-chips .chip-removable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  background: var(--color-surface-alt);
+  font-size: 12.5px;
+}
+.loc-chips .chip-removable button {
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.loc-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .loc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.loc-remote {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}

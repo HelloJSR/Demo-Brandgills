@@ -19,6 +19,27 @@ export async function FeatureGate({ featureKey, children }: { featureKey: string
   const title = item?.title ?? "This feature";
   const walletHref = `/${profile.account_type}/wallet`;
 
+  if (access.state === "off" && access.plan) {
+    // The member's plan doesn't include this section: shown locked, with the way to get it.
+    const plansHref = profile.account_type === "brand" ? "/brand/membership" : `/${profile.account_type}/wallet`;
+    return (
+      <div className="feature-gate">
+        <EmptyState
+          icon="lock"
+          title={`${title} isn't in your plan`}
+          desc={`${item?.description ?? ""} Your current membership doesn't include this section. Upgrade your plan to open it.`.trim()}
+          action={
+            <div className="feature-gate-actions">
+              <Link href={plansHref} className="btn btn-gold">
+                View membership plans
+              </Link>
+            </div>
+          }
+        />
+      </div>
+    );
+  }
+
   if (access.state === "off") {
     return (
       <div className="feature-gate">

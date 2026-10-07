@@ -101,6 +101,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         creators={creators}
         availableCredits={profile.credits ?? 0}
         unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))}
+        brandCountry={profile.country}
         brandName={profile.business_name || profile.full_name || "Your Brand"}
         brandWebsite={brandProfile?.website ?? null}
         brandLogoUrl={brandProfile?.logo_url ?? null}

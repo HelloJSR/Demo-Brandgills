@@ -139,8 +139,8 @@ export function AppShell(props: {
   /** Nav item id -> count, for the small badge next to that sidebar link
    *  (e.g. unread chats, pending applications). Zero/undefined = no badge. */
   navBadges?: Record<string, number>;
-  /** Access Control: route → "off" (hidden from the sidebar) or "locked" (lock icon until unlocked). */
-  navLocks?: Record<string, "off" | "locked">;
+  /** Access Control: route → "off" (hidden), "locked" (lock icon until unlocked) or "plan" (lock icon: not in the member's plan). */
+  navLocks?: Record<string, "off" | "locked" | "plan">;
   /** Creators not verified yet: every section except Verification is locked behind a popup. */
   verificationGate?: GateStatus | null;
   /** Brand with no membership plan: only the general sections open. */
@@ -202,7 +202,7 @@ function AppShellInner({
   notifications: ShellNotification[];
   navBadges?: Record<string, number>;
   /** Access Control: route → "off" (hidden from the sidebar) or "locked" (lock icon until unlocked). */
-  navLocks?: Record<string, "off" | "locked">;
+  navLocks?: Record<string, "off" | "locked" | "plan">;
   /** Creators not verified yet: every section except Verification is locked behind a popup. */
   verificationGate?: GateStatus | null;
   /** Brand with no membership plan: only the general sections open. */
@@ -401,6 +401,11 @@ function AppShellInner({
                       {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
                       {navLocks[item.href] === "locked" && (
                         <span className="nav-lock" title="Unlock with credits">
+                          <Icon name="lock" size={12} />
+                        </span>
+                      )}
+                      {navLocks[item.href] === "plan" && (
+                        <span className="nav-lock" title="Not included in your plan">
                           <Icon name="lock" size={12} />
                         </span>
                       )}

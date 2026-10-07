@@ -73,7 +73,7 @@ function FitPill({ score }: { score: number | null }) {
   );
 }
 
-function Actions({ item }: { item: CampaignBoardItem }) {
+function Actions({ item, detailsLocked }: { item: CampaignBoardItem; detailsLocked?: boolean }) {
   const c = item.campaign;
   return (
     <div className="fx-actions">
@@ -90,8 +90,8 @@ function Actions({ item }: { item: CampaignBoardItem }) {
           Open
         </Link>
       ) : null}
-      <Link href={`/creator/campaigns/${c.id}`} className="btn btn-secondary btn-sm">
-        Details
+      <Link href={`/creator/campaigns/${c.id}`} className="btn btn-secondary btn-sm" title={detailsLocked ? "Campaign details aren't open on your plan" : undefined}>
+        {detailsLocked && <Icon name="lock" size={12} />} Details
       </Link>
     </div>
   );
@@ -110,7 +110,7 @@ function Deadline({ item }: { item: CampaignBoardItem }) {
 
 const BADGE_TONE: Record<string, string> = { open: "gold", info: "blue", muted: "muted", done: "green", active: "gold" };
 
-function Card({ item, country, saved, onToggleSave }: { item: CampaignBoardItem; country: string | null; saved: boolean; onToggleSave: () => void }) {
+function Card({ item, country, saved, onToggleSave, detailsLocked }: { item: CampaignBoardItem; country: string | null; saved: boolean; onToggleSave: () => void; detailsLocked?: boolean }) {
   const c = item.campaign;
   const pill = statusPill(item);
   const payout = payoutOf(item);
@@ -127,7 +127,18 @@ function Card({ item, country, saved, onToggleSave }: { item: CampaignBoardItem;
       deadline={open ? c.application_deadline : null}
       timeText={open && !c.application_deadline ? "Rolling" : null}
       tags={[...c.deliverables, ...c.platforms].map((label) => ({ label }))}
-      coverStart={open ? null : <span className={`cc-badge ${BADGE_TONE[pill.tone] ?? "muted"}`}>{pill.label}</span>}
+      coverStart={
+        open && !detailsLocked ? null : (
+          <>
+            {!open && <span className={`cc-badge ${BADGE_TONE[pill.tone] ?? "muted"}`}>{pill.label}</span>}
+            {detailsLocked && (
+              <span className="cc-badge muted" title="Campaign details aren't open on your plan">
+                <Icon name="lock" size={11} /> Details locked
+              </span>
+            )}
+          </>
+        )
+      }
       coverEnd={
         item.fitScore !== null ? (
           <span className="cc-badge gold" title="How well your stats match this brief">
@@ -140,7 +151,7 @@ function Card({ item, country, saved, onToggleSave }: { item: CampaignBoardItem;
   );
 }
 
-function Row({ item, country }: { item: CampaignBoardItem; country: string | null }) {
+function Row({ item, country, detailsLocked }: { item: CampaignBoardItem; country: string | null; detailsLocked?: boolean }) {
   const c = item.campaign;
   const pill = statusPill(item);
   const payout = payoutOf(item);
@@ -178,7 +189,7 @@ function Row({ item, country }: { item: CampaignBoardItem; country: string | nul
       <div className="fx-row-stat fit">
         <FitPill score={item.fitScore} />
       </div>
-      <Actions item={item} />
+      <Actions item={item} detailsLocked={detailsLocked} />
     </article>
   );
 }
@@ -189,7 +200,10 @@ export function CampaignBrowseBoard({
   defaultRegion,
   origin = null,
   distances = {},
+  detailsLocked = false,
 }: {
+  /** The creator's plan leaves "View campaign details" locked: the Details buttons show a lock. */
+  detailsLocked?: boolean;
   items: CampaignBoardItem[];
   country: string | null;
   /** The creator's own country/state — the starting filter, which they can clear or change. */
@@ -359,13 +373,13 @@ export function CampaignBrowseBoard({
       ) : view === "grid" ? (
         <div className="fx-grid">
           {sorted.map((i) => (
-            <Card item={i} country={country} key={i.campaign.id} saved={saved.has(i.campaign.id)} onToggleSave={() => toggleSaved(i.campaign.id)} />
+            <Card item={i} country={country} key={i.campaign.id} saved={saved.has(i.campaign.id)} onToggleSave={() => toggleSaved(i.campaign.id)} detailsLocked={detailsLocked} />
           ))}
         </div>
       ) : (
         <div className="fx-list">
           {sorted.map((i) => (
-            <Row item={i} country={country} key={i.campaign.id} />
+            <Row item={i} country={country} key={i.campaign.id} detailsLocked={detailsLocked} />
           ))}
         </div>
       )}
