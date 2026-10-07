@@ -179,6 +179,9 @@ export async function reviewApplication(applicationId: string, decision: "select
     .eq("creator_id", application.creator_id)
     .maybeSingle();
   if (!existingUnlock) {
+    // The plan's cap on creator profiles unlocked per period, then the credits.
+    const unlockLimit = await checkPlanLimit(profile.id, "rule.creator_profile");
+    if (!unlockLimit.ok) return { error: unlockLimit.error };
     const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
     if ((profile.credits ?? 0) < unlockCost) {
       return { error: `You need ${unlockCost} credits to work with a new creator — you have ${profile.credits ?? 0}. Top up from Wallet.` };

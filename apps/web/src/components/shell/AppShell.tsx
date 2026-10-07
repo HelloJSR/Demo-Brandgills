@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { useLiveBalances } from "@/components/shell/useLiveBalances";
 import { CurrencyGlyph } from "@/components/icons/CurrencyGlyph";
 import { VerificationGate } from "@/components/creator/VerificationGate";
 import { isGatePathAllowed, type GateStatus } from "@/lib/creator-gate";
@@ -133,6 +134,10 @@ export function AppShell(props: {
   walletBalance: number;
   /** Credits balance shown next to the wallet in the top bar. */
   credits?: number;
+  /** Account whose credits / wallet the top bar shows (kept live after any action). */
+  balanceProfileId?: string;
+  /** Active membership plan (creator / brand): name and days left; null = no plan. */
+  plan?: { name: string; daysLeft: number } | null;
   /** Viewer country — the wallet chip shows the balance in its currency. */
   country?: string | null;
   notifications: ShellNotification[];
@@ -174,6 +179,8 @@ function AppShellInner({
   avatarUrl,
   walletBalance,
   credits,
+  balanceProfileId,
+  plan,
   country,
   notifications,
   navBadges = {},
@@ -197,6 +204,10 @@ function AppShellInner({
   walletBalance: number;
   /** Credits balance shown next to the wallet in the top bar. */
   credits?: number;
+  /** Account whose credits / wallet the top bar shows (kept live after any action). */
+  balanceProfileId?: string;
+  /** Active membership plan (creator / brand): name and days left; null = no plan. */
+  plan?: { name: string; daysLeft: number } | null;
   /** Viewer country — the wallet chip shows the balance in its currency. */
   country?: string | null;
   notifications: ShellNotification[];
@@ -221,6 +232,7 @@ function AppShellInner({
   // Sub-menus the viewer folded by hand — remembered only for the page they are on,
   // so moving to any other menu closes (or reopens) them on its own.
   const [subToggle, setSubToggle] = useState<{ path: string; ids: string[] }>({ path: "", ids: [] });
+  const balances = useLiveBalances(credits !== undefined ? balanceProfileId : undefined, { credits: credits ?? 0, wallet: walletBalance });
   const [openPanel, setOpenPanel] = useState<"notif" | "profile" | null>(null);
   const [notifFilter, setNotifFilter] = useState<string>("all");
   // Admin team roles: only the sections this admin can open.
@@ -342,6 +354,15 @@ function AppShellInner({
               <div className="sidebar-role-chip">Viewing as {roleLabel ?? ROLE_LABEL[role]}</div>
             ))
           )
+        )}
+        {plan !== undefined && (role === "creator" || role === "brand") && (
+          <Link href={`/${role}/membership`} className={`side-plan${plan ? " on" : ""}`} title={plan ? "Your active membership plan" : "Choose a membership plan"}>
+            <Icon name="loyalty" size={13} />
+            <span className="side-plan-text">
+              <b>{plan ? plan.name : "No active plan"}</b>
+              <small>{plan ? `${plan.daysLeft} day${plan.daysLeft === 1 ? "" : "s"} left` : "Choose a plan to unlock more"}</small>
+            </span>
+          </Link>
         )}
         <nav className="sidebar-nav">
           {sections.map((sec) => {
@@ -533,7 +554,7 @@ function AppShellInner({
                     <span className="coin">
                       <Icon name="ai" size={13} />
                     </span>
-                    <span>{credits.toLocaleString("en-IN")}</span>
+                    <span className={balances.bumped ? "bal-bump" : undefined}>{balances.credits.toLocaleString("en-IN")}</span>
                     <span className="chip-label hide-mobile">credits</span>
                   </Link>
                 )}
@@ -541,7 +562,7 @@ function AppShellInner({
                   <span className="coin">
                     <CurrencyGlyph country={country} size={13} />
                   </span>
-                  <span>{fmtNumber(Math.round(inrToLocal(walletBalance, country)))}</span>
+                  <span>{fmtNumber(Math.round(inrToLocal(credits !== undefined ? balances.wallet : walletBalance, country)))}</span>
                 </Link>
               </>
             )}
@@ -662,9 +683,15 @@ function AppShellInner({
                 <Icon name="chevronDown" size={14} />
               </div>
               {openPanel === "profile" && (
-                <div className="dropdown-panel" style={{ width: 220 }}>
+                <div className="dropdown-panel" style={{ width: 240 }}>
                   <div className="dropdown-header">
                     <h4>{name}</h4>
+                    {plan !== undefined && (role === "creator" || role === "brand") && (
+                      <Link href={`/${role}/membership`} className={`menu-plan${plan ? " on" : ""}`} onClick={() => setOpenPanel(null)}>
+                        <Icon name="loyalty" size={12} />
+                        <span>{plan ? `${plan.name} · ${plan.daysLeft}d left` : "No active plan — choose one"}</span>
+                      </Link>
+                    )}
                   </div>
                   {isAdmin ? (
                     <Link href="/admin/settings" className="menu-item" onClick={() => setOpenPanel(null)}>

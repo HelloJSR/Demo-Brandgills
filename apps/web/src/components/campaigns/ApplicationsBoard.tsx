@@ -13,6 +13,8 @@ export interface ApplicationCardData {
   creatorName: string;
   /** Access Control: creatorName is masked until the creator is unlocked. */
   nameLocked?: boolean;
+  /** Credits approving will spend to reveal the creator (0 when already revealed). */
+  unlockCost?: number;
   campaignTitle: string;
   quote: number | null;
   notes: string | null;
@@ -147,6 +149,7 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
                 applicationId={r.id}
                 creatorName={r.creatorName}
                 nameLocked={r.nameLocked}
+                unlockCost={r.unlockCost}
                 campaignTitle={r.campaignTitle}
                 quote={r.quote ? String(r.quote) : null}
                 notes={r.notes}
@@ -185,6 +188,7 @@ export function ApplicationsBoard({ rows, country }: { rows: ApplicationCardData
                   applicationId={r.id}
                   creatorName={r.creatorName}
                   nameLocked={r.nameLocked}
+                  unlockCost={r.unlockCost}
                   campaignTitle={r.campaignTitle}
                   quote={r.quote ? String(r.quote) : null}
                   notes={r.notes}

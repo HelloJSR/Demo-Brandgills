@@ -11722,3 +11722,78 @@ tr.drw-row:focus-visible {
   color: var(--color-text-secondary);
   cursor: pointer;
 }
+
+/* Top bar credits: a short pulse when the number changes */
+@keyframes bal-bump {
+  0% { transform: scale(1); color: inherit; }
+  35% { transform: scale(1.28); color: var(--color-gold); }
+  100% { transform: scale(1); color: inherit; }
+}
+.bal-bump {
+  display: inline-block;
+  animation: bal-bump 0.9s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bal-bump { animation: none; }
+}
+
+/* Active membership plan: sidebar chip and user-menu row */
+.side-plan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 14px 0;
+  padding: 9px 12px;
+  border: 1px dashed var(--color-border-strong, var(--color-border));
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.side-plan.on {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--color-gold) 45%, var(--color-border));
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}
+.side-plan-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.side-plan-text b {
+  font-size: 12.5px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-plan-text small {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.sidebar.collapsed .side-plan {
+  justify-content: center;
+  margin-inline: 8px;
+  padding: 9px 0;
+}
+.sidebar.collapsed .side-plan-text {
+  display: none;
+}
+.menu-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.menu-plan.on {
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}

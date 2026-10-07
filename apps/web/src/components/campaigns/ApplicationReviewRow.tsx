@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { reviewApplication } from "@/lib/actions/applications";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from "@brandgills/shared";
@@ -22,6 +23,7 @@ export function ApplicationReviewRow({
   applicationId,
   creatorName,
   nameLocked,
+  unlockCost = 0,
   campaignTitle,
   quote,
   notes,
@@ -38,6 +40,8 @@ export function ApplicationReviewRow({
   creatorName: string;
   /** Access Control: creatorName is masked until the creator is unlocked. */
   nameLocked?: boolean;
+  /** Credits approving spends to reveal this creator (0 = already revealed / free). */
+  unlockCost?: number;
   campaignTitle: string;
   quote: string | null;
   notes: string | null;
@@ -61,8 +65,21 @@ export function ApplicationReviewRow({
   const isPending = status === "applied" || status === "under_review";
   const chatId = collaborationId ?? justApprovedChatId;
 
-  function act(decision: "select" | "reject") {
+  const [confirm, confirmDialog] = useConfirm();
+  const revealsCreator = !!nameLocked && unlockCost > 0;
+
+  async function act(decision: "select" | "reject") {
     setError(null);
+    // Approving a creator whose identity is still hidden reveals it, so the credits are spent first.
+    if (decision === "select" && revealsCreator) {
+      const ok = await confirm({
+        title: "Reveal the creator and approve?",
+        message: `This creator's identity is still hidden. Approving unlocks it and spends ${unlockCost} credit${unlockCost === 1 ? "" : "s"}. Continue?`,
+        confirmLabel: `Spend ${unlockCost} credit${unlockCost === 1 ? "" : "s"} & approve`,
+        icon: "lock",
+      });
+      if (!ok) return;
+    }
     startTransition(async () => {
       const result = await reviewApplication(applicationId, decision);
       if (result?.error) setError(result.error);
@@ -76,6 +93,7 @@ export function ApplicationReviewRow({
 
   return (
     <div className="application-row">
+      {confirmDialog}
       <div className="application-row-identity">
         <div className="avatar sz-40">
           {avatarUrl ? <Image src={avatarUrl} alt={creatorName} fill sizes="40px" /> : <Icon name="creators" size={18} />}
@@ -142,8 +160,8 @@ export function ApplicationReviewRow({
         isPending && (
           <div className="application-row-actions">
             <div className="application-row-actions-btns">
-              <button className="btn btn-gold btn-sm" type="button" disabled={pending} onClick={() => act("select")}>
-                <Icon name="check" size={13} /> Approve
+              <button className="btn btn-gold btn-sm" type="button" disabled={pending} onClick={() => act("select")} title={revealsCreator ? `Reveals the creator — ${unlockCost} credits` : undefined}>
+                <Icon name="check" size={13} /> Approve{revealsCreator ? ` · ${unlockCost} credit${unlockCost === 1 ? "" : "s"}` : ""}
               </button>
               <button className="btn btn-secondary btn-sm" type="button" disabled={pending} onClick={() => act("reject")}>
                 <Icon name="close" size={13} /> Reject

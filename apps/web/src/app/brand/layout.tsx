@@ -80,6 +80,12 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       name={actor ? actor.name : name}
       walletBalance={profile.wallet_balance ?? 0}
       credits={profile.credits ?? 0}
+      balanceProfileId={profile.id}
+      plan={
+        profile.membership_plan && profile.membership_expires_at && new Date(profile.membership_expires_at).getTime() > Date.now()
+          ? { name: profile.membership_plan, daysLeft: Math.max(0, Math.ceil((new Date(profile.membership_expires_at).getTime() - Date.now()) / 86_400_000)) }
+          : null
+      }
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}

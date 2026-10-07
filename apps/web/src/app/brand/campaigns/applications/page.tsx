@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
 import { ApplicationsBoard, type ApplicationCardData } from "@/components/campaigns/ApplicationsBoard";
+import { getAccessRule } from "@/lib/access";
+import { accessCost } from "@brandgills/shared";
 
 export default async function BrandApplicationsPage() {
   const profile = await getCurrentProfile();
@@ -14,6 +16,8 @@ export default async function BrandApplicationsPage() {
     getApplicationFitTags(profile.id, applications),
   ]);
 
+  // What approving costs when the creator is still hidden: the unlock price on this brand's plan.
+  const unlockCost = accessCost(await getAccessRule("creator_profile", profile.id));
   const pending = applications.filter((a) => a.status === "applied" || a.status === "under_review");
   const reviewed = applications.filter((a) => a.status !== "applied" && a.status !== "under_review");
 
@@ -23,6 +27,7 @@ export default async function BrandApplicationsPage() {
       id: a.id,
       creatorName: applicant?.fullName || applicant?.username || "Creator",
       nameLocked: applicant?.nameLocked ?? false,
+      unlockCost: applicant?.nameLocked ? unlockCost : 0,
       campaignTitle: a.campaign.title,
       quote: a.quote,
       notes: a.notes,
