@@ -8,7 +8,7 @@ import { SocialForm } from "./SocialForm";
 // The button on a platform card plus the popup it opens. The popup holds the
 // same verified-login / ownership-check / manual flows that used to sit under
 // the platform dropdown, now scoped to the one platform the card is for.
-export function ConnectPlatform({ platform, code, connected }: { platform: string; code: string; connected?: boolean }) {
+export function ConnectPlatform({ platform, code, connected, verified = false }: { platform: string; code: string; connected?: boolean; verified?: boolean }) {
   const [open, setOpen] = useState(false);
   const reconnect = connected && (platform === "Instagram" || platform === "Facebook");
 
@@ -24,7 +24,7 @@ export function ConnectPlatform({ platform, code, connected }: { platform: strin
         </button>
       )}
       <Modal open={open} onClose={() => setOpen(false)} title={connected ? `${reconnect ? "Reconnect" : "Update"} ${platform}` : `Connect ${platform}`}>
-        <SocialForm platform={platform} code={code} onDone={() => setOpen(false)} />
+        <SocialForm platform={platform} code={code} verified={verified} onDone={() => setOpen(false)} />
       </Modal>
     </>
   );

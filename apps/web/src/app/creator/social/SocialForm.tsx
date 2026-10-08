@@ -2,21 +2,26 @@
 
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
-import { upsertSocialAccount, connectYoutubeChannel, type ActionState } from "./actions";
+import { upsertSocialAccount, connectYoutubeChannel, updateVerifiedStats, type ActionState } from "./actions";
 
 const YOUTUBE = "YouTube";
+const SNAPCHAT = "Snapchat";
 const OAUTH_PLATFORMS = new Set(["Instagram", "Facebook"]);
 
 /** Connect flow for one platform (the platform card it was opened from). */
-export function SocialForm({ platform, code, onDone }: { platform: string; code: string; onDone?: () => void }) {
+export function SocialForm({ platform, code, verified = false, onDone }: { platform: string; code: string; verified?: boolean; onDone?: () => void }) {
   const [copied, setCopied] = useState(false);
   const [manualState, manualAction, manualPending] = useActionState<ActionState, FormData>(upsertSocialAccount, undefined);
   const [ytState, ytAction, ytPending] = useActionState<ActionState, FormData>(connectYoutubeChannel, undefined);
+  const [statsState, statsAction, statsPending] = useActionState<ActionState, FormData>(updateVerifiedStats, undefined);
 
   const isYoutube = platform === YOUTUBE;
+  const isSnapchat = platform === SNAPCHAT;
   const isOauth = OAUTH_PLATFORMS.has(platform);
-  const state = isYoutube ? ytState : manualState;
-  const pending = isYoutube ? ytPending : manualPending;
+  // Snapchat verified by login: only its numbers are edited here.
+  const snapStats = isSnapchat && verified;
+  const state = isYoutube ? ytState : snapStats ? statsState : manualState;
+  const pending = isYoutube ? ytPending : snapStats ? statsPending : manualPending;
 
   // Close the popup once a save succeeds — compared during render so it lands
   // in the same commit as the action's result. The card behind it updates.
@@ -70,9 +75,57 @@ export function SocialForm({ platform, code, onDone }: { platform: string; code:
             </>
           )}
         </div>
+      ) : snapStats ? (
+        <form action={statsAction}>
+          {state?.error && <div className="auth-error">{state.error}</div>}
+          <input type="hidden" name="platform" value={platform} />
+          <div className="idn-note">
+            <Icon name="shield" size={14} />
+            <span>
+              <b>Verified with Snapchat login.</b> Snapchat doesn&apos;t share follower numbers, so add yours here — brands see them on your profile.
+            </span>
+          </div>
+          <div className="input-row">
+            <div className="field">
+              <label htmlFor="snap_followers">Followers</label>
+              <input id="snap_followers" name="followers" type="number" min="0" placeholder="15000" />
+            </div>
+            <div className="field">
+              <label htmlFor="snap_engagement">Engagement %</label>
+              <input id="snap_engagement" name="engagement" type="number" min="0" max="100" step="0.1" placeholder="5.4" />
+            </div>
+          </div>
+          <div className="flex gap-8" style={{ flexWrap: "wrap", alignItems: "center" }}>
+            <button className="btn btn-gold" type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save numbers"}
+            </button>
+            <a href="/api/auth/snapchat/connect" className="btn btn-secondary">
+              <Icon name="refresh" size={14} /> Re-verify with Snapchat
+            </a>
+          </div>
+        </form>
       ) : (
         <form action={isYoutube ? ytAction : manualAction}>
           {state?.error && <div className="auth-error">{state.error}</div>}
+          {isSnapchat && (
+            <div className="idn-panel mb-16">
+              <div className="idn-panel-head">
+                <span className="idn-ic sm">
+                  <Icon name="shield" size={16} />
+                </span>
+                <div>
+                  <b>Verify with Snapchat login</b>
+                  <small>Log in with Snapchat to prove the account is yours — it gets a Verified owner badge and can&apos;t be linked to a second BrandGills profile.</small>
+                </div>
+              </div>
+              <a href="/api/auth/snapchat/connect" className="btn btn-gold">
+                <Icon name="shield" size={14} /> Verify &amp; connect Snapchat
+              </a>
+              <p className="text-xs text-muted" style={{ margin: "10px 0 0" }}>
+                Or add it below as self-reported.
+              </p>
+            </div>
+          )}
           {state?.success && (
             <div className="badge badge-success mb-16" style={{ display: "flex" }}>
               {state.success}
@@ -120,7 +173,7 @@ export function SocialForm({ platform, code, onDone }: { platform: string; code:
               <div className="idn-note">
                 <Icon name="info" size={14} />
                 <span>
-                  {platform} can&apos;t be verified automatically, so it shows as <b>Self-reported</b>. The same handle can still only be used on one BrandGills account.
+                  {isSnapchat ? "Added by hand, Snapchat" : `${platform} can't be verified automatically, so it`} shows as <b>Self-reported</b>. The same handle can still only be used on one BrandGills account.
                 </span>
               </div>
               <div className="field">

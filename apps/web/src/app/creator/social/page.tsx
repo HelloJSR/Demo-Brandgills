@@ -44,7 +44,7 @@ export default async function CreatorSocialPage({
           </p>
           <ul>
             <li>
-              <Icon name="check" size={12} /> Instagram, Facebook &amp; YouTube are verified at connect — no typing someone else&apos;s handle
+              <Icon name="check" size={12} /> Instagram, Facebook &amp; YouTube are verified at connect, Snapchat with its own login — no typing someone else&apos;s handle
             </li>
             <li>
               <Icon name="check" size={12} /> A channel already on another account is blocked automatically
@@ -81,7 +81,7 @@ export default async function CreatorSocialPage({
               account={a}
               index={i}
               refreshAction={a ? (platform === "YouTube" ? refreshYoutubeChannel.bind(null, a.id, a.handle) : refreshMetaAccount.bind(null, a.id)) : undefined}
-              connectSlot={<ConnectPlatform platform={platform} code={code} connected={!!a} />}
+              connectSlot={<ConnectPlatform platform={platform} code={code} connected={!!a} verified={!!a?.ownership_verified} />}
             />
           );
         })}

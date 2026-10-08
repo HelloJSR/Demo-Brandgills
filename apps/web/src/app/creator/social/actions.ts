@@ -47,6 +47,10 @@ export async function upsertSocialAccount(_prev: ActionState, formData: FormData
   const followers = Number(followersRaw) || 0;
   const engagement = Number(engagementRaw) || 0;
 
+  // A login-verified account (Snapchat) isn't downgraded to self-reported by typing over it.
+  const { data: current } = await supabase.from("social_accounts").select("ownership_verified").eq("creator_id", profile.id).eq("platform", platform).maybeSingle();
+  if (current?.ownership_verified) return { error: `${platform} is already verified — update your numbers on its card instead.` };
+
   const { error } = await supabase.from("social_accounts").upsert(
     {
       creator_id: profile.id,
@@ -66,6 +70,31 @@ export async function upsertSocialAccount(_prev: ActionState, formData: FormData
   revalidatePath("/creator/social");
   revalidatePath("/creator/dashboard");
   return { success: `${platform} added — it shows as self-reported until you verify it.` };
+}
+
+/** Followers / engagement for an account verified by login that doesn't share
+ *  numbers (Snapchat) — the handle and the verified link stay as they are. */
+export async function updateVerifiedStats(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const platform = String(formData.get("platform") ?? "");
+  if (platform !== "Snapchat") return { error: "Choose a valid platform." };
+  const followers = Math.max(0, Math.round(Number(formData.get("followers") ?? 0) || 0));
+  const engagement = Math.max(0, Math.min(100, Number(formData.get("engagement") ?? 0) || 0));
+
+  const { data, error } = await supabase
+    .from("social_accounts")
+    .update({ followers, engagement, last_synced_at: new Date().toISOString() })
+    .eq("creator_id", profile.id)
+    .eq("platform", platform)
+    .eq("ownership_verified", true)
+    .select("id");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: `Verify ${platform} first.` };
+  await logEngagementSnapshot(supabase, profile.id, platform, followers, engagement);
+  revalidatePath("/creator/social");
+  revalidatePath("/creator/dashboard");
+  return { success: `${platform} numbers updated.` };
 }
 
 export async function removeSocialAccount(id: string) {
