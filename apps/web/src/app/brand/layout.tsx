@@ -13,6 +13,7 @@ import { canManageClients, getActor, listWorkspaces } from "@/lib/workspace";
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 import type { GateStatus } from "@/lib/creator-gate";
 import { brandNeedsMembership } from "@/lib/brand-membership";
+import { isAgencyPortal, orgLabel } from "@/lib/portal";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
@@ -55,7 +56,10 @@ export default async function BrandLayout({ children }: { children: ReactNode })
     time: new Date(n.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
   }));
 
-  const name = profile.business_name || profile.full_name || profile.username || "Brand";
+  const org = orgLabel(profile);
+  const name = profile.business_name || profile.full_name || profile.username || org;
+  // Agency Portal: this Brand Portal page is being served at /agency/….
+  const agencyPortal = await isAgencyPortal();
 
   // No membership plan yet: only the general sections open.
   const membershipGate = profile.status === "active" && brandNeedsMembership(profile);
@@ -97,6 +101,8 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       branding={extras.branding}
       roleLabel={actor ? `${WORKSPACE_ROLE_META[role].label} · ${name}` : BUSINESS_TYPE_LABEL[businessTypeOf(profile.metadata)]}
       workspace={{ currentId: profile.id, options: workspaces, canAddClient: agencyHome }}
+      pathBase={agencyPortal ? "agency" : undefined}
+      navLabels={org === "Agency" ? { brandProfile: "Agency Profile" } : undefined}
     >
       {children}
     </AppShell>

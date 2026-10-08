@@ -12,6 +12,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { inviteWorkspaceMember, removeWorkspaceMember, setWorkspaceMemberRole } from "@/lib/actions/workspace";
 import { fmtDate } from "@/lib/format";
 import { WORKSPACE_ROLE_META, type WorkspaceRole } from "@brandgills/shared";
+import { orgLabel } from "@/lib/portal";
 
 interface MemberRow {
   id: string;
@@ -70,7 +71,7 @@ export default async function BrandTeamPage() {
 
   return (
     <div>
-      <PageHeader title="Team" sub="Invite teammates to work in this brand with their own login. Choose what each person can do." />
+      <PageHeader title="Team" sub={`Invite teammates to work in this ${orgLabel(workspace).toLowerCase()} with their own login. Choose what each person can do.`} />
 
       {error && /workspace_members/.test(error.message) && <div className="auth-error mb-16">Team workspaces need migration 0051 — run it in Supabase first.</div>}
 

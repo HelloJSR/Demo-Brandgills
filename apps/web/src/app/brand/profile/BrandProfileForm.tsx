@@ -27,7 +27,9 @@ const SOCIAL_FIELDS = [
 ] as const;
 const HIGHLIGHT_ICONS = ["shield", "star", "checkCircle", "target", "flag", "sun"] as const;
 
-export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; brandProfile: BrandProfile | null }) {
+/** `org`: "Agency" on an agency's own profile (Agency Portal), otherwise "Brand". */
+export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { profile: Profile; brandProfile: BrandProfile | null; org?: "Agency" | "Brand" }) {
+  const orgLower = org.toLowerCase();
   const [tagline, setTagline] = useState(brandProfile?.tagline ?? "");
   const [description, setDescription] = useState(brandProfile?.description ?? "");
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateBrandProfile, undefined);
@@ -60,9 +62,9 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
       </div>
 
       <div className="form-section" id="company-details">
-        <FormSectionTitle icon="building" kicker={"Company Details"} title={"What creators see when they view your brand"} />
+        <FormSectionTitle icon="building" kicker={"Company Details"} title={`What creators see when they view your ${orgLower}`} />
         <div className="field">
-          <label htmlFor="business_name">Business / Brand Name</label>
+          <label htmlFor="business_name">Business / {org} Name</label>
           <input id="business_name" name="business_name" type="text" defaultValue={profile.business_name ?? ""} placeholder="Your company name" />
         </div>
         <div className="field">
@@ -89,7 +91,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
           <TipChips text={description} checks={BRAND_TIPS} />
         </div>
         <div className="field">
-          <label htmlFor="attributes">Brand Attributes</label>
+          <label htmlFor="attributes">{org} Attributes</label>
           <input
             id="attributes"
             name="attributes"
@@ -133,7 +135,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
       </div>
 
       <div className="form-section" id="social-links">
-        <FormSectionTitle icon="link" kicker={"Social Links"} title={"Connect your brand's channels"} />
+        <FormSectionTitle icon="link" kicker={"Social Links"} title={`Connect your ${orgLower}'s channels`} />
         <div className="input-row" style={{ flexWrap: "wrap" }}>
           {SOCIAL_FIELDS.map(({ key, label }) => (
             <div className="field" key={key} style={{ flex: "1 1 220px" }}>
@@ -178,9 +180,9 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
           );
         })}
 
-        <FormSectionTitle className="mt-16" icon="shield" kicker="Brand Guidelines" title="Voice, tone and visual identity notes" />
+        <FormSectionTitle className="mt-16" icon="shield" kicker={`${org} Guidelines`} title="Voice, tone and visual identity notes" />
         <div className="field">
-          <label htmlFor="brand_voice">Brand Voice</label>
+          <label htmlFor="brand_voice">{org} Voice</label>
           <input id="brand_voice" name="brand_voice" type="text" defaultValue={brandProfile?.brand_voice ?? ""} placeholder="Warm, confident, inclusive" />
         </div>
         <div className="input-row">
@@ -194,7 +196,7 @@ export function BrandProfileForm({ profile, brandProfile }: { profile: Profile; 
           </div>
         </div>
         <div className="field">
-          <label htmlFor="brand_colors">Brand Colors</label>
+          <label htmlFor="brand_colors">{org} Colors</label>
           <input id="brand_colors" name="brand_colors" type="text" defaultValue={brandProfile?.brand_colors ?? ""} placeholder="#C9A227, #1C1C1F, #F5F1E8" />
           <div className="hint">Comma-separated hex codes.</div>
         </div>

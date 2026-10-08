@@ -13,15 +13,17 @@ const TABS: { key: string; label: string; icon: IconName }[] = [
   { key: "preferences", label: "Preferences", icon: "settings" },
 ];
 
-export function ProfileTabs({ panels }: { panels: Record<string, ReactNode> }) {
+/** `org`: "Agency" on an agency's own profile, otherwise "Brand". */
+export function ProfileTabs({ panels, org = "Brand" }: { panels: Record<string, ReactNode>; org?: "Agency" | "Brand" }) {
   const [active, setActive] = useState(TABS[0].key);
+  const label = (t: (typeof TABS)[number]) => (t.key === "guidelines" ? `${org} Guidelines` : t.label);
 
   return (
     <div>
       <div className="profile-tab-bar">
         {TABS.map((t) => (
           <button type="button" key={t.key} className={active === t.key ? "active" : ""} onClick={() => setActive(t.key)}>
-            <Icon name={t.icon} size={14} /> {t.label}
+            <Icon name={t.icon} size={14} /> {label(t)}
           </button>
         ))}
       </div>

@@ -15,6 +15,7 @@ import { accessCost } from "@brandgills/shared";
 import { brandNeedsMembership } from "@/lib/brand-membership";
 import { MembershipRequired } from "@/components/brand/MembershipRequired";
 import { planUsage } from "@/lib/plan-limits";
+import { orgLabel } from "@/lib/portal";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
@@ -102,7 +103,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         availableCredits={profile.credits ?? 0}
         unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))}
         brandCountry={profile.country}
-        brandName={profile.business_name || profile.full_name || "Your Brand"}
+        brandName={profile.business_name || profile.full_name || `Your ${orgLabel(profile)}`}
         brandWebsite={brandProfile?.website ?? null}
         brandLogoUrl={brandProfile?.logo_url ?? null}
       />

@@ -22,6 +22,8 @@ import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { logoutAction } from "@/app/(auth)/actions";
 import { adminCanAccess, ADMIN_ROLE_META, type AccountType, type AdminRole } from "@brandgills/shared";
 import { WorkspaceSwitcher, type SwitcherOption } from "@/components/shell/WorkspaceSwitcher";
+import { toAgencyPath, toBrandPath } from "@/lib/portal-path";
+import { AgencyLinks } from "./AgencyLinks";
 
 // The current tab's own name, shown where a generic global search box used
 // to sit — most pages had nothing wired to actually search, and the ones
@@ -156,6 +158,10 @@ export function AppShell(props: {
   idleTimeoutMinutes?: number;
   /** Overrides the role name shown in the shell (e.g. "Agency" for a brand account). */
   roleLabel?: string;
+  /** Brand Portal served at /agency/… for agencies (links and the current path map between the two). */
+  pathBase?: "agency";
+  /** Nav item id → label, e.g. brandProfile → "Agency Profile". */
+  navLabels?: Record<string, string>;
   /** Admin only: core integrations connected vs total (topbar status pill). */
   systemStatus?: { connected: number; total: number };
   /** Extra control shown in the top bar, before the status pill (admin location picker). */
@@ -190,6 +196,8 @@ function AppShellInner({
   banners = [],
   idleTimeoutMinutes,
   roleLabel,
+  pathBase,
+  navLabels,
   systemStatus,
   topbarExtra,
   children,
@@ -221,11 +229,19 @@ function AppShellInner({
   banners?: ShellBanner[];
   idleTimeoutMinutes?: number;
   roleLabel?: string;
+  pathBase?: "agency";
+  navLabels?: Record<string, string>;
   systemStatus?: { connected: number; total: number };
   topbarExtra?: ReactNode;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  // Agencies browse /agency/… — everything below compares Brand Portal routes.
+  const agency = pathBase === "agency";
+  const pathname = agency ? toBrandPath(rawPathname) : rawPathname;
+  /** A Brand Portal href as this viewer's URL. */
+  const pub = (href: string) => (agency ? toAgencyPath(href) : href);
+  const base = agency ? "agency" : role;
   const adminSearchRef = useRef<HTMLInputElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -238,7 +254,9 @@ function AppShellInner({
   // Admin team roles: only the sections this admin can open.
   const sections = role === "admin"
     ? NAV_CONFIG[role].map((s) => ({ ...s, items: s.items.filter((i) => adminCanAccess(adminRole, i.href)) })).filter((s) => s.items.length > 0)
-    : NAV_CONFIG[role];
+    : navLabels
+      ? NAV_CONFIG[role].map((s) => ({ ...s, items: s.items.map((i) => (navLabels[i.id] ? { ...i, label: navLabels[i.id] } : i)) }))
+      : NAV_CONFIG[role];
   const pageTitle = getPageTitle(sections, pathname);
   const unreadCount = notifications.filter((n) => n.unread).length;
   const notifCategories = Array.from(new Set(notifications.map((n) => n.category)));
@@ -278,11 +296,11 @@ function AppShellInner({
   useEffect(() => {
     if (isAdmin || focusMode) return;
     try {
-      sessionStorage.setItem(LAST_PORTAL_PATH_KEY, pathname);
+      sessionStorage.setItem(LAST_PORTAL_PATH_KEY, rawPathname);
     } catch {
       // Storage blocked — Back from chat goes to the dashboard instead.
     }
-  }, [isAdmin, focusMode, pathname]);
+  }, [isAdmin, focusMode, rawPathname]);
 
   // Admin: "/" jumps to the user search, like most SaaS consoles.
   useEffect(() => {
@@ -305,6 +323,7 @@ function AppShellInner({
       className={["shell-console", isAdmin ? "shell-admin" : "", role === "creator" ? "portal-creator" : role === "brand" ? "portal-brand" : "", focusMode ? "app-focus" : ""].filter(Boolean).join(" ")}
       style={{ display: "flex" }}
     >
+      {agency && <AgencyLinks />}
       <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
         <div className="sidebar-brand">
           {branding?.logoUrl ? (
@@ -356,7 +375,7 @@ function AppShellInner({
           )
         )}
         {plan !== undefined && (role === "creator" || role === "brand") && (
-          <Link href={`/${role}/membership`} className={`side-plan${plan ? " on" : ""}`} title={plan ? "Your active membership plan" : "Choose a membership plan"}>
+          <Link href={`/${base}/membership`} className={`side-plan${plan ? " on" : ""}`} title={plan ? "Your active membership plan" : "Choose a membership plan"}>
             <Icon name="loyalty" size={13} />
             <span className="side-plan-text">
               <b>{plan ? plan.name : "No active plan"}</b>
@@ -397,7 +416,7 @@ function AppShellInner({
                 return (
                   <div key={item.id} className={item.subItems ? "nav-has-subs" : undefined}>
                     <Link
-                      href={item.href}
+                      href={pub(item.href)}
                       className={`nav-item${active ? " active" : ""}`}
                       onClick={(e) => {
                         // Already on this menu's own page: the click folds / unfolds its sub-menu.
@@ -457,7 +476,7 @@ function AppShellInner({
                         {item.subItems.map((sub) => (
                           <Link
                             key={sub.id}
-                            href={sub.href ?? `${item.href}#${sub.hash}`}
+                            href={pub(sub.href ?? `${item.href}#${sub.hash}`)}
                             className={`nav-subitem${activeSub?.id === sub.id ? " active" : ""}`}
                             onClick={() => setMobileOpen(false)}
                           >
@@ -550,7 +569,7 @@ function AppShellInner({
             {!consoleChrome && (
               <>
                 {credits !== undefined && (
-                  <Link href={`/${role}/wallet`} className="wallet-chip credits-chip" title="Credits balance — used for unlocks and AI tools">
+                  <Link href={`/${base}/wallet`} className="wallet-chip credits-chip" title="Credits balance — used for unlocks and AI tools">
                     <span className="coin">
                       <Icon name="ai" size={13} />
                     </span>
@@ -558,7 +577,7 @@ function AppShellInner({
                     <span className="chip-label hide-mobile">credits</span>
                   </Link>
                 )}
-                <Link href={`/${role}/wallet`} className="wallet-chip" title={`Wallet balance in ${currencyForCountry(country).code}`}>
+                <Link href={`/${base}/wallet`} className="wallet-chip" title={`Wallet balance in ${currencyForCountry(country).code}`}>
                   <span className="coin">
                     <CurrencyGlyph country={country} size={13} />
                   </span>
@@ -630,7 +649,7 @@ function AppShellInner({
                       ) : (
                         filteredNotifs.map((n) => {
                           const meta = NOTIF_CATEGORY_META[n.category] ?? { label: n.category, icon: "notification" as IconName, tone: "gold" };
-                          const href = role === "sales" ? `/sales/${n.category === "payment" ? "commissions" : "notifications"}` : `/${role}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
+                          const href = role === "sales" ? `/sales/${n.category === "payment" ? "commissions" : "notifications"}` : `/${base}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
                           return (
                             <div key={n.id} className={`notif-panel-card${n.unread ? " unread" : ""}`}>
                               <span className={`notif-panel-icon tone-${meta.tone}`}>
@@ -659,7 +678,7 @@ function AppShellInner({
                       <span>
                         Showing {filteredNotifs.length} update{filteredNotifs.length === 1 ? "" : "s"}
                       </span>
-                      <Link href={`/${role}/notifications`} className="link" onClick={() => setOpenPanel(null)}>
+                      <Link href={`/${base}/notifications`} className="link" onClick={() => setOpenPanel(null)}>
                         View all →
                       </Link>
                     </div>
@@ -687,7 +706,7 @@ function AppShellInner({
                   <div className="dropdown-header">
                     <h4>{name}</h4>
                     {plan !== undefined && (role === "creator" || role === "brand") && (
-                      <Link href={`/${role}/membership`} className={`menu-plan${plan ? " on" : ""}`} onClick={() => setOpenPanel(null)}>
+                      <Link href={`/${base}/membership`} className={`menu-plan${plan ? " on" : ""}`} onClick={() => setOpenPanel(null)}>
                         <Icon name="loyalty" size={12} />
                         <span>{plan ? `${plan.name} · ${plan.daysLeft}d left` : "No active plan — choose one"}</span>
                       </Link>
@@ -699,15 +718,15 @@ function AppShellInner({
                     </Link>
                   ) : (
                     <>
-                      <Link href={`/${role}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                      <Link href={`/${base}/profile`} className="menu-item" onClick={() => setOpenPanel(null)}>
                         <Icon name="creators" size={15} /> My Profile
                       </Link>
                       {role !== "sales" && (
-                        <Link href={`/${role}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                        <Link href={`/${base}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
                           <Icon name="wallet" size={15} /> Wallet & Billing
                         </Link>
                       )}
-                      <Link href={`/${role}/support`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                      <Link href={`/${base}/support`} className="menu-item" onClick={() => setOpenPanel(null)}>
                         <Icon name="info" size={15} /> Help & Support
                       </Link>
                     </>

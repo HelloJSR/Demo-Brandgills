@@ -5,6 +5,7 @@ import { CountrySettingCard } from "@/components/account/CountrySettingCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDateRange, fmtRelativeTime } from "@/lib/format";
+import { orgLabel } from "@/lib/portal";
 
 // Brand home — same portfolio-style layout as the Creator dashboard (hero,
 // overview, studio, work, campaigns, up next) on the charcoal canvas.
@@ -40,7 +41,10 @@ function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; titl
 export default async function BrandDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const { denied } = await searchParams;
   const profile = await getCurrentProfile();
+  const org = orgLabel(profile);
   const data = await getBrandDashboardData(profile.id);
+  // Agencies enter a team size ("5-10") at signup in the same field brands use for their industry.
+  const teamSize = org === "Agency" && /^d/.test(data.category ?? "");
   const money = (n: number | null) => fmtCurrencyLocalized(n, profile.country);
   const firstName = (profile.business_name || profile.full_name || profile.username || "there").split(" ")[0];
   const completion = Math.round(data.profileCompletionPct);
@@ -67,7 +71,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
 
   return (
     <div className="db">
-      {denied && <div className="auth-error">That page needs a higher role in this workspace — ask the brand owner or an admin.</div>}
+      {denied && <div className="auth-error">That page needs a higher role in this workspace — ask the {org.toLowerCase()} owner or an admin.</div>}
       {/* ---------------- Hero ---------------- */}
       <section className="db-hero">
         <div className="db-hero-copy">
@@ -76,7 +80,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
             {headline.lead} <em>{headline.accent}</em>
           </h1>
           <p className="db-role">
-            {data.category ? `${data.category} brand` : "Brand"} · {data.brandName}
+            {org === "Agency" ? `Agency${data.category ? (teamSize ? ` · Team ${data.category}` : ` · ${data.category}`) : ""}` : data.category ? `${data.category} brand` : "Brand"} · {data.brandName}
           </p>
           <p className="db-lead">{heroSub}</p>
           <div className="db-cta">
@@ -127,7 +131,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
       {/* ---------------- Overview ---------------- */}
       <section className="db-section db-overview">
         <div>
-          <SectionHead eyebrow="Overview" title="Your brand" accent="at a glance" />
+          <SectionHead eyebrow="Overview" title={`Your ${org.toLowerCase()}`} accent="at a glance" />
           <p className="db-text">How your creator programme is doing — collaborations, results and how quickly you respond to applications.</p>
           <div className="db-stats">
             {stats.map((s) => (
@@ -147,12 +151,12 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
           <ul>
             <li>
               <Icon name="building" size={15} />
-              <span>Brand</span>
+              <span>{org}</span>
               <b>{data.brandName}</b>
             </li>
             <li>
               <Icon name="target" size={15} />
-              <span>Category</span>
+              <span>{teamSize ? "Team size" : "Category"}</span>
               <b>{data.category || "—"}</b>
             </li>
             <li>

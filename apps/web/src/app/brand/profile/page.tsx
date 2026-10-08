@@ -16,6 +16,7 @@ import { COUNTRY_OPTIONS, fmtCurrencyLocalized } from "@/lib/currency";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 import { getBrandCampaigns, summarizeCampaigns } from "@/lib/campaign-data";
+import { orgLabel } from "@/lib/portal";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "Verified Account",
@@ -78,6 +79,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
   const countryName = COUNTRY_OPTIONS.find((c) => c.code === profile.country)?.label ?? null;
 
   const name = profile.business_name || profile.full_name || profile.username || "Brand";
+  const org = orgLabel(profile);
   const social = brandProfile?.social_links ?? {};
   const socialEntries = (Object.entries(social) as [string, string | undefined][]).filter(([, v]) => !!v);
   const attributes = brandProfile?.attributes ?? [];
@@ -100,8 +102,8 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
     { label: "Website", done: !!brandProfile?.website, href: "/brand/profile/edit#company-details" },
     { label: "Headquarters", done: !!brandProfile?.headquarters, href: "/brand/profile/edit#company-details" },
     { label: "Social links", done: socialEntries.length > 0, href: "/brand/profile/edit#social-links" },
-    { label: "Brand highlights", done: highlights.length > 0, href: "/brand/profile/edit#brand-guidelines" },
-    { label: "Brand guidelines", done: !!brandProfile?.brand_voice, href: "/brand/profile/edit#brand-guidelines" },
+    { label: `${org} highlights`, done: highlights.length > 0, href: "/brand/profile/edit#brand-guidelines" },
+    { label: `${org} guidelines`, done: !!brandProfile?.brand_voice, href: "/brand/profile/edit#brand-guidelines" },
     { label: "Gallery", done: gallery.length > 0, href: "/brand/profile" },
     { label: "Verification documents", done: verificationMissing === 0 && verifDocs.length > 0, href: "/brand/profile#documents" },
   ];
@@ -113,7 +115,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
         <div className={`creator-cover${hasCoverPhoto ? "" : " creator-cover-fallback"}`} style={coverStyle}>
           {profile.status === "active" && (
             <div className="cover-badge">
-              <Icon name="checkCircle" size={12} /> Verified Brand
+              <Icon name="checkCircle" size={12} /> Verified {org}
             </div>
           )}
         </div>
@@ -281,6 +283,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
       <div className="creator-profile-layout creator-profile-layout-full">
         <div className="creator-profile-content">
           <ProfileTabs
+            org={org}
             panels={{
               about: (
                 <div className="profile-rich-stack brand-profile-stack">
@@ -353,7 +356,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                           <span className="brand-card-header-icon">
                             <Icon name="star" size={15} />
                           </span>
-                          <h3>Brand Highlights</h3>
+                          <h3>{org} Highlights</h3>
                         </div>
                         {!isPreview && (
                           <Link href={editLink("#brand-guidelines")!} className="card-link">
@@ -593,7 +596,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                       <span className="brand-card-header-icon">
                         <Icon name="flag" size={15} />
                       </span>
-                      <h3>Brand Guidelines</h3>
+                      <h3>{org} Guidelines</h3>
                     </div>
                     {!isPreview && (
                       <Link href={editLink("#brand-guidelines")!} className="card-link">
@@ -603,7 +606,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                   </div>
                   <div className="profile-facts" style={{ borderLeft: "none", paddingLeft: 0, display: "grid", gap: 16 }}>
                     <div>
-                      <span>Brand Voice</span>
+                      <span>{org} Voice</span>
                       <b>{brandProfile?.brand_voice || "—"}</b>
                     </div>
                     <div>
@@ -615,7 +618,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                       <b>{brandProfile?.brand_donts || "—"}</b>
                     </div>
                     <div>
-                      <span>Brand Colors</span>
+                      <span>{org} Colors</span>
                       <b>{brandProfile?.brand_colors || "—"}</b>
                     </div>
                   </div>

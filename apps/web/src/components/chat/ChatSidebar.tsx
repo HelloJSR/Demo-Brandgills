@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { fmtRelativeTime } from "@/lib/format";
+import { isAgencyPath, toAgencyPath, toBrandPath } from "@/lib/portal-path";
 import type { ChatConversation, ChatStats } from "@/lib/chat-data";
 
 const TERMINAL_STAGES = new Set(["declined", "cancelled", "completion", "rating"]);
@@ -18,7 +19,10 @@ const SORT_OPTIONS = [
 ];
 
 export function ChatSidebar({ conversations, stats, basePath }: { conversations: ChatConversation[]; stats: ChatStats; basePath: string }) {
-  const pathname = usePathname();
+  // Agencies browse /agency/chat/… — compare and link in their URL space.
+  const rawPathname = usePathname();
+  const agency = isAgencyPath(rawPathname);
+  const pathname = toBrandPath(rawPathname);
   const { query: search, setQuery: setSearch } = useGlobalSearch();
   const [tab, setTab] = useState<"all" | "open" | "closed">("all");
   const [sort, setSort] = useState("recent");
@@ -102,7 +106,7 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
             return (
               <Link
                 key={c.collaborationId}
-                href={`${basePath}/${c.collaborationId}`}
+                href={agency ? toAgencyPath(`${basePath}/${c.collaborationId}`) : `${basePath}/${c.collaborationId}`}
                 className={`chat-conv-row${active ? " active" : ""}${c.unread ? " unread" : ""}`}
               >
                 <div className="avatar sz-36">

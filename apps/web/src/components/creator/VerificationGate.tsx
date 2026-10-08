@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { isGeneralPath, membershipPathFor } from "@/lib/brand-membership";
 import { BRAND_VERIFICATION_PATH, VERIFICATION_PATH, isGatePathAllowed, type GateStatus } from "@/lib/creator-gate";
+import { isAgencyPath, toAgencyPath, toBrandPath } from "@/lib/portal-path";
 
 type Portal = "creator" | "brand";
 
@@ -23,7 +24,10 @@ export function VerificationGate({ status, name, portal = "creator", kind = "ver
   const WELCOME_KEY = `bg_${portal}_welcome_seen`;
   const verificationPath = brand ? BRAND_VERIFICATION_PATH : VERIFICATION_PATH;
   const router = useRouter();
-  const pathname = usePathname();
+  // Agencies browse the Brand Portal at /agency/… — compare as Brand Portal routes.
+  const rawPathname = usePathname();
+  const onAgency = isAgencyPath(rawPathname);
+  const pathname = toBrandPath(rawPathname);
   const [popup, setPopup] = useState<Popup>(null);
   const underReview = status === "pending";
 
@@ -52,7 +56,8 @@ export function VerificationGate({ status, name, portal = "creator", kind = "ver
         return;
       }
       if (url.origin !== window.location.origin) return;
-      if (!url.pathname.startsWith(`/${portal}`) || (membership ? isGeneralPath(portal, url.pathname) : isGatePathAllowed(portal, url.pathname))) return;
+      const target = toBrandPath(url.pathname);
+      if (!target.startsWith(`/${portal}`) || (membership ? isGeneralPath(portal, target) : isGatePathAllowed(portal, target))) return;
       e.preventDefault();
       e.stopPropagation();
       setPopup("lock");
@@ -64,10 +69,10 @@ export function VerificationGate({ status, name, portal = "creator", kind = "ver
   function goToVerification() {
     setPopup(null);
     if (membership) {
-      router.push(membershipPathFor(portal));
+      router.push(onAgency ? toAgencyPath(membershipPathFor(portal)) : membershipPathFor(portal));
       return;
     }
-    if (!isGatePathAllowed(portal, pathname)) router.push(verificationPath);
+    if (!isGatePathAllowed(portal, pathname)) router.push(onAgency ? toAgencyPath(verificationPath) : verificationPath);
   }
 
   const first = name.split(" ")[0] || "there";

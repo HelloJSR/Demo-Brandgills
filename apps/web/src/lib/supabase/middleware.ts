@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { adminCanAccess, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
+import { adminCanAccess, businessTypeOf, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
+import { toAgencyPath, toBrandPath } from "@/lib/portal-path";
 import { BRAND_MEMBERSHIP_PATH, CREATOR_MEMBERSHIP_PATH, brandNeedsMembership, creatorNeedsMembership, isBrandGeneralPath, isCreatorGeneralPath } from "@/lib/brand-membership";
 import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
 
@@ -18,6 +19,8 @@ export const PROFILE_HEADER = "x-bg-profile";
 // their role. The chosen workspace lives in this cookie.
 export const ACTOR_HEADER = "x-bg-actor";
 export const WORKSPACE_COOKIE = "bg_ws";
+// Set (to "agency") when the page is the Brand Portal served at an /agency/… URL.
+export const PORTAL_BASE_HEADER = "x-bg-base";
 
 export interface WorkspaceActor {
   id: string;
@@ -39,6 +42,7 @@ function forwardHeaders(request: NextRequest): Headers {
   const h = new Headers(request.headers);
   h.delete(PROFILE_HEADER);
   h.delete(ACTOR_HEADER);
+  h.delete(PORTAL_BASE_HEADER);
   return h;
 }
 
@@ -77,8 +81,15 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const { pathname } = request.nextUrl;
-  const requestedRole = roleForPath(pathname);
+  // The URL as typed; `pathname` becomes the Brand Portal route for an agency's /agency/… URL.
+  const publicPath = request.nextUrl.pathname;
+  let pathname = publicPath;
+  let requestedRole = roleForPath(pathname);
+  // Agency Portal: agencies are brand accounts (business_type "agency") that use the
+  // Brand Portal's pages at /agency/… URLs — rewritten here, redirects mapped back.
+  let agencyAccount = false;
+  let rewriteTo: string | null = null;
+  const out = (path: string) => (agencyAccount ? toAgencyPath(path) : path);
 
   // Pure public pages (login, register, forgot-password, ...) never read
   // `user` or `profile` below — skip the auth network round-trip entirely
@@ -113,13 +124,25 @@ export async function updateSession(request: NextRequest) {
     profile = data ?? null;
 
     if (profile) {
+      agencyAccount = profile.account_type === "brand" && businessTypeOf(profile.metadata) === "agency";
+      if (agencyAccount && requestedRole === "agency") {
+        pathname = toBrandPath(publicPath);
+        requestedRole = "brand";
+        rewriteTo = pathname;
+      } else if (agencyAccount && requestedRole === "brand" && (request.method === "GET" || request.method === "HEAD")) {
+        // An old /brand/… link: show it at the agency address.
+        const url = request.nextUrl.clone();
+        url.pathname = toAgencyPath(publicPath);
+        return NextResponse.redirect(url);
+      }
+
       if (profile.status === "pending_approval" && requestedRole) {
         if (profile.account_type === "brand" && requestedRole === "brand") {
           // A brand waiting for approval works inside its own portal, but only
           // the Verification section opens (the sidebar shows a popup for the rest).
           if (!isBrandGateAllowedPath(pathname)) {
             const url = request.nextUrl.clone();
-            url.pathname = BRAND_VERIFICATION_PATH;
+            url.pathname = out(BRAND_VERIFICATION_PATH);
             url.search = "";
             return NextResponse.redirect(url);
           }
@@ -145,7 +168,7 @@ export async function updateSession(request: NextRequest) {
       // them back to their own dashboard instead of denying with a blank page.
       if (requestedRole && requestedRole !== profile.account_type) {
         const url = request.nextUrl.clone();
-        url.pathname = dashboardPathFor(profile.account_type);
+        url.pathname = out(dashboardPathFor(profile.account_type));
         return NextResponse.redirect(url);
       }
 
@@ -201,7 +224,7 @@ export async function updateSession(request: NextRequest) {
           const rule = MEMBER_PATH_MIN.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
           if (rule && !workspaceRoleAtLeast(actor.role, rule[1])) {
             const url = request.nextUrl.clone();
-            url.pathname = "/brand/dashboard";
+            url.pathname = out("/brand/dashboard");
             url.search = "?denied=1";
             return NextResponse.redirect(url);
           }
@@ -211,7 +234,7 @@ export async function updateSession(request: NextRequest) {
       // A brand with no membership plan only opens the general sections (the sidebar shows a popup for the rest).
       if (requestedRole === "brand" && profile.account_type === "brand" && profile.status === "active" && brandNeedsMembership(profile) && !isBrandGeneralPath(pathname)) {
         const url = request.nextUrl.clone();
-        url.pathname = BRAND_MEMBERSHIP_PATH;
+        url.pathname = out(BRAND_MEMBERSHIP_PATH);
         url.search = "";
         return NextResponse.redirect(url);
       }
@@ -226,7 +249,7 @@ export async function updateSession(request: NextRequest) {
 
       if (pathname === "/" && profile.status === "active") {
         const url = request.nextUrl.clone();
-        url.pathname = dashboardPathFor(profile.account_type);
+        url.pathname = out(dashboardPathFor(profile.account_type));
         return NextResponse.redirect(url);
       }
     }
@@ -240,9 +263,19 @@ export async function updateSession(request: NextRequest) {
     const headers = forwardHeaders(request);
     headers.set(PROFILE_HEADER, JSON.stringify(profile));
     if (actor) headers.set(ACTOR_HEADER, encodeURIComponent(JSON.stringify(actor)));
-    const augmented = NextResponse.next({ request: { headers } });
+    if (rewriteTo) headers.set(PORTAL_BASE_HEADER, "agency");
+    const augmented = rewriteTo
+      ? NextResponse.rewrite(new URL(`${rewriteTo}${request.nextUrl.search}`, request.url), { request: { headers } })
+      : NextResponse.next({ request: { headers } });
     supabaseResponse.cookies.getAll().forEach((cookie) => augmented.cookies.set(cookie));
     supabaseResponse = augmented;
+  } else if (rewriteTo) {
+    // e.g. an agency still waiting for approval, on its Verification page.
+    const headers = forwardHeaders(request);
+    headers.set(PORTAL_BASE_HEADER, "agency");
+    const rewritten = NextResponse.rewrite(new URL(`${rewriteTo}${request.nextUrl.search}`, request.url), { request: { headers } });
+    supabaseResponse.cookies.getAll().forEach((cookie) => rewritten.cookies.set(cookie));
+    supabaseResponse = rewritten;
   }
 
   return supabaseResponse;

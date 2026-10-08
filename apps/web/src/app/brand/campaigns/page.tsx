@@ -11,6 +11,7 @@ import { fmtCurrencyLocalized } from "@/lib/currency";
 import { verifiedBrandIds } from "@/lib/verification";
 import { CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
 import { brandNeedsMembership } from "@/lib/brand-membership";
+import { orgLabel } from "@/lib/portal";
 
 // Status badge colour on the card cover.
 const STATUS_TONE: Record<string, "muted" | "green" | "gold" | "red" | "blue"> = {
@@ -39,7 +40,7 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
   const archivedCount = allCampaigns.filter((c) => c.archived_at).length;
   const campaigns = allCampaigns.filter((c) => (showArchived ? !!c.archived_at : !c.archived_at));
   const metrics = summarizeCampaigns(allCampaigns.filter((c) => !c.archived_at));
-  const brandName = profile.business_name || profile.full_name || "Your Brand";
+  const brandName = profile.business_name || profile.full_name || `Your ${orgLabel(profile)}`;
   const brandLogoUrl = brandProfile?.logo_url ?? null;
   const brandVerified = (await verifiedBrandIds([{ id: profile.id, country: profile.country }])).has(profile.id);
 
