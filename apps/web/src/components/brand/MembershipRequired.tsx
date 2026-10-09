@@ -8,14 +8,16 @@ import { parsePlanLimits, type PlanUsageRow } from "@/lib/plan-limits";
 import { hasActiveMembership } from "@/lib/brand-membership";
 import { fmtDate } from "@/lib/format";
 import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
+import { referralDiscountFor } from "@/lib/referral";
 import type { MembershipPlan, Profile } from "@brandgills/shared";
 
 /** The brand's membership: where it stands, how much of the plan is used, and the plans to choose from. */
 export async function MembershipRequired({ profile, usage = [] }: { profile: Profile; usage?: PlanUsageRow[] }) {
   const supabase = await createClient();
-  const [{ data: plans }, settings] = await Promise.all([
+  const [{ data: plans }, settings, referral] = await Promise.all([
     supabase.from("membership_plans").select("*").eq("active", true).in("audience", profile.account_type === "creator" ? ["creator", "all"] : ["brand", "all"]).order("sort_order"),
     getPlatformSettings(),
+    referralDiscountFor(profile),
   ]);
   const list = (plans ?? []) as MembershipPlan[];
   const isCreator = profile.account_type === "creator";
@@ -69,6 +71,20 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
           </div>
         )}
       </section>
+
+      {referral && list.some((p) => Number(p.price_inr) > 0) && (
+        <div className="mr-referral" role="note">
+          <span className="mr-referral-ic">
+            <Icon name="checkCircle" size={18} />
+          </span>
+          <div>
+            <b>{referral.pct}% off your first membership</b>
+            <small>
+              You joined with {referral.agent}&apos;s referral code <span className="mr-referral-code">{referral.code}</span>. The discount is taken off at checkout.
+            </small>
+          </div>
+        </div>
+      )}
 
       {list.length > 0 ? (
         <MembershipPlans

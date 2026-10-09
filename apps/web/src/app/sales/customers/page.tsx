@@ -67,7 +67,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
             <ExportCsvButton
               filename="my-customers.csv"
               headers={["Name", "Type", "Joined", "Stage", "Membership", "Purchases", "Revenue"]}
-              rows={list.map((c) => [c.name, c.accountType, fmtDate(c.joinedAt), c.purchases ? "Customer" : "Lead", c.membershipPlan ?? "", c.purchases, money(c.revenue)])}
+              rows={list.map((c) => [c.name, c.kind, fmtDate(c.joinedAt), c.purchases ? "Customer" : "Lead", c.membershipPlan ?? "", c.purchases, money(c.revenue)])}
             />
           }
         />
@@ -81,8 +81,8 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
               render: (c) => (
                 <div className="admin-user-cell">
                   <span className="cell-primary">{c.name}</span>
-                  <span className="text-xs text-muted" style={{ textTransform: "capitalize" }}>
-                    {c.accountType} · joined {fmtDate(c.joinedAt)}
+                  <span className="text-xs text-muted">
+                    {c.kind} · joined {fmtDate(c.joinedAt)}
                   </span>
                 </div>
               ),
@@ -100,7 +100,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
               sub: (
                 <>
                   {c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>}
-                  <span style={{ textTransform: "capitalize" }}>{c.accountType}</span>
+                  <span>{c.kind}</span>
                 </>
               ),
               body: (
@@ -108,7 +108,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                   <DetailSection title="Customer">
                     <DetailList
                       items={[
-                        { label: "Account type", value: <span style={{ textTransform: "capitalize" }}>{c.accountType}</span> },
+                        { label: "Account type", value: c.kind },
                         { label: "Signed up", value: fmtDate(c.joinedAt) },
                         { label: "Account status", value: c.status.replace(/_/g, " ") },
                         { label: "Current membership", value: c.membershipPlan || "None" },

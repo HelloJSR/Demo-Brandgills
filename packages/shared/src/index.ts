@@ -26,15 +26,17 @@ export type RegistrableAccountType = (typeof REGISTRABLE_ACCOUNT_TYPES)[number];
 export const BUSINESS_TYPES = ["brand", "agency", "agent"] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
-/** The options shown on the registration screen. */
-export const SIGNUP_OPTIONS = ["creator", ...BUSINESS_TYPES] as const;
+/**
+ * The options shown on the registration screen. "Agent" is no longer offered
+ * at signup; existing Agent accounts keep their business_type.
+ */
+export const SIGNUP_OPTIONS = ["creator", "brand", "agency"] as const;
 export type SignupOption = (typeof SIGNUP_OPTIONS)[number];
 
 export const SIGNUP_OPTION_META: Record<SignupOption, { label: string; description: string }> = {
   creator: { label: "Content Creator", description: "Get discovered & paid for content" },
   brand: { label: "Brand", description: "Run influencer campaigns" },
   agency: { label: "Agency", description: "Run campaigns for your clients" },
-  agent: { label: "Agent / Individual", description: "Hire creators as an individual" },
 };
 
 export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
@@ -795,6 +797,11 @@ export interface PlatformSettings {
      * array length is how deep the chain pays.
      */
     override_pcts: number[];
+    /**
+     * % off a referred client's first paid membership — someone who signed
+     * up with a sales member's referral code. 0 = no referral discount.
+     */
+    referral_discount_pct: number;
   };
   /** Feature access matrix — one entry per page/action feature (see FEATURE_CATALOG). Missing = free. */
   features: Record<string, FeatureConfig>;
@@ -1357,7 +1364,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     free_monthly_limit: 20,
   },
   notifications: { email: true, whatsapp: false, sms: false, push: false },
-  sales: { default_commission_pct: 10, override_pcts: [] },
+  sales: { default_commission_pct: 10, override_pcts: [], referral_discount_pct: 10 },
   access: DEFAULT_ACCESS,
   features: {},
   feature_extras: { added: [] },

@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, useActionState, useState } from "react";
+import { Suspense, useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthFloaties } from "@/components/auth/AuthFloaties";
 import { AuthStage } from "@/components/auth/AuthStage";
 import { useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { registerAction, type ActionState } from "../actions";
+import { checkReferralCode, registerAction, type ActionState, type ReferralCheck } from "../actions";
 import { SIGNUP_OPTIONS, SIGNUP_OPTION_META, type SignupOption } from "@brandgills/shared";
 import { DIAL_CODES } from "@/lib/currency";
 import { CountrySelect } from "@/components/ui/CountrySelect";
@@ -18,7 +18,6 @@ const ROLE_ICONS: Record<SignupOption, IconName> = {
   creator: "creators",
   brand: "brands",
   agency: "building",
-  agent: "users",
 };
 
 // Short labels for the segmented selector; the full label + description show
@@ -27,11 +26,91 @@ const ROLE_SHORT: Record<SignupOption, string> = {
   creator: "Creator",
   brand: "Brand",
   agency: "Agency",
-  agent: "Agent",
 };
 
 function isSignupOption(value: string | null): value is SignupOption {
   return (SIGNUP_OPTIONS as readonly string[]).includes(value ?? "");
+}
+
+const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+
+// Referral code from a BrandGills sales agent: filled in from a /register?ref=CODE
+// link, or typed by hand. Checked live; the signup links the account to the
+// agent, and their first paid membership gets the referral discount.
+function ReferralField({ initial }: { initial: string }) {
+  const [open, setOpen] = useState(!!initial);
+  const [code, setCode] = useState(cleanCode(initial));
+  const [check, setCheck] = useState<{ code: string; result: ReferralCheck } | null>(null);
+
+  useEffect(() => {
+    if (code.length < 4) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const result = await checkReferralCode(code).catch((): ReferralCheck => ({ ok: false, error: "Couldn't check the code right now." }));
+      if (live) setCheck({ code, result });
+    }, 450);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [code]);
+
+  if (!open) {
+    return (
+      <button type="button" className="reg-ref-toggle" onClick={() => setOpen(true)}>
+        <Icon name="users" size={14} /> Joining through a BrandGills agent? <b>Add referral code</b>
+      </button>
+    );
+  }
+  const result = check && check.code === code ? check.result : null;
+  return (
+    <div className="field reg-ref">
+      <label htmlFor="referral_code">
+        Referral code <span className="reg-ref-opt">Optional</span>
+      </label>
+      <div className="input-icon-wrap">
+        <span className="ii">
+          <Icon name="link" size={15} />
+        </span>
+        <input
+          id="referral_code"
+          name="referral_code"
+          type="text"
+          placeholder="e.g. RV7K2Q9P"
+          autoComplete="off"
+          spellCheck={false}
+          value={code}
+          onChange={(e) => setCode(cleanCode(e.target.value))}
+          aria-describedby="referral_status"
+          aria-invalid={result && !result.ok ? true : undefined}
+        />
+      </div>
+      <div id="referral_status" className="reg-ref-status" aria-live="polite">
+        {code.length === 0 ? (
+          <span className="hint">From the agent who invited you. Leave it empty if you don&apos;t have one.</span>
+        ) : code.length < 4 ? (
+          <span className="hint">Enter the full code.</span>
+        ) : !result ? (
+          <span className="hint">Checking…</span>
+        ) : result.ok ? (
+          <span className="reg-ref-ok">
+            <Icon name="checkCircle" size={14} />
+            <span>
+              Referred by <b>{result.agent}</b>
+              {result.discountPct > 0 ? (
+                <>
+                  {" "}
+                  · <b>{result.discountPct}% off</b> your first membership
+                </>
+              ) : null}
+            </span>
+          </span>
+        ) : (
+          <span className="reg-ref-err">{result.error}</span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function Req() {
@@ -53,7 +132,7 @@ function IndustrySelect({ required, placeholder }: { required?: boolean; placeho
   );
 }
 
-// Brand, Agency and Agent all create a Brand Portal account — the choice is
+// Brand and Agency both create a Brand Portal account — the choice is
 // only a label (business_type). Sales Team accounts are created by an admin,
 // so there's no public signup option for them.
 function RegisterForm() {
@@ -158,8 +237,6 @@ function RegisterForm() {
             <form action={formAction}>
               <input type="hidden" name="account_type" value={isBusiness ? "brand" : "creator"} />
               <input type="hidden" name="business_type" value={isBusiness ? role : ""} />
-              {/* Sales-team referral link: /register?ref=CODE (resolved in the DB on signup). */}
-              <input type="hidden" name="referral_code" value={searchParams.get("ref") ?? ""} />
 
               <div className="reg-grid">
                 {role === "creator" && (
@@ -254,28 +331,6 @@ function RegisterForm() {
                   </>
                 )}
 
-                {role === "agent" && (
-                  <>
-                    <div className="field">
-                      <label htmlFor="business_name">
-                        Your Name <Req />
-                      </label>
-                      <input
-                        id="business_name"
-                        name="business_name"
-                        type="text"
-                        placeholder="Rahul Mehta"
-                        autoComplete="name"
-                        required
-                      />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="category">Industry</label>
-                      <IndustrySelect placeholder="Optional" />
-                    </div>
-                  </>
-                )}
-
                 <div className="field">
                   <label htmlFor="country">
                     Country <Req />
@@ -344,6 +399,8 @@ function RegisterForm() {
                   </div>
                 </div>
               </div>
+
+              <ReferralField initial={searchParams.get("ref") ?? ""} />
 
               <label className="checkbox-row reg-terms">
                 <input type="checkbox" name="terms" required />

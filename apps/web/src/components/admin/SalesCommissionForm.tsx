@@ -17,6 +17,7 @@ export function SalesCommissionForm({
   action,
   directPct,
   overridePcts,
+  referralDiscountPct,
   currency,
   redirectTo,
   cancelHref,
@@ -24,6 +25,7 @@ export function SalesCommissionForm({
   action: (prev: AdminActionState, formData: FormData) => Promise<AdminActionState>;
   directPct: number;
   overridePcts: number[];
+  referralDiscountPct: number;
   currency: string;
   redirectTo?: string;
   cancelHref?: string;
@@ -83,6 +85,14 @@ export function SalesCommissionForm({
             <Icon name="plus" size={13} /> Add level
           </button>
         )}
+      </div>
+      </FormSection>
+
+      <FormSection title="Referral discount" hint="What a client saves when they sign up with a sales member's referral code.">
+      <div className="field">
+        <label htmlFor="referral_discount_pct">Discount on the client&apos;s first paid membership (%)</label>
+        <input id="referral_discount_pct" name="referral_discount_pct" type="number" min="0" max="90" step="0.5" defaultValue={referralDiscountPct} />
+        <div className="hint">Applied once, at checkout, for creators, brands and agencies who joined with a referral code. 0 turns it off. The seller&apos;s commission is worked out on the discounted price.</div>
       </div>
       </FormSection>
 

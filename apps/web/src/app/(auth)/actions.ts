@@ -4,9 +4,11 @@ import { isMobileTaken } from "@/lib/mobile";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BUSINESS_TYPES, type RegistrableAccountType } from "@brandgills/shared";
+import { SIGNUP_OPTIONS, type RegistrableAccountType } from "@brandgills/shared";
 import { isSupportedCountry } from "@/lib/currency";
 import { isDisposableEmail } from "@/lib/identity";
+import { findReferrer, normalizeReferralCode } from "@/lib/referral";
+import { getPlatformSettings } from "@/lib/platform-settings";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -35,10 +37,11 @@ export async function registerAction(
   formData: FormData,
 ): Promise<ActionState> {
   // Public signup only ever creates creator or brand accounts (the DB trigger
-  // enforces the same); Agency/Agent are brand accounts with a label.
+  // enforces the same); an Agency is a brand account with a label.
   const accountType: RegistrableAccountType = formData.get("account_type") === "brand" ? "brand" : "creator";
   const businessTypeRaw = String(formData.get("business_type") ?? "");
-  const businessType = accountType === "brand" && (BUSINESS_TYPES as readonly string[]).includes(businessTypeRaw) ? businessTypeRaw : null;
+  // Only Brand and Agency can be picked at signup (Agent is no longer offered).
+  const businessType = accountType === "brand" && businessTypeRaw !== "creator" && (SIGNUP_OPTIONS as readonly string[]).includes(businessTypeRaw) ? businessTypeRaw : null;
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const mobile = String(formData.get("mobile") ?? "").trim();
@@ -48,11 +51,7 @@ export async function registerAction(
   const category = String(formData.get("category") ?? "").trim();
   // Decides which currency the user sees every amount in.
   const country = String(formData.get("country") ?? "").trim().toUpperCase();
-  const referralCode = String(formData.get("referral_code") ?? "")
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 16);
+  const referralCode = normalizeReferralCode(formData.get("referral_code"));
   const terms = formData.get("terms");
 
   if (!email || !password || !mobile) {
@@ -70,6 +69,10 @@ export async function registerAction(
   }
   if (!terms) {
     return { error: "You must accept the Terms of Service and Privacy Policy." };
+  }
+  // A typo would silently lose the agent their client (and the client their discount).
+  if (referralCode && !(await findReferrer(referralCode))) {
+    return { error: "That referral code isn't valid. Check it with your agent, or leave the field empty." };
   }
   if (await isMobileTaken(mobile)) {
     return { error: "An account with this mobile number already exists. Sign in instead, or use a different number." };
@@ -124,6 +127,17 @@ export async function registerAction(
   }
 
   redirect(`/verify-otp?email=${encodeURIComponent(email)}`);
+}
+
+export type ReferralCheck = { ok: true; code: string; agent: string; discountPct: number } | { ok: false; error: string };
+
+/** Live check for the referral code field on Register. Shows only the agent's first name and initial. */
+export async function checkReferralCode(raw: string): Promise<ReferralCheck> {
+  const code = normalizeReferralCode(raw);
+  if (code.length < 4) return { ok: false, error: "Enter the full referral code." };
+  const [referrer, settings] = await Promise.all([findReferrer(code), getPlatformSettings()]);
+  if (!referrer) return { ok: false, error: "We couldn't find that referral code." };
+  return { ok: true, code: referrer.code, agent: referrer.name, discountPct: Math.max(0, Math.min(90, Number(settings.sales.referral_discount_pct) || 0)) };
 }
 
 export async function verifyOtpAction(

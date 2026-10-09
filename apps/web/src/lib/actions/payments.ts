@@ -6,6 +6,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages } from "@/lib/platform-settings";
 import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { activateMembership } from "@/lib/membership";
+import { discounted, referralDiscountFor } from "@/lib/referral";
 import {
   captureRazorpayPayment,
   createRazorpayOrder,
@@ -95,8 +96,17 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
       { label: "Valid for", value: `${plan.duration_days} days` },
     ];
     if (Number(plan.credits_included) > 0) lines.push({ label: "Credits included", value: String(plan.credits_included) });
+    // Referral discount on a referred client's first paid membership.
+    let amountInr = Number(plan.price_inr);
+    const referral = amountInr > 0 ? await referralDiscountFor(profile) : null;
+    if (referral) {
+      const after = discounted(amountInr, referral.pct);
+      lines.push({ label: "Plan price", value: fmtCurrencyLocalized(amountInr, profile.country) });
+      lines.push({ label: `Referral discount (${referral.pct}% · code ${referral.code})`, value: `−${fmtCurrencyLocalized(amountInr - after, profile.country)}` });
+      amountInr = after;
+    }
     return {
-      amountInr: Number(plan.price_inr),
+      amountInr,
       description: `${plan.name} membership`,
       item: `${plan.name} membership`,
       kind: "Membership",
@@ -270,7 +280,7 @@ export async function confirmPayment(input: { orderId: string; paymentId: string
     if (error) return { error: `Payment received (${paymentId}) but crediting failed: ${error.message}. Contact support.` };
     message = `${credits} credits added to your account.`;
   } else {
-    const res = await activateMembership(profile, String(row.reference));
+    const res = await activateMembership(profile, String(row.reference), inr);
     if ("error" in res) return { error: `Payment received (${paymentId}) but activating the plan failed: ${res.error} Contact support.` };
     message = res.success;
   }

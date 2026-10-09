@@ -3,13 +3,13 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Profile, ReferralSale } from "@brandgills/shared";
+import { BUSINESS_TYPE_LABEL, businessTypeOf, type Profile, type ReferralSale } from "@brandgills/shared";
 
 // Sales portal data (§4.22). The member's own sales/targets are read with
 // their session (RLS: owner reads own). Their downline, the customers who
 // joined through their link and the team's sales are read with the service
-// role, scoped strictly to this member's subtree, and only aggregate fields
-// leave the server.
+// role, scoped strictly to this member's subtree (My Team shows each
+// downline member's own sales; customers' contact details never leave).
 
 export interface SalesMemberNode {
   id: string;
@@ -20,12 +20,32 @@ export interface SalesMemberNode {
   joinedAt: string;
   /** Depth under the viewer (1 = direct recruit). */
   depth: number;
+  mobile: string | null;
+  /** Their own commission rate; null = the admin standard rate. */
+  commissionPct: number | null;
+}
+
+/** Details kept for agents added from My Team (migration 0064). */
+export interface AgentDetailsLite {
+  profile_id: string;
+  added_by: string | null;
+  email: string | null;
+  photo_url: string | null;
+  city: string | null;
+  country: string | null;
+  territory: string | null;
+  engagement: string | null;
+  joining_date: string | null;
+  activated_at: string | null;
+  login_sent_at: string | null;
 }
 
 export interface ReferredCustomer {
   id: string;
   name: string;
   accountType: string;
+  /** "Creator", "Brand", "Agency" or "Agent". */
+  kind: string;
   status: string;
   joinedAt: string;
   membershipPlan: string | null;
@@ -35,7 +55,10 @@ export interface ReferredCustomer {
 }
 
 export interface TeamSaleLite {
+  id: string;
   sales_id: string;
+  item_label: string;
+  customer_name: string | null;
   status: string;
   sale_amount: number;
   item_type: string;
@@ -59,13 +82,13 @@ export const getSalesContext = cache(async (me: Profile) => {
   const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base] = await Promise.all([
     supabase.from("referral_sales").select("*").eq("sales_id", me.id).order("created_at", { ascending: false }).limit(5000),
     supabase.from("sales_targets").select("period_start, target_amount").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
-    admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at").eq("account_type", "sales").limit(5000),
-    admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
+    admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at, mobile, sales_commission_pct").eq("account_type", "sales").limit(5000),
+    admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
     origin(),
   ]);
 
   // Downline: walk sponsor links down from the viewer.
-  type M = { id: string; full_name: string | null; business_name: string | null; username: string | null; status: string; referral_code: string | null; referred_by: string | null; created_at: string };
+  type M = { id: string; full_name: string | null; business_name: string | null; username: string | null; status: string; referral_code: string | null; referred_by: string | null; created_at: string; mobile: string | null; sales_commission_pct: number | null };
   const all = (members ?? []) as M[];
   const kidsOf = new Map<string, M[]>();
   for (const m of all) if (m.referred_by) kidsOf.set(m.referred_by, [...(kidsOf.get(m.referred_by) ?? []), m]);
@@ -74,7 +97,7 @@ export const getSalesContext = cache(async (me: Profile) => {
     for (const k of kidsOf.get(id) ?? []) {
       if (seen.has(k.id)) continue;
       seen.add(k.id);
-      team.push({ id: k.id, name: k.full_name || k.business_name || k.username || "Member", status: k.status, referralCode: k.referral_code, sponsorId: k.referred_by, joinedAt: k.created_at, depth });
+      team.push({ id: k.id, name: k.full_name || k.business_name || k.username || "Member", status: k.status, referralCode: k.referral_code, sponsorId: k.referred_by, joinedAt: k.created_at, depth, mobile: k.mobile, commissionPct: k.sales_commission_pct == null ? null : Number(k.sales_commission_pct) });
       walk(k.id, depth + 1, seen);
     }
   };
@@ -82,21 +105,26 @@ export const getSalesContext = cache(async (me: Profile) => {
 
   const teamIds = team.map((t) => t.id);
   const monthStart = monthStartIso();
-  const [{ data: teamSales }, { data: teamTargets }] = await Promise.all([
+  const [{ data: teamSales }, { data: teamTargets }, { data: details }] = await Promise.all([
     teamIds.length
-      ? admin.from("referral_sales").select("sales_id, status, sale_amount, item_type, created_at").in("sales_id", teamIds).eq("level", 0).limit(10000)
+      ? admin.from("referral_sales").select("id, sales_id, status, sale_amount, item_type, item_label, customer_name, created_at").in("sales_id", teamIds).eq("level", 0).limit(10000)
       : Promise.resolve({ data: [] as TeamSaleLite[] }),
     teamIds.length ? admin.from("sales_targets").select("sales_id, target_amount").in("sales_id", teamIds).eq("period_start", monthStart) : Promise.resolve({ data: [] }),
+    // Missing table (migration 0064 not run yet) just means no extra details.
+    teamIds.length
+      ? admin.from("sales_agent_details").select("profile_id, added_by, email, photo_url, city, country, territory, engagement, joining_date, activated_at, login_sent_at").in("profile_id", teamIds)
+      : Promise.resolve({ data: [] as AgentDetailsLite[] }),
   ]);
 
   const mySales = (sales ?? []) as ReferralSale[];
   const direct = mySales.filter((s) => s.level === 0);
-  const customers: ReferredCustomer[] = ((customerRows ?? []) as { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null }[]).map((c) => {
+  const customers: ReferredCustomer[] = ((customerRows ?? []) as { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null; metadata: Record<string, unknown> | null }[]).map((c) => {
     const bought = direct.filter((s) => s.customer_id === c.id && isLive(s));
     return {
       id: c.id,
       name: c.business_name || c.full_name || c.username || "Customer",
       accountType: c.account_type,
+      kind: c.account_type === "creator" ? "Creator" : BUSINESS_TYPE_LABEL[businessTypeOf(c.metadata)],
       status: c.status,
       joinedAt: c.created_at,
       membershipPlan: c.membership_plan,
@@ -113,6 +141,7 @@ export const getSalesContext = cache(async (me: Profile) => {
     targets: ((targets ?? []) as { period_start: string; target_amount: number }[]).map((t) => ({ period: t.period_start, amount: Number(t.target_amount) })),
     team,
     teamSales: (teamSales ?? []) as TeamSaleLite[],
+    details: new Map(((details ?? []) as AgentDetailsLite[]).map((d) => [d.profile_id, d])),
     teamTargets: new Map(((teamTargets ?? []) as { sales_id: string; target_amount: number }[]).map((t) => [t.sales_id, Number(t.target_amount)])),
     customers,
   };

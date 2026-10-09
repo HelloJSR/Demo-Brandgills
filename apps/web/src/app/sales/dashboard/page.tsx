@@ -35,6 +35,7 @@ export default async function SalesDashboardPage() {
     { label: "Team size", value: String(ctx.team.length), icon: "sales" },
   ];
 
+  const clients = ctx.customers.slice(0, 6);
   const byType = (t: string) => ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.item_type === t).length;
   const recent = ctx.sales.slice(0, 6);
   const teamTop = ctx.team
@@ -69,6 +70,9 @@ export default async function SalesDashboardPage() {
           ) : null}
         </div>
         <div className="adm-hero-actions">
+          <Link href="/sales/team?add=1" className="btn btn-secondary">
+            <Icon name="users" size={15} /> Add sales agent
+          </Link>
           <Link href="/sales/record" className="btn btn-secondary">
             <Icon name="plus" size={15} /> Report on-site sale
           </Link>
@@ -152,10 +156,71 @@ export default async function SalesDashboardPage() {
       </div>
 
       <div className="adm-panel mb-16">
+        <div className="adm-panel-head">
+          <div>
+            <h3>Your clients</h3>
+            <p>
+              {ctx.customers.length
+                ? `${ctx.customers.length} client${ctx.customers.length === 1 ? "" : "s"} joined with your code · ${s.referrals - s.leads} bought a plan`
+                : "Creators, brands and agencies who sign up with your referral code show up here"}
+            </p>
+          </div>
+          <Link href="/sales/customers" className="adm-link">
+            All clients <Icon name="chevronRight" size={12} />
+          </Link>
+        </div>
+        <DataTable
+          rows={clients}
+          emptyTitle="No clients yet"
+          emptyDesc="Share your referral link or code — they enter it when they register and get the referral discount."
+          columns={[
+            {
+              label: "Client",
+              render: (c) => (
+                <div className="admin-user-cell">
+                  <span className="cell-primary">{c.name}</span>
+                  <span className="text-xs text-muted">
+                    {c.kind} · joined {fmtDate(c.joinedAt)}
+                  </span>
+                </div>
+              ),
+            },
+            { label: "Stage", render: (c) => (c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>) },
+            { label: "Membership", render: (c) => c.membershipPlan || "—" },
+            { label: "Bought through you", render: (c) => (c.revenue ? money(c.revenue) : "—") },
+            { label: "Account", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
+          ]}
+          drawer={(c) => ({
+            title: c.name,
+            sub: (
+              <>
+                {c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>}
+                <span>{c.kind}</span>
+              </>
+            ),
+            body: (
+              <DetailSection title="Client">
+                <DetailList
+                  items={[
+                    { label: "Type", value: c.kind },
+                    { label: "Signed up", value: fmtDate(c.joinedAt) },
+                    { label: "Account status", value: c.status.replace(/_/g, " ") },
+                    { label: "Current membership", value: c.membershipPlan || "None" },
+                    { label: "Purchases through you", value: String(c.purchases) },
+                    { label: "Revenue", value: c.revenue ? money(c.revenue) : "—" },
+                  ]}
+                />
+              </DetailSection>
+            ),
+          })}
+        />
+      </div>
+
+      <div className="adm-panel mb-16">
           <div className="adm-panel-head">
             <div>
               <h3>Your direct team</h3>
-              <p>{ctx.team.length ? `${ctx.team.length} member${ctx.team.length === 1 ? "" : "s"} in your tree` : "Team members are added by the admin"}</p>
+              <p>{ctx.team.length ? `${ctx.team.length} member${ctx.team.length === 1 ? "" : "s"} in your tree` : "Add your first agent from My Team"}</p>
             </div>
             <Link href="/sales/team" className="adm-link">
               Team <Icon name="chevronRight" size={12} />
@@ -164,7 +229,7 @@ export default async function SalesDashboardPage() {
           <DataTable
             rows={teamTop}
             emptyTitle="No direct team members yet"
-            emptyDesc="The admin places new sales members under you."
+            emptyDesc="Add sales agents from My Team — they show up here with their sales."
             columns={[
               {
                 label: "Member",

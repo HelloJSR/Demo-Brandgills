@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminCanAccess, businessTypeOf, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
 import { toAgencyPath, toBrandPath } from "@/lib/portal-path";
 import { BRAND_MEMBERSHIP_PATH, CREATOR_MEMBERSHIP_PATH, brandNeedsMembership, creatorNeedsMembership, isBrandGeneralPath, isCreatorGeneralPath } from "@/lib/brand-membership";
+import { FIRST_LOGIN_PATH, mustChangePassword } from "@/lib/first-login";
 import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
 
 // Header used to hand the profile row middleware already fetched down to the
@@ -112,6 +113,17 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
+  }
+
+  // Signed in with a one-time password (a sales agent added by their sponsor):
+  // nothing opens until they set their own password.
+  if (user && mustChangePassword(claimsData?.claims?.app_metadata)) {
+    const url = request.nextUrl.clone();
+    url.pathname = FIRST_LOGIN_PATH;
+    url.search = "";
+    const redirect = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
   }
 
   let profile: Profile | null = null;

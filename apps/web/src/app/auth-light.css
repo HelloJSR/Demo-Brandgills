@@ -636,7 +636,7 @@
 }
 .reg-role-seg {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 8px;
@@ -708,6 +708,89 @@
   padding-top: 10px;
   padding-bottom: 10px;
 }
+/* Referral code from a sales agent (Register). */
+.reg-ref-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin: 2px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--color-gold) 55%, transparent);
+  background: color-mix(in srgb, var(--color-gold) 7%, transparent);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.reg-ref-toggle svg {
+  flex: none;
+  color: var(--color-gold);
+}
+.reg-ref-toggle b {
+  margin-left: auto;
+  color: var(--color-gold);
+  font-weight: 700;
+}
+.reg-ref-toggle:hover {
+  border-style: solid;
+}
+.reg-ref {
+  margin-bottom: 12px;
+}
+.reg-ref-opt {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: var(--color-surface-alt);
+}
+.reg-ref input {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.reg-ref input::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+.reg-ref input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.reg-ref-status {
+  min-height: 18px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.reg-ref-status .hint {
+  margin: 0;
+}
+.reg-ref-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  color: var(--color-text);
+  background: var(--color-success-bg);
+  border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+.reg-ref-ok svg {
+  flex: none;
+  color: var(--color-success);
+}
+.reg-ref-ok b {
+  font-weight: 700;
+}
+.reg-ref-err {
+  color: var(--color-danger);
+  font-weight: 600;
+}
 .reg-terms {
   margin: 4px 0 16px;
 }
@@ -747,7 +830,7 @@
 }
 @media (max-width: 520px) {
   .reg-role-seg {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .reg-grid {
     grid-template-columns: 1fr;

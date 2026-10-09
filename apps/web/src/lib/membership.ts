@@ -9,8 +9,9 @@ export type MembershipResult = { error: string } | { success: string };
 // active plan extends it from its current expiry. Membership fields are
 // privileged (users can't write them), so the activation goes through the
 // service-role client after the checks below. For paid plans this is only
-// called once the payment has been verified.
-export async function activateMembership(profile: Profile, planId: string): Promise<MembershipResult> {
+// called once the payment has been verified. `paidInr` is what was actually
+// charged (after a referral discount); it defaults to the plan price.
+export async function activateMembership(profile: Profile, planId: string, paidInr?: number): Promise<MembershipResult> {
   const admin = createAdminClient();
 
   const { data: plan } = await admin
@@ -22,6 +23,8 @@ export async function activateMembership(profile: Profile, planId: string): Prom
   const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
   if (!audienceOk) return { error: "This plan isn't available for your account type." };
 
+  const price = paidInr ?? Number(plan.price_inr);
+  const discountedSale = price < Number(plan.price_inr);
   const now = Date.now();
   const currentExpiry = profile.membership_expires_at ? new Date(profile.membership_expires_at).getTime() : 0;
   const renewing = profile.membership_plan === plan.name && currentExpiry > now;
@@ -35,7 +38,7 @@ export async function activateMembership(profile: Profile, planId: string): Prom
     profile_id: profile.id,
     plan_id: plan.id,
     plan_name: plan.name,
-    price_inr: plan.price_inr,
+    price_inr: price,
     starts_at: startsAt.toISOString(),
     expires_at: expiresAt.toISOString(),
     source: "self",
@@ -54,7 +57,7 @@ export async function activateMembership(profile: Profile, planId: string): Prom
   // Sales referral attribution (proposal §4.22): a membership bought by a
   // user who signed up through a sales member's link is credited to them.
   // The referrer's sponsors up the chain earn their team overrides too.
-  if (profile.referred_by && Number(plan.price_inr) > 0) {
+  if (profile.referred_by && price > 0) {
     const { data: referrer } = await admin.from("profiles").select("account_type").eq("id", profile.referred_by).maybeSingle();
     if (referrer?.account_type === "sales") {
       await recordSaleWithOverrides({
@@ -62,8 +65,8 @@ export async function activateMembership(profile: Profile, planId: string): Prom
         customerId: profile.id,
         source: "platform",
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}`,
-        saleAmount: Number(plan.price_inr),
+        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}${discountedSale ? " · referral discount" : ""}`,
+        saleAmount: price,
       });
     }
   }

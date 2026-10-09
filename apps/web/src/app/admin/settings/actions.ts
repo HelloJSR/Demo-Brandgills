@@ -115,7 +115,9 @@ function parseSection(section: Section, fd: FormData): object | string {
       }
       const total = pct + overrides.reduce((s, v) => s + v, 0);
       if (total > 100) return `Direct + team commissions add up to ${total}% of a sale — keep the total at or below 100%.`;
-      return { default_commission_pct: pct, override_pcts: overrides };
+      const discount = num(fd, "referral_discount_pct", { min: 0, max: 90 });
+      if (typeof discount === "string") return discount;
+      return { default_commission_pct: pct, override_pcts: overrides, referral_discount_pct: discount };
     }
   }
 }

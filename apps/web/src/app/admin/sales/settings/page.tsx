@@ -11,13 +11,14 @@ export default async function SalesCommissionSettingsPage() {
       backHref="/admin/sales"
       backLabel="Sales Team & Referrals"
       title="Commission rules"
-      description="How much the seller earns, and how much each sponsor above them earns from the same sale."
+      description="How much the seller earns, how much each sponsor above them earns from the same sale, and the discount referred clients get."
       icon="sales"
     >
       <SalesCommissionForm
         action={savePlatformSettings.bind(null, "sales")}
         directPct={settings.sales.default_commission_pct}
         overridePcts={settings.sales.override_pcts}
+        referralDiscountPct={settings.sales.referral_discount_pct}
         currency={ADMIN_CURRENCY_CODE}
         redirectTo="/admin/sales?tab=tree"
         cancelHref="/admin/sales"
