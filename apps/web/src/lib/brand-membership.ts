@@ -11,8 +11,18 @@ export const BRAND_MEMBERSHIP_PATH = "/brand/membership";
 // plan and credits can be bought).
 const GENERAL_PATHS = ["/brand/dashboard", "/brand/profile", "/brand/verification", "/brand/membership", "/brand/wallet", "/brand/billing", "/brand/notifications", "/brand/support", "/brand/calendar"];
 
+// DEV ONLY (NEXT_PUBLIC_DEV_OPEN_PATHS=/brand/marketing in .env.local): sections that
+// open on a local server without a membership plan. Always ignored in production.
+const DEV_OPEN_PATHS =
+  process.env.NODE_ENV === "production"
+    ? []
+    : (process.env.NEXT_PUBLIC_DEV_OPEN_PATHS ?? "")
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+
 export function isBrandGeneralPath(pathname: string): boolean {
-  return GENERAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return [...GENERAL_PATHS, ...DEV_OPEN_PATHS].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 // Creators work the same way: everything that is part of the plans stays locked

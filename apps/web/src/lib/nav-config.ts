@@ -118,7 +118,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
           icon: "marketing",
           href: "/brand/marketing",
           subItems: [
-            { id: "whatsapp", label: "WhatsApp Marketing", icon: "chat", hash: "marketing-whatsapp" },
+            { id: "whatsapp", label: "WhatsApp Marketing", icon: "chat", href: "/brand/marketing/whatsapp" },
             { id: "email", label: "Email Marketing", icon: "mail", hash: "marketing-email" },
           ],
         },
