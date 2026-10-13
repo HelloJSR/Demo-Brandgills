@@ -1,5 +1,5 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext, salesSummary } from "@/lib/sales-portal";
+import { commissionStatusLabel, getSalesContext, salesSummary } from "@/lib/sales-portal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
@@ -35,7 +35,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
       <PageHeader title="Sales & Commissions" sub="Every sale credited to you and every team override, with where its commission is in the approve → pay flow." />
       <div className="grid grid-4 mb-16">
         <MetricCard label="Pending approval" value={money(s.pending)} icon="clock" />
-        <MetricCard label="Approved (to be paid)" value={money(s.approved)} icon="checkCircle" />
+        <MetricCard label="Completed (to be paid)" value={money(s.approved)} icon="checkCircle" />
         <MetricCard label="Paid to you" value={money(s.paid)} icon="wallet" />
         <MetricCard label="Rejected" value={money(s.rejected)} icon="close" />
       </div>
@@ -44,7 +44,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
           basePath="/sales/commissions"
           values={params}
           selects={[
-            { name: "status", label: "Status", options: REFERRAL_STATUSES.map((x) => ({ value: x, label: humanize(x) })) },
+            { name: "status", label: "Status", options: REFERRAL_STATUSES.map((x) => ({ value: x, label: commissionStatusLabel(x) })) },
             {
               name: "kind",
               label: "Type",
@@ -105,7 +105,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               label: "Status",
               render: (r) => (
                 <div className="admin-user-cell">
-                  <StatusBadge tone={TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge>
+                  <StatusBadge tone={TONE[r.status] ?? "neutral"}>{commissionStatusLabel(r.status)}</StatusBadge>
                   {r.paid_at && <span className="text-xs text-muted">Paid {fmtDate(r.paid_at)}</span>}
                   {r.status === "paid" && r.note && <span className="text-xs text-muted">Ref: {r.note}</span>}
                 </div>
@@ -119,7 +119,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               title: r.item_label,
               sub: (
                 <>
-                  <StatusBadge tone={TONE[r.status] ?? "neutral"}>{humanize(r.status)}</StatusBadge>
+                  <StatusBadge tone={TONE[r.status] ?? "neutral"}>{commissionStatusLabel(r.status)}</StatusBadge>
                   {r.level ? <StatusBadge tone="gold">Team L{r.level}</StatusBadge> : <StatusBadge tone="info">Direct sale</StatusBadge>}
                 </>
               ),
@@ -143,8 +143,8 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
                       items={[
                         { label: "Rate", value: `${r.commission_pct}%` },
                         { label: "Amount", value: money(Number(r.commission_amount)) },
-                        { label: "Status", value: humanize(r.status) },
-                        { label: "Approved on", value: r.approved_at ? fmtDate(r.approved_at) : null },
+                        { label: "Status", value: commissionStatusLabel(r.status) },
+                        { label: "Completed on", value: r.approved_at ? fmtDate(r.approved_at) : null },
                         { label: "Paid on", value: r.paid_at ? fmtDate(r.paid_at) : null },
                         { label: "From sale", value: source ? source.item_label : null },
                       ]}
@@ -154,7 +154,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
                     <ol className="drw-steps">
                       <li className="done">Recorded · {fmtDate(r.created_at)}</li>
                       <li className={r.approved_at || r.status === "paid" ? "done" : r.status === "rejected" || r.status === "cancelled" ? "bad" : ""}>
-                        {r.status === "rejected" ? "Rejected by admin" : r.status === "cancelled" ? "Cancelled" : r.approved_at ? `Approved · ${fmtDate(r.approved_at)}` : "Waiting for admin approval"}
+                        {r.status === "rejected" ? "Rejected by admin" : r.status === "cancelled" ? "Cancelled" : r.approved_at ? `Completed · ${fmtDate(r.approved_at)}` : "Waiting for admin approval"}
                       </li>
                       <li className={r.status === "paid" ? "done" : ""}>{r.paid_at ? `Paid · ${fmtDate(r.paid_at)}` : "Payout"}</li>
                     </ol>

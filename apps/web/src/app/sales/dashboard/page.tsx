@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext, isLive, monthlySeries, salesSummary } from "@/lib/sales-portal";
+import { commissionStatusLabel, getSalesContext, isLive, monthlySeries, salesSummary } from "@/lib/sales-portal";
 import { AreaChart, Donut } from "@/components/admin/AdminCharts";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { DataTable } from "@/components/ui/DataTable";
@@ -29,7 +29,7 @@ export default async function SalesDashboardPage() {
   ];
   const stats: { label: string; value: string; icon: IconName }[] = [
     { label: "Pending", value: money(s.pending), icon: "clock" },
-    { label: "Approved", value: money(s.approved), icon: "checkCircle" },
+    { label: "Completed", value: money(s.approved), icon: "checkCircle" },
     { label: "Paid", value: money(s.paid), icon: "wallet" },
     { label: "Rejected", value: money(s.rejected), icon: "close" },
     { label: "Team size", value: String(ctx.team.length), icon: "sales" },
@@ -283,11 +283,11 @@ export default async function SalesDashboardPage() {
             { label: "Sale", render: (r) => money(Number(r.sale_amount)) },
             { label: "Commission", render: (r) => money(Number(r.commission_amount)) },
             { label: "When", render: (r) => fmtRelativeTime(r.created_at) },
-            { label: "Status", render: (r) => <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</StatusBadge> },
+            { label: "Status", render: (r) => <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{commissionStatusLabel(r.status)}</StatusBadge> },
           ]}
           drawer={(r) => ({
             title: r.item_label,
-            sub: <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</StatusBadge>,
+            sub: <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{commissionStatusLabel(r.status)}</StatusBadge>,
             body: (
               <DetailSection title="Sale">
                 <DetailList

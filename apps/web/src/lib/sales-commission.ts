@@ -11,7 +11,8 @@ import type { ReferralItemType } from "@brandgills/shared";
 //   for as many levels as the admin has configured.
 // So with two levels, when D (sponsored by C, sponsored by B, sponsored by A)
 // sells: D gets direct, C gets L1, B gets L2 and A gets nothing.
-// Every row starts "pending" and goes through the usual approve → paid flow.
+// Rows start "pending" and go through approve → paid, except sales paid
+// through a verified online payment, which start "approved".
 
 export interface SaleInput {
   salesId: string;
@@ -27,6 +28,8 @@ export interface SaleInput {
   createdBy?: string | null;
   /** Stored on the direct sale row (e.g. a member-reported on-site sale reference). */
   note?: string | null;
+  /** The customer's payment is already verified (e.g. Razorpay): commissions start approved, not pending. */
+  paymentVerified?: boolean;
 }
 
 export interface RecordedSale {
@@ -51,6 +54,11 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
 
   const directPct = Number(input.commissionPct ?? seller.sales_commission_pct ?? settings.sales.default_commission_pct);
   const directCommission = round2((input.saleAmount * directPct) / 100);
+  // A verified payment needs no manual review: the commission is confirmed straight away.
+  const initial = input.paymentVerified
+    ? { status: "approved" as const, approved_at: new Date().toISOString() }
+    : { status: "pending" as const };
+  const stateText = input.paymentVerified ? "added to your earnings" : "pending approval";
 
   const { data: base, error } = await service
     .from("referral_sales")
@@ -65,6 +73,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
       commission_pct: directPct,
       commission_amount: directCommission,
       level: 0,
+      ...initial,
       note: input.note ?? null,
       created_by: input.createdBy ?? null,
     })
@@ -101,6 +110,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
         commission_pct: pct,
         commission_amount: amount,
         level,
+        ...initial,
         source_sale_id: base.id,
         earned_from_id: seller.id,
         created_by: input.createdBy ?? null,
@@ -110,7 +120,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
         await notifyUser(upline.id, {
           category: "payment",
           title: `Team commission earned (Level ${level})`,
-          sub: `${sellerName} made a sale — ${await fmtForProfile(upline.id, amount)} pending approval.`,
+          sub: `${sellerName} made a sale — ${await fmtForProfile(upline.id, amount)} ${stateText}.`,
           link: "/sales/dashboard",
         });
       }
@@ -121,7 +131,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
   await notifyUser(seller.id, {
     category: "payment",
     title: "New sale recorded",
-    sub: `${input.itemLabel} — commission ${await fmtForProfile(seller.id, directCommission)} pending approval.`,
+    sub: `${input.itemLabel} — commission ${await fmtForProfile(seller.id, directCommission)} ${stateText}.`,
     link: "/sales/dashboard",
   });
 

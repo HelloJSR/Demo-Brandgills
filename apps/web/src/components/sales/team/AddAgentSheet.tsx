@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { addTeamAgent, type AddAgentState, type AgentField } from "@/app/sales/team/actions";
 import { initials } from "./team-types";
 
@@ -273,7 +274,16 @@ function AgentForm({
                     </div>
                     <div className="field">
                       <label htmlFor="agf_dob">Date of birth</label>
-                      <input id="agf_dob" type="date" max={today} {...input("dob")} />
+                      <DatePicker
+                        id="agf_dob"
+                        name="dob"
+                        value={d.dob}
+                        onChange={(v) => set("dob", v)}
+                        max={today}
+                        openToYear
+                        placeholder="Select date of birth"
+                        invalid={!!errors.dob}
+                      />
                       {err("dob")}
                     </div>
                     <div className="field">
@@ -356,7 +366,14 @@ function AgentForm({
                     <label htmlFor="agf_join">
                       Joining date <span className="req">*</span>
                     </label>
-                    <input id="agf_join" type="date" {...input("joining")} />
+                    <DatePicker
+                      id="agf_join"
+                      name="joining"
+                      value={d.joining}
+                      onChange={(v) => set("joining", v)}
+                      placeholder="Select joining date"
+                      invalid={!!errors.joining}
+                    />
                     {err("joining")}
                   </div>
                   <div className="field">
