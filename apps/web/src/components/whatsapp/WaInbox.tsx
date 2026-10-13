@@ -1,52 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition, type ClipboardEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { EmojiPicker } from "@/components/ui/EmojiPicker";
-import {
-  addWaNote,
-  forwardWaMessage,
-  markWaRead,
-  markWaUnread,
-  reactWaMessage,
-  removeWaMessage,
-  retryWaMessage,
-  sendWaMedia,
-  sendWaReply,
-  sendWaTemplate,
-  starWaMessage,
-  updateWaConversation,
-  uploadWaMedia,
-  type WaActionState,
-  type WaTemplateChoice,
-} from "@/lib/actions/whatsapp";
-import {
-  WA_CONVERSATION_STATUSES,
-  chatVariableValues,
-  fillChatVariables,
-  formatPhone,
-  missingChatVariables,
-  replyWindowOpen,
-  type WaAccount,
-  type WaConversation,
-  type WaConversationStatus,
-  type WaLabel,
-  type WaMessage,
-  type WaQuickReply,
-  type WaTemplate,
-} from "@/lib/whatsapp/types";
+import { createWaLead, markWaRead, markWaUnread, retryWaMessage, sendWaReply, sendWaTemplate, setWaAi, updateWaConversation, type WaActionState, type WaTemplateChoice } from "@/lib/actions/whatsapp";
+import { WA_CONVERSATION_STATUSES, formatPhone, replyWindowOpen, type WaAccount, type WaConversation, type WaConversationStatus, type WaLabel, type WaMessage, type WaTemplate } from "@/lib/whatsapp/types";
 import { WaBubble, WaMedia } from "@/components/whatsapp/WaBubble";
 import { fmtTime } from "@/components/whatsapp/status";
-import { AttachmentComposer, ForwardModal, ImageLightbox, InfoPanel, LabelChip, LabelPicker, ReactionPicker, TemplatePickerBar, VariablesPrompt, WindowTimer } from "@/components/whatsapp/WaInboxParts";
-import { WaAutoReplyModal, WaLabelsModal, WaQuickRepliesModal } from "@/components/whatsapp/WaInboxSettings";
+import { InfoPanel, LabelChip, LabelPicker, LeadModal, TemplatePickerBar, WindowTimer } from "@/components/whatsapp/WaInboxParts";
+import { WaAutoReplyModal, WaLabelsModal } from "@/components/whatsapp/WaInboxSettings";
+
+// Inbox: every chat on the left (search, All / Unread / Mine / Unassigned,
+// Active / Resolved, labels), the open chat on the right with its header
+// actions, and, once the 24-hour window has closed, "Send template".
 
 const BASE = "/brand/marketing/whatsapp/inbox";
 type Filter = "all" | "unread" | "mine" | "unassigned";
-const MAX_FILE = 16 * 1024 * 1024;
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+/** The separator above a day's messages: Today, Yesterday, or the date. */
+function dayLabel(iso: string, now: number): string {
+  const startOf = (t: number) => {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  const diff = Math.round((startOf(now) - startOf(new Date(iso).getTime())) / 86_400_000);
+  return diff === 0 ? "Today" : diff === 1 ? "Yesterday" : dayOf(iso);
+}
 
 function fmtRelative(iso: string, now: number): string {
   const mins = Math.floor(Math.max(0, now - new Date(iso).getTime()) / 60_000);
@@ -60,11 +42,11 @@ function fmtRelative(iso: string, now: number): string {
 export function WaInbox({
   conversations,
   activeId,
-  messages,
+  messages: allMessages,
   templates,
   labels,
-  quickReplies,
   account,
+  aiSupported,
   meId,
   now,
 }: {
@@ -74,8 +56,9 @@ export function WaInbox({
   /** Approved templates only. */
   templates: WaTemplate[];
   labels: WaLabel[];
-  quickReplies: WaQuickReply[];
   account: WaAccount;
+  /** False until the database has the AI column (migration 0067). */
+  aiSupported: boolean;
   meId: string;
   /** Server time when the page was rendered. */
   now: number;
@@ -90,32 +73,23 @@ export function WaInbox({
   const [search, setSearch] = useState("");
 
   const [draft, setDraft] = useState("");
-  const [mode, setMode] = useState<"reply" | "note" | "template">("reply");
-  const [replyTo, setReplyTo] = useState<WaMessage | null>(null);
-  const [quickIndex, setQuickIndex] = useState(0);
-  const [prompt, setPrompt] = useState<{ text: string; missing: string[] } | null>(null);
-
-  const [attachment, setAttachment] = useState<File | null>(null);
-  const [attachError, setAttachError] = useState("");
-  const [forwardOf, setForwardOf] = useState<WaMessage | null>(null);
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [settings, setSettings] = useState<"labels" | "quick" | "auto" | null>(null);
+  const [settings, setSettings] = useState<"labels" | "auto" | null>(null);
+  const [lead, setLead] = useState<{ error: string } | null>(null);
 
-  // One popover at a time: "labels", "more", "settings", "msg:<id>", "react:<id>".
+  // One popover at a time: "labels", "more", "settings".
   const [pop, setPop] = useState<string | null>(null);
-  const [context, setContext] = useState<{ x: number; y: number; conversation: WaConversation } | null>(null);
   const [chatSearch, setChatSearch] = useState<string | null>(null);
-  const [atBottom, setAtBottom] = useState(true);
 
   const logRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
+  // Internal notes from before are not part of the inbox any more.
+  const messages = useMemo(() => allMessages.filter((m) => m.kind !== "note"), [allMessages]);
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const windowOpen = active ? replyWindowOpen(active.last_inbound_at, now) : false;
   const canReply = !!active && windowOpen && active.contact.opted_in && account.status === "active";
-  const known = useMemo(() => (active ? chatVariableValues(active.contact, account.display_name) : {}), [active, account.display_name]);
+  const isLead = !!active?.contact.tags.some((t) => t.toLowerCase() === "lead");
 
   // Newest message in view when the thread opens or grows.
   const lastId = messages[messages.length - 1]?.id;
@@ -136,15 +110,11 @@ export function WaInbox({
     return () => window.clearInterval(t);
   }, [router]);
 
-  // Close popovers and the right-click menu on any click outside, or Esc.
-  const anyOpen = !!(pop || context);
+  // Close the open popover on any click outside, or Esc.
   useEffect(() => {
-    if (!anyOpen) return;
-    const close = () => {
-      setPop(null);
-      setContext(null);
-    };
-    const onDown = (e: MouseEvent) => !(e.target as HTMLElement).closest?.(".wa-menu-wrap, .wa-context") && close();
+    if (!pop) return;
+    const close = () => setPop(null);
+    const onDown = (e: MouseEvent) => !(e.target as HTMLElement).closest?.(".wa-menu-wrap") && close();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -152,7 +122,7 @@ export function WaInbox({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [anyOpen]);
+  }, [pop]);
 
   useEffect(() => {
     if (!toast) return;
@@ -168,9 +138,9 @@ export function WaInbox({
   const run = (fn: () => Promise<WaActionState>, quiet = false) => startBusy(async () => say(await fn(), quiet));
 
   const open = (id: string) => {
-    setReplyTo(null);
     setChatSearch(null);
-    setMode("reply");
+    setTemplateOpen(false);
+    setDraft("");
     router.push(`${BASE}?c=${id}`, { scroll: false });
   };
 
@@ -186,108 +156,46 @@ export function WaInbox({
     return (c.contact.name ?? "").toLowerCase().includes(needle) || (digits.length > 2 && c.contact.phone.includes(digits)) || (c.last_message_preview ?? "").toLowerCase().includes(needle);
   });
   const unreadTotal = conversations.filter((c) => c.unread_count > 0).length;
-  const activeToday = conversations.filter((c) => now - new Date(c.last_message_at).getTime() < 86_400_000).length;
 
-  // "/" quick replies while typing a reply.
-  const quickQuery = mode === "reply" && draft.startsWith("/") && !draft.includes(" ") && !draft.includes("\n") ? draft.slice(1).toLowerCase() : null;
-  const quickMatches = quickQuery === null ? [] : quickReplies.filter((q) => q.shortcut.includes(quickQuery)).slice(0, 6);
-
-  function pickQuick(q: WaQuickReply) {
-    // Known variables are filled in right away so the real text is visible; unknown ones are asked for on send.
-    setDraft(fillChatVariables(q.message, known));
-    setQuickIndex(0);
-    inputRef.current?.focus();
+  function markAllRead() {
+    const ids = conversations.filter((c) => c.unread_count > 0).map((c) => c.id);
+    if (!ids.length) return;
+    startBusy(async () => {
+      await Promise.all(ids.map((id) => markWaRead(id)));
+      setToast({ ok: true, text: "All chats marked as read" });
+      router.refresh();
+    });
   }
 
-  function sendText(text: string) {
-    if (!active) return;
-    const replyId = replyTo?.id ?? null;
-    setDraft("");
-    setReplyTo(null);
-    setPrompt(null);
-    run(() => sendWaReply(active.id, text, replyId), true);
-  }
-
-  function submit() {
+  function send() {
     const text = draft.trim();
     if (!active || !text) return;
-    if (mode === "note") {
-      setDraft("");
-      return run(() => addWaNote(active.id, text));
-    }
-    const missing = missingChatVariables(text, known);
-    if (missing.length) return setPrompt({ text, missing });
-    sendText(fillChatVariables(text, known));
+    setDraft("");
+    run(() => sendWaReply(active.id, text, null), true);
   }
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLTextAreaElement>) {
-    if (quickMatches.length) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        return setQuickIndex((i) => (i + (e.key === "ArrowDown" ? 1 : quickMatches.length - 1)) % quickMatches.length);
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        return pickQuick(quickMatches[Math.min(quickIndex, quickMatches.length - 1)]);
-      }
-    }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      submit();
+      send();
     }
-  }
-
-  // WhatsApp's own formatting: *bold*, _italic_, ~strike~.
-  function wrap(mark: string) {
-    const el = inputRef.current;
-    const start = el?.selectionStart ?? draft.length;
-    const end = el?.selectionEnd ?? draft.length;
-    setDraft(draft.slice(0, start) + mark + draft.slice(start, end) + mark + draft.slice(end));
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(start + mark.length, end + mark.length);
-    });
-  }
-
-  function pickFile(file: File | undefined | null) {
-    if (!file) return;
-    if (file.size > MAX_FILE) return setToast({ ok: false, text: "File is too large (max 16MB)" });
-    if (file.size === 0) return setToast({ ok: false, text: "That file is empty" });
-    setAttachError("");
-    setAttachment(file);
-  }
-
-  // Ctrl+V of a screenshot or image straight into the composer.
-  function onPaste(e: ClipboardEvent<HTMLTextAreaElement>) {
-    const file = Array.from(e.clipboardData.files)[0];
-    if (file && canReply) {
-      e.preventDefault();
-      pickFile(file);
-    }
-  }
-
-  function sendAttachment(caption: string) {
-    if (!active || !attachment) return;
-    const replyId = replyTo?.id ?? null;
-    setAttachError("");
-    startBusy(async () => {
-      const fd = new FormData();
-      fd.set("file", attachment);
-      const up = await uploadWaMedia(fd);
-      if (up.error || !up.url) return setAttachError(up.error ?? "The file could not be uploaded.");
-      const res = await sendWaMedia(active.id, { url: up.url, mime: up.mime ?? attachment.type, name: up.name ?? attachment.name, caption }, replyId);
-      if (res?.error) return setAttachError(res.error);
-      setAttachment(null);
-      setReplyTo(null);
-      router.refresh();
-    });
   }
 
   function sendTemplate(choice: WaTemplateChoice) {
     if (!active) return;
     startBusy(async () => {
       const res = await sendWaTemplate(active.id, choice);
-      if (!res?.error) setMode("reply");
+      if (!res?.error) setTemplateOpen(false);
+      say(res);
+    });
+  }
+
+  function saveLead(name: string) {
+    if (!active) return;
+    startBusy(async () => {
+      const res = await createWaLead(active.id, name);
+      if (res?.error) return setLead({ error: res.error });
+      setLead(null);
       say(res);
     });
   }
@@ -314,23 +222,15 @@ export function WaInbox({
   const chatNeedle = (chatSearch ?? "").trim().toLowerCase();
   const matches = chatNeedle ? messages.filter((m) => m.body.toLowerCase().includes(chatNeedle)).reverse() : [];
 
-  // The same actions from either place: a right-click on the list row, or the open chat's "More" menu.
+  // The ⋮ menu of the open chat.
   function conversationMenu(c: WaConversation, close: () => void) {
     const items: { label: string; icon: IconName; fn: () => void }[] = [];
-    if (c.id !== activeId) items.push({ label: "Open Chat", icon: "chat", fn: () => open(c.id) });
     items.push({ label: c.assigned_to === meId ? "Unassign me" : "Assign to me", icon: "creators", fn: () => assign(c, c.assigned_to === meId ? "none" : "me") });
     for (const s of WA_CONVERSATION_STATUSES) {
       if (s.key !== c.status) items.push({ label: `Mark ${s.label}`, icon: s.key === "resolved" ? "checkCircle" : s.key === "pending" ? "clock" : "refresh", fn: () => setStatus(c, s.key) });
     }
     if (c.unread_count === 0) items.push({ label: "Mark unread", icon: "mail", fn: () => run(() => markWaUnread(c.id), true) });
-    items.push({
-      label: "Contact info & labels",
-      icon: "info",
-      fn: () => {
-        if (c.id !== activeId) open(c.id);
-        setInfoOpen(true);
-      },
-    });
+    items.push({ label: "Contact info & labels", icon: "info", fn: () => setInfoOpen(true) });
     items.push({ label: "Copy Phone Number", icon: "copy", fn: () => void copy(formatPhone(c.contact.phone), "Number copied") });
     return items.map((item) => (
       <button
@@ -357,39 +257,43 @@ export function WaInbox({
         <div className="wa-list-head">
           <div>
             <b>
-              Chats <span>{conversations.length}</span>
+              Inbox <span>{conversations.length}</span>
             </b>
             <small>
               <i className="wa-dot live" /> {senderLine}
             </small>
           </div>
-          <span className="wa-menu-wrap">
-            <button type="button" className="icon-btn" onClick={() => setPop(pop === "settings" ? null : "settings")} aria-label="Inbox settings" title="Inbox settings" aria-expanded={pop === "settings"}>
-              <Icon name="settings" size={15} />
+          <span className="wa-list-tools">
+            <button type="button" className="icon-btn" onClick={markAllRead} disabled={busy || unreadTotal === 0} aria-label="Mark all chats as read" title={unreadTotal ? "Mark all as read" : "Everything is read"}>
+              <Icon name="mail" size={15} />
             </button>
-            {pop === "settings" && (
-              <span className="wa-menu" role="menu">
-                {(
-                  [
-                    ["labels", "Labels", "flag"],
-                    ["quick", "Quick replies", "reply"],
-                    ["auto", "Greeting & away messages", "clock"],
-                  ] as const
-                ).map(([key, label, icon]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setPop(null);
-                      setSettings(key);
-                    }}
-                  >
-                    <Icon name={icon} size={13} /> {label}
-                  </button>
-                ))}
-              </span>
-            )}
+            <span className="wa-menu-wrap">
+              <button type="button" className="icon-btn" onClick={() => setPop(pop === "settings" ? null : "settings")} aria-label="Inbox settings" title="Inbox settings" aria-expanded={pop === "settings"}>
+                <Icon name="settings" size={15} />
+              </button>
+              {pop === "settings" && (
+                <span className="wa-menu" role="menu">
+                  {(
+                    [
+                      ["labels", "Labels", "flag"],
+                      ["auto", "Greeting & away messages", "clock"],
+                    ] as const
+                  ).map(([key, label, icon]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setPop(null);
+                        setSettings(key);
+                      }}
+                    >
+                      <Icon name={icon} size={13} /> {label}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </span>
           </span>
         </div>
         <label className="wa-search">
@@ -442,16 +346,7 @@ export function WaInbox({
             </p>
           )}
           {shown.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`wa-conv${c.id === activeId ? " active" : ""}${c.unread_count > 0 ? " unread" : ""}`}
-              onClick={() => open(c.id)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setContext({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 290), conversation: c });
-              }}
-            >
+            <button key={c.id} type="button" className={`wa-conv${c.id === activeId ? " active" : ""}${c.unread_count > 0 ? " unread" : ""}`} onClick={() => open(c.id)}>
               <span className="wa-av">
                 <Icon name="creators" size={18} />
               </span>
@@ -463,17 +358,7 @@ export function WaInbox({
                 <span className="wa-conv-prev">
                   {c.last_message_direction === "out" && <Icon name="check" size={11} />}
                   <span>{c.last_message_preview || formatPhone(c.contact.phone)}</span>
-                  {c.unread_count > 0 && <em className="wa-unread">{c.unread_count}</em>}
                 </span>
-                {(c.labels.length > 0 || c.status === "pending" || c.assigneeName) && (
-                  <span className="wa-conv-tags">
-                    {c.status === "pending" && <span className="wa-pill">Pending</span>}
-                    {c.labels.map((l) => (
-                      <LabelChip key={l} name={l} labels={labels} />
-                    ))}
-                    {c.assigneeName && <span className="wa-pill gold">{c.assigned_to === meId ? "You" : c.assigneeName}</span>}
-                  </span>
-                )}
               </span>
             </button>
           ))}
@@ -484,22 +369,8 @@ export function WaInbox({
         {!active ? (
           <div className="wa-thread-empty">
             <Icon name="chatDouble" size={34} />
-            <b>Shared inbox</b>
-            <p>Everyone on your team can see and reply to these conversations. Pick one on the left to start.</p>
-            <div className="wa-detail-grid">
-              <div>
-                <small>Total Chats</small>
-                <b>{conversations.length}</b>
-              </div>
-              <div>
-                <small>Unread</small>
-                <b>{unreadTotal}</b>
-              </div>
-              <div>
-                <small>Active Today</small>
-                <b>{activeToday}</b>
-              </div>
-            </div>
+            <b>Pick a conversation</b>
+            <p>Choose a chat on the left to read and reply to it.</p>
           </div>
         ) : (
           <>
@@ -520,29 +391,38 @@ export function WaInbox({
                   </b>
                   <small>
                     {formatPhone(active.contact.phone)}
-                    {active.assigneeName ? ` · Assigned to ${active.assigned_to === meId ? "you" : active.assigneeName}` : ""}
                     {!active.contact.opted_in ? " · opted out" : ""}
                   </small>
                 </span>
               </button>
+              <span className="wa-menu-wrap">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPop(pop === "labels" ? null : "labels")} aria-expanded={pop === "labels"}>
+                  <Icon name="flag" size={12} /> Label
+                </button>
+                {pop === "labels" && (
+                  <LabelPicker
+                    labels={labels}
+                    active={active.labels}
+                    onToggle={(name) => toggleLabel(active, name)}
+                    onManage={() => {
+                      setPop(null);
+                      setSettings("labels");
+                    }}
+                  />
+                )}
+              </span>
               <div className="wa-thread-actions">
                 <WindowTimer lastInboundAt={active.last_inbound_at} serverNow={now} />
-                <span className="wa-menu-wrap">
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPop(pop === "labels" ? null : "labels")} aria-expanded={pop === "labels"}>
-                    <Icon name="flag" size={12} /> Label
-                  </button>
-                  {pop === "labels" && (
-                    <LabelPicker
-                      labels={labels}
-                      active={active.labels}
-                      onToggle={(name) => toggleLabel(active, name)}
-                      onManage={() => {
-                        setPop(null);
-                        setSettings("labels");
-                      }}
-                    />
-                  )}
-                </span>
+                <button
+                  type="button"
+                  className={`wa-chip ai${active.ai_enabled ? " on" : ""}`}
+                  disabled={busy}
+                  aria-pressed={!!active.ai_enabled}
+                  title={active.ai_enabled ? "AI answers this chat's new messages. Click to turn it off." : "Click to let the AI answer this chat's new messages."}
+                  onClick={() => (aiSupported ? run(() => setWaAi(active.id, !active.ai_enabled)) : setToast({ ok: false, text: "AI replies need the database update 0067_wa_ai_replies.sql. Run it in Supabase first." }))}
+                >
+                  <i /> {active.ai_enabled ? "AI active" : "AI off"}
+                </button>
                 <button type="button" className="icon-btn" onClick={() => setChatSearch(chatSearch === null ? "" : null)} aria-label="Search in chat" title="Search in chat">
                   <Icon name="search" size={15} />
                 </button>
@@ -562,6 +442,15 @@ export function WaInbox({
                     </span>
                   )}
                 </span>
+                {isLead ? (
+                  <span className="wa-chip live">
+                    <Icon name="checkCircle" size={12} /> Lead
+                  </span>
+                ) : (
+                  <button type="button" className="btn btn-gold btn-sm" onClick={() => setLead({ error: "" })}>
+                    <Icon name="plus" size={13} /> Create Lead
+                  </button>
+                )}
               </div>
             </header>
 
@@ -592,28 +481,20 @@ export function WaInbox({
               </div>
             )}
 
-            <div
-              className="wa-log"
-              ref={logRef}
-              onScroll={(e) => {
-                const el = e.currentTarget;
-                setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 160);
-              }}
-            >
+            <div className="wa-log" ref={logRef}>
               {messages.length === 0 && <p className="wa-empty-line">No messages yet. Send a template to start the conversation.</p>}
               {messages.map((m, i) => {
                 const day = dayOf(m.created_at);
                 const divider = i === 0 || day !== dayOf(messages[i - 1].created_at);
-                const note = m.kind === "note";
-                const menuOpen = pop === `msg:${m.id}`;
-                const reactOpen = pop === `react:${m.id}`;
-                const close = () => setPop(null);
                 return (
                   <div key={m.id} id={`wa-m-${m.id}`} className="wa-log-item">
-                    {divider && <span className="wa-day">{day}</span>}
+                    {divider && (
+                      <span className="wa-day" suppressHydrationWarning>
+                        {dayLabel(m.created_at, now)}
+                      </span>
+                    )}
                     <WaBubble
                       direction={m.direction}
-                      note={note}
                       headerType={m.template?.header_type ?? "none"}
                       header={m.template?.header_text}
                       headerMedia={m.template?.header_media_url}
@@ -623,130 +504,18 @@ export function WaInbox({
                       time={fmtTime(m.created_at)}
                       status={m.status}
                       error={m.error}
-                      sender={m.senderName}
-                      starred={m.starred}
-                      media={m.media_type ? <WaMedia type={m.media_type} src={m.media_src} fileName={m.file_name} onOpen={setLightbox} /> : null}
-                      quoted={
-                        m.replyTo ? (
-                          <button type="button" className="wa-quoted" onClick={() => jumpTo(m.replyTo!.id)}>
-                            <b>{m.replyTo.direction === "out" ? "You" : active.contact.name || "Customer"}</b>
-                            <span>{m.replyTo.body || "Attachment"}</span>
-                          </button>
-                        ) : null
-                      }
-                      reactions={
-                        m.reaction || m.customer_reaction ? (
-                          <button
-                            type="button"
-                            className="wa-reaction"
-                            onClick={() => m.reaction && run(() => reactWaMessage(m.id, ""), true)}
-                            title={[m.customer_reaction && `${active.contact.name || "Customer"} reacted ${m.customer_reaction}`, m.reaction && `You reacted ${m.reaction}. Click to remove`].filter(Boolean).join(" · ")}
-                          >
-                            {m.customer_reaction}
-                            {m.reaction}
-                          </button>
-                        ) : null
-                      }
+                      media={m.media_type ? <WaMedia type={m.media_type} src={m.media_src} fileName={m.file_name} /> : null}
                     >
                       {m.status === "failed" && (
-                        <button type="button" className="wa-retry" disabled={busy || m.kind !== "text"} onClick={() => run(() => retryWaMessage(m.id), true)} title={m.error ?? "This message was not delivered"}>
-                          <Icon name="refresh" size={11} /> Not sent{m.kind === "text" ? " · Tap to retry" : ""}
+                        <button type="button" className="wa-retry" disabled={busy || (m.kind !== "text" && m.kind !== "template")} onClick={() => run(() => retryWaMessage(m.id))} title={m.error ?? "This message was not delivered"}>
+                          <Icon name="refresh" size={11} /> Not sent{m.kind === "text" || m.kind === "template" ? " · Tap to retry" : ""}
                         </button>
                       )}
-                      <span className={`wa-msg-tools wa-menu-wrap${menuOpen || reactOpen ? " open" : ""}`}>
-                        {m.canReact && (
-                          <button type="button" className="icon-btn" onClick={() => setPop(reactOpen ? null : `react:${m.id}`)} aria-label="React to message" title="React">
-                            <Icon name="smile" size={14} />
-                          </button>
-                        )}
-                        <button type="button" className="icon-btn" onClick={() => setPop(menuOpen ? null : `msg:${m.id}`)} aria-label="More options" title="More options" aria-expanded={menuOpen}>
-                          <Icon name="chevronDown" size={14} />
-                        </button>
-                        {reactOpen && (
-                          <ReactionPicker
-                            current={m.reaction}
-                            onPick={(emoji) => {
-                              close();
-                              run(() => reactWaMessage(m.id, emoji), true);
-                            }}
-                          />
-                        )}
-                        {menuOpen && (
-                          <span className="wa-menu" role="menu">
-                            {!note && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  close();
-                                  setMode("reply");
-                                  setReplyTo(m);
-                                  inputRef.current?.focus();
-                                }}
-                              >
-                                <Icon name="reply" size={13} /> Reply
-                              </button>
-                            )}
-                            {!note && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  close();
-                                  setForwardOf(m);
-                                }}
-                              >
-                                <Icon name="arrowRight" size={13} /> Forward
-                              </button>
-                            )}
-                            {m.body && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  close();
-                                  void copy(m.body, "Copied");
-                                }}
-                              >
-                                <Icon name="copy" size={13} /> Copy text
-                              </button>
-                            )}
-                            {!note && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  close();
-                                  run(() => starWaMessage(m.id, !m.starred), true);
-                                }}
-                              >
-                                <Icon name="star" size={13} /> {m.starred ? "Unstar" : "Star"}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="danger"
-                              onClick={() => {
-                                close();
-                                run(() => removeWaMessage(m.id));
-                              }}
-                            >
-                              <Icon name="trash" size={13} /> {note ? "Delete note" : "Delete for me"}
-                            </button>
-                          </span>
-                        )}
-                      </span>
                     </WaBubble>
                   </div>
                 );
               })}
             </div>
-            {!atBottom && (
-              <button type="button" className="wa-jump" onClick={() => logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" })} aria-label="Jump to latest message" title="Jump to latest">
-                <Icon name="chevronDown" size={16} />
-              </button>
-            )}
 
             <footer className="wa-composer">
               {!active.contact.opted_in ? (
@@ -756,114 +525,28 @@ export function WaInbox({
                     <b>This contact opted out.</b> They won&apos;t receive messages until they opt back in (by sending START, or from the Contacts page).
                   </span>
                 </p>
-              ) : mode === "template" || !windowOpen ? (
+              ) : !windowOpen ? (
                 <>
-                  {!windowOpen && (
-                    <p className="wa-window-closed">
-                      <Icon name="clock" size={15} />
-                      <span>
-                        <b>24-hour reply window has closed.</b> Send an approved template to restart the conversation. Free-form replies open again once they reply.
-                      </span>
-                    </p>
-                  )}
-                  <TemplatePickerBar key={active.id} templates={templates} contact={active.contact} busy={busy} onSend={sendTemplate} onBack={windowOpen ? () => setMode("reply") : undefined} />
-                  {!windowOpen && (
-                    <button type="button" className="wa-link-btn" onClick={() => setMode(mode === "note" ? "reply" : "note")}>
-                      <Icon name="lock" size={11} /> {mode === "note" ? "Hide note box" : "Add an internal note instead"}
+                  <div className="wa-closed-bar">
+                    <span className="wa-closed-ic">
+                      <Icon name="clock" size={16} />
+                    </span>
+                    <span className="wa-closed-txt">
+                      <b>24-hour reply window has closed</b>
+                      <small>Send an approved template to restart the conversation. Free-form replies open again once they reply.</small>
+                    </span>
+                    <button type="button" className="wa-send-template" onClick={() => setTemplateOpen((v) => !v)} aria-expanded={templateOpen}>
+                      <Icon name="send" size={14} /> Send template
                     </button>
-                  )}
-                  {!windowOpen && mode === "note" && (
-                    <div className="wa-compose-row note">
-                      <textarea ref={inputRef} rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} placeholder="Internal note. Only your team sees this." aria-label="Internal note" />
-                      <button type="button" className="btn btn-gold" disabled={busy || !draft.trim()} onClick={submit}>
-                        Add note
-                      </button>
-                    </div>
-                  )}
+                  </div>
+                  {templateOpen && <TemplatePickerBar key={active.id} templates={templates} contact={active.contact} busy={busy} onSend={sendTemplate} onBack={() => setTemplateOpen(false)} />}
                 </>
               ) : (
                 <>
-                  {replyTo && (
-                    <div className="wa-replying">
-                      <span>
-                        <b>Replying to {replyTo.direction === "out" ? "yourself" : active.contact.name || "customer"}</b>
-                        <small>{replyTo.body || "Attachment"}</small>
-                      </span>
-                      <button type="button" className="icon-btn" onClick={() => setReplyTo(null)} aria-label="Cancel reply">
-                        <Icon name="close" size={13} />
-                      </button>
-                    </div>
-                  )}
-                  {quickMatches.length > 0 && (
-                    <div className="wa-quick-menu" role="listbox" aria-label="Quick replies">
-                      {quickMatches.map((q, i) => (
-                        <button key={q.id} type="button" role="option" aria-selected={i === quickIndex} className={i === quickIndex ? "on" : ""} onClick={() => pickQuick(q)}>
-                          <b>/{q.shortcut}</b>
-                          <span>{q.message}</span>
-                        </button>
-                      ))}
-                      <button type="button" className="manage" onClick={() => setSettings("quick")}>
-                        <Icon name="settings" size={11} /> Manage
-                      </button>
-                    </div>
-                  )}
-                  <div className="wa-compose-tools">
-                    <div className="wa-seg">
-                      <button type="button" className={mode === "reply" ? "on" : ""} onClick={() => setMode("reply")}>
-                        <Icon name="reply" size={12} /> Reply
-                      </button>
-                      <button type="button" className={mode === "note" ? "on" : ""} onClick={() => setMode("note")}>
-                        <Icon name="lock" size={12} /> Internal note
-                      </button>
-                    </div>
-                    {mode === "reply" && (
-                      <>
-                        <button type="button" className="wa-tool" onClick={() => wrap("*")} title="Bold" aria-label="Bold">
-                          B
-                        </button>
-                        <button type="button" className="wa-tool" onClick={() => wrap("_")} title="Italic" aria-label="Italic">
-                          I
-                        </button>
-                        <button type="button" className="wa-tool" onClick={() => wrap("~")} title="Strikethrough" aria-label="Strikethrough">
-                          S
-                        </button>
-                        <EmojiPicker onPick={(emoji) => setDraft((d) => d + emoji)} />
-                        <button type="button" className="icon-btn" onClick={() => fileRef.current?.click()} disabled={!canReply} aria-label="Attach a file" title="Attach a file">
-                          <Icon name="paperclip" size={15} />
-                        </button>
-                        <input
-                          ref={fileRef}
-                          type="file"
-                          hidden
-                          accept="image/jpeg,image/png,video/mp4,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
-                          onChange={(e) => {
-                            pickFile(e.target.files?.[0]);
-                            e.target.value = "";
-                          }}
-                        />
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMode("template")}>
-                          <Icon name="agreement" size={12} /> Templates
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  <div className={`wa-compose-row${mode === "note" ? " note" : ""}`}>
-                    <textarea
-                      ref={inputRef}
-                      rows={2}
-                      value={draft}
-                      onChange={(e) => {
-                        setDraft(e.target.value);
-                        setQuickIndex(0);
-                      }}
-                      onKeyDown={onKeyDown}
-                      onPaste={onPaste}
-                      placeholder={mode === "note" ? "Internal note. Only your team sees this." : "Type a message. Enter to send, Shift + Enter for a new line, / for quick replies."}
-                      aria-label={mode === "note" ? "Internal note" : "Message"}
-                      disabled={mode === "reply" && !canReply}
-                    />
-                    <button type="button" className="btn btn-gold" disabled={busy || !draft.trim() || (mode === "reply" && !canReply)} onClick={submit}>
-                      <Icon name={mode === "note" ? "lock" : "send"} size={13} /> {mode === "note" ? "Add note" : "Send"}
+                  <div className="wa-compose-row">
+                    <textarea rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} placeholder="Type a message. Enter to send, Shift + Enter for a new line." aria-label="Message" disabled={!canReply} />
+                    <button type="button" className="btn btn-gold" disabled={busy || !draft.trim() || !canReply} onClick={send}>
+                      <Icon name="send" size={13} /> Send
                     </button>
                   </div>
                   {account.status !== "active" && <p className="wa-muted wa-small">WhatsApp is paused. Resume it in Settings to send messages.</p>}
@@ -878,7 +561,6 @@ export function WaInbox({
         <InfoPanel
           key={active.id}
           conversation={active}
-          messages={messages}
           labels={labels}
           meId={meId}
           busy={busy}
@@ -887,36 +569,12 @@ export function WaInbox({
           onManageLabels={() => setSettings("labels")}
           onAssign={(to) => assign(active, to)}
           onStatus={(status) => setStatus(active, status)}
-          onAddNote={(text) => run(() => addWaNote(active.id, text))}
-          onDeleteNote={(id) => run(() => removeWaMessage(id))}
-          onJump={jumpTo}
-          onOpenImage={setLightbox}
           onCopy={() => void copy(formatPhone(active.contact.phone), "Number copied")}
         />
       )}
 
-      {context && (
-        <div className="wa-menu wa-context" role="menu" style={{ left: context.x, top: context.y }}>
-          {conversationMenu(context.conversation, () => setContext(null))}
-        </div>
-      )}
-      {attachment && <AttachmentComposer key={`${attachment.name}-${attachment.size}-${attachment.lastModified}`} file={attachment} busy={busy} error={attachError} onCancel={() => setAttachment(null)} onSend={sendAttachment} />}
-      {forwardOf && (
-        <ForwardModal
-          conversations={conversations.filter((c) => c.id !== activeId)}
-          busy={busy}
-          onClose={() => setForwardOf(null)}
-          onForward={(ids) => {
-            const id = forwardOf.id;
-            setForwardOf(null);
-            run(() => forwardWaMessage(id, ids));
-          }}
-        />
-      )}
-      {lightbox && <ImageLightbox src={lightbox} onClose={() => setLightbox(null)} />}
-      {prompt && <VariablesPrompt text={prompt.text} known={known} missing={prompt.missing} onClose={() => setPrompt(null)} onSend={sendText} />}
+      {lead && active && <LeadModal key={active.id} name={active.contact.name ?? ""} phone={active.contact.phone} busy={busy} error={lead.error} onClose={() => setLead(null)} onSave={saveLead} />}
       {settings === "labels" && <WaLabelsModal labels={labels} onClose={() => setSettings(null)} />}
-      {settings === "quick" && <WaQuickRepliesModal quickReplies={quickReplies} onClose={() => setSettings(null)} />}
       {settings === "auto" && <WaAutoReplyModal account={account} onClose={() => setSettings(null)} />}
     </div>
   );

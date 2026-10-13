@@ -5,170 +5,158 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
-import { tierForFollowers } from "@/lib/creator-stats";
 import { isEmailProviderConnected, sendEmail } from "@/lib/email";
 import { gateActionFeature, getFeatureConfig } from "@/lib/features";
+import { filterNetwork, getNetwork } from "@/lib/marketing-audience";
+import { checkPlanLimit } from "@/lib/plan-limits";
 
-export type ActionState = { error?: string; success?: string } | undefined;
+// Brand → Marketing Automation. A campaign goes to the creators the brand has
+// unlocked (optionally narrowed by category and follower tier). E-mail is sent
+// through the platform's Resend connection; WhatsApp stays queued until the
+// WhatsApp Business API is connected, so nothing is pretended to be delivered.
 
-/** Real recipient count for a segment: the brand's own unlocked-creator
- *  network, narrowed by category (profiles.category) and follower tier
- *  (summed from social_accounts) when either filter is set. Uses the
- *  admin client the same way getPublicProfilesByIds does — a brand has no
- *  direct RLS read access to another user's profile/social rows, but is
- *  allowed to resolve this for creators it has already unlocked. */
-async function resolveRecipientIds(brandId: string, categories: string[], tiers: string[]): Promise<string[]> {
-  const supabase = await createClient();
-  const { data: unlocks } = await supabase.from("creator_unlocks").select("creator_id").eq("brand_id", brandId);
-  const creatorIds = (unlocks ?? []).map((u) => u.creator_id);
-  if (!creatorIds.length) return [];
-
-  let filtered = creatorIds;
-
-  if (categories.length) {
-    const profilesById = await getPublicProfilesByIds(creatorIds);
-    filtered = filtered.filter((id) => {
-      const category = profilesById.get(id)?.category;
-      return !!category && categories.includes(category);
-    });
-  }
-
-  if (tiers.length && filtered.length) {
-    const admin = createAdminClient();
-    const { data: socialRows } = await admin.from("social_accounts").select("creator_id, followers").in("creator_id", filtered);
-    const followersByCreator = new Map<string, number>();
-    for (const row of socialRows ?? []) {
-      followersByCreator.set(row.creator_id, (followersByCreator.get(row.creator_id) ?? 0) + row.followers);
-    }
-    filtered = filtered.filter((id) => tiers.includes(tierForFollowers(followersByCreator.get(id) ?? 0)));
-  }
-
-  return filtered;
+export interface CampaignInput {
+  channel: "email" | "whatsapp";
+  templateId: string | null;
+  subject: string;
+  body: string;
+  categories: string[];
+  tiers: string[];
+  /** E-mail only: send straight away instead of leaving it queued. */
+  sendNow: boolean;
 }
 
-// -----------------------------------------------------------------------
-// Brand only: compose + "send" a WhatsApp/email broadcast. No provider is
-// connected (no WhatsApp Business API, no email service), so this can't
-// actually dispatch anything yet — it queues a real campaign row with a
-// real resolved audience, which is the part that previously didn't exist
-// at all (the panel was pure client-side state that vanished on refresh).
-// -----------------------------------------------------------------------
-export async function queueMarketingCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export type CampaignResult = { ok: true; id: string; recipients: number; status: "queued" | "sent" | "failed"; message: string } | { ok: false; error: string };
+export type SendResult = { ok: true; message: string } | { ok: false; error: string };
+
+const strings = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 80)).slice(0, max) : []);
+
+async function brandProfile() {
   const profile = await getCurrentProfile();
-  if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brands can send marketing campaigns." };
-  const supabase = await createClient();
-
-  const channel = String(formData.get("channel") ?? "");
-  if (channel !== "email" && channel !== "whatsapp") return { error: "Unknown campaign channel." };
-  const body = String(formData.get("body") ?? "").trim();
-  if (!body) return { error: "Write a message first." };
-  const subject = channel === "email" ? String(formData.get("subject") ?? "").trim() : null;
-  if (channel === "email" && !subject) return { error: "Add a subject line." };
-  const templateId = String(formData.get("template_id") ?? "").trim() || null;
-  const segmentCategories = formData.getAll("segment_categories").map(String);
-  const segmentTiers = formData.getAll("segment_tiers").map(String);
-
-  const recipientIds = await resolveRecipientIds(profile.id, segmentCategories, segmentTiers);
-  if (!recipientIds.length) return { error: "No creators in your unlocked network match this segment yet." };
-
-  // Charged once, when the campaign is queued; sending a queued e-mail campaign is only blocked if the function is off.
-  const gate = await gateActionFeature(profile.id, "brand.marketing_send");
-  if (!gate.ok) return { error: gate.error };
-
-  const { error } = await supabase.from("marketing_campaigns").insert({
-    brand_id: profile.id,
-    channel,
-    template_id: templateId,
-    subject,
-    body,
-    segment_categories: segmentCategories,
-    segment_tiers: segmentTiers,
-    recipient_count: recipientIds.length,
-    status: "queued",
-  });
-  if (error) return { error: error.message };
-
-  revalidatePath("/brand/marketing");
-  const readyToSend = channel === "email" && isEmailProviderConnected();
-  const waitingOn = readyToSend ? null : channel === "email" ? "an email provider" : "WhatsApp Business";
-  return {
-    success: `Queued for ${recipientIds.length} creator${recipientIds.length === 1 ? "" : "s"} — ${readyToSend ? "click Send Now below to deliver it." : `will send once ${waitingOn} is connected.`}`,
-  };
+  return profile.account_type === "brand" || profile.account_type === "agency" ? profile : null;
 }
 
-// -----------------------------------------------------------------------
-// Brand only: actually dispatch a queued email campaign via the
-// platform's Resend connection. Only reachable once
-// isEmailProviderConnected() is true (the button that calls this stays
-// hidden otherwise); re-resolves the segment at send time (the brand's
-// unlocked network can change between queuing and sending) rather than
-// trusting the count recorded when it was queued.
-// -----------------------------------------------------------------------
-export async function sendMarketingCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const profile = await getCurrentProfile();
-  if (!isEmailProviderConnected()) return { error: "No email provider is connected yet." };
-  if ((await getFeatureConfig("brand.marketing_send", profile.id)).mode === "off") return { error: "Sending marketing campaigns isn't available on your current plan." };
+/** How many creators in the network match this audience (for the live count in the wizard). */
+export async function previewAudience(categories: string[], tiers: string[]): Promise<number> {
+  const profile = await brandProfile();
+  if (!profile) return 0;
+  return filterNetwork(await getNetwork(profile.id), strings(categories, 30), strings(tiers, 6)).length;
+}
 
-  const campaignId = String(formData.get("campaign_id") ?? "");
+async function dispatchEmail(brandId: string, brandName: string, campaign: { id: string; subject: string | null; body: string; segment_categories: string[] | null; segment_tiers: string[] | null }): Promise<{ sent: number; failed: number }> {
   const supabase = await createClient();
-  const { data: campaign } = await supabase
-    .from("marketing_campaigns")
-    .select("id, channel, subject, body, segment_categories, segment_tiers, status")
-    .eq("id", campaignId)
-    .eq("brand_id", profile.id)
-    .maybeSingle();
-  if (!campaign) return { error: "Campaign not found." };
-  if (campaign.channel !== "email") return { error: "Only email campaigns can be sent right now — WhatsApp still needs the Business API connected." };
-  if (campaign.status !== "queued") return { error: "This campaign has already been processed." };
-
-  const recipientIds = await resolveRecipientIds(profile.id, campaign.segment_categories ?? [], campaign.segment_tiers ?? []);
-  if (!recipientIds.length) {
-    await supabase.from("marketing_campaigns").update({ status: "failed" }).eq("id", campaignId);
-    revalidatePath("/brand/marketing");
-    return { error: "No matching creators left in your network to send to." };
+  // Resolved again at send time: the network can change between queuing and sending.
+  const ids = filterNetwork(await getNetwork(brandId), campaign.segment_categories ?? [], campaign.segment_tiers ?? []).map((c) => c.id);
+  if (!ids.length) {
+    await supabase.from("marketing_campaigns").update({ status: "failed" }).eq("id", campaign.id);
+    return { sent: 0, failed: 0 };
   }
 
   const admin = createAdminClient();
-  const profilesById = await getPublicProfilesByIds(recipientIds);
-
-  let sentCount = 0;
-  let failedCount = 0;
-  for (const creatorId of recipientIds) {
-    // eslint-disable-next-line no-await-in-loop
-    const { data: userData } = await admin.auth.admin.getUserById(creatorId);
-    const email = userData?.user?.email;
-    if (!email) {
-      failedCount++;
-      continue;
-    }
-    const name = profilesById.get(creatorId)?.full_name || "there";
-    const personalizedBody = campaign.body.replaceAll("{{creator_name}}", name);
-    // eslint-disable-next-line no-await-in-loop
-    const { error } = await sendEmail(email, campaign.subject ?? "", personalizedBody);
-    if (error) failedCount++;
-    else sentCount++;
+  const profiles = await getPublicProfilesByIds(ids);
+  let sent = 0;
+  let failed = 0;
+  // A few at a time: fast enough for a real network, gentle on the e-mail provider.
+  for (let i = 0; i < ids.length; i += 5) {
+    await Promise.all(
+      ids.slice(i, i + 5).map(async (id) => {
+        const { data } = await admin.auth.admin.getUserById(id);
+        const email = data?.user?.email;
+        if (!email) {
+          failed++;
+          return;
+        }
+        const name = profiles.get(id)?.full_name || "there";
+        const body = campaign.body.replaceAll("{{creator_name}}", name).replaceAll("{{brand_name}}", brandName);
+        const { error } = await sendEmail(email, (campaign.subject ?? "").replaceAll("{{creator_name}}", name).replaceAll("{{brand_name}}", brandName), body);
+        if (error) failed++;
+        else sent++;
+      }),
+    );
   }
 
   await supabase
     .from("marketing_campaigns")
-    .update({ status: sentCount > 0 ? "sent" : "failed", sent_at: new Date().toISOString() })
-    .eq("id", campaignId);
-  revalidatePath("/brand/marketing");
-
-  if (sentCount === 0) return { error: "Sending failed for every recipient — check the Resend configuration." };
-  return { success: `Sent to ${sentCount} creator${sentCount === 1 ? "" : "s"}${failedCount ? ` (${failedCount} failed — missing/invalid email)` : ""}.` };
+    .update({ status: sent > 0 ? "sent" : "failed", sent_at: new Date().toISOString(), recipient_count: sent > 0 ? sent : ids.length })
+    .eq("id", campaign.id);
+  return { sent, failed };
 }
 
-// -----------------------------------------------------------------------
-// Brand only: the "Automatically notify matching creators..." toggle —
-// previously local state only ("a preview of the setting"), now a real
-// per-channel preference saved on the brand's profile.
-// -----------------------------------------------------------------------
-export async function setMarketingAutoNotify(channel: "email" | "whatsapp", enabled: boolean): Promise<void> {
-  const profile = await getCurrentProfile();
-  if (profile.account_type !== "brand" && profile.account_type !== "agency") return;
+export async function createMarketingCampaign(input: CampaignInput): Promise<CampaignResult> {
+  const profile = await brandProfile();
+  if (!profile) return { ok: false, error: "Only brands can send marketing campaigns." };
+
+  const channel = input.channel === "whatsapp" ? "whatsapp" : input.channel === "email" ? "email" : null;
+  if (!channel) return { ok: false, error: "Unknown campaign channel." };
+  const body = String(input.body ?? "").trim().slice(0, 5000);
+  if (!body) return { ok: false, error: "Write a message first." };
+  const subject = channel === "email" ? String(input.subject ?? "").trim().slice(0, 200) : null;
+  if (channel === "email" && !subject) return { ok: false, error: "Add a subject line." };
+  const categories = strings(input.categories, 30);
+  const tiers = strings(input.tiers, 6);
+
+  const recipients = filterNetwork(await getNetwork(profile.id), categories, tiers).length;
+  if (!recipients) return { ok: false, error: "No creators in your network match this audience yet." };
+
+  // The plan's cap on messages per period ("up to 5,000 WhatsApp messages"), counted by recipients.
+  const cap = await checkPlanLimit(profile.id, channel === "whatsapp" ? "brand.marketing_whatsapp" : "brand.marketing_email", recipients);
+  if (!cap.ok) return { ok: false, error: cap.error };
+
+  // Charged once, when the campaign is queued.
+  const gate = await gateActionFeature(profile.id, "brand.marketing_send");
+  if (!gate.ok) return { ok: false, error: gate.error };
+
   const supabase = await createClient();
-  const column = channel === "email" ? "auto_notify_email" : "auto_notify_whatsapp";
-  await supabase.from("brand_profiles").update({ [column]: enabled }).eq("profile_id", profile.id);
+  const { data: row, error } = await supabase
+    .from("marketing_campaigns")
+    .insert({
+      brand_id: profile.id,
+      channel,
+      template_id: input.templateId ? String(input.templateId).slice(0, 40) : null,
+      subject,
+      body,
+      segment_categories: categories,
+      segment_tiers: tiers,
+      recipient_count: recipients,
+      status: "queued",
+    })
+    .select("id")
+    .single();
+  if (error || !row) return { ok: false, error: error?.message ?? "Couldn't save the campaign." };
+
+  const brandName = profile.business_name || profile.full_name || "our brand";
+  let result: CampaignResult;
+  if (channel === "email" && input.sendNow && isEmailProviderConnected()) {
+    const { sent, failed } = await dispatchEmail(profile.id, brandName, { id: row.id, subject, body, segment_categories: categories, segment_tiers: tiers });
+    result =
+      sent > 0
+        ? { ok: true, id: row.id, recipients: sent, status: "sent", message: `Sent to ${sent} creator${sent === 1 ? "" : "s"}${failed ? ` (${failed} couldn't be reached)` : ""}.` }
+        : { ok: true, id: row.id, recipients, status: "failed", message: "Sending failed for every recipient. Check the e-mail provider settings, then send it again from the card." };
+  } else if (channel === "email") {
+    result = { ok: true, id: row.id, recipients, status: "queued", message: isEmailProviderConnected() ? `Queued for ${recipients} creator${recipients === 1 ? "" : "s"}. Send it from the card whenever you are ready.` : `Queued for ${recipients} creator${recipients === 1 ? "" : "s"}. It will send once an e-mail provider is connected.` };
+  } else {
+    result = { ok: true, id: row.id, recipients, status: "queued", message: `Queued for ${recipients} creator${recipients === 1 ? "" : "s"}. WhatsApp Business isn't connected yet, so it will go out once it is.` };
+  }
+
   revalidatePath("/brand/marketing");
+  return result;
+}
+
+/** Sends a queued e-mail campaign (the "Send now" button on the card). */
+export async function sendMarketingCampaign(campaignId: string): Promise<SendResult> {
+  const profile = await brandProfile();
+  if (!profile) return { ok: false, error: "Only brands can send marketing campaigns." };
+  if (!isEmailProviderConnected()) return { ok: false, error: "No e-mail provider is connected yet." };
+  if ((await getFeatureConfig("brand.marketing_send", profile.id)).mode === "off") return { ok: false, error: "Sending marketing campaigns isn't available on your current plan." };
+
+  const supabase = await createClient();
+  const { data: campaign } = await supabase.from("marketing_campaigns").select("id, channel, subject, body, segment_categories, segment_tiers, status").eq("id", String(campaignId)).eq("brand_id", profile.id).maybeSingle();
+  if (!campaign) return { ok: false, error: "Campaign not found." };
+  if (campaign.channel !== "email") return { ok: false, error: "Only e-mail campaigns can be sent right now. WhatsApp needs the Business API connected." };
+  if (campaign.status !== "queued") return { ok: false, error: "This campaign has already been processed." };
+
+  const { sent, failed } = await dispatchEmail(profile.id, profile.business_name || profile.full_name || "our brand", campaign);
+  revalidatePath("/brand/marketing");
+  if (sent === 0) return { ok: false, error: "Nothing was sent. Either no creators match any more, or e-mail sending failed." };
+  return { ok: true, message: `Sent to ${sent} creator${sent === 1 ? "" : "s"}${failed ? ` (${failed} couldn't be reached)` : ""}.` };
 }

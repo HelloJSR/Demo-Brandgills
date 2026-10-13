@@ -64,7 +64,27 @@ async function countUsage(key: string, profileId: string, since: Date): Promise<
     const { count } = await admin.from("campaign_applications").select("id", { count: "exact", head: true }).eq("creator_id", profileId).gte("applied_at", from);
     return count ?? 0;
   }
+  if (key === "brand.marketing_whatsapp" || key === "brand.marketing_email") {
+    // Messages / e-mails in campaigns that were queued or sent (recipients count, one each).
+    const { data } = await admin
+      .from("marketing_campaigns")
+      .select("recipient_count")
+      .eq("brand_id", profileId)
+      .eq("channel", key === "brand.marketing_whatsapp" ? "whatsapp" : "email")
+      .in("status", ["queued", "sent"])
+      .gte("created_at", from)
+      .limit(5000);
+    return (data ?? []).reduce((n, r) => n + Number(r.recipient_count ?? 0), 0);
+  }
   return 0;
+}
+
+/** Used so far and the plan cap (null = no cap) for one function. Without a plan, usage is counted for the current month. */
+export async function limitUsage(profileId: string, key: string): Promise<{ used: number; limit: number | null }> {
+  const plan = await activePlan(profileId);
+  const now = new Date();
+  const since = plan?.since ?? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  return { used: await countUsage(key, profileId, since), limit: plan?.limits[key] ?? null };
 }
 
 export type LimitCheck = { ok: true } | { ok: false; error: string };

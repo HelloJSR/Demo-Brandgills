@@ -112,16 +112,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "AI Marketing",
       items: [
         { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio" },
-        {
-          id: "marketing",
-          label: "Marketing Automation",
-          icon: "marketing",
-          href: "/brand/marketing",
-          subItems: [
-            { id: "whatsapp", label: "WhatsApp Marketing", icon: "chat", href: "/brand/marketing/whatsapp" },
-            { id: "email", label: "Email Marketing", icon: "mail", hash: "marketing-email" },
-          ],
-        },
+        { id: "marketing", label: "Marketing Automation", icon: "marketing", href: "/brand/marketing" },
         { id: "googleBusiness", label: "Google Business & Reviews", icon: "google", href: "/brand/google-business" },
         { id: "aiAds", label: "AI Ads Manager", icon: "ads", href: "/brand/ai-ads" },
       ],

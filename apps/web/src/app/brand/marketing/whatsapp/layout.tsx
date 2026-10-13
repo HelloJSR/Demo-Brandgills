@@ -2,9 +2,12 @@ import type { ReactNode } from "react";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getWaAccount, waMissingMigration } from "@/lib/whatsapp/data";
 import { whatsappConnected } from "@/lib/whatsapp/provider";
+import Link from "next/link";
+import { isAgencyPortal } from "@/lib/portal";
+import { toAgencyPath } from "@/lib/portal-path";
 import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WaTabs } from "@/components/whatsapp/WaTabs";
+import { WaSideNav } from "@/components/whatsapp/WaSideNav";
 import { WaActivate } from "@/components/whatsapp/WaActivate";
 import "../../../whatsapp-suite.css";
 
@@ -33,10 +36,24 @@ async function Frame({ children }: { children: ReactNode }) {
     );
   }
   const account = await getWaAccount(profile.id);
+  const agency = await isAgencyPortal();
+  const href = (p: string) => (agency ? toAgencyPath(p) : p);
   const live = whatsappConnected();
   const brandName = profile.business_name || profile.full_name || "";
 
-  if (!account) return <WaActivate defaultName={brandName} live={live} />;
+  // Not switched on yet: the menu is there already, and every section asks to switch WhatsApp on first.
+  if (!account) {
+    return (
+      <div className="wa">
+        <div className="wa-shell">
+          <WaSideNav agency={agency} />
+          <div className="wa-main">
+            <WaActivate defaultName={brandName} live={live} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="wa">
@@ -45,40 +62,34 @@ async function Frame({ children }: { children: ReactNode }) {
           <Icon name="chatDouble" size={20} />
         </span>
         <div className="wa-head-txt">
-          <b>WhatsApp Campaigns</b>
-          <small>
-            Sending as <em>{account.display_name}</em> through BrandGills&apos; {live ? "verified " : ""}WhatsApp line
+          <b>WhatsApp Campaign</b>
+          <small className={`wa-head-status ${account.status === "paused" ? "paused" : live ? "live" : "test"}`}>
+            <i aria-hidden /> {account.status === "paused" ? "Paused" : live ? "Connected" : "Test mode"} <span>— sending as</span> <em>{account.display_name}</em>
           </small>
         </div>
-        <div className="wa-head-chips">
-          <span className="wa-chip verified">
-            <Icon name="shield" size={12} /> {live ? "Meta-verified via BrandGills" : "No Meta setup needed"}
-          </span>
-          {account.status === "paused" ? (
-            <span className="wa-chip warn">
-              <Icon name="pause" size={11} /> Paused
-            </span>
-          ) : live ? (
-            <span className="wa-chip live">
-              <i /> Live
-            </span>
-          ) : (
-            <span className="wa-chip test">
-              <Icon name="info" size={12} /> Test mode
-            </span>
-          )}
+        <div className="wa-head-actions">
+          <Link href={href("/brand/marketing/whatsapp/campaigns")} className="btn btn-secondary">
+            Campaign Summary
+          </Link>
+          <Link href={href("/brand/marketing/whatsapp/inbox")} className="btn btn-secondary">
+            Open Chat Inbox <Icon name="arrowRight" size={13} />
+          </Link>
         </div>
       </header>
-      <WaTabs />
-      {!live && (
-        <p className="wa-banner">
-          <Icon name="info" size={14} />
-          <span>
-            <b>Test mode.</b> BrandGills&apos; WhatsApp line isn&apos;t connected on this server yet. You can set everything up now: messages are saved as queued and go out once the line is connected.
-          </span>
-        </p>
-      )}
-      {children}
+      <div className="wa-shell">
+        <WaSideNav agency={agency} />
+        <div className="wa-main">
+          {!live && (
+            <p className="wa-banner">
+              <Icon name="info" size={14} />
+              <span>
+                <b>Test mode.</b> BrandGills&apos; WhatsApp line isn&apos;t connected on this server yet. You can set everything up now: messages are saved as queued and go out once the line is connected.
+              </span>
+            </p>
+          )}
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

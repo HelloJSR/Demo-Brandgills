@@ -11,6 +11,25 @@ import { WA_LABEL_COLORS, formatPhone, type WaContact } from "@/lib/whatsapp/typ
 import { RECIPIENT_STATUS, fmtWhen } from "@/components/whatsapp/status";
 import { anchorFrom, useCloseOnOutside } from "@/components/whatsapp/popAnchor";
 
+type Option = { value: string; label: string; dot?: string };
+
+/** "25-Sep-26, 11:03:13", the way the contact list shows when someone was added. */
+function fmtAdded(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}-${d.toLocaleDateString("en-GB", { month: "short" })}-${String(d.getFullYear()).slice(2)}, ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+const initialsOf = (name: string | null) =>
+  (name ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+const isLeadContact = (c: WaContact) => c.tags.some((t) => t.toLowerCase() === "lead");
+const addedLabel = (c: WaContact) => c.addedBy ?? (c.source === "inbound" ? "Messaged you first" : "—");
+
 const NO_TAG = "__no_tag__";
 const HAS_TAG = "__has_tag__";
 const MAX_VISIBLE_TAGS = 2;
@@ -76,7 +95,13 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
 
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | "in" | "out">("");
+  const [typeFilter, setTypeFilter] = useState<"" | "contact" | "lead">("");
+  const [relFilter, setRelFilter] = useState<"" | "in" | "out">("");
+  const [addedFilter, setAddedFilter] = useState("");
+  const [campaignFilter, setCampaignFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState<"" | "today" | "7d" | "30d">("");
+  const [filterOpen, setFilterOpen] = useState<string | null>(null);
+  const [loadedAt] = useState(() => Date.now());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [tagPopover, setTagPopover] = useState<string | null>(null);
@@ -99,7 +124,8 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
 
   // One popover at a time, placed against the viewport so the table never clips it.
   const [anchor, setAnchor] = useState<CSSProperties>({});
-  useCloseOnOutside(!!(tagPopover || sendsPopover || rowMenu || addMenu), () => {
+  useCloseOnOutside(!!(tagPopover || sendsPopover || rowMenu || addMenu || filterOpen), () => {
+    setFilterOpen(null);
     setTagPopover(null);
     setSendsPopover(null);
     setRowMenu(null);
@@ -112,13 +138,22 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
     return Array.from(counts, ([tag, count]) => ({ tag, count })).sort((a, b) => a.tag.localeCompare(b.tag));
   }, [contacts]);
   const noTag = contacts.filter((c) => c.tags.length === 0).length;
-  const optedOut = contacts.filter((c) => !c.opted_in).length;
+  const campaignNames = useMemo(() => Array.from(new Set(Object.values(sends).flatMap((list) => list.map((h) => h.name)))).sort((a, b) => a.localeCompare(b)), [sends]);
+  const addedByNames = useMemo(() => Array.from(new Set(contacts.map(addedLabel).filter((n) => n !== "—"))).sort((a, b) => a.localeCompare(b)), [contacts]);
+  const DAY = 86_400_000;
 
   const needle = search.trim().toLowerCase();
   const digits = needle.replace(/\D/g, "");
   const filtered = contacts.filter((c) => {
     if (tagFilter === NO_TAG ? c.tags.length !== 0 : tagFilter === HAS_TAG ? c.tags.length === 0 : tagFilter && !c.tags.includes(tagFilter)) return false;
-    if (statusFilter === "in" ? !c.opted_in : statusFilter === "out" && c.opted_in) return false;
+    if (typeFilter === "lead" ? !isLeadContact(c) : typeFilter === "contact" && isLeadContact(c)) return false;
+    if (relFilter === "in" ? !c.opted_in : relFilter === "out" && c.opted_in) return false;
+    if (addedFilter && addedLabel(c) !== addedFilter) return false;
+    if (campaignFilter && !(sends[c.phone] ?? []).some((h) => h.name === campaignFilter)) return false;
+    if (dateFilter) {
+      const age = loadedAt - new Date(c.created_at).getTime();
+      if (age > (dateFilter === "today" ? DAY : dateFilter === "7d" ? 7 * DAY : 30 * DAY)) return false;
+    }
     if (!needle) return true;
     return (c.name ?? "").toLowerCase().includes(needle) || (digits.length > 2 && c.phone.includes(digits));
   });
@@ -241,364 +276,436 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
     });
   }
 
+  const tagOptions: Option[] = [
+    { value: "", label: `All (${contacts.length})` },
+    { value: NO_TAG, label: `No Tag (${noTag})` },
+    { value: HAS_TAG, label: `Has Tag (${contacts.length - noTag})` },
+    ...allTags.map((t) => ({ value: t.tag, label: `${t.tag} (${t.count})`, dot: tagColor(t.tag) })),
+  ];
+  const filters: { key: string; label: string; value: string; options: Option[]; set: (v: string) => void }[] = [
+    { key: "tags", label: "Tags", value: tagFilter, options: tagOptions, set: setTagFilter },
+    {
+      key: "type",
+      label: "Type",
+      value: typeFilter,
+      options: [
+        { value: "", label: "All types" },
+        { value: "contact", label: "Contact" },
+        { value: "lead", label: "Lead" },
+      ],
+      set: (v) => setTypeFilter(v as "" | "contact" | "lead"),
+    },
+    {
+      key: "relation",
+      label: "Relation",
+      value: relFilter,
+      options: [
+        { value: "", label: "All" },
+        { value: "in", label: "Subscribed" },
+        { value: "out", label: "Opted out" },
+      ],
+      set: (v) => setRelFilter(v as "" | "in" | "out"),
+    },
+    { key: "added", label: "Added by", value: addedFilter, options: [{ value: "", label: "Anyone" }, ...addedByNames.map((n) => ({ value: n, label: n }))], set: setAddedFilter },
+    { key: "campaign", label: "Campaign", value: campaignFilter, options: [{ value: "", label: "Any campaign" }, ...campaignNames.map((n) => ({ value: n, label: n }))], set: setCampaignFilter },
+    {
+      key: "date",
+      label: "Date added",
+      value: dateFilter,
+      options: [
+        { value: "", label: "Any time" },
+        { value: "today", label: "Last 24 hours" },
+        { value: "7d", label: "Last 7 days" },
+        { value: "30d", label: "Last 30 days" },
+      ],
+      set: (v) => setDateFilter(v as "" | "today" | "7d" | "30d"),
+    },
+  ];
+
   return (
     <div className="wa-page">
       {confirmNode}
-      <div className="wa-toolbar">
-        <div>
-          <h2>Contact List</h2>
-          <p className="wa-muted">Everyone you can message on WhatsApp, in one place</p>
-        </div>
-        <span className="wa-menu-wrap">
-          <button type="button" className="btn btn-gold" onClick={() => setAddMenu((v) => !v)} aria-expanded={addMenu}>
-            <Icon name="plus" size={13} /> Add Contact <Icon name="chevronDown" size={12} />
-          </button>
-          {addMenu && (
-            <span className="wa-menu">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddMenu(false);
-                  setFormError("");
-                  setManualOpen(true);
-                }}
-              >
-                <Icon name="plus" size={13} /> Add Manually
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddMenu(false);
-                  setFormError("");
-                  setBulkResult(null);
-                  setBulkOpen(true);
-                }}
-              >
-                <Icon name="upload" size={13} /> Bulk Add
-              </button>
-            </span>
-          )}
-        </span>
-      </div>
-
       {notice && <div className={`wa-notice ${notice.ok ? "ok" : "err"}`}>{notice.text}</div>}
 
-      <section className="wa-card wa-dir-filters">
-        <div className="wa-filter-group">
-          <span>Filter by Tag</span>
+      <section className="wa-card wa-cl">
+        <header className="wa-cl-head">
           <div>
-            {[
-              { key: "", label: `All (${contacts.length})` },
-              { key: NO_TAG, label: `No Tag (${noTag})` },
-              { key: HAS_TAG, label: `Has Tag (${contacts.length - noTag})` },
-            ].map((f) => (
-              <button key={f.key || "all"} type="button" className={`wa-pill-btn${tagFilter === f.key ? " on" : ""}`} onClick={() => setTagFilter(f.key)}>
-                {f.label}
-              </button>
-            ))}
-            {allTags.map((t) => (
-              <button key={t.tag} type="button" className={`wa-pill-btn${tagFilter === t.tag ? " on" : ""}`} onClick={() => setTagFilter(t.tag)}>
-                <i className="wa-dot" style={{ background: tagColor(t.tag) }} /> {t.tag} ({t.count})
-              </button>
-            ))}
+            <h2>Contact List</h2>
+            <p>Everyone you can message on WhatsApp, with a mobile number, in one place.</p>
           </div>
+          <span className="wa-menu-wrap">
+            <button type="button" className="wa-cl-add" onClick={() => setAddMenu((v) => !v)} aria-expanded={addMenu}>
+              <Icon name="plus" size={15} /> Add Contact <Icon name="chevronDown" size={13} />
+            </button>
+            {addMenu && (
+              <span className="wa-menu">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenu(false);
+                    setFormError("");
+                    setManualOpen(true);
+                  }}
+                >
+                  <Icon name="plus" size={13} /> Add Manually
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenu(false);
+                    setFormError("");
+                    setBulkResult(null);
+                    setBulkOpen(true);
+                  }}
+                >
+                  <Icon name="upload" size={13} /> Bulk Add
+                </button>
+              </span>
+            )}
+          </span>
+        </header>
+
+        <div className="wa-cl-filters">
+          <label className="wa-cl-search">
+            <Icon name="search" size={16} />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or mobile" aria-label="Search contacts" />
+          </label>
+          {filters.map((f) => {
+            const current = f.options.find((o) => o.value === f.value);
+            const active = f.value !== "";
+            return (
+              <span className="wa-menu-wrap" key={f.key}>
+                <button
+                  type="button"
+                  className={`wa-cl-filter${active ? " on" : ""}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={filterOpen === f.key}
+                  onClick={(e) => {
+                    setAnchor(anchorFrom(e.currentTarget, "left"));
+                    setFilterOpen(filterOpen === f.key ? null : f.key);
+                  }}
+                >
+                  {active && current ? `${f.label}: ${current.label.replace(/ \(\d+\)$/, "")}` : f.label} <Icon name="chevronDown" size={13} />
+                </button>
+                {filterOpen === f.key && (
+                  <span className="wa-menu wa-cl-menu fixed" style={anchor} role="listbox" aria-label={f.label}>
+                    {f.options.map((o) => (
+                      <button
+                        key={o.value || "all"}
+                        type="button"
+                        role="option"
+                        aria-selected={o.value === f.value}
+                        className={o.value === f.value ? "on" : ""}
+                        onClick={() => {
+                          f.set(o.value);
+                          setFilterOpen(null);
+                        }}
+                      >
+                        {o.dot && <i className="wa-dot" style={{ background: o.dot }} />}
+                        <span>{o.label}</span>
+                        {o.value === f.value && <Icon name="check" size={12} />}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </span>
+            );
+          })}
         </div>
-        <div className="wa-filter-group">
-          <span>Filter by Status</span>
-          <div>
-            {(
-              [
-                ["", `All (${contacts.length})`],
-                ["in", `Subscribed (${contacts.length - optedOut})`],
-                ["out", `Opted out (${optedOut})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button key={key || "all"} type="button" className={`wa-pill-btn${statusFilter === key ? " on" : ""}`} onClick={() => setStatusFilter(key)}>
-                {label}
-              </button>
-            ))}
+
+        {selected.size > 0 && (
+          <div className="wa-selection">
+            <b>
+              {selected.size} contact{selected.size === 1 ? "" : "s"} selected
+            </b>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setViewSelected(true)}>
+              <Icon name="eye" size={12} /> View Selected
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelected(new Set(filtered.map((c) => c.id)))}>
+              Select All
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelected(new Set())}>
+              Deselect All
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm wa-danger" disabled={busy} onClick={() => void remove([...selected])}>
+              <Icon name="trash" size={12} /> Delete
+            </button>
           </div>
-        </div>
-        <label className="wa-search">
-          <Icon name="search" size={14} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or mobile…" aria-label="Search contacts" />
-        </label>
-      </section>
+        )}
 
-      {selected.size > 0 && (
-        <div className="wa-selection">
-          <b>
-            {selected.size} contact{selected.size === 1 ? "" : "s"} selected
-          </b>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setViewSelected(true)}>
-            <Icon name="eye" size={12} /> View Selected
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelected(new Set(filtered.map((c) => c.id)))}>
-            Select All
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelected(new Set())}>
-            Deselect All
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm wa-danger" disabled={busy} onClick={() => void remove([...selected])}>
-            <Icon name="trash" size={12} /> Delete
-          </button>
-        </div>
-      )}
-
-      {filtered.length === 0 ? (
-        <div className="wa-card wa-need">
-          <Icon name="users" size={32} />
-          <b>{contacts.length === 0 ? "No contacts yet" : "No matches"}</b>
-          <p className="wa-muted">{contacts.length === 0 ? "Add people one by one, or paste / upload a whole list with Bulk Add." : "Try a different search or filter."}</p>
-        </div>
-      ) : (
-        <div className="wa-card wa-card-flush">
-          <p className="wa-muted wa-small pad">
-            Showing {filtered.length > 500 ? `the first 500 of ${filtered.length}` : `all ${filtered.length}`} contact{filtered.length === 1 ? "" : "s"}
-          </p>
-          <div className="wa-table-scroll">
-            <table className="dtable wa-table wa-dir">
-              <thead>
-                <tr>
-                  <th className="wa-check">
-                    <input type="checkbox" checked={allShownSelected} onChange={() => setSelected((prev) => (allShownSelected ? new Set([...prev].filter((id) => !filtered.some((c) => c.id === id))) : new Set([...prev, ...filtered.map((c) => c.id)])))} aria-label="Select all shown" />
-                  </th>
-                  {["Name", "Mobile Number", "Status", "Tags", "Campaigns Sent", "Contact Added By", ""].map((h, i) => (
-                    <th key={i}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.slice(0, 500).map((c) => {
-                  const open = expanded.has(c.id);
-                  const visible = open ? c.tags : c.tags.slice(0, MAX_VISIBLE_TAGS);
-                  const hidden = c.tags.length - visible.length;
-                  const history = sends[c.phone] ?? [];
-                  return (
-                    <tr key={c.id}>
-                      <td className="wa-check">
-                        <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Select ${c.name || c.phone}`} />
-                      </td>
-                      <td>
-                        <span className="wa-person">
-                          <span className="wa-av sm">
-                            <Icon name="creators" size={14} />
-                          </span>
-                          <b>{c.name || "Unnamed"}</b>
-                        </span>
-                      </td>
-                      <td>
-                        <span className="wa-person">
-                          {formatPhone(c.phone)}
-                          <button type="button" className="icon-btn wa-go" disabled={busy} onClick={() => message(c)} title="Message on WhatsApp" aria-label={`Message ${c.name || c.phone} on WhatsApp`}>
-                            <Icon name="chat" size={13} />
-                          </button>
-                        </span>
-                      </td>
-                      <td>
-                        {c.opted_in ? (
-                          <span className="badge badge-success">Subscribed</span>
-                        ) : (
-                          <span className="badge badge-neutral" title={c.opt_out_reason ? `${c.opt_out_reason}. Campaigns skip this number.` : "Campaigns skip this number"}>
-                            Opted out
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <span className="wa-tags wa-menu-wrap">
-                          {visible.map((t) => (
-                            <TagChip key={t} name={t} onRemove={() => run(() => tagWaContacts([c.id], t, true))} />
-                          ))}
-                          {hidden > 0 && (
-                            <button type="button" className="wa-link-btn" onClick={() => setExpanded((prev) => new Set(prev).add(c.id))} title="Show all tags">
-                              +{hidden} more
-                            </button>
-                          )}
-                          {open && c.tags.length > MAX_VISIBLE_TAGS && (
-                            <button
-                              type="button"
-                              className="wa-link-btn"
-                              onClick={() =>
-                                setExpanded((prev) => {
-                                  const next = new Set(prev);
-                                  next.delete(c.id);
-                                  return next;
-                                })
-                              }
-                            >
-                              Show less
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="wa-tag-add"
-                            onClick={(e) => {
-                              setNewTag("");
-                              setAnchor(anchorFrom(e.currentTarget, "left"));
-                              setTagPopover(tagPopover === c.id ? null : c.id);
-                            }}
-                            title="Add tag"
-                            aria-label={`Add a tag to ${c.name || c.phone}`}
-                          >
-                            <Icon name="plus" size={10} />
-                          </button>
-                          {tagPopover === c.id && (
-                            <span className="wa-menu wa-tag-menu fixed" style={anchor}>
-                              <span className="wa-tags">
-                                {allTags
-                                  .filter((t) => !c.tags.includes(t.tag))
-                                  .map((t) => (
-                                    <button
-                                      key={t.tag}
-                                      type="button"
-                                      className="wa-tag"
-                                      style={{ color: tagColor(t.tag) }}
-                                      onClick={() => {
-                                        setTagPopover(null);
-                                        run(() => tagWaContacts([c.id], t.tag));
-                                      }}
-                                    >
-                                      <i>{t.tag}</i>
-                                    </button>
-                                  ))}
-                              </span>
-                              <span className="wa-inline-form">
-                                <input value={newTag} onChange={(e) => setNewTag(e.target.value.slice(0, 30))} placeholder="New tag name" aria-label="New tag name" />
-                                <button
-                                  type="button"
-                                  className="btn btn-gold btn-sm"
-                                  disabled={busy || !newTag.trim()}
-                                  onClick={() => {
-                                    setTagPopover(null);
-                                    run(() => tagWaContacts([c.id], newTag));
-                                  }}
-                                >
-                                  Add
-                                </button>
-                              </span>
+        {filtered.length === 0 ? (
+          <div className="wa-need">
+            <Icon name="users" size={32} />
+            <b>{contacts.length === 0 ? "No contacts yet" : "No matches"}</b>
+            <p className="wa-muted">{contacts.length === 0 ? "Add people one by one, or paste / upload a whole list with Bulk Add." : "Try a different search or filter."}</p>
+          </div>
+        ) : (
+          <>
+            <div className="wa-table-scroll">
+              <table className="wa-cl-table">
+                <thead>
+                  <tr>
+                    <th className="wa-check">
+                      <input type="checkbox" checked={allShownSelected} onChange={() => setSelected((prev) => (allShownSelected ? new Set([...prev].filter((id) => !filtered.some((c) => c.id === id))) : new Set([...prev, ...filtered.map((c) => c.id)])))} aria-label="Select all shown" />
+                    </th>
+                    <th>Name</th>
+                    <th>Mobile Number</th>
+                    <th>Type</th>
+                    <th>Tags</th>
+                    <th>Campaigns Sent</th>
+                    <th>
+                      Contact
+                      <br />
+                      Relation
+                    </th>
+                    <th>Contact Added By</th>
+                    <th aria-label="Actions" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.slice(0, 500).map((c) => {
+                    const open = expanded.has(c.id);
+                    const visible = open ? c.tags : c.tags.slice(0, MAX_VISIBLE_TAGS);
+                    const hidden = c.tags.length - visible.length;
+                    const history = sends[c.phone] ?? [];
+                    const tint = tagColor(c.name || c.phone);
+                    const lead = isLeadContact(c);
+                    return (
+                      <tr key={c.id} className={`${selected.has(c.id) ? "is-selected" : ""}${rowMenu === c.id ? " is-menu" : ""}`}>
+                        <td className="wa-check">
+                          <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Select ${c.name || c.phone}`} />
+                        </td>
+                        <td>
+                          <span className="wa-cl-person">
+                            <span className="wa-cl-av" style={{ color: tint }} aria-hidden>
+                              {initialsOf(c.name) || <Icon name="creators" size={15} />}
                             </span>
-                          )}
-                        </span>
-                      </td>
-                      <td>
-                        {history.length === 0 ? (
-                          <span className="wa-muted">—</span>
-                        ) : (
-                          <span className="wa-menu-wrap">
+                            <b>{c.name || "Unnamed"}</b>
+                          </span>
+                        </td>
+                        <td>
+                          <span className="wa-cl-phone">
+                            {formatPhone(c.phone).replace(/\s+/g, "")}
+                            <button type="button" className="wa-wa-btn" disabled={busy} onClick={() => message(c)} title="Message on WhatsApp" aria-label={`Message ${c.name || c.phone} on WhatsApp`}>
+                              <Icon name="chat" size={13} />
+                            </button>
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`wa-cl-pill ${lead ? "lead" : "contact"}`}>{lead ? "Lead" : "Contact"}</span>
+                        </td>
+                        <td>
+                          <span className="wa-tags wa-menu-wrap">
+                            {visible.map((t) => (
+                              <TagChip key={t} name={t} onRemove={() => run(() => tagWaContacts([c.id], t, true))} />
+                            ))}
+                            {hidden > 0 && (
+                              <button type="button" className="wa-link-btn" onClick={() => setExpanded((prev) => new Set(prev).add(c.id))} title="Show all tags">
+                                +{hidden} more
+                              </button>
+                            )}
+                            {open && c.tags.length > MAX_VISIBLE_TAGS && (
+                              <button
+                                type="button"
+                                className="wa-link-btn"
+                                onClick={() =>
+                                  setExpanded((prev) => {
+                                    const next = new Set(prev);
+                                    next.delete(c.id);
+                                    return next;
+                                  })
+                                }
+                              >
+                                Show less
+                              </button>
+                            )}
                             <button
                               type="button"
-                              className="wa-sent-btn"
+                              className="wa-tag-add"
                               onClick={(e) => {
+                                setNewTag("");
                                 setAnchor(anchorFrom(e.currentTarget, "left"));
-                                setSendsPopover(sendsPopover === c.id ? null : c.id);
+                                setTagPopover(tagPopover === c.id ? null : c.id);
                               }}
+                              title="Add tag"
+                              aria-label={`Add a tag to ${c.name || c.phone}`}
                             >
-                              <Icon name="send" size={11} />
-                              <span>{history[0].name}</span>
-                              {history.length > 1 && <em>+{history.length - 1} more</em>}
+                              <Icon name="plus" size={12} />
                             </button>
-                            {sendsPopover === c.id && (
-                              <span className="wa-menu wide fixed" style={anchor}>
-                                {history.map((h, i) => (
-                                  <span className="wa-menu-row" key={`${h.campaignId}-${i}`}>
-                                    <span>
-                                      <b>{h.name}</b>
-                                      <small>{fmtWhen(h.sentAt)}</small>
-                                    </span>
-                                    <span className={`badge badge-${RECIPIENT_STATUS[h.status as keyof typeof RECIPIENT_STATUS]?.tone ?? "neutral"}`}>{h.status}</span>
-                                  </span>
-                                ))}
+                            {tagPopover === c.id && (
+                              <span className="wa-menu wa-tag-menu fixed" style={anchor}>
+                                <span className="wa-tags">
+                                  {allTags
+                                    .filter((t) => !c.tags.includes(t.tag))
+                                    .map((t) => (
+                                      <button
+                                        key={t.tag}
+                                        type="button"
+                                        className="wa-tag"
+                                        style={{ color: tagColor(t.tag) }}
+                                        onClick={() => {
+                                          setTagPopover(null);
+                                          run(() => tagWaContacts([c.id], t.tag));
+                                        }}
+                                      >
+                                        <i>{t.tag}</i>
+                                      </button>
+                                    ))}
+                                </span>
+                                <span className="wa-inline-form">
+                                  <input value={newTag} onChange={(e) => setNewTag(e.target.value.slice(0, 30))} placeholder="New tag name" aria-label="New tag name" />
+                                  <button
+                                    type="button"
+                                    className="btn btn-gold btn-sm"
+                                    disabled={busy || !newTag.trim()}
+                                    onClick={() => {
+                                      setTagPopover(null);
+                                      run(() => tagWaContacts([c.id], newTag));
+                                    }}
+                                  >
+                                    Add
+                                  </button>
+                                </span>
                               </span>
                             )}
                           </span>
-                        )}
-                      </td>
-                      <td>
-                        <span className="wa-added">
-                          <b>{c.addedBy ?? (c.source === "inbound" ? "Messaged you first" : "—")}</b>
-                          <small>{fmtWhen(c.created_at)}</small>
-                        </span>
-                      </td>
-                      <td>
-                        <span className="wa-row-actions wa-menu-wrap">
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => {
-                              setFormError("");
-                              setEditForm({ name: c.name ?? "", phone: formatPhone(c.phone) });
-                              setEditing(c);
-                            }}
-                            aria-label={`Edit ${c.name || c.phone}`}
-                          >
-                            <Icon name="edit" size={12} /> Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            onClick={(e) => {
-                              setAnchor(anchorFrom(e.currentTarget, "right"));
-                              setRowMenu(rowMenu === c.id ? null : c.id);
-                            }}
-                            aria-label="More actions" aria-haspopup="menu" aria-expanded={rowMenu === c.id}>
-                            <Icon name="moreHoriz" size={15} />
-                          </button>
-                          {rowMenu === c.id && (
-                            <span className="wa-menu fixed" style={anchor} role="menu">
+                        </td>
+                        <td>
+                          {history.length === 0 ? (
+                            <span className="wa-muted">—</span>
+                          ) : (
+                            <span className="wa-menu-wrap">
                               <button
                                 type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setRowMenu(null);
-                                  setNewTag("");
-                                  setTagPopover(c.id);
+                                className="wa-sent-btn"
+                                onClick={(e) => {
+                                  setAnchor(anchorFrom(e.currentTarget, "left"));
+                                  setSendsPopover(sendsPopover === c.id ? null : c.id);
                                 }}
                               >
-                                <Icon name="flag" size={13} /> Add tag
+                                <Icon name="send" size={13} />
+                                <span>{history[0].name}</span>
+                                {history.length > 1 && <em>+{history.length - 1}</em>}
                               </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setRowMenu(null);
-                                  message(c);
-                                }}
-                              >
-                                <Icon name="chat" size={13} /> Message on WhatsApp
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setRowMenu(null);
-                                  run(() => setWaContactOptIn(c.id, !c.opted_in));
-                                }}
-                              >
-                                <Icon name={c.opted_in ? "stopCircle" : "refresh"} size={13} /> {c.opted_in ? "Mark opted out" : "Opt back in"}
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="danger"
-                                onClick={() => {
-                                  setRowMenu(null);
-                                  void remove([c.id]);
-                                }}
-                              >
-                                <Icon name="trash" size={13} /> Delete contact
-                              </button>
+                              {sendsPopover === c.id && (
+                                <span className="wa-menu wide fixed" style={anchor}>
+                                  {history.map((h, i) => (
+                                    <span className="wa-menu-row" key={`${h.campaignId}-${i}`}>
+                                      <span>
+                                        <b>{h.name}</b>
+                                        <small>{fmtWhen(h.sentAt)}</small>
+                                      </span>
+                                      <span className={`badge badge-${RECIPIENT_STATUS[h.status as keyof typeof RECIPIENT_STATUS]?.tone ?? "neutral"}`}>{h.status}</span>
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
                             </span>
                           )}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                        </td>
+                        <td>
+                          {c.opted_in ? (
+                            <span className="wa-cl-pill rel">Subscribed</span>
+                          ) : (
+                            <span className="wa-cl-pill out" title={c.opt_out_reason ? `${c.opt_out_reason}. Campaigns skip this number.` : "Campaigns skip this number"}>
+                              Opted out
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <span className="wa-cl-added">
+                            <b>{addedLabel(c)}</b>
+                            <small suppressHydrationWarning>{fmtAdded(c.created_at)}</small>
+                          </span>
+                        </td>
+                        <td className="wa-act-cell">
+                          <span className="wa-row-pill wa-menu-wrap">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFormError("");
+                                setEditForm({ name: c.name ?? "", phone: formatPhone(c.phone) });
+                                setEditing(c);
+                              }}
+                              aria-label={`Edit ${c.name || c.phone}`}
+                            >
+                              <Icon name="edit" size={14} /> Edit
+                            </button>
+                            <button type="button" className="wa-wa-btn solid" disabled={busy} onClick={() => message(c)} title="Message on WhatsApp" aria-label={`Message ${c.name || c.phone} on WhatsApp`}>
+                              <Icon name="chat" size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                setAnchor(anchorFrom(e.currentTarget, "right"));
+                                setRowMenu(rowMenu === c.id ? null : c.id);
+                              }}
+                              aria-label="More actions"
+                              aria-haspopup="menu"
+                              aria-expanded={rowMenu === c.id}
+                            >
+                              <Icon name="moreHoriz" size={16} />
+                            </button>
+                            {rowMenu === c.id && (
+                              <span className="wa-menu fixed" style={anchor} role="menu">
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setRowMenu(null);
+                                    setNewTag("");
+                                    setTagPopover(c.id);
+                                  }}
+                                >
+                                  <Icon name="flag" size={13} /> Add tag
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setRowMenu(null);
+                                    message(c);
+                                  }}
+                                >
+                                  <Icon name="chat" size={13} /> Message on WhatsApp
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setRowMenu(null);
+                                    run(() => setWaContactOptIn(c.id, !c.opted_in));
+                                  }}
+                                >
+                                  <Icon name={c.opted_in ? "stopCircle" : "refresh"} size={13} /> {c.opted_in ? "Mark opted out" : "Opt back in"}
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="danger"
+                                  onClick={() => {
+                                    setRowMenu(null);
+                                    void remove([c.id]);
+                                  }}
+                                >
+                                  <Icon name="trash" size={13} /> Delete contact
+                                </button>
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="wa-cl-foot">
+              Showing {filtered.length > 500 ? `the first 500 of ${filtered.length}` : `all ${filtered.length}`} contact{filtered.length === 1 ? "" : "s"}
+            </p>
+          </>
+        )}
+      </section>
 
       <Modal open={manualOpen} onClose={() => setManualOpen(false)} title="Add Contact">
         <div className="field">

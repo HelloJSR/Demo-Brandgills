@@ -8,7 +8,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { currentWorkspaceRole, getActor } from "@/lib/workspace";
 import { gateActionFeature } from "@/lib/features";
 import { DIAL_CODES } from "@/lib/currency";
-import { TEMPLATE_SEND_COLUMNS, deliverMedia, deliverTemplate, deliverText, ensureConversation, runCampaign, startRound, trackedLinkBase, type TemplateLite } from "@/lib/whatsapp/dispatch";
+import { TEMPLATE_SEND_COLUMNS, deliverMedia, deliverTemplate, deliverText, ensureConversation, resendTemplateMessage, runCampaign, startRound, trackedLinkBase, type TemplateLite } from "@/lib/whatsapp/dispatch";
 import { getWaCampaign } from "@/lib/whatsapp/data";
 import { fetchTemplateStatuses, registerTemplate, removeTemplate, sendReaction, whatsappConnected, whatsappTemplatesConnected } from "@/lib/whatsapp/provider";
 import {
@@ -807,6 +807,13 @@ export async function retryWaMessage(messageId: string): Promise<WaActionState> 
   const c = await ctx();
   if ("error" in c) return { error: c.error };
   const { data: m } = await c.supabase.from("wa_messages").select("id, conversation_id, kind, body, status, reply_to_id").eq("id", messageId).eq("brand_id", c.profile.id).maybeSingle();
+  if (m && m.status === "failed" && m.kind === "template") {
+    const { data: account } = await c.supabase.from("wa_accounts").select("status, phone_number_id").eq("brand_id", c.profile.id).maybeSingle();
+    if (account?.status !== "active") return { error: "WhatsApp is paused. Resume it in Settings to send messages." };
+    const out = await resendTemplateMessage(c.supabase, { brandId: c.profile.id, messageId, phoneNumberId: (account.phone_number_id as string | null) ?? null });
+    revalidatePath(`${BASE}/inbox`);
+    return out.status === "failed" ? { error: `Not sent: ${out.error}` } : { success: out.status === "queued" ? "Queued. It goes out once the WhatsApp line is connected." : "Sent." };
+  }
   if (!m || m.status !== "failed" || m.kind !== "text") return { error: "This message can't be sent again." };
   const t = await replyTarget(c, m.conversation_id as string);
   if ("error" in t) return { error: t.error };
@@ -940,6 +947,37 @@ export async function markWaUnread(conversationId: string): Promise<WaActionStat
   if (error) return { error: error.message };
   revalidatePath(`${BASE}/inbox`);
   return { success: "Marked unread." };
+}
+
+/** "AI active": switches the AI replies for one chat on or off. */
+export async function setWaAi(conversationId: string, on: boolean): Promise<WaActionState> {
+  const c = await ctx();
+  if ("error" in c) return { error: c.error };
+  const conv = await conversationFor(c, conversationId);
+  if (!conv) return { error: "Conversation not found." };
+  const { error } = await c.supabase.from("wa_conversations").update({ ai_enabled: on }).eq("id", conv.id).eq("brand_id", c.profile.id);
+  if (error) return { error: /ai_enabled/.test(error.message) ? "AI replies need the database update 0067_wa_ai_replies.sql." : error.message };
+  revalidatePath(`${BASE}/inbox`);
+  return { success: on ? "AI is now answering this chat." : "AI is off for this chat." };
+}
+
+/** "Create lead": saves the chat's contact under a name and tags it "lead". */
+export async function createWaLead(conversationId: string, name: string): Promise<WaActionState> {
+  const c = await ctx();
+  if ("error" in c) return { error: c.error };
+  const clean = name.trim().replace(/\s+/g, " ").slice(0, 120);
+  if (!clean) return { error: "Enter the lead's name." };
+  const conv = await conversationFor(c, conversationId);
+  if (!conv) return { error: "Conversation not found." };
+  const { data: contact } = await c.supabase.from("wa_contacts").select("tags").eq("id", conv.contact.id).eq("brand_id", c.profile.id).maybeSingle();
+  if (!contact) return { error: "Contact not found." };
+  const tags = Array.isArray(contact.tags) ? (contact.tags as string[]) : [];
+  const next = tags.some((t) => t.toLowerCase() === "lead") ? tags : [...tags, "lead"];
+  const { error } = await c.supabase.from("wa_contacts").update({ name: clean, tags: next }).eq("id", conv.contact.id).eq("brand_id", c.profile.id);
+  if (error) return { error: error.message };
+  revalidatePath(`${BASE}/inbox`);
+  revalidatePath(`${BASE}/contacts`);
+  return { success: `${clean} is saved as a lead.` };
 }
 
 /** Opens (or finds) the chat thread for a contact; returns its id. */

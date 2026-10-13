@@ -1238,7 +1238,7 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       title: "Marketing",
       icon: "marketing",
       items: [
-        { key: "brand.marketing", title: "Email & WhatsApp marketing", description: "Audience lists and broadcast campaigns.", kind: "page", href: "/brand/marketing" },
+        { key: "brand.marketing", title: "Marketing Automation", description: "WhatsApp and Email campaigns to creators in your network.", kind: "page", href: "/brand/marketing" },
         { key: "brand.google_business", title: "Google Business & reviews", description: "Manage Google Business Profile and reviews.", kind: "page", href: "/brand/google-business" },
         { key: "brand.ai_ads", title: "AI Ads Manager", description: "Meta and TikTok ads.", kind: "page", href: "/brand/ai-ads" },
       ],
@@ -1284,7 +1284,7 @@ export const FEATURE_EXTRAS: FeatureExtra[] = [
   { portal: "creator", module: "account", key: "creator.withdraw", title: "Withdraw earnings", description: "Request a payout of the wallet balance.", kind: "action", extra: true },
   { portal: "brand", module: "collaboration", key: "brand.agreement_send", title: "Send an agreement", description: "Send the contract to the creator for signing.", kind: "action", extra: true },
   { portal: "brand", module: "collaboration", key: "brand.rate_collab", title: "Rate a collaboration", description: "Leave a rating and review for the creator.", kind: "action", extra: true },
-  { portal: "brand", module: "marketing", key: "brand.marketing_send", title: "Send a marketing campaign", description: "Queue and send an e-mail / WhatsApp campaign.", kind: "action", extra: true },
+  { portal: "brand", module: "marketing", key: "brand.marketing_send", title: "Send a marketing campaign", description: "Queue and send an e-mail / WhatsApp campaign to creators in your network.", kind: "action", extra: true },
   { portal: "brand", module: "dashboard", key: "brand.notifications", title: "Notifications", description: "The notifications inbox.", kind: "page", href: "/brand/notifications", extra: true },
   { portal: "brand", module: "finance", key: "brand.billing", title: "Billing & plan", description: "Membership plan and billing history.", kind: "page", href: "/brand/billing", extra: true },
   { portal: "brand", module: "finance", key: "brand.payments", title: "Payments", description: "Payouts to creators and payment history.", kind: "page", href: "/brand/payments", extra: true },
@@ -1299,6 +1299,8 @@ export const PLAN_LIMITS: Record<string, { noun: string; portal: FeaturePortal }
   "brand.campaign_create": { noun: "campaigns", portal: "brand" },
   "rule.creator_profile": { noun: "creator profiles unlocked", portal: "brand" },
   "rule.campaign_apply": { noun: "campaign applications", portal: "creator" },
+  "brand.marketing_whatsapp": { noun: "WhatsApp messages", portal: "brand" },
+  "brand.marketing_email": { noun: "marketing emails", portal: "brand" },
 };
 
 /** A portal's modules with the extras the admin has added merged in. */

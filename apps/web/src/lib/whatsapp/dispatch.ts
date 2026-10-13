@@ -142,6 +142,17 @@ async function providerIdOf(db: Db, messageId: string | null | undefined): Promi
   return (data?.provider_message_id as string | null | undefined) ?? null;
 }
 
+/** Sends a failed template message again, with what was saved when it was first sent (no 24-hour window needed). */
+export async function resendTemplateMessage(db: Db, input: { brandId: string; messageId: string; phoneNumberId?: string | null }): Promise<{ status: string; error: string | null }> {
+  const { data: m } = await db.from("wa_messages").select("id, kind, status, payload, contact:wa_contacts(phone)").eq("id", input.messageId).eq("brand_id", input.brandId).maybeSingle();
+  const contact = m ? ((Array.isArray(m.contact) ? m.contact[0] : m.contact) as { phone: string } | null) : null;
+  if (!m || m.kind !== "template" || m.status !== "failed" || !m.payload || !contact) return { status: "failed", error: "This message can't be sent again." };
+  const res = whatsappConnected() ? await sendTemplateMessage({ to: contact.phone, template: m.payload as TemplateSend, phoneNumberId: input.phoneNumberId }) : null;
+  const out = outcome(res);
+  await db.from("wa_messages").update(out).eq("id", m.id);
+  return { status: out.status, error: out.error };
+}
+
 /** Saves and sends a free-form reply (the caller has checked the 24-hour window). */
 export async function deliverText(
   db: Db,

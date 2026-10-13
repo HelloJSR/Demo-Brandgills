@@ -187,6 +187,8 @@ export interface WaConversation {
   last_message_preview: string | null;
   last_message_direction: "in" | "out" | null;
   last_inbound_at: string | null;
+  /** "AI active": the AI answers this chat's new messages (migration 0067). */
+  ai_enabled?: boolean;
 }
 
 export type WaMessageStatus = "queued" | "sent" | "delivered" | "read" | "failed" | "received";

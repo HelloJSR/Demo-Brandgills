@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
 import type { WaTemplateChoice } from "@/lib/actions/whatsapp";
 import {
   CONTACT_NAME,
   WA_CONVERSATION_STATUSES,
-  WA_REACTIONS,
   dynamicButtons,
-  fillChatVariables,
   formatPhone,
   headerNeedsValue,
   renderTemplate,
@@ -18,11 +16,9 @@ import {
   type WaConversation,
   type WaConversationStatus,
   type WaLabel,
-  type WaMessage,
   type WaTemplate,
 } from "@/lib/whatsapp/types";
 import { WaBubble, WaPhone } from "@/components/whatsapp/WaBubble";
-import { fmtTime, fmtWhen } from "@/components/whatsapp/status";
 
 export function LabelChip({ name, labels }: { name: string; labels: WaLabel[] }) {
   const color = labels.find((l) => l.name === name)?.color ?? "var(--color-muted)";
@@ -74,19 +70,6 @@ export function WindowTimer({ lastInboundAt, serverNow }: { lastInboundAt: strin
   return (
     <span className={`wa-chip ${mins < 30 ? "closed" : mins < 120 ? "warn" : "live"}`}>
       <Icon name="clock" size={12} /> {text}
-    </span>
-  );
-}
-
-/** Floating quick-reaction bar. */
-export function ReactionPicker({ current, onPick }: { current: string | null; onPick: (emoji: string) => void }) {
-  return (
-    <span className="wa-react-bar" role="menu" aria-label="React to message">
-      {WA_REACTIONS.map((e) => (
-        <button key={e} type="button" className={current === e ? "on" : ""} onClick={() => onPick(current === e ? "" : e)} title={current === e ? "Click to remove" : `React with ${e}`}>
-          {e}
-        </button>
-      ))}
     </span>
   );
 }
@@ -216,183 +199,36 @@ export function TemplatePickerBar({
   );
 }
 
-const fmtBytes = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
-
-/** Attachment preview with a caption box, shown after picking or pasting a file and before it is sent. */
-export function AttachmentComposer({ file, busy, error, onCancel, onSend }: { file: File; busy: boolean; error: string; onCancel: () => void; onSend: (caption: string) => void }) {
-  const [caption, setCaption] = useState("");
-  // The parent keys this component by file, so the preview link is made once and released on unmount.
-  const [url] = useState(() => URL.createObjectURL(file));
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  const isImage = file.type.startsWith("image/");
-  const isVideo = file.type.startsWith("video/");
-  const audio = file.type.startsWith("audio/");
-
+/** "Create lead": save who this chat is with (name) and tag the contact as a lead. */
+export function LeadModal({ name, phone, busy, error, onClose, onSave }: { name: string; phone: string; busy: boolean; error: string; onClose: () => void; onSave: (name: string) => void }) {
+  const [value, setValue] = useState(name);
   return (
-    <Modal open onClose={onCancel} title="Send attachment">
-      <div className="wa-attach-preview">
-        {isImage ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a local preview of the file being sent
-          <img src={url} alt={file.name} />
-        ) : isVideo ? (
-          <video src={url} controls />
-        ) : audio ? (
-          <audio src={url} controls />
-        ) : (
-          <span className="wa-bubble-doc">
-            <Icon name="agreement" size={20} />
-            <span>{file.name}</span>
-          </span>
-        )}
-        <small className="wa-muted">
-          {file.name} · {fmtBytes(file.size)}
-        </small>
+    <Modal open onClose={onClose} title="Create lead">
+      <p className="wa-muted">Saves this chat&apos;s contact as a lead, so you can find them again with the “lead” tag in Contacts.</p>
+      <div className="field">
+        <label htmlFor="wa_lead_name">Name</label>
+        <input id="wa_lead_name" value={value} onChange={(e) => setValue(e.target.value.slice(0, 120))} placeholder="Customer name" autoFocus onKeyDown={(e) => e.key === "Enter" && value.trim() && !busy && onSave(value)} />
       </div>
-      {!audio && (
-        <textarea
-          rows={2}
-          value={caption}
-          onChange={(e) => setCaption(e.target.value.slice(0, 1024))}
-          placeholder="Add a caption (optional)"
-          aria-label="Caption"
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              if (!busy) onSend(caption);
-            }
-          }}
-        />
-      )}
+      <div className="field">
+        <label htmlFor="wa_lead_phone">WhatsApp number</label>
+        <input id="wa_lead_phone" value={formatPhone(phone)} readOnly />
+      </div>
       {error && <div className="wa-notice err">{error}</div>}
-      <div className="wa-form-actions end">
-        <span className="wa-muted wa-small">Enter to send · Shift+Enter for a new line · Esc to cancel</span>
-        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn-gold" onClick={() => onSend(caption)} disabled={busy}>
-          <Icon name="send" size={13} /> {busy ? "Sending…" : "Send"}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-export function ForwardModal({ conversations, busy, onClose, onForward }: { conversations: WaConversation[]; busy: boolean; onClose: () => void; onForward: (ids: string[]) => void }) {
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const needle = search.trim().toLowerCase();
-  const shown = conversations.filter((c) => !needle || (c.contact.name ?? "").toLowerCase().includes(needle) || c.contact.phone.includes(needle.replace(/\D/g, "") || needle));
-  return (
-    <Modal open onClose={onClose} title="Forward to…">
-      <label className="wa-search">
-        <Icon name="search" size={14} />
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search chats…" aria-label="Search chats" autoFocus />
-      </label>
-      {conversations.length === 0 ? (
-        <p className="wa-empty-line">No other conversations to forward to yet.</p>
-      ) : (
-        <ul className="wa-forward-list">
-          {shown.slice(0, 100).map((c) => (
-            <li key={c.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={picked.has(c.id)}
-                  onChange={() =>
-                    setPicked((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(c.id)) next.delete(c.id);
-                      else next.add(c.id);
-                      return next;
-                    })
-                  }
-                />
-                <span>
-                  <b>{c.contact.name || formatPhone(c.contact.phone)}</b>
-                  <small>{formatPhone(c.contact.phone)}</small>
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="wa-muted wa-small">A chat only receives it if its 24-hour reply window is open.</p>
       <div className="wa-form-actions end">
         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>
           Cancel
         </button>
-        <button type="button" className="btn btn-gold" disabled={busy || picked.size === 0} onClick={() => onForward([...picked])}>
-          <Icon name="send" size={13} /> {busy ? "Forwarding…" : `Forward${picked.size ? ` to ${picked.size}` : ""}`}
+        <button type="button" className="btn btn-gold" disabled={busy || !value.trim()} onClick={() => onSave(value)}>
+          {busy ? "Saving…" : "Save lead"}
         </button>
       </div>
     </Modal>
   );
 }
 
-/** Full-screen image preview. */
-export function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className="wa-lightbox" role="dialog" aria-modal="true" aria-label="Image preview" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="wa-lightbox-bar">
-        <a className="btn btn-secondary btn-sm" href={src} download target="_blank" rel="noopener noreferrer">
-          <Icon name="download" size={12} /> Download
-        </a>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-          <Icon name="close" size={12} /> Close
-        </button>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element -- full-size view of a chat attachment */}
-      <img src={src} alt="Attachment" />
-    </div>
-  );
-}
-
-/** "Fill in the blanks" before sending a message with {{variables}} we couldn't fill automatically. */
-export function VariablesPrompt({ text, known, missing, onClose, onSend }: { text: string; known: Record<string, string>; missing: string[]; onClose: () => void; onSend: (final: string) => void }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const filled = fillChatVariables(text, { ...known, ...answers });
-  const ready = missing.every((m) => answers[m]?.trim());
-  return (
-    <Modal open onClose={onClose} title="Fill in message variables">
-      <p className="wa-muted">Fill in before sending, so a raw {"{{…}}"} never reaches the customer.</p>
-      {missing.map((m) => (
-        <div className="field" key={m}>
-          <label htmlFor={`wv_${m}`}>{`{{${m}}}`}</label>
-          <input id={`wv_${m}`} value={answers[m] ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [m]: e.target.value }))} />
-        </div>
-      ))}
-      <span className="wa-preview-label">Preview</span>
-      <WaPhone small>
-        <WaBubble direction="out" body={filled} />
-      </WaPhone>
-      <div className="wa-form-actions end">
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn-gold" disabled={!ready} onClick={() => onSend(filled)}>
-          <Icon name="send" size={13} /> Send
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-const LINK = /https?:\/\/[^\s<]+/g;
-
-/**
- * Right-hand "Contact info" drawer: the contact card plus what a shared inbox
- * needs: labels, assignee, status, internal notes, shared media / docs /
- * links and starred messages.
- */
+/** Right-hand "Contact info" drawer: the contact, its labels, who it is assigned to and its status. */
 export function InfoPanel({
   conversation,
-  messages,
   labels,
   meId,
   busy,
@@ -401,14 +237,9 @@ export function InfoPanel({
   onManageLabels,
   onAssign,
   onStatus,
-  onAddNote,
-  onDeleteNote,
-  onJump,
-  onOpenImage,
   onCopy,
 }: {
   conversation: WaConversation;
-  messages: WaMessage[];
   labels: WaLabel[];
   meId: string;
   busy: boolean;
@@ -417,21 +248,9 @@ export function InfoPanel({
   onManageLabels: () => void;
   onAssign: (to: "me" | "none") => void;
   onStatus: (status: WaConversationStatus) => void;
-  onAddNote: (text: string) => void;
-  onDeleteNote: (id: string) => void;
-  onJump: (id: string) => void;
-  onOpenImage: (src: string) => void;
   onCopy: () => void;
 }) {
-  const [tab, setTab] = useState<"media" | "docs" | "links">("media");
-  const [note, setNote] = useState("");
   const c = conversation.contact;
-  const notes = messages.filter((m) => m.kind === "note");
-  const starred = messages.filter((m) => m.starred);
-  const media = messages.filter((m) => (m.media_type === "image" || m.media_type === "video") && m.media_src);
-  const docs = messages.filter((m) => m.media_type === "document" && m.media_src);
-  const links = useMemo(() => messages.flatMap((m) => (m.kind === "note" ? [] : Array.from(m.body.matchAll(LINK), (x) => ({ id: m.id, url: x[0] })))), [messages]);
-
   return (
     <aside className="wa-info" aria-label="Contact info">
       <div className="wa-info-head">
@@ -508,123 +327,6 @@ export function InfoPanel({
             </div>
           </section>
         )}
-
-        <section>
-          <h4>
-            Internal notes <small>· team only</small>
-          </h4>
-          {notes.length === 0 ? (
-            <p className="wa-muted">No notes yet.</p>
-          ) : (
-            <ul className="wa-notes">
-              {notes.map((n) => (
-                <li key={n.id}>
-                  <p>{n.body}</p>
-                  <small>
-                    {n.senderName ?? "Team"} · {fmtWhen(n.created_at)}
-                  </small>
-                  <button type="button" className="icon-btn" disabled={busy} onClick={() => onDeleteNote(n.id)} title="Delete note" aria-label="Delete note">
-                    <Icon name="trash" size={12} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="wa-inline-form">
-            <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 2000))} placeholder="Add a note for your team…" aria-label="Add a note" />
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={busy || !note.trim()}
-              onClick={() => {
-                onAddNote(note);
-                setNote("");
-              }}
-            >
-              Add
-            </button>
-          </div>
-        </section>
-
-        <section>
-          <div className="wa-seg full">
-            <button type="button" className={tab === "media" ? "on" : ""} onClick={() => setTab("media")}>
-              Media ({media.length})
-            </button>
-            <button type="button" className={tab === "docs" ? "on" : ""} onClick={() => setTab("docs")}>
-              Docs ({docs.length})
-            </button>
-            <button type="button" className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>
-              Links ({links.length})
-            </button>
-          </div>
-          {tab === "media" &&
-            (media.length === 0 ? (
-              <p className="wa-muted">Nothing shared yet.</p>
-            ) : (
-              <div className="wa-info-media">
-                {media.map((m) =>
-                  m.media_type === "image" ? (
-                    <button key={m.id} type="button" onClick={() => onOpenImage(m.media_src!)} aria-label="Open photo">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- chat attachment thumbnail */}
-                      <img src={m.media_src!} alt="" loading="lazy" />
-                    </button>
-                  ) : (
-                    <button key={m.id} type="button" onClick={() => onJump(m.id)} aria-label="Go to video">
-                      <Icon name="video" size={18} />
-                    </button>
-                  ),
-                )}
-              </div>
-            ))}
-          {tab === "docs" &&
-            (docs.length === 0 ? (
-              <p className="wa-muted">Nothing shared yet.</p>
-            ) : (
-              <ul className="wa-info-list">
-                {docs.map((m) => (
-                  <li key={m.id}>
-                    <a href={m.media_src!} target="_blank" rel="noopener noreferrer">
-                      <Icon name="agreement" size={13} /> {m.file_name || "Document"}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          {tab === "links" &&
-            (links.length === 0 ? (
-              <p className="wa-muted">Nothing shared yet.</p>
-            ) : (
-              <ul className="wa-info-list">
-                {links.map((l, i) => (
-                  <li key={`${l.id}-${i}`}>
-                    <a href={l.url} target="_blank" rel="noopener noreferrer">
-                      <Icon name="link" size={13} /> {l.url}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ))}
-        </section>
-
-        <section>
-          <h4>Starred messages</h4>
-          {starred.length === 0 ? (
-            <p className="wa-muted">Star a message to keep it here.</p>
-          ) : (
-            <ul className="wa-info-list">
-              {starred.map((m) => (
-                <li key={m.id}>
-                  <button type="button" onClick={() => onJump(m.id)}>
-                    <Icon name="star" size={12} />
-                    <span>{m.body || "Attachment"}</span>
-                    <small>{fmtTime(m.created_at)}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
     </aside>
   );
