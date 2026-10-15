@@ -24,9 +24,8 @@ import { isAnywhere } from "@/lib/geo-distance";
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
 
-type Tab = "open" | "applied" | "rejected" | "saved";
+type Tab = "applied" | "rejected" | "saved";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "open", label: "New Campaigns" },
   { key: "applied", label: "Applied" },
   { key: "rejected", label: "Rejected" },
   { key: "saved", label: "Saved" },
@@ -215,7 +214,7 @@ export function CampaignBrowseBoard({
   distances?: Record<string, number>;
 }) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
-  const [tab, setTab] = useState<Tab>("open");
+  const [tab, setTab] = useState<Tab>("applied");
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [region, setRegion] = useState<LocationValue>({ country: defaultRegion?.country ?? "", state: defaultRegion?.state ?? "", city: defaultRegion?.city ?? "" });
   const [categories, setCategories] = useState<string[]>([]);

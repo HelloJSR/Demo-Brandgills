@@ -307,7 +307,7 @@
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 38%, transparent 50%, rgba(0, 0, 0, 0.72) 100%);
 }
 .fx-cover.empty {
-  background: linear-gradient(135deg, #3a2d16, #0b1520);
+  background: linear-gradient(135deg, #3a2d16, #0e0e10);
 }
 .fx-cover > * {
   position: relative;

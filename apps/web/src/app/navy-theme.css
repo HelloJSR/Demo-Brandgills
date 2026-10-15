@@ -1,10 +1,10 @@
 /* ============================================================================
-   Navy + gold theme (dark mode) — the BrandGills design palette:
+   Black + gold theme (dark mode) — the BrandGills design palette:
 
      Primary gold #D9A856 · CTA gold #F4C15D · light gold #FFD978 · dark gold #9B702C
-     Main bg #050C14 · secondary bg #08111B · panel #0B1520 · card #101C29
-     Card hover #142333 · border #263545 · subtle border #1B2A39 · chip #182838
-     Text #F5F5F2 / #B7C0CB / muted #7F8B99 · text on gold #111820
+     Main bg #050505 · secondary bg #0a0a0a · panel #0e0e10 · card #111113
+     Card hover #1a1a1d · border #333338 · subtle border #222226 · chip #1e1e21
+     Text #F5F5F2 / #b8b9b3 / muted #8e8f89 · text on gold #111820
      Blue #2386E8 · green #27D59A · red/notification #E85D8C · icon gold bg #3A2D16
 
    Loaded last. Every dark-mode token layer (root, admin console shell,
@@ -17,34 +17,34 @@
 :root:not([data-theme="light"]) .shell-console,
 :root:not([data-theme="light"]) .shell-creator,
 :root:not([data-theme="light"]) #app:is(.portal-creator, .portal-brand) {
-  --navy-bg: #050c14;
-  --navy-bg-2: #08111b;
-  --navy-panel: #0b1520;
-  --navy-card: #101c29;
-  --navy-card-hover: #142333;
-  --navy-chip: #182838;
+  --navy-bg: #050505;
+  --navy-bg-2: #0a0a0a;
+  --navy-panel: #0e0e10;
+  --navy-card: #111113;
+  --navy-card-hover: #1a1a1d;
+  --navy-chip: #1e1e21;
   --navy-icon-gold-bg: #3a2d16;
   --gold-cta: #f4c15d;
   --gold-light: #ffd978;
   --gold-dark: #9b702c;
 
-  --color-black: #050c14;
-  --color-black-soft: #101c29;
+  --color-black: #050505;
+  --color-black-soft: #111113;
   --color-on-accent: #111820;
   --color-gold: #d9a856;
   --color-gold-light: #f4c15d;
   --color-gold-soft: rgba(217, 168, 86, 0.14);
 
-  --color-background: #050c14;
-  --color-surface: #101c29;
-  --color-surface-alt: #142333;
-  --color-border: #1b2a39;
-  --color-border-strong: #263545;
+  --color-background: #050505;
+  --color-surface: #111113;
+  --color-surface-alt: #1a1a1d;
+  --color-border: #222226;
+  --color-border-strong: #333338;
   --color-text: #f5f5f2;
-  --color-text-secondary: #b7c0cb;
-  --color-muted: #7f8b99;
-  --color-disabled: #3c4a5a;
-  --color-neutral-bg: #182838;
+  --color-text-secondary: #b8b9b3;
+  --color-muted: #8e8f89;
+  --color-disabled: #454549;
+  --color-neutral-bg: #1e1e21;
 
   --color-success: #27d59a;
   --color-success-bg: rgba(39, 213, 154, 0.14);
@@ -60,41 +60,41 @@
   --shadow-lg: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 56px -22px rgba(0, 0, 0, 0.9);
   --shadow-gold: 0 8px 22px -8px rgba(244, 193, 93, 0.45);
 
-  --sidebar-bg: #08111b;
-  --sidebar-border: #1b2a39;
+  --sidebar-bg: #0a0a0a;
+  --sidebar-border: #222226;
   --sidebar-text: #f5f5f2;
-  --sidebar-text-mid: #b7c0cb;
-  --sidebar-text-dim: #93a0ae;
-  --sidebar-text-faint: #7f8b99;
+  --sidebar-text-mid: #b8b9b3;
+  --sidebar-text-dim: #9e9f99;
+  --sidebar-text-faint: #8e8f89;
   --sidebar-hover-bg: rgba(255, 255, 255, 0.04);
   --sidebar-active-bg: rgba(217, 168, 86, 0.14);
-  --sidebar-chip-bg: #182838;
-  --sidebar-scrollbar: rgba(183, 192, 203, 0.18);
+  --sidebar-chip-bg: #1e1e21;
+  --sidebar-scrollbar: rgba(184, 185, 179, 0.18);
 
-  --panel-band-bg: linear-gradient(135deg, #101c29 0%, #0b1520 100%);
+  --panel-band-bg: linear-gradient(135deg, #111113 0%, #0e0e10 100%);
   --panel-band-border: rgba(217, 168, 86, 0.18);
-  --panel-band-chip-bg: #182838;
-  --panel-onyx-bg: linear-gradient(180deg, #101c29 0%, #0b1520 100%);
-  --panel-featured-bg: linear-gradient(145deg, #3a2d16 0%, #0b1520 100%);
+  --panel-band-chip-bg: #1e1e21;
+  --panel-onyx-bg: linear-gradient(180deg, #111113 0%, #0e0e10 100%);
+  --panel-featured-bg: linear-gradient(145deg, #3a2d16 0%, #0e0e10 100%);
   --panel-featured-border: rgba(217, 168, 86, 0.35);
   --panel-featured-text: #f5f5f2;
-  --panel-featured-text-secondary: #b7c0cb;
-  --panel-featured-text-dim: #7f8b99;
-  --panel-strip-bg: #0b1520;
-  --panel-strip-border-inner: #263545;
+  --panel-featured-text-secondary: #b8b9b3;
+  --panel-featured-text-dim: #8e8f89;
+  --panel-strip-bg: #0e0e10;
+  --panel-strip-border-inner: #333338;
   --panel-strip-text: #f5f5f2;
-  --panel-proof-bg: linear-gradient(120deg, #0b1520, #142333);
-  --panel-proof-border: #263545;
-  --panel-proof-border-inner: #263545;
-  --panel-proof-muted: #7f8b99;
+  --panel-proof-bg: linear-gradient(120deg, #0e0e10, #1a1a1d);
+  --panel-proof-border: #333338;
+  --panel-proof-border-inner: #333338;
+  --panel-proof-muted: #8e8f89;
   --panel-proof-text: #f5f5f2;
-  --panel-cta-bg: #0b1520;
-  --panel-cta-border: #263545;
+  --panel-cta-bg: #0e0e10;
+  --panel-cta-border: #333338;
   --panel-cta-text: #f5f5f2;
-  --panel-cta-text-secondary: #b7c0cb;
-  --nav-cta-bg: linear-gradient(135deg, #101c29, #182838);
+  --panel-cta-text-secondary: #b8b9b3;
+  --nav-cta-bg: linear-gradient(135deg, #111113, #1e1e21);
   --nav-cta-text: #ffd978;
-  --placeholder-bg: linear-gradient(135deg, #142333, #101c29);
+  --placeholder-bg: linear-gradient(135deg, #1a1a1d, #111113);
 
   --ai-section-border: rgba(217, 168, 86, 0.18);
   --ai-glow-1: rgba(217, 168, 86, 0.14);
@@ -104,9 +104,9 @@
   --cs-gold: #d9a856;
   --cs-gold-hi: #f4c15d;
   --cs-grad: linear-gradient(180deg, #f4c15d 0%, #d9a856 100%);
-  --cs-card-bg: #101c29;
-  --cs-line: #1b2a39;
-  --cs-line-2: #263545;
+  --cs-card-bg: #111113;
+  --cs-line: #222226;
+  --cs-line-2: #333338;
   --cs-pink: #e85d8c;
   --cs-glow: 0 24px 48px -22px rgba(217, 168, 86, 0.3);
 }
@@ -114,26 +114,26 @@
 :root:not([data-theme="light"]) .shell-creator,
 :root:not([data-theme="light"]) .shell-console,
 :root:not([data-theme="light"]) #app:is(.portal-creator, .portal-brand) {
-  background: #050c14;
+  background: #050505;
 }
 :root:not([data-theme="light"]) .shell-creator .content {
   background-image: radial-gradient(720px 460px at 100% -10%, rgba(35, 134, 232, 0.06), transparent 60%),
     radial-gradient(620px 420px at 0% 110%, rgba(217, 168, 86, 0.05), transparent 60%);
 }
 :root:not([data-theme="light"]) body {
-  background: #050c14;
+  background: #050505;
 }
 
 /* Creator dashboard tokens (creator-dashboard.css). */
 :root:not([data-theme="light"]) .db {
-  --db-bg: #050c14;
-  --db-card: #101c29;
-  --db-card-2: #142333;
-  --db-line: #1b2a39;
-  --db-line-2: #263545;
+  --db-bg: #050505;
+  --db-card: #111113;
+  --db-card-2: #1a1a1d;
+  --db-line: #222226;
+  --db-line-2: #333338;
   --db-text: #f5f5f2;
-  --db-sub: #b7c0cb;
-  --db-muted: #7f8b99;
+  --db-sub: #b8b9b3;
+  --db-muted: #8e8f89;
   --db-accent: #d9a856;
   --db-accent-2: #f4c15d;
   --db-accent-soft: rgba(217, 168, 86, 0.14);
@@ -142,10 +142,10 @@
 
 /* AI Content Studio is always dark — give its deep-space canvas the navy base. */
 :root .gx-page {
-  --gx-bg: #050c14;
-  --gx-panel: rgba(16, 28, 41, 0.78);
-  --gx-panel-2: rgba(20, 35, 51, 0.72);
-  --gx-line: rgba(38, 53, 69, 0.9);
+  --gx-bg: #050505;
+  --gx-panel: rgba(17, 17, 19, 0.78);
+  --gx-panel-2: rgba(26, 26, 29, 0.72);
+  --gx-line: rgba(51, 51, 56, 0.9);
   --gx-line-2: rgba(217, 168, 86, 0.34);
   --gx-gold: #d9a856;
   --gx-gold-hi: #f4c15d;
@@ -169,31 +169,31 @@
 
 /* Secondary / dark buttons sit on the card colour, not near-black. */
 :root:not([data-theme="light"]) .btn-primary {
-  background: #142333;
+  background: #1a1a1d;
   color: #f5f5f2;
-  border-color: #263545;
+  border-color: #333338;
 }
 :root:not([data-theme="light"]) .btn-primary:hover:not(:disabled) {
-  background: #182838;
+  background: #1e1e21;
 }
 
 /* Cards lift onto the hover colour. */
 :root:not([data-theme="light"]) .card:hover {
-  border-color: #263545;
+  border-color: #333338;
 }
 
 /* Form fields already follow --color-surface / --color-border-strong. */
 :root:not([data-theme="light"]) :is(input, textarea)::placeholder {
-  color: #7f8b99;
+  color: #8e8f89;
 }
 :root:not([data-theme="light"]) input:-webkit-autofill,
 :root:not([data-theme="light"]) input:-webkit-autofill:hover,
 :root:not([data-theme="light"]) input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #101c29 inset;
+  -webkit-box-shadow: 0 0 0 1000px #111113 inset;
   -webkit-text-fill-color: #f5f5f2;
 }
 
 /* Scrollbars. */
 :root:not([data-theme="light"]) {
-  scrollbar-color: #263545 transparent;
+  scrollbar-color: #333338 transparent;
 }
