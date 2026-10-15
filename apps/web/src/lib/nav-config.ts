@@ -180,6 +180,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "withdrawals", label: "Payout Requests", icon: "wallet", href: "/admin/withdrawals" },
         { id: "invoices", label: "Invoices & Refunds", icon: "list", href: "/admin/invoices" },
         { id: "memberships", label: "Membership Plans", icon: "loyalty", href: "/admin/memberships" },
+        { id: "coupons", label: "Membership Coupons", icon: "star", href: "/admin/coupons" },
         { id: "pricing", label: "Credits & Commission", icon: "target", href: "/admin/pricing" },
         { id: "access", label: "Access Control", icon: "lock", href: "/admin/access" },
       ],

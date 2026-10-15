@@ -137,6 +137,41 @@
   background: var(--color-gold);
   color: #fff;
 }
+
+/* The tabs folded into one dropdown button (components/ui/TabsDropdown.tsx). */
+.tdd {
+  min-width: 190px;
+}
+/* Option names read exactly like the names on the other filter buttons. */
+.plat-filter.tdd .custom-select-option span:not(.tdd-count) {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.plat-filter.tdd .custom-select-option.selected span:not(.tdd-count) {
+  font-weight: 700;
+  color: var(--color-on-accent);
+}
+.plat-filter.tdd .custom-select-trigger span.tdd-count,
+.plat-filter.tdd .custom-select-option span.tdd-count {
+  flex: none;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.plat-filter.tdd .custom-select-trigger span.tdd-count {
+  color: #fff;
+  background: var(--color-gold);
+}
+.plat-filter.tdd .custom-select-option.selected span.tdd-count {
+  color: #fff;
+  background: var(--color-gold);
+}
 .fx-plat-toggle {
   display: inline-flex;
   flex-wrap: wrap;

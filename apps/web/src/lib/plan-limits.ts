@@ -74,7 +74,18 @@ async function countUsage(key: string, profileId: string, since: Date): Promise<
       .in("status", ["queued", "sent"])
       .gte("created_at", from)
       .limit(5000);
-    return (data ?? []).reduce((n, r) => n + Number(r.recipient_count ?? 0), 0);
+    const fromCampaigns = (data ?? []).reduce((n, r) => n + Number(r.recipient_count ?? 0), 0);
+    if (key === "brand.marketing_whatsapp") return fromCampaigns;
+    // The Email Marketing suite counts its own emails (campaigns and automations, queued or sent).
+    const { count } = await admin
+      .from("email_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("brand_id", profileId)
+      .eq("direction", "out")
+      .in("kind", ["campaign", "automation"])
+      .in("status", ["queued", "sent"])
+      .gte("created_at", from);
+    return fromCampaigns + (count ?? 0);
   }
   return 0;
 }

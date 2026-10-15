@@ -11689,6 +11689,68 @@ tr.drw-row:focus-visible {
   font-size: 13px;
   color: var(--color-muted);
 }
+.mp-price .mp-was {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+.mp-coupon-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-success);
+}
+.mp-coupon-line.off {
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.mp-coupon {
+  margin-bottom: 14px;
+}
+.mp-coupon-form {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
+.mp-coupon-form label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.mp-coupon-form > div {
+  display: flex;
+  gap: 8px;
+}
+.mp-coupon-form input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mp-coupon-err {
+  font-size: 12.5px;
+  color: var(--color-danger);
+}
+.mp-coupon-on {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-success) 45%, transparent);
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 10%, transparent);
+}
+.mp-coupon-on span {
+  flex: 1;
+  min-width: 200px;
+  color: var(--color-text);
+}
 .mp-credits {
   display: inline-flex;
   align-items: center;

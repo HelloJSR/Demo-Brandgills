@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordSaleWithOverrides } from "@/lib/sales-commission";
+import { recordRedemption, type RedeemedCoupon } from "@/lib/coupons";
 import type { Profile } from "@brandgills/shared";
 
 export type MembershipResult = { error: string } | { success: string };
@@ -10,10 +11,11 @@ export type MembershipResult = { error: string } | { success: string };
 // privileged (users can't write them), so the activation goes through the
 // service-role client after the checks below. For paid plans this is only
 // called once the payment has been verified. `paidInr` is what was actually
-// charged (after a referral discount); it defaults to the plan price.
+// charged (after a referral discount or a coupon); it defaults to the plan
+// price. `coupon` is the membership coupon that was applied, counted here.
 // `paymentId` is the verified online payment, which confirms the referrer's
 // commission straight away.
-export async function activateMembership(profile: Profile, planId: string, paidInr?: number, paymentId?: string): Promise<MembershipResult> {
+export async function activateMembership(profile: Profile, planId: string, paidInr?: number, paymentId?: string, coupon?: RedeemedCoupon): Promise<MembershipResult> {
   const admin = createAdminClient();
 
   const { data: plan } = await admin
@@ -56,6 +58,8 @@ export async function activateMembership(profile: Profile, planId: string, paidI
     });
   }
 
+  if (coupon) await recordRedemption(profile.id, coupon, { id: plan.id, name: plan.name }, price, paymentId);
+
   // Sales referral attribution (proposal §4.22): a membership bought by a
   // user who signed up through a sales member's link is credited to them.
   // The referrer's sponsors up the chain earn their team overrides too.
@@ -67,7 +71,7 @@ export async function activateMembership(profile: Profile, planId: string, paidI
         customerId: profile.id,
         source: "platform",
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}${discountedSale ? " · referral discount" : ""}`,
+        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
         saleAmount: price,
         paymentVerified: !!paymentId,
         note: paymentId ? `Paid online (${paymentId})` : null,

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { TabsDropdown } from "@/components/ui/TabsDropdown";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { PlatformFilterDropdown } from "@/components/ui/PlatformFilterDropdown";
@@ -312,16 +313,7 @@ export function CampaignBrowseBoard({
         </div>
 
         <div className="fx-bar-row wrap">
-          <div className="fx-tabs" role="tablist">
-            {TABS.map((t) => {
-              const n = countFor(t.key);
-              return (
-                <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-                  {t.label} <span>{n}</span>
-                </button>
-              );
-            })}
-          </div>
+          <TabsDropdown ariaLabel="Filter campaigns" value={tab} onChange={setTab} options={TABS.map((t) => ({ key: t.key, label: t.label, count: countFor(t.key) }))} />
           <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />
           <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
           {categoryOptions.length > 0 && <NicheFilterDropdown options={categoryOptions} selected={categories} onChange={setCategories} />}

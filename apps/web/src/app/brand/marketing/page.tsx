@@ -15,6 +15,7 @@ export default async function BrandMarketingPage() {
   const discoveryHref = agency ? toAgencyPath("/brand/discovery") : "/brand/discovery";
   const upgradeHref = agency ? toAgencyPath("/brand/membership") : "/brand/membership";
   const whatsappHref = agency ? toAgencyPath("/brand/marketing/whatsapp") : "/brand/marketing/whatsapp";
+  const emailHref = agency ? toAgencyPath("/brand/marketing/email") : "/brand/marketing/email";
   return (
     <MarketingHub
       brandName={profile.business_name || profile.full_name || "Your brand"}
@@ -27,6 +28,7 @@ export default async function BrandMarketingPage() {
       discoveryHref={discoveryHref}
       upgradeHref={upgradeHref}
       whatsappHref={whatsappHref}
+      emailHref={emailHref}
     />
   );
 }

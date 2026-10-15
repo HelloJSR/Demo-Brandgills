@@ -22,6 +22,8 @@ export interface HubCampaign {
   recipients: number;
   createdLabel: string;
   sentLabel: string | null;
+  /** From the Email Marketing suite (its own campaign page), not the quick-send wizard. */
+  suite: boolean;
 }
 
 export interface HubKpi {
@@ -66,6 +68,7 @@ interface Row {
   status: CampaignStatus;
   created_at: string;
   sent_at: string | null;
+  suite?: boolean;
 }
 
 /** Placeholders filled in, so a campaign's label reads naturally. */
@@ -118,13 +121,27 @@ function channelView(ch: HubChannel, rows: HubCampaign[], raw: Map<string, Row>,
 
 export async function getMarketingHub(brandId: string, brandName: string) {
   const supabase = await createClient();
-  const [{ data }, network] = await Promise.all([
+  const [{ data: quick }, { data: suiteRows }, network] = await Promise.all([
     supabase.from("marketing_campaigns").select("id, channel, subject, body, recipient_count, status, created_at, sent_at").eq("brand_id", brandId).order("created_at", { ascending: false }).limit(300),
+    // The Email Marketing suite's own campaigns (a missing table, before its migration, just reads as none).
+    supabase.from("email_campaigns").select("id, subject, body, total, sent_count, status, created_at, sent_at").eq("brand_id", brandId).neq("status", "draft").order("created_at", { ascending: false }).limit(300),
     getNetwork(brandId),
   ]);
+  const suite: Row[] = ((suiteRows ?? []) as { id: string; subject: string; body: string; total: number; sent_count: number; status: CampaignStatus; created_at: string; sent_at: string | null }[]).map((r) => ({
+    id: r.id,
+    channel: "email",
+    subject: r.subject,
+    body: r.body,
+    recipient_count: r.status === "sent" ? r.sent_count : r.total,
+    status: r.status,
+    created_at: r.created_at,
+    sent_at: r.sent_at,
+    suite: true,
+  }));
+  const data = [...((quick ?? []) as Row[]), ...suite].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const [waUsage, emailUsage] = await Promise.all([limitUsage(brandId, "brand.marketing_whatsapp"), limitUsage(brandId, "brand.marketing_email")]);
   const raw = new Map<string, Row>();
-  const all: HubCampaign[] = ((data ?? []) as Row[]).map((r) => {
+  const all: HubCampaign[] = data.map((r) => {
     raw.set(r.id, r);
     const channel: HubChannel = r.channel === "whatsapp" ? "wa" : "email";
     return {
@@ -137,6 +154,7 @@ export async function getMarketingHub(brandId: string, brandName: string) {
       recipients: r.recipient_count,
       createdLabel: fmtRelativeTime(r.created_at),
       sentLabel: r.sent_at ? fmtDate(r.sent_at) : null,
+      suite: !!r.suite,
     };
   });
 

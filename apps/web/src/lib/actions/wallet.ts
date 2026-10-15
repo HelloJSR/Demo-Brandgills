@@ -9,6 +9,7 @@ import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { activateMembership } from "@/lib/membership";
+import { checkCoupon } from "@/lib/coupons";
 import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -220,11 +221,15 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
 // Free plans activate straight away. With Razorpay connected, a paid plan is
 // only activated after its payment is verified (lib/actions/payments.ts).
 // -----------------------------------------------------------------------
-export async function subscribeMembership(planId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+export async function subscribeMembership(planId: string, couponCode: string | undefined, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
-  if (razorpayConfigured()) {
-    const { data: plan } = await createAdminClient().from("membership_plans").select("price_inr").eq("id", planId).maybeSingle();
-    if (plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
+  const { data: plan } = await createAdminClient().from("membership_plans").select("id, price_inr").eq("id", planId).maybeSingle();
+  if (razorpayConfigured() && plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
+  // No payment gateway (demo activation): a coupon still works, the plan is just activated at the lower price.
+  if (couponCode && plan) {
+    const check = await checkCoupon(profile, couponCode, plan);
+    if (!check.ok) return { error: check.error };
+    return activateMembership(profile, planId, check.finalInr, undefined, { id: check.coupon.id, code: check.coupon.code, originalInr: check.originalInr, discountInr: check.discountInr });
   }
   return activateMembership(profile, planId);
 }

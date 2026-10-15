@@ -31,6 +31,7 @@ export function MarketingHub({
   discoveryHref,
   upgradeHref,
   whatsappHref,
+  emailHref,
 }: {
   brandName: string;
   network: number;
@@ -42,6 +43,7 @@ export function MarketingHub({
   discoveryHref: string;
   upgradeHref: string;
   whatsappHref: string;
+  emailHref: string;
 }) {
   const [wizard, setWizard] = useState<{ ch: HubChannel; preset?: string; startStep?: 0 | 1 } | null>(null);
   const [tip, setTip] = useState<HubChannel>("wa");
@@ -151,7 +153,7 @@ export function MarketingHub({
                       <div className="mca-recent-meta">
                         {latest.status === "sent" ? `Sent to ${creators(latest.recipients)} · ${latest.sentLabel ?? latest.createdLabel}` : latest.status === "queued" ? `Queued for ${creators(latest.recipients)} · ${latest.createdLabel}` : `${latest.createdLabel}`}
                       </div>
-                      {latest.status === "queued" && ch === "email" && emailConnected && (
+                      {latest.status === "queued" && ch === "email" && emailConnected && !latest.suite && (
                         <button type="button" className="btn btn-gold btn-sm" disabled={sending} onClick={() => sendQueued(latest.id)}>
                           <Icon name="send" size={13} /> {sending ? "Sending…" : "Send now"}
                         </button>
@@ -166,7 +168,11 @@ export function MarketingHub({
                         <i style={{ width: "0%" }} />
                       </div>
                       <div className="mca-recent-meta">{network ? "Your first campaign shows up here." : "Unlock creators first, then send your first campaign."}</div>
-                      {network ? (
+                      {ch === "email" ? (
+                        <Link href={`${emailHref}/campaigns/new`} className="btn btn-gold btn-sm">
+                          <Icon name="plus" size={13} /> Create your first campaign
+                        </Link>
+                      ) : network ? (
                         <button type="button" className="btn btn-gold btn-sm" onClick={() => setWizard({ ch })}>
                           <Icon name="plus" size={13} /> Create your first campaign
                         </button>
@@ -248,12 +254,12 @@ export function MarketingHub({
                     </span>
                   </Link>
                 ) : (
-                  <button type="button" className="mca-open" onClick={() => setWizard({ ch })} aria-label="Open email campaigns">
+                  <Link href={emailHref} className="mca-open" aria-label="Open email marketing">
                     Open
                     <span aria-hidden>
                       <Icon name="arrowRight" size={13} />
                     </span>
-                  </button>
+                  </Link>
                 )}
               </footer>
             </article>

@@ -4378,3 +4378,62 @@ td:last-child .wa-menu-wrap > .wa-menu.fixed,
   .wa-row-pill { opacity: 1; pointer-events: auto; position: static; transform: none; box-shadow: none; }
   .wa-act-cell { width: auto; padding: 8px !important; }
 }
+
+/* ---- Filter segments in the creator-page style (see components/ui/FilterBar.tsx) ----
+   Search boxes and filter buttons share the grey field look of the creator
+   pages; tab rows become a segmented control. */
+.wa .fx-bar {
+  position: static;
+}
+.wa-cl-search,
+.wa-list .wa-search,
+.wa-toolbar > .wa-search {
+  height: 46px;
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+}
+.wa-cl-search:focus-within,
+.wa-list .wa-search:focus-within {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold) 16%, transparent);
+}
+.wa-cl-filter {
+  height: 46px;
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+  font-size: 14px;
+}
+.wa-cl-filter:hover {
+  background: var(--color-surface-alt);
+  border-color: var(--color-border-strong, var(--color-border));
+}
+.wa-cl-filter.on {
+  background: var(--color-gold-soft);
+}
+.wa-pills-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+}
+.wa-pills-row > .wa-pill-btn {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+}
+.wa-pills-row > .wa-pill-btn:hover {
+  border: 0;
+  color: var(--color-text);
+}
+.wa-pills-row > .wa-pill-btn.on {
+  border: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
