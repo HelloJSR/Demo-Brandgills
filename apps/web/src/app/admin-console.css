@@ -1547,6 +1547,14 @@
 .adm-toggle-row + .adm-toggle-row {
   margin-top: 8px;
 }
+.adm-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.adm-check-grid .adm-toggle-row + .adm-toggle-row {
+  margin-top: 0;
+}
 .adm-toggle-row input {
   width: auto;
   margin-top: 2px;

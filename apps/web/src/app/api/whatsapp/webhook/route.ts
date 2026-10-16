@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deliverText } from "@/lib/whatsapp/dispatch";
+import { maybeAiReply } from "@/lib/whatsapp/ai-reply";
 import type { WaBusinessHours } from "@/lib/whatsapp/types";
 import { mapTemplateStatus } from "@/lib/whatsapp/provider";
 
@@ -182,7 +183,7 @@ async function applyInbound(db: Db, m: Record<string, unknown>, phoneNumberId: s
   const now = new Date().toISOString();
   const [{ data: conv }, { data: account }, { data: quoted }, { data: recipient }] = await Promise.all([
     db.from("wa_conversations").select("id, unread_count, last_inbound_at").eq("brand_id", brandId).eq("contact_id", contact.id).maybeSingle(),
-    db.from("wa_accounts").select("status, phone_number_id, optout_keywords, welcome_reply, greeting_enabled, away_enabled, away_message, business_hours").eq("brand_id", brandId).maybeSingle(),
+    db.from("wa_accounts").select("display_name, about, status, phone_number_id, optout_keywords, welcome_reply, greeting_enabled, away_enabled, away_message, business_hours").eq("brand_id", brandId).maybeSingle(),
     context ? db.from("wa_messages").select("id").eq("provider_message_id", context).maybeSingle() : Promise.resolve({ data: null }),
     // The campaign this person was last reached by (within 30 days): their reply counts for it.
     db
@@ -273,6 +274,16 @@ async function applyInbound(db: Db, m: Record<string, unknown>, phoneNumberId: s
     const text = auto.replace(/\{\{\s*(customer[ _]?name|name)\s*\}\}/gi, contact.name || profileName || "there");
     await deliverText(db, { brandId, conversationId, contact, body: text, phoneNumberId: account.phone_number_id as string | null });
     await db.from("wa_conversations").update({ unread_count: Number(conv?.unread_count ?? 0) + 1 }).eq("id", conversationId);
+  } else if (inbound.kind !== "button" && body.trim()) {
+    // "AI active" on this chat: the AI answers the customer's message.
+    await maybeAiReply(db, {
+      brandId,
+      conversationId,
+      contact,
+      phoneNumberId: account.phone_number_id as string | null,
+      brandName: (account.display_name as string | null)?.trim() || "our business",
+      about: (account.about as string | null)?.trim() || null,
+    });
   }
 }
 

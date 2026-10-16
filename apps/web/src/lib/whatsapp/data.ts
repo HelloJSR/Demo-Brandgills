@@ -248,6 +248,14 @@ export async function getWaQuickReplies(brandId: string): Promise<WaQuickReply[]
   return (data ?? []) as WaQuickReply[];
 }
 
+/** Which chats have "AI active", and whether the database has the column yet (migration 0067). */
+export async function getWaAiFlags(brandId: string): Promise<{ supported: boolean; on: Set<string> }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("wa_conversations").select("id").eq("brand_id", brandId).eq("ai_enabled", true).limit(2000);
+  if (error) return { supported: false, on: new Set() };
+  return { supported: true, on: new Set(((data ?? []) as { id: string }[]).map((r) => r.id)) };
+}
+
 export async function getWaConversations(brandId: string): Promise<WaConversation[]> {
   const supabase = await createClient();
   const { data } = await supabase

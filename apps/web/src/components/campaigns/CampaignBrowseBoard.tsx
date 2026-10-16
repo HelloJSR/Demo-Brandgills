@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { TabsDropdown } from "@/components/ui/TabsDropdown";
 import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { PlatformFilterDropdown } from "@/components/ui/PlatformFilterDropdown";
@@ -23,9 +24,8 @@ import { isAnywhere } from "@/lib/geo-distance";
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
 
-type Tab = "open" | "applied" | "rejected" | "saved";
+type Tab = "applied" | "rejected" | "saved";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "open", label: "New Campaigns" },
   { key: "applied", label: "Applied" },
   { key: "rejected", label: "Rejected" },
   { key: "saved", label: "Saved" },
@@ -214,7 +214,7 @@ export function CampaignBrowseBoard({
   distances?: Record<string, number>;
 }) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
-  const [tab, setTab] = useState<Tab>("open");
+  const [tab, setTab] = useState<Tab>("applied");
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [region, setRegion] = useState<LocationValue>({ country: defaultRegion?.country ?? "", state: defaultRegion?.state ?? "", city: defaultRegion?.city ?? "" });
   const [categories, setCategories] = useState<string[]>([]);
@@ -312,16 +312,7 @@ export function CampaignBrowseBoard({
         </div>
 
         <div className="fx-bar-row wrap">
-          <div className="fx-tabs" role="tablist">
-            {TABS.map((t) => {
-              const n = countFor(t.key);
-              return (
-                <button type="button" role="tab" aria-selected={tab === t.key} key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-                  {t.label} <span>{n}</span>
-                </button>
-              );
-            })}
-          </div>
+          <TabsDropdown ariaLabel="Filter campaigns" value={tab} onChange={setTab} options={TABS.map((t) => ({ key: t.key, label: t.label, count: countFor(t.key) }))} />
           <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />
           <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
           {categoryOptions.length > 0 && <NicheFilterDropdown options={categoryOptions} selected={categories} onChange={setCategories} />}

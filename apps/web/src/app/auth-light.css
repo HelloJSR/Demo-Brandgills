@@ -972,10 +972,10 @@
   color: #a9741a;
 }
 :root:not([data-theme="light"]) .auth-wrap.full-bleed .auth-brand-panel {
-  background: linear-gradient(160deg, #0a121c 0%, #0d1925 100%);
+  background: linear-gradient(160deg, #0a0a0a 0%, #0e0e10 100%);
 }
 :root:not([data-theme="light"]) .auth-wrap.full-bleed .auth-split-card {
-  background: #131f2d;
+  background: #151517;
 }
 :root:not([data-theme="light"]) .auth-wrap.full-bleed .auth-form-panel {
   background: transparent;

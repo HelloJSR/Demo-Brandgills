@@ -46,6 +46,7 @@ export function PayWithRazorpay({
   label,
   disabled,
   className = "btn btn-gold btn-sm",
+  coupon,
 }: {
   purpose: PaymentPurpose;
   /** Credit package id / membership plan id. */
@@ -55,6 +56,8 @@ export function PayWithRazorpay({
   label: string;
   disabled?: boolean;
   className?: string;
+  /** A membership coupon code to apply; the server checks it again and prices the order. */
+  coupon?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -70,7 +73,7 @@ export function PayWithRazorpay({
     setReviewError(null);
     setReviewOpen(true);
     try {
-      const res = await previewPayment(purpose, reference, amountLocal);
+      const res = await previewPayment(purpose, reference, amountLocal, coupon);
       if ("error" in res) setReviewError(res.error);
       else setSummary(res);
     } catch {
@@ -82,7 +85,7 @@ export function PayWithRazorpay({
     setReviewError(null);
     setBusy(true);
     try {
-      const started = await startPayment(purpose, reference, amountLocal);
+      const started = await startPayment(purpose, reference, amountLocal, coupon);
       if ("error" in started) return setReviewError(started.error);
       if ("done" in started) {
         setReviewOpen(false);

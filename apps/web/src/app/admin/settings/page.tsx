@@ -18,6 +18,7 @@ export default async function AdminSettingsPage() {
   const related: { href: string; label: string; desc: string; icon: IconName }[] = [
     { href: "/admin/pricing", label: "Credits & Commission", desc: "Credit packages, commission and payout rules", icon: "target" },
     { href: "/admin/memberships", label: "Membership Plans", desc: "Plans, prices and benefits", icon: "loyalty" },
+    { href: "/admin/coupons", label: "Membership Coupons", desc: "Discount codes for creators, brands and agencies", icon: "star" },
     { href: "/admin/access", label: "Access Control", desc: "What's locked and what unlocking costs", icon: "lock" },
     { href: "/admin/ai-usage/settings", label: "AI providers & limits", desc: "Providers, credit costs and limits", icon: "ai" },
     { href: "/admin/sales/settings", label: "Sales commission", desc: "Direct and team commission levels", icon: "sales" },

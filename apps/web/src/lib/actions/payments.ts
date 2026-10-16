@@ -7,6 +7,7 @@ import { getCreditPackages } from "@/lib/platform-settings";
 import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { activateMembership } from "@/lib/membership";
 import { discounted, referralDiscountFor } from "@/lib/referral";
+import { checkCoupon, findCoupon, normalizeCouponCode, type RedeemedCoupon } from "@/lib/coupons";
 import {
   captureRazorpayPayment,
   createRazorpayOrder,
@@ -46,15 +47,17 @@ interface PricedOrder {
   item: string;
   kind: string;
   lines: { label: string; value: string }[];
-  /** A free plan: nothing to pay, activate it straight away. */
+  /** A free plan (or a coupon that covers all of it): nothing to pay, activate it straight away. */
   freePlanId?: string;
+  /** The membership coupon applied, counted once the plan is active. */
+  coupon?: RedeemedCoupon;
   /** Wallet top-ups charge exactly what the user typed, in their own currency. */
   typedLocal?: number;
 }
 
 // Works out what is being bought and what it costs — always on the server, so
 // the summary the user confirms and the amount charged come from one place.
-async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: string, amountLocal?: number): Promise<{ error: string } | PricedOrder> {
+async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: string, amountLocal?: number, couponCode?: string): Promise<{ error: string } | PricedOrder> {
   const admin = createAdminClient();
   if (purpose === "wallet_topup") {
     if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brand accounts can top up the wallet." };
@@ -96,9 +99,19 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
       { label: "Valid for", value: `${plan.duration_days} days` },
     ];
     if (Number(plan.credits_included) > 0) lines.push({ label: "Credits included", value: String(plan.credits_included) });
-    // Referral discount on a referred client's first paid membership.
     let amountInr = Number(plan.price_inr);
-    const referral = amountInr > 0 ? await referralDiscountFor(profile) : null;
+    // A membership coupon (Admin → Membership Coupons). It replaces the referral discount: the member gets one or the other.
+    let coupon: RedeemedCoupon | undefined;
+    if (normalizeCouponCode(couponCode)) {
+      const check = await checkCoupon(profile, String(couponCode), plan);
+      if (!check.ok) return { error: check.error };
+      coupon = { id: check.coupon.id, code: check.coupon.code, originalInr: check.originalInr, discountInr: check.discountInr };
+      lines.push({ label: "Plan price", value: fmtCurrencyLocalized(amountInr, profile.country) });
+      lines.push({ label: `Coupon ${check.coupon.code}`, value: `−${fmtCurrencyLocalized(check.discountInr, profile.country)}` });
+      amountInr = check.finalInr;
+    }
+    // Referral discount on a referred client's first paid membership.
+    const referral = !coupon && amountInr > 0 ? await referralDiscountFor(profile) : null;
     if (referral) {
       const after = discounted(amountInr, referral.pct);
       lines.push({ label: "Plan price", value: fmtCurrencyLocalized(amountInr, profile.country) });
@@ -111,7 +124,8 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
       item: `${plan.name} membership`,
       kind: "Membership",
       lines,
-      freePlanId: Number(plan.price_inr) <= 0 ? plan.id : undefined,
+      freePlanId: amountInr <= 0 ? plan.id : undefined,
+      coupon,
     };
   }
   return { error: "Unknown payment type." };
@@ -145,10 +159,10 @@ export interface PaymentSummary {
 export type PreviewPaymentResult = { error: string } | PaymentSummary;
 
 /** The "review your order" step: what is being bought and what will be charged. Creates nothing. */
-export async function previewPayment(purpose: PaymentPurpose, reference: string, amountLocal?: number): Promise<PreviewPaymentResult> {
+export async function previewPayment(purpose: PaymentPurpose, reference: string, amountLocal?: number, couponCode?: string): Promise<PreviewPaymentResult> {
   if (!razorpayConfigured()) return { error: "Online payments aren't set up yet." };
   const profile = await getCurrentProfile();
-  const priced = await priceOrder(profile, purpose, reference, amountLocal);
+  const priced = await priceOrder(profile, purpose, reference, amountLocal, couponCode);
   if ("error" in priced) return priced;
 
   const amountInr = Math.round(priced.amountInr * 100) / 100;
@@ -171,18 +185,18 @@ export async function previewPayment(purpose: PaymentPurpose, reference: string,
   };
 }
 
-export async function startPayment(purpose: PaymentPurpose, reference: string, amountLocal?: number): Promise<StartPaymentResult> {
+export async function startPayment(purpose: PaymentPurpose, reference: string, amountLocal?: number, couponCode?: string): Promise<StartPaymentResult> {
   if (!razorpayConfigured()) return { error: "Online payments aren't set up yet." };
   const profile = await getCurrentProfile();
   const admin = createAdminClient();
 
-  const priced = await priceOrder(profile, purpose, reference, amountLocal);
+  const priced = await priceOrder(profile, purpose, reference, amountLocal, couponCode);
   if ("error" in priced) return priced;
   let amountInr = priced.amountInr;
   const description = priced.description;
   // A free plan needs no payment.
   if (priced.freePlanId) {
-    const res = await activateMembership(profile, priced.freePlanId);
+    const res = await activateMembership(profile, priced.freePlanId, priced.coupon ? 0 : undefined, undefined, priced.coupon);
     return "error" in res ? { error: res.error } : { done: res.success };
   }
 
@@ -201,6 +215,8 @@ export async function startPayment(purpose: PaymentPurpose, reference: string, a
       amount_inr: amountInr,
       amount_paise: amountPaise,
       order_id: order.id,
+      // Only written when a coupon is used, so payments keep working before migration 0069 is run.
+      ...(priced.coupon ? { coupon_code: priced.coupon.code } : {}),
     });
     if (error) {
       return { error: /razorpay_payments/.test(error.message) ? "Payments aren't ready yet (run migration 0058)." : error.message };
@@ -280,7 +296,13 @@ export async function confirmPayment(input: { orderId: string; paymentId: string
     if (error) return { error: `Payment received (${paymentId}) but crediting failed: ${error.message}. Contact support.` };
     message = `${credits} credits added to your account.`;
   } else {
-    const res = await activateMembership(profile, String(row.reference), inr, paymentId);
+    // The coupon the payment was started with, counted now that it is paid.
+    let coupon: RedeemedCoupon | undefined;
+    if (row.coupon_code) {
+      const [found, { data: plan }] = await Promise.all([findCoupon(String(row.coupon_code)), admin.from("membership_plans").select("price_inr").eq("id", String(row.reference)).maybeSingle()]);
+      if (found && plan) coupon = { id: found.id, code: found.code, originalInr: Number(plan.price_inr), discountInr: Math.max(0, Number(plan.price_inr) - inr) };
+    }
+    const res = await activateMembership(profile, String(row.reference), inr, paymentId, coupon);
     if ("error" in res) return { error: `Payment received (${paymentId}) but activating the plan failed: ${res.error} Contact support.` };
     message = res.success;
   }

@@ -37,7 +37,7 @@
 }
 /* The canvas behind the dashboard: charcoal, not black. */
 #app .content:has(.db) {
-  background: #050c14;
+  background: #050505;
 }
 :root[data-theme="light"] #app .content:has(.db) {
   background: #f4f3f0;

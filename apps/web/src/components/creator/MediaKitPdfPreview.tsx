@@ -58,7 +58,7 @@ export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; o
         return;
       }
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
-      const canvas = await html2canvas(docRef.current, { scale: 2, useCORS: true, backgroundColor: "#050c14" });
+      const canvas = await html2canvas(docRef.current, { scale: 2, useCORS: true, backgroundColor: "#050505" });
       const imgData = canvas.toDataURL("image/png");
 
       // A single page sized to the document's own height, not fixed A4 pages

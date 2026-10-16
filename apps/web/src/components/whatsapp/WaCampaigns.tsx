@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { cancelWaCampaign, deleteWaCampaign } from "@/lib/actions/whatsapp";
 import type { WaCampaign } from "@/lib/whatsapp/types";
 import { CAMPAIGN_STATUS, CAMPAIGN_STATUS_TABS, fmtWhen, rate } from "@/components/whatsapp/status";
 import { WaResendModal, WaSummaryModal, resendState } from "@/components/whatsapp/WaCampaignModals";
 import { anchorFrom, useCloseOnOutside } from "@/components/whatsapp/popAnchor";
-
-const BASE = "/brand/marketing/whatsapp/campaigns";
 
 /** "42" with "38%" underneath: the rate is what makes campaigns comparable. */
 function RateCell({ n, of }: { n: number; of: number }) {
@@ -23,7 +22,8 @@ function RateCell({ n, of }: { n: number; of: number }) {
   );
 }
 
-export function WaCampaigns({ campaigns, live }: { campaigns: WaCampaign[]; live: boolean }) {
+/** `base`: the campaigns address, built on the server so agencies get /agency/… links in the server HTML too. */
+export function WaCampaigns({ campaigns, live, base: BASE }: { campaigns: WaCampaign[]; live: boolean; base: string }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<WaCampaign["status"] | "">("");
@@ -68,24 +68,20 @@ export function WaCampaigns({ campaigns, live }: { campaigns: WaCampaign[]; live
   return (
     <div className="wa-page">
       {confirmNode}
-      <div className="wa-toolbar">
-        <label className="wa-search">
-          <Icon name="search" size={14} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search campaigns…" aria-label="Search campaigns" />
-        </label>
-        <Link href={`${BASE}/new`} className="btn btn-gold">
-          <Icon name="plus" size={13} /> New Campaign
-        </Link>
-      </div>
-
-      <div className="wa-pills-row">
-        {CAMPAIGN_STATUS_TABS.map((t) => (
-          <button key={t.key || "all"} type="button" className={`wa-pill-btn${tab === t.key ? " on" : ""}`} onClick={() => setTab(t.key)}>
-            {t.label}
-            {t.key ? ` (${campaigns.filter((c) => c.status === t.key).length})` : ` (${campaigns.length})`}
-          </button>
-        ))}
-      </div>
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search campaigns…"
+        ariaLabel="Search campaigns"
+        actions={
+          <Link href={`${BASE}/new`} className="btn btn-gold">
+            <Icon name="plus" size={13} /> New Campaign
+          </Link>
+        }
+        tabs={CAMPAIGN_STATUS_TABS.map((t) => ({ key: t.key, label: t.label, count: t.key ? campaigns.filter((c) => c.status === t.key).length : campaigns.length }))}
+        tab={tab}
+        onTab={setTab}
+      />
 
       {notice && <div className={`wa-notice ${notice.ok ? "ok" : "err"}`}>{notice.text}</div>}
       {!live && campaigns.length > 0 && <p className="wa-muted wa-small">Test mode: messages are saved as queued (shown as Pending) and go out once BrandGills&apos; WhatsApp line is connected.</p>}

@@ -1070,7 +1070,7 @@
   --gx-panel-2: rgba(38, 39, 46, 0.9);
   --gx-line: rgba(255, 255, 255, 0.09);
   --gx-line-2: rgba(217, 168, 86, 0.4);
-  background: #050c14;
+  background: #050505;
 }
 .gx-page::before {
   opacity: 0.28;

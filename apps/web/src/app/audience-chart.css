@@ -4,18 +4,18 @@
 
 /* Dark (default) */
 .aud {
-  --aud-bg: radial-gradient(520px 220px at 85% 0%, rgba(217, 168, 86, 0.12), transparent 70%), linear-gradient(160deg, #0f1b29, #0a1420 70%);
+  --aud-bg: radial-gradient(520px 220px at 85% 0%, rgba(217, 168, 86, 0.12), transparent 70%), linear-gradient(160deg, #111113, #0a0a0a 70%);
   --aud-line: rgba(217, 168, 86, 0.22);
   --aud-stroke-a: #b8873a;
   --aud-stroke-b: #f4c15d;
   --aud-fill: #d9a856;
   --aud-fill-top: 0.42;
   --aud-dot: #ffd978;
-  --aud-dot-ring: #0f1b29;
+  --aud-dot-ring: #111113;
   --aud-ic-bg: linear-gradient(145deg, rgba(217, 168, 86, 0.26), rgba(217, 168, 86, 0.06));
   --aud-pill-bg: linear-gradient(135deg, #ffd978, #d9a856);
   --aud-pill-text: #111820;
-  --aud-axis: #7f8b99;
+  --aud-axis: #8e8f89;
   display: flex;
   flex-direction: column;
 }
@@ -98,13 +98,13 @@
 /* ── Creator → Reports → "Earnings · last 6 months" (components/creator/EarningsChart.tsx) ── */
 
 .ern {
-  --ern-bg: radial-gradient(520px 220px at 85% 0%, rgba(217, 168, 86, 0.1), transparent 70%), linear-gradient(160deg, #0f1b29, #0a1420 70%);
+  --ern-bg: radial-gradient(520px 220px at 85% 0%, rgba(217, 168, 86, 0.1), transparent 70%), linear-gradient(160deg, #111113, #0a0a0a 70%);
   --ern-line: rgba(217, 168, 86, 0.22);
   --ern-stroke: #f4c15d;
   --ern-fill-top: 0.34;
   --ern-grid: rgba(255, 255, 255, 0.07);
-  --ern-axis: #7f8b99;
-  --ern-dot-ring: #0f1b29;
+  --ern-axis: #8e8f89;
+  --ern-dot-ring: #111113;
   --ern-btn-bg: rgba(255, 255, 255, 0.04);
   display: flex;
   flex-direction: column;

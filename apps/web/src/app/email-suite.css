@@ -1,0 +1,506 @@
+/* Email Marketing suite. It reuses the WhatsApp suite's shell, cards, tables and
+   modals (whatsapp-suite.css); these rules only add what email needs. */
+
+.em-queued-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.em-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+.em-pad {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.em-notice {
+  margin: 0 24px 14px;
+}
+.em-email {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.em-file {
+  position: relative;
+  cursor: pointer;
+}
+.em-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ---- Message fields (subject, body, placeholders, preview) ---- */
+.em-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.em-fields-edit {
+  min-width: 0;
+}
+.em-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.em-insert {
+  margin-top: 8px;
+}
+.em-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface);
+  transition: border-color 0.15s, background 0.15s;
+}
+.em-chip:hover {
+  border-color: var(--color-gold);
+}
+.em-chip.on {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.em-chip small {
+  color: var(--color-muted);
+}
+
+.em-preview {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-surface-alt);
+  min-width: 0;
+}
+.em-preview-bar {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.em-preview-bar span {
+  display: grid;
+}
+.em-preview-bar small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.em-preview-subject {
+  padding: 12px 14px 4px;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.em-preview-subject i,
+.em-preview-body i {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.em-preview-body {
+  padding: 4px 14px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.em-preview-body p {
+  margin: 0 0 12px;
+}
+
+/* ---- Templates ---- */
+.em-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+.em-tpl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.em-tpl header {
+  display: grid;
+  gap: 2px;
+}
+.em-tpl header b {
+  font-size: 16px;
+}
+.em-tpl header small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.em-tpl-subject {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.em-tpl-body {
+  margin: 0;
+  flex: 1;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.em-tpl footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+}
+.em-tpl-tools {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* ---- Automation ---- */
+.em-auto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.em-auto {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.em-auto.off .em-auto-txt,
+.em-auto.off .em-auto-ic {
+  opacity: 0.55;
+}
+.em-auto-ic {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.em-auto-txt {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.em-auto-txt b {
+  font-size: 16px;
+}
+.em-auto-txt small {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.em-auto-subject {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.em-auto-count {
+  display: grid;
+  text-align: center;
+  min-width: 56px;
+}
+.em-auto-count b {
+  font-size: 18px;
+}
+.em-auto-count small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.em-switch {
+  position: relative;
+  width: 44px;
+  height: 25px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  background: var(--color-surface-alt);
+  transition: background 0.15s, border-color 0.15s;
+}
+.em-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  transition: transform 0.15s, background 0.15s;
+}
+.em-switch.on {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.em-switch.on i {
+  transform: translateX(19px);
+  background: var(--color-gold);
+}
+.em-switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---- New campaign ---- */
+.em-form {
+  display: grid;
+  gap: 18px;
+}
+.em-form h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.em-aud {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.em-aud-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--color-surface);
+}
+.em-aud-opt.on {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.em-aud-opt span {
+  display: grid;
+  gap: 2px;
+}
+.em-aud-opt small {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.em-tagpick {
+  margin-top: 12px;
+}
+.em-reach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.em-detail-stats {
+  margin-top: 16px;
+}
+
+/* ---- Email Inbox ---- */
+.em-inbox {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  padding: 0;
+  min-height: 560px;
+  overflow: hidden;
+}
+.em-inbox-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--color-border);
+}
+.em-inbox-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.em-inbox-tools .wa-search {
+  flex: 1;
+  min-width: 0;
+}
+.em-inbox-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  max-height: 640px;
+}
+.em-inbox-list li > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+}
+.em-inbox-list li > button:hover {
+  background: var(--color-surface-alt);
+}
+.em-inbox-list li > button.on {
+  background: var(--color-gold-soft);
+}
+.em-inbox-txt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.em-inbox-txt b {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.em-inbox-txt small {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.em-inbox-meta {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.em-inbox-meta small {
+  font-size: 11.5px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.em-inbox-thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.em-inbox-thread > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+.em-inbox-thread > header span:not(.wa-cl-av) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.em-inbox-thread > header small,
+.em-inbox-count {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.em-thread-msgs {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px 20px;
+  overflow-y: auto;
+  max-height: 420px;
+}
+.em-msg {
+  max-width: 88%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+}
+.em-msg.out {
+  justify-self: end;
+  border-color: color-mix(in srgb, var(--color-gold) 35%, transparent);
+  background: var(--color-gold-soft);
+}
+.em-msg-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.em-msg-head span:not(.badge) {
+  flex: 1;
+  color: var(--color-muted);
+}
+.em-msg-subject {
+  margin: 8px 0 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.em-msg-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.em-reply {
+  display: grid;
+  gap: 8px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 900px) {
+  .em-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .em-inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .em-inbox-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .em-inbox-list ul {
+    max-height: 260px;
+  }
+}
+@media (max-width: 600px) {
+  .em-aud {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .em-notice {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+}
