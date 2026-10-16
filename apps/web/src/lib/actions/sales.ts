@@ -107,7 +107,7 @@ export async function requestSalesPayout(_prev: SalesActionState, _formData: For
   const settings = await getPlatformSettings();
 
   const { data: open, error: openError } = await admin.from("sales_payout_requests").select("id").eq("sales_id", me.id).eq("status", "pending").limit(1);
-  if (openError) return { error: /sales_payout_requests/.test(openError.message) ? "Payout requests need migration 0067 — ask the admin to run it." : openError.message };
+  if (openError) return { error: /sales_payout_requests/.test(openError.message) ? "Payout requests need migration 0070 — ask the admin to run it." : openError.message };
   if (open?.length) return { error: "You already have a payout request waiting for the admin. You can send another once it is paid." };
 
   const { data: approved, error } = await admin

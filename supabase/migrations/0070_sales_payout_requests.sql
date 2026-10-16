@@ -1,4 +1,4 @@
--- Sales team payout requests (migration 0067). A sales member asks to be paid what has been
+-- Sales team payout requests (migration 0070). A sales member asks to be paid what has been
 -- approved; the admin pays it (bank / UPI) and marks it paid with the bank
 -- reference. Commissions in a request are linked to it (payout_request_id), so
 -- they can't be requested twice; rejecting a request frees them again.
