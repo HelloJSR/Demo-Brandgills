@@ -259,8 +259,12 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
   const note = String(formData.get("note") ?? "").trim();
 
   const supabase = await createClient();
-  const { data: sale } = await supabase.from("referral_sales").select("id, sales_id, status, item_label, commission_amount, level").eq("id", saleId).single();
-  if (!sale) return { error: "Sale not found." };
+  const { data: saleRow } = await supabase.from("referral_sales").select("*").eq("id", saleId).single();
+  if (!saleRow) return { error: "Sale not found." };
+  const sale = saleRow as { id: string; sales_id: string; status: string; item_label: string; commission_amount: number; level: number; payout_request_id?: string | null };
+  if (sale.payout_request_id && sale.status === "approved") {
+    return { error: "This commission is part of the member's payout request — pay or decline it from Payout Requests." };
+  }
   if (!rule.from.includes(sale.status)) return { error: `Can't mark a ${sale.status} commission as ${status}.` };
 
   const update: Record<string, unknown> = { status };

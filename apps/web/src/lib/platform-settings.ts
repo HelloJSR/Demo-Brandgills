@@ -56,6 +56,13 @@ export async function getCommissionPctForCollaboration(collaborationId: string):
   return commissionPctFor(settings, campaignType);
 }
 
+/** Fee taken from a sales-team payout: the % part plus the flat part, never more than the amount itself. */
+export function salesPayoutFeeFor(settings: PlatformSettings, amount: number): number {
+  const { sales_fee_pct: pct, sales_fee_flat_inr: flat } = settings.payouts;
+  const fee = Math.round(amount * ((pct || 0) / 100) * 100) / 100 + (flat || 0);
+  return Math.min(amount, Math.round(fee * 100) / 100);
+}
+
 /** Fee taken from a withdrawal: the % part plus the flat part, never more than the amount itself. */
 export function withdrawalFeeFor(settings: PlatformSettings, amount: number): number {
   const { withdrawal_fee_pct: pct, withdrawal_fee_flat_inr: flat } = settings.payouts;

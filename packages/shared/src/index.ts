@@ -763,6 +763,12 @@ export interface PlatformSettings {
     withdrawal_fee_pct: number;
     /** Flat platform fee per withdrawal, stored in INR (0 = none). */
     withdrawal_fee_flat_inr: number;
+    /** Sales team payouts: smallest request a member can send (INR, 0 = none). */
+    sales_min_payout_inr: number;
+    /** Sales team payouts: fee as a % of the amount paid out (0 = none). */
+    sales_fee_pct: number;
+    /** Sales team payouts: flat fee per payout, stored in INR (0 = none). */
+    sales_fee_flat_inr: number;
   };
   credits: {
     unlock_creator: number;
@@ -1350,7 +1356,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
   verification: DEFAULT_VERIFICATION_DOCS,
   commission: { default_pct: PLATFORM_FEE_PCT, brand_pct: 0, by_campaign_type: {} },
-  payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0 },
+  payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0, sales_min_payout_inr: 0, sales_fee_pct: 0, sales_fee_flat_inr: 0 },
   credits: { unlock_creator: UNLOCK_CREATOR_CREDITS, reveal_paid_campaign_brand: 0, reveal_barter_campaign_brand: 0, validity_days: 0 },
   ai: {
     provider: "gemini",

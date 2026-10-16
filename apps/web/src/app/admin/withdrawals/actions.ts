@@ -96,3 +96,68 @@ export async function rejectWithdrawal(id: string, formData: FormData) {
 
   revalidatePath("/admin/withdrawals");
 }
+
+// -----------------------------------------------------------------------
+// Sales team payout requests (Sales portal → Commissions → Request payout).
+// Paying marks every commission in the request paid; declining frees them so
+// the member can ask again.
+// -----------------------------------------------------------------------
+export async function markSalesPayoutPaid(id: string, formData: FormData) {
+  const admin = await requireRole("admin");
+  const reference = String(formData.get("reference") ?? "").trim();
+  const db = createAdminClient();
+
+  const { data: request } = await db.from("sales_payout_requests").select("id, sales_id, amount, net_amount, platform_fee, status").eq("id", id).maybeSingle();
+  if (!request || request.status !== "pending") return;
+
+  const now = new Date().toISOString();
+  const { error } = await db.from("sales_payout_requests").update({ status: "paid", processed_at: now, admin_note: reference ? `Ref: ${reference}` : null }).eq("id", id).eq("status", "pending");
+  if (error) return;
+  await db.from("referral_sales").update({ status: "paid", paid_at: now }).eq("payout_request_id", id).eq("status", "approved");
+
+  await logAdminAction(admin.id, "sales.payout_paid", {
+    targetUserId: request.sales_id,
+    entityType: "sales_payout_request",
+    entityId: id,
+    notes: reference || null,
+    metadata: { amount: request.amount, platform_fee: request.platform_fee, net_amount: request.net_amount },
+  });
+  await notifyUser(request.sales_id, {
+    category: "payment",
+    title: "Your commission payout has been paid",
+    sub: `${await fmtForProfile(request.sales_id, Number(request.net_amount))} was sent to your payout account.${reference ? ` Reference: ${reference}` : ""}`,
+    link: "/sales/commissions",
+    emailSubject: "BrandGills: your commission payout has been paid",
+  });
+  revalidatePath("/admin/withdrawals");
+  revalidatePath("/admin/sales");
+}
+
+export async function rejectSalesPayout(id: string, formData: FormData) {
+  const admin = await requireRole("admin");
+  const note = String(formData.get("admin_note") ?? "").trim();
+  const db = createAdminClient();
+
+  const { data: request } = await db.from("sales_payout_requests").select("id, sales_id, amount, status").eq("id", id).maybeSingle();
+  if (!request || request.status !== "pending") return;
+
+  await db.from("sales_payout_requests").update({ status: "rejected", processed_at: new Date().toISOString(), admin_note: note || null }).eq("id", id).eq("status", "pending");
+  await db.from("referral_sales").update({ payout_request_id: null }).eq("payout_request_id", id);
+
+  await logAdminAction(admin.id, "sales.payout_rejected", {
+    targetUserId: request.sales_id,
+    entityType: "sales_payout_request",
+    entityId: id,
+    notes: note || null,
+    metadata: { amount: request.amount },
+  });
+  await notifyUser(request.sales_id, {
+    category: "payment",
+    title: "Your payout request was declined",
+    sub: `${note || "Please check your payout details."} Your commissions are available to request again.`,
+    link: "/sales/commissions",
+    emailSubject: "BrandGills: payout request declined",
+  });
+  revalidatePath("/admin/withdrawals");
+  revalidatePath("/admin/sales");
+}

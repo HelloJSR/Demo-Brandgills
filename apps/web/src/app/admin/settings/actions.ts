@@ -54,7 +54,20 @@ function parseSection(section: Section, fd: FormData): object | string {
       if (typeof feePct === "string") return feePct;
       const feeFlat = num(fd, "withdrawal_fee_flat", { min: 0 });
       if (typeof feeFlat === "string") return feeFlat;
-      return { min_withdrawal_inr: fromAdmin(min), withdrawal_fee_pct: feePct, withdrawal_fee_flat_inr: fromAdmin(feeFlat) };
+      const salesMin = num(fd, "sales_min_payout", { min: 0 });
+      if (typeof salesMin === "string") return salesMin;
+      const salesPct = num(fd, "sales_fee_pct", { min: 0, max: 50 });
+      if (typeof salesPct === "string") return salesPct;
+      const salesFlat = num(fd, "sales_fee_flat", { min: 0 });
+      if (typeof salesFlat === "string") return salesFlat;
+      return {
+        min_withdrawal_inr: fromAdmin(min),
+        withdrawal_fee_pct: feePct,
+        withdrawal_fee_flat_inr: fromAdmin(feeFlat),
+        sales_min_payout_inr: fromAdmin(salesMin),
+        sales_fee_pct: salesPct,
+        sales_fee_flat_inr: fromAdmin(salesFlat),
+      };
     }
     case "credits": {
       // Credit validity has its own small form (Admin → Pricing → Payout

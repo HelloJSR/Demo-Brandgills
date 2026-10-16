@@ -11819,3 +11819,62 @@ tr.drw-row:focus-visible {
 .mr-referral b { display: block; font-size: 14.5px; color: var(--color-text); }
 .mr-referral small { font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.45; }
 .mr-referral-code { font-weight: 700; letter-spacing: 0.06em; color: var(--color-gold); }
+
+/* Sales: request payout card */
+.spr-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 18px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 9%, var(--color-surface)), var(--color-surface) 60%);
+  box-shadow: var(--shadow-sm);
+}
+.spr-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.spr-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+}
+.spr-main small {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.spr-main b {
+  display: block;
+  font-size: 26px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.spr-main span:not(.spr-icon) {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.spr-action {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  max-width: 360px;
+}
+.spr-hint,
+.spr-err,
+.spr-ok {
+  font-size: 12px;
+  text-align: right;
+}
+.spr-hint { color: var(--color-muted); }
+.spr-err { color: var(--color-danger); }
+.spr-ok { color: var(--color-success); }

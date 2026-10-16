@@ -250,14 +250,15 @@ const FIXED: Record<string, Pick<CurrencyInfo, "symbol" | "perInr" | "decimals">
   US: { symbol: "$", perInr: 0.012, decimals: 2 },
   GB: { symbol: "£", perInr: 0.0094, decimals: 2 },
   AE: { symbol: "AED ", perInr: 0.044, decimals: 2 },
-  CA: { symbol: "CA$", perInr: 0.0165, decimals: 2 },
-  AU: { symbol: "A$", perInr: 0.0184, decimals: 2 },
-  SG: { symbol: "S$", perInr: 0.0163, decimals: 2 },
+  CA: { symbol: "$", perInr: 0.0165, decimals: 2 },
+  AU: { symbol: "$", perInr: 0.0184, decimals: 2 },
+  SG: { symbol: "$", perInr: 0.0163, decimals: 2 },
 };
 
 function symbolAndDecimals(code: string): { symbol: string; decimals: number } {
   try {
-    const nf = new Intl.NumberFormat("en", { style: "currency", currency: code });
+    // The currency's own short symbol ("$" for AUD / CAD / NZD …), not the disambiguated "A$" / "CA$".
+    const nf = new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" });
     const sym = nf.formatToParts(0).find((p) => p.type === "currency")?.value ?? code;
     // Letter-only symbols (e.g. "KES") read better with a space after them.
     return { symbol: /^[A-Za-z]+$/.test(sym) ? `${sym} ` : sym, decimals: nf.resolvedOptions().maximumFractionDigits ?? 2 };

@@ -10,6 +10,8 @@ import { PAGE_SIZE, humanize, pageFrom } from "@/lib/admin/data";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
+import { getSalesPayoutOverview } from "@/lib/sales-payouts";
+import { SalesPayoutRequestCard } from "@/components/sales/SalesPayoutRequestCard";
 
 type Search = { status?: string; kind?: string; source?: string; page?: string };
 const TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
@@ -22,6 +24,10 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
   const s = salesSummary(ctx);
   const page = pageFrom(params.page);
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+  const payout = await getSalesPayoutOverview(me.id);
+  const hasPending = payout.requests.some((r) => r.status === "pending");
+  const underMinimum = payout.minimum > 0 && payout.available < payout.minimum;
+  const canRequest = payout.ready && !!me.payout_method && !hasPending && payout.available > 0 && !underMinimum && payout.net > 0;
 
   let list = ctx.sales;
   if (params.status && (REFERRAL_STATUSES as readonly string[]).includes(params.status)) list = list.filter((r) => r.status === params.status);
@@ -33,6 +39,33 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
   return (
     <div>
       <PageHeader title="Sales & Commissions" sub="Every sale credited to you and every team override, with where its commission is in the approve → pay flow." />
+      <SalesPayoutRequestCard
+        availableLabel={money(payout.available)}
+        feeLabel={payout.fee > 0 ? money(payout.fee) : null}
+        netLabel={money(payout.net)}
+        minimumLabel={payout.minimum > 0 ? money(payout.minimum) : null}
+        hasMethod={!!me.payout_method}
+        hasPending={hasPending}
+        canRequest={canRequest}
+        note={!payout.ready ? "Payout requests aren't switched on yet." : payout.available <= 0 ? "Nothing approved yet — commissions show here once the admin approves them." : underMinimum ? `Reach the minimum of ${money(payout.minimum)} to request a payout.` : undefined}
+      />
+
+      {payout.requests.length > 0 && (
+        <div className="table-wrap mb-16">
+          <DataTable
+            rows={payout.requests}
+            columns={[
+              { label: "Requested", render: (r) => fmtDate(r.requested_at), nowrap: true },
+              { label: "Amount", render: (r) => money(Number(r.amount)), align: "right" as const, nowrap: true },
+              { label: "Fee", render: (r) => (Number(r.platform_fee) > 0 ? money(Number(r.platform_fee)) : "—"), align: "right" as const, nowrap: true },
+              { label: "You receive", render: (r) => <b>{money(Number(r.net_amount))}</b>, align: "right" as const, nowrap: true },
+              { label: "Status", render: (r) => <StatusBadge tone={r.status === "paid" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status === "pending" ? "Waiting for admin" : r.status === "paid" ? "Paid" : "Declined"}</StatusBadge> },
+              { label: "Note", render: (r) => r.admin_note || (r.processed_at ? fmtDate(r.processed_at) : "—") },
+            ]}
+          />
+        </div>
+      )}
+
       <div className="grid grid-4 mb-16">
         <MetricCard label="Pending approval" value={money(s.pending)} icon="clock" />
         <MetricCard label="Approved (to be paid)" value={money(s.approved)} icon="checkCircle" />

@@ -31,6 +31,22 @@ export default async function PayoutRulesPage() {
             <input id="withdrawal_fee_flat" name="withdrawal_fee_flat" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.withdrawal_fee_flat_inr)} />
           </div>
         </FormSection>
+        <FormSection title="Sales team payouts" hint="Sales members ask to be paid their approved commissions from the Sales portal. They can't request less than the minimum; the fee is taken from what you pay out and shown to them before they send the request. 0 = none.">
+          <div className="adm-fields-3">
+            <div className="field">
+              <label htmlFor="sales_min_payout">Minimum payout ({ADMIN_CURRENCY_CODE})</label>
+              <input id="sales_min_payout" name="sales_min_payout" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.sales_min_payout_inr ?? 0)} />
+            </div>
+            <div className="field">
+              <label htmlFor="sales_fee_pct">Fee (% of the amount)</label>
+              <input id="sales_fee_pct" name="sales_fee_pct" type="number" min="0" max="50" step="0.01" defaultValue={settings.payouts.sales_fee_pct ?? 0} />
+            </div>
+            <div className="field">
+              <label htmlFor="sales_fee_flat">Flat fee per payout ({ADMIN_CURRENCY_CODE})</label>
+              <input id="sales_fee_flat" name="sales_fee_flat" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.sales_fee_flat_inr ?? 0)} />
+            </div>
+          </div>
+        </FormSection>
       </ActionForm>
       <div className="mt-16">
         <ActionForm action={savePlatformSettings.bind(null, "credits")} submitLabel="Save credit validity" redirectTo="/admin/pricing" cancelHref="/admin/pricing">

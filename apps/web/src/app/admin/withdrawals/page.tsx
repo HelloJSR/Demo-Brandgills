@@ -7,7 +7,8 @@ import { DateCell, MoneyCell, PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { Icon } from "@/components/icons/Icon";
 import { fmtAdmin as fmtCurrency, fmtDate } from "@/lib/format";
-import { markWithdrawalPaid, rejectWithdrawal } from "./actions";
+import { markSalesPayoutPaid, markWithdrawalPaid, rejectSalesPayout, rejectWithdrawal } from "./actions";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { dateRange } from "@/lib/admin/data";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
@@ -59,6 +60,13 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
 
   const rows = (requests ?? []) as unknown as WithdrawalRequest[];
   const profileById = await getPublicProfilesByIds(rows.map((r) => r.creator_id));
+
+  // Sales team payout requests (migration 0065) — shown in their own table below.
+  type SalesReq = { id: string; sales_id: string; amount: number; platform_fee: number; net_amount: number; payout_method: string | null; payout_details: Record<string, string>; status: string; admin_note: string | null; requested_at: string; processed_at: string | null };
+  const salesResult = await createAdminClient().from("sales_payout_requests").select("*").order("requested_at", { ascending: false }).limit(100);
+  const salesReqs = (salesResult.error ? [] : (salesResult.data ?? [])) as unknown as SalesReq[];
+  const salesPeople = salesReqs.length ? await getPublicProfilesByIds(salesReqs.map((r) => r.sales_id)) : new Map();
+  const salesOrdered = [...salesReqs.filter((r) => r.status === "pending"), ...salesReqs.filter((r) => r.status !== "pending")];
   const pending = rows.filter((r) => r.status === "pending");
   const processed = rows.filter((r) => r.status !== "pending");
   // Pending requests first (they need an action), then what was already handled.
@@ -202,6 +210,78 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
           ]}
         />
       </div>
+
+      {salesOrdered.length > 0 && (
+        <div className="mt-16">
+          <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>Sales team payout requests</h3>
+          <div className="table-wrap">
+            <DataTable<SalesReq>
+              rows={salesOrdered}
+              emptyTitle="No sales payout requests"
+              columns={[
+                {
+                  label: "Sales member",
+                  render: (r) => {
+                    const p = salesPeople.get(r.sales_id);
+                    return <PersonCell name={p?.full_name || p?.username || "Sales member"} sub={p?.username ? `@${p.username.replace(/^@/, "")}` : undefined} href={`/admin/users/${r.sales_id}`} />;
+                  },
+                },
+                { label: "Requested", render: (r) => <DateCell value={r.requested_at} />, nowrap: true },
+                {
+                  label: "Send money to",
+                  render: (r) => (
+                    <span className="cell-stack">
+                      <b className="cell-primary">{r.payout_method === "upi" ? r.payout_details.upi_id : r.payout_details.holder_name}</b>
+                      {r.payout_method === "bank" && (
+                        <span className="cell-sub">
+                          {r.payout_details.account} · IFSC {r.payout_details.ifsc}
+                        </span>
+                      )}
+                      {r.payout_method === "iban" && (
+                        <span className="cell-sub">
+                          {r.payout_details.iban} · SWIFT {r.payout_details.swift}
+                        </span>
+                      )}
+                    </span>
+                  ),
+                },
+                { label: "Amount", render: (r) => fmtCurrency(Number(r.amount)), align: "right" as const, nowrap: true },
+                { label: "Fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrency(Number(r.platform_fee)) : "—"), align: "right" as const, nowrap: true },
+                { label: "You send", render: (r) => <MoneyCell>{fmtCurrency(Number(r.net_amount))}</MoneyCell>, align: "right" as const, nowrap: true },
+                {
+                  label: "Status",
+                  render: (r) => <StatusBadge tone={r.status === "paid" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status === "pending" ? "Pending" : r.status === "paid" ? "Paid" : "Rejected"}</StatusBadge>,
+                },
+                {
+                  label: "Action",
+                  render: (r) =>
+                    r.status === "pending" ? (
+                      <div className="wd-actions">
+                        <form action={markSalesPayoutPaid.bind(null, r.id)}>
+                          <input name="reference" type="text" placeholder="UTR / UPI ref" aria-label="Payment reference (UTR / UPI ref)" />
+                          <button type="submit" className="btn btn-gold btn-sm">
+                            Mark Paid
+                          </button>
+                        </form>
+                        <form action={rejectSalesPayout.bind(null, r.id)}>
+                          <input name="admin_note" type="text" placeholder="Reason (optional)" aria-label="Reason for rejecting" />
+                          <button type="submit" className="btn btn-secondary btn-sm">
+                            Reject
+                          </button>
+                        </form>
+                      </div>
+                    ) : (
+                      <span className="cell-stack">
+                        <span className="cell-primary cell-plain">{r.processed_at ? fmtDate(r.processed_at) : fmtDate(r.requested_at)}</span>
+                        {r.admin_note && <span className="cell-sub">{r.admin_note}</span>}
+                      </span>
+                    ),
+                },
+              ]}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

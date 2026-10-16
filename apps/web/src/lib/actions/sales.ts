@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { recordSaleWithOverrides } from "@/lib/sales-commission";
 import { localToInr } from "@/lib/currency";
 import { isValidIban, isValidSwift } from "@/lib/iban";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlatformSettings, salesPayoutFeeFor } from "@/lib/platform-settings";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 
 export type SalesActionState = { error?: string; success?: string } | undefined;
 
@@ -90,4 +93,69 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
   if (error) return { error: error.message };
   revalidatePath("/sales/profile");
   return { success: "Payout details saved." };
+}
+
+// -----------------------------------------------------------------------
+// Ask to be paid every approved commission that isn't already in a request.
+// The admin pays it (bank / UPI) and marks it paid with the bank reference.
+// -----------------------------------------------------------------------
+export async function requestSalesPayout(_prev: SalesActionState, _formData: FormData): Promise<SalesActionState> {
+  const me = await requireRole("sales");
+  if (!me.payout_method) return { error: "Add your payout details first (Profile & Payouts), so we know where to pay you." };
+
+  const admin = createAdminClient();
+  const settings = await getPlatformSettings();
+
+  const { data: open, error: openError } = await admin.from("sales_payout_requests").select("id").eq("sales_id", me.id).eq("status", "pending").limit(1);
+  if (openError) return { error: /sales_payout_requests/.test(openError.message) ? "Payout requests need migration 0065 — ask the admin to run it." : openError.message };
+  if (open?.length) return { error: "You already have a payout request waiting for the admin. You can send another once it is paid." };
+
+  const { data: approved, error } = await admin
+    .from("referral_sales")
+    .select("id, commission_amount")
+    .eq("sales_id", me.id)
+    .eq("status", "approved")
+    .is("payout_request_id", null);
+  if (error) return { error: error.message };
+  const list = (approved ?? []) as { id: string; commission_amount: number }[];
+  const amount = Math.round(list.reduce((s, r) => s + Number(r.commission_amount), 0) * 100) / 100;
+  if (list.length === 0 || amount <= 0) return { error: "You have no approved commission to be paid yet." };
+  const minimum = Number(settings.payouts.sales_min_payout_inr ?? 0);
+  if (amount < minimum) return { error: `The minimum payout is ${fmtCurrencyLocalized(minimum, me.country)} — you have ${fmtCurrencyLocalized(amount, me.country)} approved.` };
+
+  const fee = salesPayoutFeeFor(settings, amount);
+  if (fee >= amount) return { error: "The payout fee is higher than your approved commission — wait until more is approved." };
+  const net = Math.round((amount - fee) * 100) / 100;
+
+  const details =
+    me.payout_method === "upi"
+      ? { upi_id: me.payout_upi_id ?? "" }
+      : me.payout_method === "iban"
+        ? { holder_name: me.payout_bank_holder_name ?? "", iban: me.payout_iban ?? "", swift: me.payout_swift ?? "", bank_name: me.payout_bank_name ?? "" }
+        : { holder_name: me.payout_bank_holder_name ?? "", account: me.payout_bank_account ?? "", ifsc: me.payout_bank_ifsc ?? "" };
+
+  const { data: request, error: insertError } = await admin
+    .from("sales_payout_requests")
+    .insert({ sales_id: me.id, amount, platform_fee: fee, net_amount: net, payout_method: me.payout_method, payout_details: details })
+    .select("id")
+    .single();
+  if (insertError || !request) return { error: insertError?.message ?? "Couldn't send the request." };
+
+  // Only the commissions still free are taken, so two quick clicks can't claim the same ones twice.
+  const { data: claimed, error: claimError } = await admin
+    .from("referral_sales")
+    .update({ payout_request_id: request.id })
+    .in("id", list.map((r) => r.id))
+    .eq("status", "approved")
+    .is("payout_request_id", null)
+    .select("id");
+  if (claimError || (claimed ?? []).length !== list.length) {
+    await admin.from("referral_sales").update({ payout_request_id: null }).eq("payout_request_id", request.id);
+    await admin.from("sales_payout_requests").delete().eq("id", request.id);
+    return { error: claimError?.message ?? "Your commissions changed while sending — please try again." };
+  }
+
+  revalidatePath("/sales", "layout");
+  revalidatePath("/admin/withdrawals");
+  return { success: `Payout requested — ${fmtCurrencyLocalized(net, me.country)} will be sent to you once the admin pays it.` };
 }
