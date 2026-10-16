@@ -1,0 +1,192 @@
+/* Sales → My Customers: direct / network account views and the team hierarchy. */
+
+.scx-tabs {
+  margin-bottom: 14px;
+}
+.scx-tabs .tab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.scx-tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-alt);
+}
+.scx-tabs .tab-item.active .scx-tab-count {
+  color: var(--color-on-accent);
+  background: var(--color-gold);
+}
+
+.scx-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scx-src.direct {
+  color: var(--color-gold);
+  background: var(--color-gold-soft);
+}
+.scx-src.network {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-alt);
+}
+.scx-src em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--color-on-accent);
+  background: var(--color-text-secondary);
+}
+.scx-earn {
+  color: var(--color-success);
+}
+
+/* Network hierarchy */
+.scx-tree {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+.scx-agent {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.scx-agent.nested {
+  margin: 12px 0 0 28px;
+  border-left: 3px solid var(--color-gold);
+  background: var(--color-surface-alt);
+}
+.scx-agent > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.scx-agent > summary::-webkit-details-marker {
+  display: none;
+}
+.scx-agent > summary:hover {
+  background: var(--color-gold-soft);
+}
+.scx-av {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--color-on-accent);
+  background: var(--color-gold);
+}
+.scx-av.lvl-2 {
+  background: var(--color-text-secondary);
+}
+.scx-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.scx-who b {
+  font-size: 14px;
+  color: var(--color-text);
+}
+.scx-who small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.scx-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.scx-stats > span {
+  padding: 4px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  white-space: nowrap;
+}
+.scx-stats b {
+  color: var(--color-text);
+  font-weight: 700;
+}
+.scx-stats .earn b {
+  color: var(--color-success);
+}
+.scx-caret {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  transition: transform 0.15s;
+}
+.scx-agent:not([open]) > summary .scx-caret {
+  transform: rotate(-90deg);
+}
+.scx-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--color-border);
+}
+.scx-table {
+  margin-top: 10px;
+}
+.scx-none {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.scx-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--color-muted);
+}
+.scx-empty b {
+  font-size: 14px;
+  color: var(--color-text);
+}
+.scx-empty p {
+  margin: 0;
+  max-width: 420px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 900px) {
+  .scx-agent > summary {
+    flex-wrap: wrap;
+  }
+  .scx-stats {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .scx-agent.nested {
+    margin-left: 12px;
+  }
+}

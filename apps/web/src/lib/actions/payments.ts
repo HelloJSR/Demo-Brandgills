@@ -280,7 +280,7 @@ export async function confirmPayment(input: { orderId: string; paymentId: string
     if (error) return { error: `Payment received (${paymentId}) but crediting failed: ${error.message}. Contact support.` };
     message = `${credits} credits added to your account.`;
   } else {
-    const res = await activateMembership(profile, String(row.reference), inr);
+    const res = await activateMembership(profile, String(row.reference), inr, paymentId);
     if ("error" in res) return { error: `Payment received (${paymentId}) but activating the plan failed: ${res.error} Contact support.` };
     message = res.success;
   }

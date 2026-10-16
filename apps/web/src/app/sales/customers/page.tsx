@@ -1,50 +1,87 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext, type ReferredCustomer } from "@/lib/sales-portal";
+import { NETWORK_DEPTH, getSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { Icon } from "@/components/icons/Icon";
+import type { ReactNode } from "react";
 import { PAGE_SIZE, pageFrom } from "@/lib/admin/data";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, initialsOf } from "@/lib/format";
+import "../../sales-customers.css";
 
-type Search = { q?: string; type?: string; stage?: string; page?: string };
+type View = "all" | "direct" | "network";
+type Search = { q?: string; type?: string; stage?: string; page?: string; view?: string };
 
-// Customers who joined through the member's link — leads until they buy.
+const VIEWS: { key: View; label: string; sub: string }[] = [
+  { key: "all", label: "All accounts", sub: "Direct and network" },
+  { key: "direct", label: "Direct accounts", sub: "Sourced by you" },
+  { key: "network", label: "Network accounts", sub: `Sourced by your team · ${NETWORK_DEPTH} levels` },
+];
+
+const levelLabel = (n: number) => `Level ${n}`;
+
+// The member's client portfolio: accounts they sourced through their own
+// referral link (direct), and accounts their team sourced two levels down
+// (network), which earn them a team override when they buy.
 export default async function SalesCustomersPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const me = await requireRole("sales");
   const ctx = await getSalesContext(me);
+  const view: View = params.view === "direct" || params.view === "network" ? params.view : "all";
   const page = pageFrom(params.page);
   const q = (params.q ?? "").trim().toLowerCase();
-
-  let list = ctx.customers;
-  if (q) list = list.filter((c) => c.name.toLowerCase().includes(q));
-  if (params.type === "creator") list = list.filter((c) => c.accountType === "creator");
-  if (params.type === "brand") list = list.filter((c) => c.accountType === "brand" || c.accountType === "agency");
-  if (params.stage === "lead") list = list.filter((c) => c.purchases === 0);
-  if (params.stage === "customer") list = list.filter((c) => c.purchases > 0);
-  const rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const buyers = ctx.customers.filter((c) => c.purchases > 0);
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+
+  const matches = (c: ReferredCustomer) =>
+    (!q || c.name.toLowerCase().includes(q) || (c.agentName ?? "").toLowerCase().includes(q)) &&
+    (params.type !== "creator" || c.accountType === "creator") &&
+    (params.type !== "brand" || c.accountType === "brand" || c.accountType === "agency") &&
+    (params.stage !== "lead" || c.purchases === 0) &&
+    (params.stage !== "customer" || c.purchases > 0);
+
+  const direct = ctx.customers;
+  const network = ctx.networkCustomers;
+  const all = [...direct, ...network].sort((a, b) => (a.joinedAt < b.joinedAt ? 1 : -1));
+  const inView = view === "direct" ? direct : view === "network" ? network : all;
+  const list = inView.filter(matches);
+  const rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const earned = (l: ReferredCustomer[]) => l.reduce((s, c) => s + c.earned, 0);
+  const active = (l: ReferredCustomer[]) => l.filter((c) => c.purchases > 0).length;
+  const tabHref = (v: View) => (v === "all" ? "/sales/customers" : `/sales/customers?view=${v}`);
+  const countOf = (v: View) => (v === "direct" ? direct.length : v === "network" ? network.length : all.length);
+  const sourceText = (c: ReferredCustomer) => (c.source === "direct" ? "Direct" : `Network · ${c.agentName ?? "Team member"} (${levelLabel(c.level)})`);
 
   return (
     <div>
-      <PageHeader title="My Customers" sub="Everyone who signed up with your referral link. Leads become customers when they buy a membership or service." />
+      <PageHeader title="My Customers" sub="Your client portfolio: accounts you sourced directly, and accounts your sales team sourced, which earn you a team override." />
       <div className="grid grid-4 mb-16">
-        <MetricCard label="Sign-ups" value={ctx.customers.length} icon="users" />
-        <MetricCard label="Leads" value={ctx.customers.length - buyers.length} icon="clock" note="Signed up, not bought yet" />
-        <MetricCard label="Paying customers" value={buyers.length} icon="checkCircle" />
-        <MetricCard label="Conversion" value={ctx.customers.length ? `${Math.round((buyers.length / ctx.customers.length) * 100)}%` : "—"} icon="trendUp" />
+        <MetricCard label="Total accounts" value={all.length} icon="users" note={`${active(all)} active clients`} />
+        <MetricCard label="Direct accounts" value={direct.length} icon="target" note={`${active(direct)} active · ${money(earned(direct))} earned`} />
+        <MetricCard label="Network accounts" value={network.length} icon="sales" note={`${active(network)} active · ${NETWORK_DEPTH} team levels`} />
+        <MetricCard label="Commission earned" value={money(earned(all))} icon="dirham" note={`${money(earned(network))} from team overrides`} />
       </div>
+
+      <div className="tabs scx-tabs">
+        {VIEWS.map((v) => (
+          <Link key={v.key} href={tabHref(v.key)} className={`tab-item${view === v.key ? " active" : ""}`}>
+            {v.label}
+            <span className="scx-tab-count">{countOf(v.key)}</span>
+          </Link>
+        ))}
+      </div>
+
       <div className="table-wrap">
         <FilterBar
           basePath="/sales/customers"
           values={params}
-          search={{ placeholder: "Customer name" }}
+          hidden={view === "all" ? {} : { view }}
+          search={{ placeholder: view === "direct" ? "Account name" : "Account or agent name" }}
           selects={[
             {
               name: "type",
@@ -65,94 +102,278 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
           ]}
           right={
             <ExportCsvButton
-              filename="my-customers.csv"
-              headers={["Name", "Type", "Joined", "Stage", "Membership", "Purchases", "Revenue"]}
-              rows={list.map((c) => [c.name, c.kind, fmtDate(c.joinedAt), c.purchases ? "Customer" : "Lead", c.membershipPlan ?? "", c.purchases, money(c.revenue)])}
+              filename={`${view}-accounts.csv`}
+              headers={["Account", "Type", "Source", "Sourced by", "Level", "Joined", "Stage", "Membership", "Purchases", "Revenue", "Your commission"]}
+              rows={list.map((c) => [
+                c.name,
+                c.kind,
+                c.source === "direct" ? "Direct" : "Network",
+                c.agentName ?? "You",
+                c.source === "direct" ? "" : levelLabel(c.level),
+                fmtDate(c.joinedAt),
+                c.purchases ? "Customer" : "Lead",
+                c.membershipPlan ?? "",
+                c.purchases,
+                money(c.revenue),
+                money(c.earned),
+              ])}
             />
           }
         />
-        <DataTable<ReferredCustomer>
-          rows={rows}
-          emptyTitle={ctx.customers.length ? "No customers match" : "No sign-ups yet"}
-          emptyDesc={ctx.customers.length ? "Try clearing the filters." : "Share your referral link — people who sign up with it show up here."}
-          columns={[
-            {
-              label: "Customer",
-              render: (c) => (
-                <div className="admin-user-cell">
-                  <span className="cell-primary">{c.name}</span>
-                  <span className="text-xs text-muted">
-                    {c.kind} · joined {fmtDate(c.joinedAt)}
-                  </span>
-                </div>
-              ),
-            },
-            { label: "Stage", render: (c) => (c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>) },
-            { label: "Membership", render: (c) => c.membershipPlan || "—" },
-            { label: "Purchases", render: (c) => c.purchases },
-            { label: "Revenue", render: (c) => (c.revenue ? money(c.revenue) : "—") },
-            { label: "Account", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
-          ]}
-          drawer={(c) => {
-            const purchases = ctx.sales.filter((s) => s.level === 0 && s.customer_id === c.id);
-            return {
-              title: c.name,
-              sub: (
-                <>
-                  {c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>}
-                  <span>{c.kind}</span>
-                </>
-              ),
-              body: (
-                <>
-                  <DetailSection title="Customer">
-                    <DetailList
-                      items={[
-                        { label: "Account type", value: c.kind },
-                        { label: "Signed up", value: fmtDate(c.joinedAt) },
-                        { label: "Account status", value: c.status.replace(/_/g, " ") },
-                        { label: "Current membership", value: c.membershipPlan || "None" },
-                        { label: "Purchases through you", value: String(c.purchases) },
-                        { label: "Revenue", value: c.revenue ? money(c.revenue) : "—" },
-                      ]}
-                    />
-                  </DetailSection>
-                  <DetailSection title="Purchase history">
-                    {purchases.length === 0 ? (
-                      <p className="text-sm text-muted">No purchases yet — this is still a lead.</p>
-                    ) : (
-                      <table className="dtable">
-                        <thead>
-                          <tr>
-                            <th>Item</th>
-                            <th>Date</th>
-                            <th>Amount</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {purchases.map((p) => (
-                            <tr key={p.id}>
-                              <td>{p.item_label}</td>
-                              <td>{fmtDate(p.created_at)}</td>
-                              <td>{money(Number(p.sale_amount))}</td>
-                              <td>{p.status}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </DetailSection>
-                </>
-              ),
-            };
-          }}
-        />
-        <Pagination basePath="/sales/customers" values={params} page={page} pageSize={PAGE_SIZE} total={list.length} />
+
+        {view === "network" ? (
+          <NetworkTree team={ctx.team} accounts={network} visible={list} filtered={list.length !== network.length} money={money} overridePcts={ctx.overridePcts} />
+        ) : (
+          <>
+            <DataTable<ReferredCustomer>
+              rows={rows}
+              emptyTitle={inView.length ? "No accounts match" : view === "direct" ? "No direct accounts yet" : "No accounts yet"}
+              emptyDesc={inView.length ? "Try clearing the filters." : "Share your referral link: people who sign up with it show up here."}
+              columns={[
+                {
+                  label: "Account",
+                  render: (c) => (
+                    <div className="admin-user-cell">
+                      <span className="cell-primary">{c.name}</span>
+                      <span className="text-xs text-muted">
+                        {c.kind} · joined {fmtDate(c.joinedAt)}
+                      </span>
+                    </div>
+                  ),
+                },
+                ...(view === "all"
+                  ? [
+                      {
+                        label: "Source",
+                        render: (c: ReferredCustomer) =>
+                          c.source === "direct" ? (
+                            <span className="scx-src direct">Direct</span>
+                          ) : (
+                            <span className="scx-src network" title={sourceText(c)}>
+                              Network · {c.agentName ?? "Team"} <em>L{c.level}</em>
+                            </span>
+                          ),
+                      },
+                    ]
+                  : []),
+                { label: "Stage", render: (c) => (c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>) },
+                { label: "Membership", render: (c) => c.membershipPlan || "—" },
+                { label: "Revenue", render: (c) => (c.revenue ? money(c.revenue) : "—") },
+                { label: "Your commission", render: (c) => (c.earned ? <b className="scx-earn">{money(c.earned)}</b> : "—") },
+                { label: "Account", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
+              ]}
+              drawer={(c) => {
+                const purchases = c.source === "direct" ? ctx.sales.filter((s) => s.level === 0 && s.customer_id === c.id) : [];
+                const teamPurchases = c.source === "network" ? ctx.teamSales.filter((s) => s.customer_id === c.id && s.sales_id === c.agentId) : [];
+                return {
+                  title: c.name,
+                  sub: (
+                    <>
+                      {c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>}
+                      <span>{c.kind}</span>
+                    </>
+                  ),
+                  body: (
+                    <>
+                      <DetailSection title="Account">
+                        <DetailList
+                          items={[
+                            { label: "Account type", value: c.kind },
+                            { label: "Source", value: sourceText(c) },
+                            ...(c.source === "network" ? [{ label: "Your override", value: c.overridePct != null ? `${c.overridePct}% of each sale` : "Not set for this level" }] : []),
+                            { label: "Signed up", value: fmtDate(c.joinedAt) },
+                            { label: "Account status", value: c.status.replace(/_/g, " ") },
+                            { label: "Current membership", value: c.membershipPlan || "None" },
+                            { label: "Purchases", value: String(c.purchases) },
+                            { label: "Revenue", value: c.revenue ? money(c.revenue) : "—" },
+                            { label: "Your commission", value: c.earned ? money(c.earned) : "—" },
+                          ]}
+                        />
+                      </DetailSection>
+                      <DetailSection title="Purchase history">
+                        {purchases.length === 0 && teamPurchases.length === 0 ? (
+                          <p className="text-sm text-muted">No purchases yet: this is still a lead.</p>
+                        ) : (
+                          <table className="dtable">
+                            <thead>
+                              <tr>
+                                <th>Item</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {[...purchases, ...teamPurchases].map((p) => (
+                                <tr key={p.id}>
+                                  <td>{p.item_label}</td>
+                                  <td>{fmtDate(p.created_at)}</td>
+                                  <td>{money(Number(p.sale_amount))}</td>
+                                  <td>{p.status}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </DetailSection>
+                    </>
+                  ),
+                };
+              }}
+            />
+            <Pagination basePath="/sales/customers" values={params} page={page} pageSize={PAGE_SIZE} total={list.length} />
+          </>
+        )}
       </div>
       <p className="text-xs text-muted mt-12">
         Contact details stay private to BrandGills. Need help closing a lead? <Link className="link" href="/sales/support">Ask the support team</Link>.
       </p>
     </div>
+  );
+}
+
+function NetworkTree({
+  team,
+  accounts,
+  visible,
+  filtered,
+  money,
+  overridePcts,
+}: {
+  team: SalesMemberNode[];
+  accounts: ReferredCustomer[];
+  visible: ReferredCustomer[];
+  filtered: boolean;
+  money: (n: number) => string;
+  overridePcts: number[];
+}) {
+  const sourcedBy = (id: string) => visible.filter((c) => c.agentId === id);
+  const inNetwork = (t: SalesMemberNode) => t.depth <= NETWORK_DEPTH || accounts.some((c) => c.agentId === t.id);
+  const levelOne = team.filter((t) => t.depth === 1);
+  const childrenOf = (id: string) => team.filter((t) => t.sponsorId === id && t.depth === 2 && inNetwork(t));
+  const placed = new Set([...levelOne.map((t) => t.id), ...levelOne.flatMap((t) => childrenOf(t.id).map((c) => c.id))]);
+  const others = team.filter((t) => !placed.has(t.id) && inNetwork(t));
+  const shows = (t: SalesMemberNode) => !filtered || sourcedBy(t.id).length > 0 || childrenOf(t.id).some((k) => sourcedBy(k.id).length > 0);
+
+  if (team.length === 0) {
+    return (
+      <div className="scx-empty">
+        <Icon name="sales" size={22} />
+        <b>No team yet</b>
+        <p>
+          Recruit sales agents from <Link className="link" href="/sales/team">My Team</Link>. Accounts they source show up here, grouped under each agent.
+        </p>
+      </div>
+    );
+  }
+  const groups = [...levelOne, ...others].filter(shows);
+  if (groups.length === 0) {
+    return (
+      <div className="scx-empty">
+        <Icon name="search" size={22} />
+        <b>No accounts match</b>
+        <p>Try clearing the filters.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="scx-tree">
+      {groups.map((agent) => (
+        <AgentGroup key={agent.id} agent={agent} accounts={sourcedBy(agent.id)} money={money} overridePct={overridePcts[agent.depth - 1]}>
+          {agent.depth === 1 &&
+            childrenOf(agent.id)
+              .filter(shows)
+              .map((kid) => <AgentGroup key={kid.id} agent={kid} parent={agent.name} accounts={sourcedBy(kid.id)} money={money} overridePct={overridePcts[kid.depth - 1]} nested />)}
+        </AgentGroup>
+      ))}
+    </div>
+  );
+}
+
+function AgentGroup({
+  agent,
+  parent,
+  accounts,
+  money,
+  overridePct,
+  nested,
+  children,
+}: {
+  agent: SalesMemberNode;
+  parent?: string;
+  accounts: ReferredCustomer[];
+  money: (n: number) => string;
+  overridePct: number | undefined;
+  nested?: boolean;
+  children?: ReactNode;
+}) {
+  const revenue = accounts.reduce((s, c) => s + c.revenue, 0);
+  const earned = accounts.reduce((s, c) => s + c.earned, 0);
+  const activeCount = accounts.filter((c) => c.purchases > 0).length;
+  return (
+    <details className={`scx-agent${nested ? " nested" : ""}`} open>
+      <summary>
+        <span className={`scx-av lvl-${agent.depth}`}>{initialsOf(agent.name)}</span>
+        <span className="scx-who">
+          <b>{agent.name}</b>
+          <small>
+            {levelLabel(agent.depth)} · {parent ? `recruited by ${parent}` : agent.depth === 1 ? "your direct recruit" : "in your team"}
+            {overridePct != null ? ` · ${overridePct}% override` : ""}
+          </small>
+        </span>
+        <span className="scx-stats">
+          <span>
+            <b>{accounts.length}</b> accounts
+          </span>
+          <span>
+            <b>{activeCount}</b> active
+          </span>
+          <span>
+            <b>{revenue ? money(revenue) : "—"}</b> revenue
+          </span>
+          <span className="earn">
+            <b>{earned ? money(earned) : "—"}</b> your override
+          </span>
+        </span>
+        <Icon name="chevronDown" size={14} className="scx-caret" />
+      </summary>
+      <div className="scx-body">
+        {accounts.length === 0 ? (
+          <p className="scx-none">No accounts sourced yet.</p>
+        ) : (
+          <table className="dtable scx-table">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Stage</th>
+                <th>Membership</th>
+                <th>Revenue</th>
+                <th>Your override</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <div className="admin-user-cell">
+                      <span className="cell-primary">{c.name}</span>
+                      <span className="text-xs text-muted">
+                        {c.kind} · joined {fmtDate(c.joinedAt)}
+                      </span>
+                    </div>
+                  </td>
+                  <td>{c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>}</td>
+                  <td>{c.membershipPlan || "—"}</td>
+                  <td>{c.revenue ? money(c.revenue) : "—"}</td>
+                  <td>{c.earned ? <b className="scx-earn">{money(c.earned)}</b> : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {children}
+      </div>
+    </details>
   );
 }

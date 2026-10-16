@@ -3,6 +3,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { BUSINESS_TYPE_LABEL, businessTypeOf, type Profile, type ReferralSale } from "@brandgills/shared";
 
 // Sales portal data (§4.22). The member's own sales/targets are read with
@@ -49,20 +50,40 @@ export interface ReferredCustomer {
   status: string;
   joinedAt: string;
   membershipPlan: string | null;
-  /** Confirmed direct sales to this customer by the viewer. */
+  /** Confirmed direct sales to this customer (by the viewer, or by the team member who sourced them). */
   purchases: number;
   revenue: number;
+  /** "direct" = sourced by the viewer; "network" = sourced by a member of their team. */
+  source: "direct" | "network";
+  /** Network accounts: the team member who sourced them and their depth under the viewer. */
+  agentId: string | null;
+  agentName: string | null;
+  level: number;
+  /** The viewer's override % on a network account (null for direct). */
+  overridePct: number | null;
+  /** What the viewer has earned from this account: direct commission, or team override. */
+  earned: number;
 }
 
 export interface TeamSaleLite {
   id: string;
   sales_id: string;
+  customer_id: string | null;
   item_label: string;
   customer_name: string | null;
   status: string;
   sale_amount: number;
   item_type: string;
   created_at: string;
+}
+
+/** How many levels of the team's customers appear under Network accounts. */
+export const NETWORK_DEPTH = 2;
+
+/** How a commission status reads to sales members ("approved" = confirmed and added to their earnings). */
+export function commissionStatusLabel(status: string): string {
+  if (status === "approved") return "Completed";
+  return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
 const LIVE = ["pending", "approved", "paid"];
@@ -79,12 +100,13 @@ export const getSalesContext = cache(async (me: Profile) => {
   const supabase = await createClient();
   const admin = createAdminClient();
 
-  const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base] = await Promise.all([
+  const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base, settings] = await Promise.all([
     supabase.from("referral_sales").select("*").eq("sales_id", me.id).order("created_at", { ascending: false }).limit(5000),
     supabase.from("sales_targets").select("period_start, target_amount").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
     admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at, mobile, sales_commission_pct").eq("account_type", "sales").limit(5000),
     admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
     origin(),
+    getPlatformSettings(),
   ]);
 
   // Downline: walk sponsor links down from the viewer.
@@ -104,32 +126,81 @@ export const getSalesContext = cache(async (me: Profile) => {
   walk(me.id, 1, new Set([me.id]));
 
   const teamIds = team.map((t) => t.id);
+  const mySales = (sales ?? []) as ReferralSale[];
+
+  // Network accounts: customers sourced by the viewer's team two levels deep
+  // (their recruits, and their recruits' recruits), plus any other member the
+  // viewer has already earned an override from.
+  const overridePcts = settings.sales.override_pcts ?? [];
+  const earnedFrom = new Set(mySales.filter((s) => s.level > 0 && s.earned_from_id).map((s) => s.earned_from_id as string));
+  const networkAgents = team.filter((t) => t.depth <= NETWORK_DEPTH || earnedFrom.has(t.id));
+
   const monthStart = monthStartIso();
-  const [{ data: teamSales }, { data: teamTargets }, { data: details }] = await Promise.all([
+  const [{ data: teamSales }, { data: teamTargets }, { data: details }, { data: networkRows }] = await Promise.all([
     teamIds.length
-      ? admin.from("referral_sales").select("id, sales_id, status, sale_amount, item_type, item_label, customer_name, created_at").in("sales_id", teamIds).eq("level", 0).limit(10000)
+      ? admin.from("referral_sales").select("id, sales_id, customer_id, status, sale_amount, item_type, item_label, customer_name, created_at").in("sales_id", teamIds).eq("level", 0).limit(10000)
       : Promise.resolve({ data: [] as TeamSaleLite[] }),
     teamIds.length ? admin.from("sales_targets").select("sales_id, target_amount").in("sales_id", teamIds).eq("period_start", monthStart) : Promise.resolve({ data: [] }),
     // Missing table (migration 0064 not run yet) just means no extra details.
     teamIds.length
       ? admin.from("sales_agent_details").select("profile_id, added_by, email, photo_url, city, country, territory, engagement, joining_date, activated_at, login_sent_at").in("profile_id", teamIds)
       : Promise.resolve({ data: [] as AgentDetailsLite[] }),
+    networkAgents.length
+      ? admin
+          .from("profiles")
+          .select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata, referred_by")
+          .in("referred_by", networkAgents.map((t) => t.id))
+          .neq("account_type", "sales")
+          .order("created_at", { ascending: false })
+          .limit(5000)
+      : Promise.resolve({ data: [] }),
   ]);
 
-  const mySales = (sales ?? []) as ReferralSale[];
+  type CustomerRow = { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null; metadata: Record<string, unknown> | null; referred_by?: string | null };
+  const sum = (list: { sale_amount?: number; commission_amount?: number }[], k: "sale_amount" | "commission_amount") => list.reduce((s, x) => s + Number(x[k] ?? 0), 0);
+  const account = (c: CustomerRow) => ({
+    id: c.id,
+    name: c.business_name || c.full_name || c.username || "Customer",
+    accountType: c.account_type,
+    kind: c.account_type === "creator" ? "Creator" : BUSINESS_TYPE_LABEL[businessTypeOf(c.metadata)],
+    status: c.status,
+    joinedAt: c.created_at,
+    membershipPlan: c.membership_plan,
+  });
+
   const direct = mySales.filter((s) => s.level === 0);
-  const customers: ReferredCustomer[] = ((customerRows ?? []) as { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null; metadata: Record<string, unknown> | null }[]).map((c) => {
+  const customers: ReferredCustomer[] = ((customerRows ?? []) as CustomerRow[]).map((c) => {
     const bought = direct.filter((s) => s.customer_id === c.id && isLive(s));
     return {
-      id: c.id,
-      name: c.business_name || c.full_name || c.username || "Customer",
-      accountType: c.account_type,
-      kind: c.account_type === "creator" ? "Creator" : BUSINESS_TYPE_LABEL[businessTypeOf(c.metadata)],
-      status: c.status,
-      joinedAt: c.created_at,
-      membershipPlan: c.membership_plan,
+      ...account(c),
       purchases: bought.length,
-      revenue: bought.reduce((s, x) => s + Number(x.sale_amount), 0),
+      revenue: sum(bought, "sale_amount"),
+      source: "direct",
+      agentId: null,
+      agentName: null,
+      level: 0,
+      overridePct: null,
+      earned: sum(bought, "commission_amount"),
+    };
+  });
+
+  const agentById = new Map(team.map((t) => [t.id, t]));
+  const liveTeamSales = ((teamSales ?? []) as TeamSaleLite[]).filter(isLive);
+  const overrides = mySales.filter((s) => s.level > 0 && isLive(s));
+  const networkCustomers: ReferredCustomer[] = ((networkRows ?? []) as CustomerRow[]).map((c) => {
+    const agent = c.referred_by ? agentById.get(c.referred_by) : undefined;
+    const bought = liveTeamSales.filter((s) => s.customer_id === c.id && s.sales_id === c.referred_by);
+    const depth = agent?.depth ?? 0;
+    return {
+      ...account(c),
+      purchases: bought.length,
+      revenue: sum(bought, "sale_amount"),
+      source: "network",
+      agentId: agent?.id ?? null,
+      agentName: agent?.name ?? null,
+      level: depth,
+      overridePct: depth >= 1 && depth <= overridePcts.length ? Number(overridePcts[depth - 1]) : null,
+      earned: sum(overrides.filter((s) => s.customer_id === c.id), "commission_amount"),
     };
   });
 
@@ -144,6 +215,8 @@ export const getSalesContext = cache(async (me: Profile) => {
     details: new Map(((details ?? []) as AgentDetailsLite[]).map((d) => [d.profile_id, d])),
     teamTargets: new Map(((teamTargets ?? []) as { sales_id: string; target_amount: number }[]).map((t) => [t.sales_id, Number(t.target_amount)])),
     customers,
+    networkCustomers,
+    overridePcts,
   };
 });
 

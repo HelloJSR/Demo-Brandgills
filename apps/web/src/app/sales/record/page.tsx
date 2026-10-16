@@ -1,5 +1,5 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext } from "@/lib/sales-portal";
+import { commissionStatusLabel, getSalesContext } from "@/lib/sales-portal";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -69,7 +69,7 @@ export default async function SalesRecordPage() {
                   <td>{r.item_label}</td>
                   <td>{fmtDate(r.created_at)}</td>
                   <td>{fmtCurrencyLocalized(Number(r.sale_amount), me.country)}</td>
-                  <td style={{ textTransform: "capitalize" }}>{r.status}</td>
+                  <td>{commissionStatusLabel(r.status)}</td>
                 </tr>
               ))}
             </tbody>

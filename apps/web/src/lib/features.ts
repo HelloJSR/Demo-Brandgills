@@ -16,6 +16,17 @@ import { FEATURE_EXTRAS, featureCost, featureItem, featureModules, type FeatureC
 
 const PAGE_TARGET = "page";
 
+// DEV ONLY (DEV_UNLOCK_FEATURES=brand.marketing,brand.marketing_send in .env.local):
+// opens the listed features on a local server without changing the plans or
+// Access Control settings in the database. Always ignored in production.
+function devUnlocked(key: string): boolean {
+  if (process.env.NODE_ENV === "production") return false;
+  return (process.env.DEV_UNLOCK_FEATURES ?? "")
+    .split(",")
+    .map((k) => k.trim())
+    .includes(key);
+}
+
 /**
  * The access setting that applies to a feature — for one user when `profileId`
  * is given: their active membership plan can open, price or switch off the
@@ -23,6 +34,7 @@ const PAGE_TARGET = "page";
  * the platform-wide setting from Admin → Access Control applies.
  */
 export async function getFeatureConfig(key: string, profileId?: string): Promise<FeatureConfig> {
+  if (devUnlocked(key)) return { mode: "free", credits: 0 };
   const settings = await getPlatformSettings();
   // Optional functions ("Add a function") are free until the admin adds them.
   if (FEATURE_EXTRAS.some((e) => e.key === key) && !settings.feature_extras.added.includes(key)) return { mode: "free", credits: 0 };
@@ -73,6 +85,7 @@ export async function navFeatureLocks(profileId: string, portal: FeaturePortal):
   );
   const out: Record<string, "off" | "locked" | "plan"> = {};
   for (const i of pages) {
+    if (devUnlocked(i.key)) continue;
     const mode = cfg(i.key)?.mode;
     if (mode === "off") out[i.href!] = plan[i.key]?.mode === "off" ? "plan" : "off";
     else if (paid.includes(i) && !unlocked.has(i.key)) out[i.href!] = "locked";
@@ -104,6 +117,7 @@ export async function unlockPageFeature(profileId: string, key: string): Promise
  * Credits mode (per use), and lets it through when Free.
  */
 export async function gateActionFeature(profileId: string, key: string): Promise<{ ok: true; charged: number } | { ok: false; error: string }> {
+  if (devUnlocked(key)) return { ok: true, charged: 0 };
   const f = await getFeatureConfig(key, profileId);
   if (f.mode === "off") return { ok: false, error: `${featureItem(key)?.title ?? "This feature"} isn't available on your current plan.` };
   // The plan's quantity cap ("up to 10 campaigns") is checked before anything is charged.

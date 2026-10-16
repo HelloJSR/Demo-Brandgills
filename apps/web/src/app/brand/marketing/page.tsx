@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getMarketingCampaigns } from "@/lib/marketing-data";
@@ -30,16 +31,16 @@ export default async function BrandMarketingPage() {
         <div className="card mb-16">
           <div className="card-header">
             <h3>WhatsApp Marketing</h3>
-            <span className="badge badge-neutral">
-              <Icon name="warning" size={11} /> Not Connected
+            <span className="badge badge-success">
+              <Icon name="shield" size={11} /> No Meta setup needed
             </span>
           </div>
           <p className="text-sm text-muted mb-16">
-            Connect your WhatsApp Business number to send the broadcasts, templates and automatic notifications set up below.
+            Message your own customers on WhatsApp without setting up Meta yourself. Templates, contacts, campaigns and a shared inbox all live in the WhatsApp Campaigns suite. The broadcasts below reach the creators in your network.
           </p>
-          <button type="button" className="btn btn-gold" disabled title="Coming soon — waiting on the WhatsApp Business API">
-            <Icon name="link" size={14} /> Connect WhatsApp Business
-          </button>
+          <Link href="/brand/marketing/whatsapp" className="btn btn-gold">
+            <Icon name="chatDouble" size={14} /> Open WhatsApp Campaigns
+          </Link>
         </div>
 
         <WhatsAppMarketingPanel networkCount={networkCount} campaigns={whatsappCampaigns} autoNotify={brandProfile?.auto_notify_whatsapp ?? false} />

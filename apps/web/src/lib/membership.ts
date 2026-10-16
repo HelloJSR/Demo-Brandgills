@@ -11,7 +11,9 @@ export type MembershipResult = { error: string } | { success: string };
 // service-role client after the checks below. For paid plans this is only
 // called once the payment has been verified. `paidInr` is what was actually
 // charged (after a referral discount); it defaults to the plan price.
-export async function activateMembership(profile: Profile, planId: string, paidInr?: number): Promise<MembershipResult> {
+// `paymentId` is the verified online payment, which confirms the referrer's
+// commission straight away.
+export async function activateMembership(profile: Profile, planId: string, paidInr?: number, paymentId?: string): Promise<MembershipResult> {
   const admin = createAdminClient();
 
   const { data: plan } = await admin
@@ -67,6 +69,8 @@ export async function activateMembership(profile: Profile, planId: string, paidI
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
         itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}${discountedSale ? " · referral discount" : ""}`,
         saleAmount: price,
+        paymentVerified: !!paymentId,
+        note: paymentId ? `Paid online (${paymentId})` : null,
       });
     }
   }
