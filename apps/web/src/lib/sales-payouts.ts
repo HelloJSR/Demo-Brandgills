@@ -22,7 +22,7 @@ export interface SalesPayoutOverview {
   net: number;
   minimum: number;
   requests: SalesPayoutRequestRow[];
-  /** False until migration 0065 has run. */
+  /** False until migration 0067 has run. */
   ready: boolean;
 }
 

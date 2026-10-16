@@ -61,7 +61,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
   const rows = (requests ?? []) as unknown as WithdrawalRequest[];
   const profileById = await getPublicProfilesByIds(rows.map((r) => r.creator_id));
 
-  // Sales team payout requests (migration 0065) — shown in their own table below.
+  // Sales team payout requests (migration 0067) — shown in their own table below.
   type SalesReq = { id: string; sales_id: string; amount: number; platform_fee: number; net_amount: number; payout_method: string | null; payout_details: Record<string, string>; status: string; admin_note: string | null; requested_at: string; processed_at: string | null };
   const salesResult = await createAdminClient().from("sales_payout_requests").select("*").order("requested_at", { ascending: false }).limit(100);
   const salesReqs = (salesResult.error ? [] : (salesResult.data ?? [])) as unknown as SalesReq[];
