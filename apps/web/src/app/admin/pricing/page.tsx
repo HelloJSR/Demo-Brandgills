@@ -1,129 +1,37 @@
-import Link from "next/link";
+import "../../pricing-board.css";
 import { createClient } from "@/lib/supabase/server";
-import { Icon } from "@/components/icons/Icon";
-import { StatusBadge } from "@/components/admin/AdminUi";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { PricingBoard, type UnlockLine } from "@/components/admin/PricingBoard";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { fmtAdmin } from "@/lib/format";
-import { TAG_OPTIONS, audienceLabel, type PackageRow } from "./fields";
+import { getPricingInsights } from "@/lib/admin/pricing-data";
+import { ACCESS_RULES, ACCESS_RULE_KEYS, accessCost, type AccessRuleKey } from "@brandgills/shared";
+import type { IconName } from "@/components/icons/Icon";
+import type { PackageRow } from "./fields";
 
-// Monetisation controls (§4.10, §4.11, §4.18): credit packages, commission
-// per campaign type and payout rules. Read-only overview — every edit opens
-// its own form page.
+// Monetisation controls (§4.10, §4.11, §4.18): credit packages with their
+// real sales, what credits unlock, and the platform fees. Packages are edited
+// in a side drawer; the fees keep their own form page.
+const UNLOCK_ICON: Record<AccessRuleKey, IconName> = {
+  brand_identity_paid: "eye",
+  brand_identity_barter: "eye",
+  campaign_apply: "send",
+  creator_profile: "creators",
+  chat_contact: "chat",
+};
+
 export default async function AdminPricingPage() {
   const supabase = await createClient();
-  const [settings, { data: packages }] = await Promise.all([
-    getPlatformSettings(),
-    supabase.from("credit_packages").select("*").order("sort_order"),
-  ]);
+  const [settings, { data: packages }] = await Promise.all([getPlatformSettings(), supabase.from("credit_packages").select("*").order("sort_order")]);
   const rows = (packages ?? []) as PackageRow[];
-  const tagLabel = (tag: string | null) => TAG_OPTIONS.find((t) => t.value === (tag ?? ""))?.label;
+  const insights = await getPricingInsights(rows);
 
-  return (
-    <div>
-      <div className="adm-list-head">
-        <div>
-          <h3>Credit packages</h3>
-          <p>Shown on every user&apos;s Wallet → Buy Credits. {rows.filter((r) => r.active).length} of {rows.length} active.</p>
-        </div>
-        <Link href="/admin/pricing/packages/new" className="btn btn-gold">
-          <Icon name="plus" size={15} /> New package
-        </Link>
-      </div>
+  const unlocks: UnlockLine[] = ACCESS_RULE_KEYS.map((key) => {
+    const rule = settings.access[key];
+    const cost = accessCost(rule);
+    return { key, label: ACCESS_RULES[key].title, cost: !rule.locked ? "Open" : cost > 0 ? `${cost} cr` : "Free", icon: UNLOCK_ICON[key] };
+  });
 
-      {rows.length === 0 ? (
-        <div className="card">
-          <EmptyState icon="target" title="No credit packages yet" desc="Create one so users can buy credits." compact />
-        </div>
-      ) : (
-        <div className="adm-summary-grid">
-          {rows.map((p) => (
-            <div className="adm-summary" key={p.id}>
-              <div className="adm-summary-top">
-                <span className="adm-summary-icon">
-                  <Icon name="target" size={16} />
-                </span>
-                <div className="adm-summary-title">
-                  <h4>{p.label}</h4>
-                  <p>
-                    For {audienceLabel(p.audience)} · {p.tag ? tagLabel(p.tag) : "No tag"} · order {p.sort_order}
-                  </p>
-                </div>
-                <StatusBadge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Hidden"}</StatusBadge>
-              </div>
-              <div className="adm-price">
-                {fmtAdmin(Number(p.price_inr))} <small>for {p.credits} credits</small>
-              </div>
-              <div className="adm-summary-foot">
-                <span className="text-xs text-muted">{fmtAdmin(Number(p.price_inr) / p.credits)} per credit</span>
-                <Link href={`/admin/pricing/packages/${p.id}`} className="btn btn-secondary btn-sm">
-                  <Icon name="edit" size={13} /> Edit
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+  // The board keeps its own copy of the list while it is being dragged or toggled; a new key starts it again from the saved data.
+  const signature = rows.map((p) => [p.id, p.sort_order, p.active, p.credits, p.price_inr, p.label, p.tag, p.audience].join(":")).join("|");
 
-      <div className="adm-list-head adm-section-gap">
-        <div>
-          <h3>Commission &amp; payouts</h3>
-          <p>How BrandGills earns on collaborations and when creators can withdraw.</p>
-        </div>
-      </div>
-      <div className="adm-summary-grid">
-        <div className="adm-summary">
-          <div className="adm-summary-top">
-            <span className="adm-summary-icon">
-              <Icon name="dirham" size={16} />
-            </span>
-            <div className="adm-summary-title">
-              <h4>Platform fees</h4>
-              <p>Creator fee and brand fee</p>
-            </div>
-          </div>
-          <div className="adm-price">
-            {settings.commission.default_pct}% <small>creator</small>
-          </div>
-          <div className="adm-summary-rows">
-            <div>
-              <span>From the creator (deducted from payout)</span>
-              <b>{settings.commission.default_pct}%</b>
-            </div>
-            <div>
-              <span>From the brand (added when funds are secured)</span>
-              <b>{settings.commission.brand_pct}%</b>
-            </div>
-          </div>
-          <div className="adm-summary-foot">
-            <span />
-            <Link href="/admin/pricing/commission" className="btn btn-secondary btn-sm">
-              <Icon name="edit" size={13} /> Edit
-            </Link>
-          </div>
-        </div>
-
-        <div className="adm-summary">
-          <div className="adm-summary-top">
-            <span className="adm-summary-icon">
-              <Icon name="lock" size={16} />
-            </span>
-            <div className="adm-summary-title">
-              <h4>What credits unlock</h4>
-              <p>Access Control Center</p>
-            </div>
-          </div>
-          <p className="text-sm text-muted" style={{ margin: 0 }}>
-            Creator unlocks, brand reveals, application fees and chat contact sharing — what&apos;s locked and what each unlock costs.
-          </p>
-          <div className="adm-summary-foot">
-            <span />
-            <Link href="/admin/access" className="btn btn-secondary btn-sm">
-              Open <Icon name="chevronRight" size={13} />
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <PricingBoard key={signature} packages={rows} insights={insights} unlocks={unlocks} fees={{ creatorPct: settings.commission.default_pct, brandPct: settings.commission.brand_pct }} />;
 }

@@ -5780,3 +5780,50 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+
+/* ---- Admin console brand block: smaller wordmark, gold-lit, with a refined caption ---- */
+#app.shell-admin .sidebar-brand {
+  position: relative;
+  padding: 20px 18px 18px;
+  border-bottom: 0;
+  background: radial-gradient(130% 160% at 0% 0%, rgba(217, 168, 86, 0.11), transparent 62%);
+}
+#app.shell-admin .sidebar-brand::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 168, 86, 0.55), rgba(217, 168, 86, 0.14) 55%, transparent);
+}
+#app.shell-admin .sidebar-brand .sidebar-logo {
+  height: 12px;
+  margin: 0;
+  filter: drop-shadow(0 1px 7px rgba(217, 168, 86, 0.3));
+}
+#app.shell-admin .sidebar-brand .brand-text:has(.sidebar-logo) {
+  gap: 9px;
+}
+#app.shell-admin .sidebar-brand .brand-text:has(.sidebar-logo) .tag {
+  gap: 8px;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.36em;
+  background: linear-gradient(90deg, #ffd978 0%, #d9a856 55%, #9b702c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#app.shell-admin .sidebar-brand .brand-text:has(.sidebar-logo) .tag::before {
+  width: 12px;
+  height: 1px;
+  opacity: 1;
+  background: linear-gradient(90deg, #ffd978, #d9a856);
+}
+#app.shell-admin .sidebar-brand .brand-text:has(.sidebar-logo) .tag::after {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 168, 86, 0.7), transparent);
+}

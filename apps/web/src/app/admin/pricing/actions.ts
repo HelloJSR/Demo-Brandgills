@@ -56,3 +56,29 @@ export async function saveCreditPackage(packageId: string | null, _prev: AdminAc
   revalidateWallets();
   return { success: packageId ? "Package updated." : "Package created." };
 }
+
+/** Shows or hides a package on Wallet → Buy Credits (the switch on its card). */
+export async function setPackageActive(packageId: string, active: boolean): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+  const { error } = await supabase.from("credit_packages").update({ active }).eq("id", String(packageId));
+  if (error) return { error: error.message };
+  await logAdminAction(admin.id, active ? "credit_package.show" : "credit_package.hide", { entityType: "credit_package", entityId: String(packageId) });
+  revalidateWallets();
+  return { success: active ? "Package is visible to users." : "Package is hidden." };
+}
+
+/** Saves the order of the packages after they are dragged (first id = shown first). */
+export async function reorderPackages(ids: string[]): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const list = (Array.isArray(ids) ? ids : []).map(String).slice(0, 100);
+  if (!list.length) return { error: "Nothing to reorder." };
+  const supabase = await createClient();
+  for (let i = 0; i < list.length; i++) {
+    const { error } = await supabase.from("credit_packages").update({ sort_order: (i + 1) * 10 }).eq("id", list[i]);
+    if (error) return { error: error.message };
+  }
+  await logAdminAction(admin.id, "credit_package.reorder", { entityType: "credit_package", metadata: { order: list } });
+  revalidateWallets();
+  return { success: "Order updated." };
+}
