@@ -37,6 +37,13 @@ export default async function GeneralSettingsPage() {
             <label htmlFor="session_timeout_minutes">Auto sign-out after inactivity (minutes)</label>
             <input id="session_timeout_minutes" name="session_timeout_minutes" type="number" min="5" max="1440" defaultValue={settings.general.session_timeout_minutes} />
           </div>
+          <label className="adm-toggle-row">
+            <input type="checkbox" name="self_password_reset" defaultChecked={settings.general.self_password_reset} />
+            <div>
+              <b>Let people reset their own password</b>
+              <span>On: &ldquo;Forgot password&rdquo; e-mails a reset link straight away. Off: the request comes to you, and you send a reset link or a new password from the user&apos;s page in one click.</span>
+            </div>
+          </label>
         </FormSection>
         <FormSection title="Maintenance">
           <label className="adm-toggle-row">

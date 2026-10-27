@@ -17,6 +17,7 @@ import {
   razorpayKeyId,
   verifyCheckoutSignature,
 } from "@/lib/razorpay";
+import { planFits } from "@/lib/plan-audience";
 
 // Razorpay checkout for wallet top-ups, credit packs and memberships.
 //   1. startPayment()   — works out the price on the SERVER (never trusts the
@@ -78,6 +79,7 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
   if (purpose === "credits") {
     const pkg = (await getCreditPackages()).find((p) => p.id === reference);
     if (!pkg) return { error: "Select a credit package." };
+    if (!planFits({ audience: pkg.audience ?? "all" }, profile)) return { error: "This credit package isn't available for your account type." };
     return {
       amountInr: Number(pkg.priceInr),
       description: `${pkg.credits} credits`,
@@ -92,7 +94,7 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
   if (purpose === "membership") {
     const { data: plan } = await admin.from("membership_plans").select("id, name, audience, price_inr, duration_days, credits_included, active").eq("id", reference).maybeSingle();
     if (!plan || !plan.active) return { error: "This plan isn't available." };
-    const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
+    const audienceOk = planFits(plan, profile);
     if (!audienceOk) return { error: "This plan isn't available for your account type." };
     const lines = [
       { label: "Plan", value: plan.name },

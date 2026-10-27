@@ -34,7 +34,7 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   const active = formData.get("active") === "on";
 
   if (!name) return { error: "Give the plan a name." };
-  if (!["creator", "brand", "all"].includes(audience)) return { error: "Choose who the plan is for." };
+  if (!["creator", "brand", "agency", "all"].includes(audience)) return { error: "Choose who the plan is for." };
   if (!(price >= 0)) return { error: "Enter a valid price." };
   if (!(duration > 0)) return { error: "Duration must be at least 1 day." };
   if (!(credits >= 0)) return { error: "Included credits can't be negative." };

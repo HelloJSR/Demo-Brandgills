@@ -8,6 +8,7 @@ import { notifyUser } from "@/lib/admin/notify";
 import { dashboardPathFor, type AccountStatus, type AccountType, type Profile } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
+import { sendPasswordResetLinkTo, setTemporaryPassword } from "@/lib/password-reset";
 
 // Every status change an admin can make, and which statuses it's valid from
 // (proposal §4.1: approve, reject, suspend, request info, deactivate).
@@ -286,4 +287,45 @@ export async function setCreatorFlags(userId: string, _prev: AdminActionState, f
   revalidateUser(userId);
   revalidatePath("/admin/reviews");
   return { success: "Creator profile updated." };
+}
+
+// ---------------------------------------------------------------------------
+// Passwords: one click from the user's page, for creators, brands, agencies
+// and sales members (never for other admins).
+// ---------------------------------------------------------------------------
+
+export type PasswordActionState = { error?: string; success?: string; secret?: { label: string; value: string } } | undefined;
+
+async function passwordTarget(userId: string): Promise<{ adminId: string; target: Profile } | { error: string }> {
+  const admin = await requireRole("admin");
+  if (userId === admin.id) return { error: "Change your own password from your profile." };
+  const target = await loadTarget(userId);
+  if (!target) return { error: "User not found." };
+  if (target.account_type === "admin") return { error: "Administrator passwords can't be reset from here." };
+  return { adminId: admin.id, target };
+}
+
+/** E-mails the user a link to choose a new password. */
+export async function adminSendResetLink(userId: string): Promise<PasswordActionState> {
+  const t = await passwordTarget(userId);
+  if ("error" in t) return { error: t.error };
+  const res = await sendPasswordResetLinkTo(userId);
+  if (!res.ok) return { error: res.error };
+  await logAdminAction(t.adminId, "password_reset_link", { targetUserId: userId, entityType: "profile", entityId: userId, notes: res.emailed ? "E-mailed" : "Shown to admin" });
+  if (res.emailed) return { success: `Reset link e-mailed to ${res.email}.` };
+  return { success: `The e-mail couldn't be sent. Send this link to ${res.email} yourself (it works once):`, secret: { label: "Reset link", value: res.link ?? "" } };
+}
+
+/** Sets a one-time password, e-mails it, and makes the user choose their own at the next sign-in. */
+export async function adminSetTemporaryPassword(userId: string): Promise<PasswordActionState> {
+  const t = await passwordTarget(userId);
+  if ("error" in t) return { error: t.error };
+  const res = await setTemporaryPassword(userId);
+  if (!res.ok) return { error: res.error };
+  await logAdminAction(t.adminId, "password_temporary", { targetUserId: userId, entityType: "profile", entityId: userId, notes: res.emailed ? "E-mailed" : "Shown to admin" });
+  if (res.emailed) return { success: `New one-time password e-mailed to ${res.email}. They'll choose their own when they sign in.` };
+  return {
+    success: `Password changed, but the e-mail couldn't be sent. Give ${res.email} this one-time password yourself; they'll choose their own when they sign in:`,
+    secret: { label: "One-time password", value: res.password ?? "" },
+  };
 }

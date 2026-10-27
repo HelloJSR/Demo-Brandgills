@@ -73,7 +73,7 @@ export function CouponFields({ coupon, plans }: { coupon?: Coupon; plans: { id: 
                 <input type="checkbox" name="plan_ids" value={p.id} defaultChecked={coupon?.plan_ids.includes(p.id)} />
                 <div>
                   <b>{p.name}</b>
-                  <span>{p.audience === "creator" ? "Creator plan" : p.audience === "brand" ? "Brand & agency plan" : "All accounts"}</span>
+                  <span>{p.audience === "creator" ? "Creator plan" : p.audience === "brand" ? "Brand plan" : p.audience === "agency" ? "Agency plan" : "All accounts"}</span>
                 </div>
               </label>
             ))}

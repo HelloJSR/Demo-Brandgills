@@ -3,16 +3,19 @@ import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
 import { getShellExtras } from "@/lib/shell-extras";
+import { getSalesLocation, SALES_LOCATION_COOKIE } from "@/lib/admin/location";
+import { AdminLocationFilter } from "@/components/admin/AdminLocationFilter";
 
 // Sales portal (§4.22) — same console chrome as the Admin Portal.
 export default async function SalesLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("sales");
   const supabase = await createClient();
 
-  const [{ data: notifRows }, { count: pendingCommissions }, extras] = await Promise.all([
+  const [{ data: notifRows }, { count: pendingCommissions }, extras, location] = await Promise.all([
     supabase.from("notifications").select("id, category, title, sub, unread, created_at").eq("profile_id", profile.id).order("created_at", { ascending: false }).limit(6),
     supabase.from("referral_sales").select("id", { count: "exact", head: true }).eq("sales_id", profile.id).eq("status", "pending"),
     getShellExtras(),
+    getSalesLocation(),
   ]);
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
@@ -36,6 +39,13 @@ export default async function SalesLayout({ children }: { children: ReactNode })
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}
       workspaceSub={profile.referral_code ? `Code ${profile.referral_code}` : "Referral code pending"}
+      topbarExtra={
+        <AdminLocationFilter
+          initial={{ country: location?.country ?? "", state: location?.state ?? "", city: location?.city ?? "" }}
+          cookie={SALES_LOCATION_COOKIE}
+          title="Show your dashboard, customers and sales for one country, state or city"
+        />
+      }
     >
       {children}
     </AppShell>

@@ -6,13 +6,14 @@ import { fmtAdmin, fmtDate } from "@/lib/format";
 import type { MembershipPlan } from "@brandgills/shared";
 import { assignMembership } from "../../actions";
 import { loadAdminUser } from "../load";
+import { planAudienceOf, planAudiencesFor } from "@/lib/plan-audience";
 
 export default async function AssignMembershipPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const u = await loadAdminUser(id);
-  const isCreator = u.profile.account_type === "creator";
+  const audiences = planAudiencesFor(u.profile);
   const { data: plans } = await u.supabase.from("membership_plans").select("*").eq("active", true).order("sort_order");
-  const eligible = ((plans ?? []) as MembershipPlan[]).filter((p) => p.audience === "all" || (isCreator ? p.audience === "creator" : p.audience === "brand"));
+  const eligible = ((plans ?? []) as MembershipPlan[]).filter((p) => audiences.includes(p.audience));
   const current = u.profile.membership_plan;
   const expires = u.profile.membership_expires_at;
 
@@ -35,7 +36,7 @@ export default async function AssignMembershipPage({ params }: { params: Promise
       }
     >
       <ActionForm action={assignMembership.bind(null, id)} submitLabel="Update membership" redirectTo={u.back} cancelHref={u.back}>
-        <FormSection title="Plan" hint={`Only active plans for ${isCreator ? "creators" : "brands & agencies"} are listed.`}>
+        <FormSection title="Plan" hint={`Only active plans for ${{ creator: "creators", brand: "brands", agency: "agencies" }[planAudienceOf(u.profile) ?? "brand"]} and for everyone are listed.`}>
           <div className="field">
             <label htmlFor="plan_id">Plan</label>
             <select id="plan_id" name="plan_id" defaultValue="">

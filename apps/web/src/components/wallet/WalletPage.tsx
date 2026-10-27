@@ -17,6 +17,7 @@ import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
 import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { expireCredits } from "@/lib/credits";
 import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
+import { planAudiencesFor } from "@/lib/plan-audience";
 
 const WITHDRAWAL_STATUS_TONE: Record<WithdrawalRequest["status"], string> = {
   pending: "warning",
@@ -45,7 +46,7 @@ export async function WalletPage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
-  const planAudiences = isCreator ? ["creator", "all"] : ["brand", "all"];
+  const planAudiences = planAudiencesFor(profile);
   // Razorpay connected? Then top-ups, credit packs and paid plans go through checkout.
   const razorpay = { enabled: razorpayConfigured(), test: razorpayIsTest() };
   // Write off expired credits first so the balance and history below are current.
@@ -83,7 +84,7 @@ export async function WalletPage() {
         })()
       : Promise.resolve({ data: [] as WithdrawalRequest[] }),
     getPlatformSettings(),
-    getCreditPackages(),
+    getCreditPackages().then((list) => list.filter((p) => planAudiencesFor(profile).includes(p.audience ?? "all"))),
     supabase.from("membership_plans").select("*").eq("active", true).in("audience", planAudiences).order("sort_order"),
   ]);
   // Live rate sheet built from the admin's Access Control settings.

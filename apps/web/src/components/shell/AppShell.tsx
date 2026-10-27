@@ -24,6 +24,7 @@ import { adminCanAccess, ADMIN_ROLE_META, type AccountType, type AdminRole } fro
 import { WorkspaceSwitcher, type SwitcherOption } from "@/components/shell/WorkspaceSwitcher";
 import { toAgencyPath, toBrandPath } from "@/lib/portal-path";
 import { AgencyLinks } from "./AgencyLinks";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 // The current tab's own name, shown where a generic global search box used
 // to sit — most pages had nothing wired to actually search, and the ones
@@ -334,14 +335,21 @@ function AppShellInner({
         <div className="sidebar-brand">
           {branding?.logoUrl ? (
             <div className="mark has-logo" style={{ backgroundImage: `url('${branding.logoUrl}')` }} aria-hidden />
+          ) : !branding?.name || branding.name === "BrandGills" ? (
+            // The BrandGills AI logo; the gold "AI" mark stands in when the sidebar is folded.
+            <div className="mark has-logo brand-ai-mark" aria-hidden />
           ) : (
-            <div className="mark">{!branding?.name || branding.name === "BrandGills" ? "BG" : initialsOf(branding.name)}</div>
+            <div className="mark">{initialsOf(branding.name)}</div>
           )}
           <div className="brand-text">
-            <div className="name">
-              {branding?.name || "BrandGills"}
-              <span style={{ color: "var(--color-gold)" }}>.</span>
-            </div>
+            {!branding?.logoUrl && (!branding?.name || branding.name === "BrandGills") ? (
+              <BrandLogo className="sidebar-logo" priority />
+            ) : (
+              <div className="name">
+                {branding?.name || "BrandGills"}
+                <span style={{ color: "var(--color-gold)" }}>.</span>
+              </div>
+            )}
             <div className="tag">{isAdmin ? "Admin Console" : branding?.tagline || "AI Marketing Platform"}</div>
           </div>
         </div>
@@ -552,7 +560,7 @@ function AppShellInner({
           )}
           <div className="topbar-actions">
             {(role === "creator" || role === "brand") && <SearchPalette />}
-            {isAdmin && topbarExtra}
+            {(isAdmin || role === "sales") && topbarExtra}
             {isAdmin && systemStatus && (
               <Link
                 href="/admin/settings#integrations"

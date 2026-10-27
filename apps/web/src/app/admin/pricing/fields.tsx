@@ -7,6 +7,8 @@ export interface PackageRow {
   credits: number;
   price_inr: number;
   tag: string | null;
+  /** Missing before migration 0072 (then everyone). */
+  audience?: string | null;
   active: boolean;
   sort_order: number;
 }
@@ -18,13 +20,35 @@ export const TAG_OPTIONS = [
   { value: "max_savings", label: "Max Savings" },
 ];
 
+export const PACKAGE_AUDIENCES = [
+  { value: "creator", label: "Creator" },
+  { value: "brand", label: "Brand" },
+  { value: "agency", label: "Agency" },
+  { value: "all", label: "Everyone" },
+];
+
+export const audienceLabel = (a: string | null | undefined) => PACKAGE_AUDIENCES.find((x) => x.value === (a || "all"))?.label ?? "Everyone";
+
 export function PackageFields({ pkg }: { pkg?: PackageRow }) {
   return (
     <>
       <FormSection title="Package" hint="What users see on Wallet → Buy Credits.">
-        <div className="field">
-          <label htmlFor="label">Name</label>
-          <input id="label" name="label" defaultValue={pkg?.label} placeholder="e.g. Growth Pack" required />
+        <div className="adm-fields-2">
+          <div className="field">
+            <label htmlFor="label">Name</label>
+            <input id="label" name="label" defaultValue={pkg?.label} placeholder="e.g. Growth Pack" required />
+          </div>
+          <div className="field">
+            <label htmlFor="audience">Available to</label>
+            <select id="audience" name="audience" defaultValue={pkg?.audience || "all"}>
+              {PACKAGE_AUDIENCES.map((a) => (
+                <option key={a.value} value={a.value}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+            <div className="hint">The package shows only on that portal&apos;s Wallet → Buy Credits.</div>
+          </div>
         </div>
         <div className="adm-fields-2">
           <div className="field">

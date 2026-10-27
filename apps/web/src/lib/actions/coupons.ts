@@ -3,6 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { checkCoupon, normalizeCouponCode } from "@/lib/coupons";
+import { planFits } from "@/lib/plan-audience";
 
 // Members type a coupon code on the membership plans. This checks it against
 // every plan they can buy, so each plan card can show its own discounted price.
@@ -20,7 +21,7 @@ export async function previewCoupon(rawCode: string): Promise<CouponPreview> {
   const profile = await getCurrentProfile();
 
   const { data: plans } = await createAdminClient().from("membership_plans").select("id, price_inr, audience").eq("active", true);
-  const mine = ((plans ?? []) as { id: string; price_inr: number; audience: string }[]).filter((p) => p.audience === "all" || (p.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency"));
+  const mine = ((plans ?? []) as { id: string; price_inr: number; audience: string }[]).filter((p) => planFits(p, profile));
 
   const result: Record<string, PlanOffer> = {};
   let first: Extract<Awaited<ReturnType<typeof checkCoupon>>, { ok: true }> | null = null;

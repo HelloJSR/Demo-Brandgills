@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AuthFloaties } from "./AuthFloaties";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export function AuthShell({ wide, children }: { wide?: boolean; children: ReactNode }) {
   return (
@@ -17,12 +18,8 @@ export function AuthLogo() {
   return (
     <>
       <div className="auth-logo">
-        <div className="mark">BG</div>
-        <div className="name">
-          BrandGills<span>.</span>
-        </div>
+        <BrandLogo kind="full" tone="onDark" priority />
       </div>
-      <div className="auth-tagline">AI Powered Marketing Platform</div>
     </>
   );
 }

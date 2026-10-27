@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext, isLive, monthlySeries } from "@/lib/sales-portal";
+import { getSalesContext, isLive, monthlySeries, scopeSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionCard } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
@@ -11,7 +12,7 @@ const ITEM_LABEL: Record<string, string> = { creator_membership: "Creator member
 // §4.22 "website-wise, membership-wise, service-wise and sales-person-wise reports" — for this member and their team.
 export default async function SalesReportsPage() {
   const me = await requireRole("sales");
-  const ctx = await getSalesContext(me);
+  const ctx = scopeSalesContext(await getSalesContext(me), await getSalesLocation());
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
   const own = ctx.sales.filter((s) => s.level === 0 && isLive(s));
 

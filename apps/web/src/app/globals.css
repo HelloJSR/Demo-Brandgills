@@ -136,7 +136,8 @@
 :root[data-theme="light"] {
   --color-black: #1c1913;
   --color-black-soft: #2c2820;
-  --color-on-accent: #ffffff;
+  /* Dark ink on gold buttons and badges, in both themes. */
+  --color-on-accent: #111820;
   --color-gold: #D9A856;
   --color-gold-light: #F8CC5C;
   --color-gold-soft: rgba(217, 168, 86, 0.12);
@@ -12052,3 +12053,85 @@ tr.drw-row:focus-visible {
 .spr-hint { color: var(--color-muted); }
 .spr-err { color: var(--color-danger); }
 .spr-ok { color: var(--color-success); }
+
+/* ============================================================================
+   BrandGills AI logo (components/brand/BrandLogo.tsx): the white-text logo in
+   dark mode, the black-text logo in light mode.
+   ========================================================================== */
+.bg-logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+.bg-logo img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+.bg-logo .for-light {
+  display: none;
+}
+:root[data-theme="light"] .bg-logo.tone-auto .for-dark,
+.bg-logo.tone-onLight .for-dark {
+  display: none;
+}
+:root[data-theme="light"] .bg-logo.tone-auto .for-light,
+.bg-logo.tone-onLight .for-light {
+  display: block;
+}
+
+/* Sidebar: a compact wordmark with a fine gold rule and spaced caption when open, the gold "AI" mark when folded. */
+.sidebar-brand .sidebar-logo {
+  height: 15px;
+  margin: 1px 0 0;
+}
+#app .sidebar-brand .brand-text:has(.sidebar-logo) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+#app .sidebar-brand .brand-text:has(.sidebar-logo) .tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  line-height: 1;
+}
+#app .sidebar-brand .brand-text:has(.sidebar-logo) .tag::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: var(--color-gold);
+  opacity: 0.8;
+}
+#app .sidebar-brand .mark.brand-ai-mark {
+  display: none;
+  background: transparent url("/brand/mark-ai.png") center / contain no-repeat;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  box-shadow: none;
+}
+#app .sidebar.collapsed .sidebar-brand .mark.brand-ai-mark {
+  display: block;
+}
+
+/* Sign-in screens (always dark). */
+.auth-brand-logo .bg-logo {
+  height: 30px;
+}
+.auth-logo .bg-logo {
+  height: 52px;
+}
+
+.public-logo .bg-logo {
+  height: 24px;
+}
+.inv-logo .bg-logo {
+  height: 26px;
+}

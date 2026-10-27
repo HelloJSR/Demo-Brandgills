@@ -257,6 +257,8 @@ export interface CreditPackage {
   credits: number;
   priceInr: number;
   tag?: "popular" | "best_value" | "max_savings";
+  /** Who can buy it: creators, brands, agencies, or everyone (Admin → Credits & Commission). */
+  audience?: "creator" | "brand" | "agency" | "all";
 }
 export const CREDIT_PACKAGES: CreditPackage[] = [
   { id: "starter", label: "Starter Pack", credits: 50, priceInr: 499 },
@@ -730,6 +732,8 @@ export interface PlatformSettings {
     support_phone: string;
     maintenance_mode: boolean;
     session_timeout_minutes: number;
+    /** People can reset their own password from the sign-in page (off = they ask, and an admin resets it). */
+    self_password_reset: boolean;
   };
   /** Look of the platform: sidebar logo, browser tab icon, accent colour. */
   branding: {
@@ -1353,6 +1357,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     support_phone: "",
     maintenance_mode: false,
     session_timeout_minutes: 60,
+    self_password_reset: true,
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
   billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
@@ -1410,7 +1415,7 @@ export interface MembershipPlan {
   access?: Record<string, FeatureConfig> | null;
   id: string;
   name: string;
-  audience: "creator" | "brand" | "all";
+  audience: "creator" | "brand" | "agency" | "all";
   price_inr: number;
   duration_days: number;
   credits_included: number;

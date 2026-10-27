@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/platform-settings";
+import { planFits } from "@/lib/plan-audience";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { activateMembership } from "@/lib/membership";
@@ -31,6 +32,7 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   // ones can be bought.
   const pkg = (await getCreditPackages()).find((p) => p.id === packageId);
   if (!pkg) return { error: "Select a credit package." };
+  if (!planFits({ audience: pkg.audience ?? "all" }, profile)) return { error: "This credit package isn't available for your account type." };
   // With Razorpay connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
   if (razorpayConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
 

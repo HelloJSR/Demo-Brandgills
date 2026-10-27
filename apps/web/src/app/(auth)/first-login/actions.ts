@@ -56,3 +56,13 @@ export async function setFirstPassword(_prev: FirstLoginState, formData: FormDat
   // "/" routes every signed-in account to its own dashboard.
   redirect("/");
 }
+
+/** After a reset link: a password chosen this way also replaces any one-time password an admin had set. */
+export async function finishPasswordReset(): Promise<void> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !mustChangePassword(user.app_metadata)) return;
+  await createAdminClient().auth.admin.updateUserById(user.id, { app_metadata: { [MUST_CHANGE_PASSWORD]: false } });
+}

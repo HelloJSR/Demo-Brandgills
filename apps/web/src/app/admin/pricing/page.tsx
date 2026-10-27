@@ -5,8 +5,7 @@ import { StatusBadge } from "@/components/admin/AdminUi";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtAdmin } from "@/lib/format";
-import { CAMPAIGN_TYPES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
-import { TAG_OPTIONS, type PackageRow } from "./fields";
+import { TAG_OPTIONS, audienceLabel, type PackageRow } from "./fields";
 
 // Monetisation controls (§4.10, §4.11, §4.18): credit packages, commission
 // per campaign type and payout rules. Read-only overview — every edit opens
@@ -15,10 +14,9 @@ export default async function AdminPricingPage() {
   const supabase = await createClient();
   const [settings, { data: packages }] = await Promise.all([
     getPlatformSettings(),
-    supabase.from("credit_packages").select("id, label, credits, price_inr, tag, active, sort_order").order("sort_order"),
+    supabase.from("credit_packages").select("*").order("sort_order"),
   ]);
   const rows = (packages ?? []) as PackageRow[];
-  const overrides = CAMPAIGN_TYPES.filter((t) => settings.commission.by_campaign_type[t] != null);
   const tagLabel = (tag: string | null) => TAG_OPTIONS.find((t) => t.value === (tag ?? ""))?.label;
 
   return (
@@ -47,7 +45,9 @@ export default async function AdminPricingPage() {
                 </span>
                 <div className="adm-summary-title">
                   <h4>{p.label}</h4>
-                  <p>{p.tag ? tagLabel(p.tag) : "No tag"} · order {p.sort_order}</p>
+                  <p>
+                    For {audienceLabel(p.audience)} · {p.tag ? tagLabel(p.tag) : "No tag"} · order {p.sort_order}
+                  </p>
                 </div>
                 <StatusBadge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Hidden"}</StatusBadge>
               </div>
@@ -98,37 +98,6 @@ export default async function AdminPricingPage() {
           <div className="adm-summary-foot">
             <span />
             <Link href="/admin/pricing/commission" className="btn btn-secondary btn-sm">
-              <Icon name="edit" size={13} /> Edit
-            </Link>
-          </div>
-        </div>
-
-        <div className="adm-summary">
-          <div className="adm-summary-top">
-            <span className="adm-summary-icon">
-              <Icon name="wallet" size={16} />
-            </span>
-            <div className="adm-summary-title">
-              <h4>Payout rules</h4>
-              <p>Creator withdrawals</p>
-            </div>
-          </div>
-          <div className="adm-price">
-            {settings.payouts.min_withdrawal_inr > 0 ? fmtAdmin(settings.payouts.min_withdrawal_inr) : "No minimum"} <small>minimum withdrawal</small>
-          </div>
-          <div className="adm-summary-rows">
-            <div>
-              <span>Secured-funds release</span>
-              <b>On brand approval</b>
-            </div>
-            <div>
-              <span>Credit validity</span>
-              <b>{settings.credits.validity_days > 0 ? `${settings.credits.validity_days} days` : "Never expire"}</b>
-            </div>
-          </div>
-          <div className="adm-summary-foot">
-            <span />
-            <Link href="/admin/pricing/payouts" className="btn btn-secondary btn-sm">
               <Icon name="edit" size={13} /> Edit
             </Link>
           </div>

@@ -241,11 +241,11 @@ export function SalesTeamBoard({
             <span className="stx-kpi-ic">
               <Icon name="dirham" size={15} />
             </span>
-            <small>Your team overrides</small>
+            <small>Your Team Sales</small>
           </div>
           <b>{money(overridesAll)}</b>
           <div className="stx-kpi-foot">
-            <em>{overridePcts.length ? overridePcts.map((p, i) => `L${i + 1} ${p}%`).join(" · ") : "No override levels set"}</em>
+            <em>{overridePcts.length ? overridePcts.map((p, i) => `L${i + 1} ${p}%`).join(" · ") : "No Team Sales levels set"}</em>
             <Sparkline values={overridesHistory} />
           </div>
         </div>

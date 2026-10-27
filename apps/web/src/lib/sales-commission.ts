@@ -105,7 +105,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
         customer_name: input.customerName ?? null,
         source: input.source,
         item_type: input.itemType,
-        item_label: `${input.itemLabel} — team override (Level ${level}, sold by ${sellerName})`,
+        item_label: `${input.itemLabel} — Team Sales (Level ${level}, sold by ${sellerName})`,
         sale_amount: input.saleAmount,
         commission_pct: pct,
         commission_amount: amount,

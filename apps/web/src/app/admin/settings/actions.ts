@@ -37,6 +37,7 @@ function parseSection(section: Section, fd: FormData): object | string {
         support_phone: text(fd, "support_phone"),
         maintenance_mode: bool(fd, "maintenance_mode"),
         session_timeout_minutes: timeout,
+        self_password_reset: bool(fd, "self_password_reset"),
       };
     }
     case "commission": {

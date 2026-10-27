@@ -4,13 +4,13 @@ import { AdminFormPage } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { fmtAdmin } from "@/lib/format";
-import { PackageFields, type PackageRow } from "../../fields";
+import { PackageFields, audienceLabel, type PackageRow } from "../../fields";
 import { saveCreditPackage } from "../../actions";
 
 export default async function EditCreditPackagePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data } = await supabase.from("credit_packages").select("id, label, credits, price_inr, tag, active, sort_order").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("credit_packages").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const pkg = data as PackageRow;
 
@@ -25,7 +25,7 @@ export default async function EditCreditPackagePage({ params }: { params: Promis
         <>
           <StatusBadge tone={pkg.active ? "success" : "neutral"}>{pkg.active ? "Active" : "Hidden"}</StatusBadge>
           <span>
-            {pkg.credits} credits · {fmtAdmin(Number(pkg.price_inr))} · {fmtAdmin(Number(pkg.price_inr) / pkg.credits)} per credit
+            {audienceLabel(pkg.audience)} · {pkg.credits} credits · {fmtAdmin(Number(pkg.price_inr))} · {fmtAdmin(Number(pkg.price_inr) / pkg.credits)} per credit
           </span>
         </>
       }

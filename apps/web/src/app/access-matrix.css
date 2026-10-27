@@ -80,7 +80,7 @@
 }
 .fm-portal-tab.active .fm-portal-icon {
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
 }
 .fm-stats {
   display: grid;

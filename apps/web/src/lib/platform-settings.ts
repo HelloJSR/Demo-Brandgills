@@ -80,13 +80,15 @@ interface CreditPackageRow {
   credits: number;
   price_inr: number;
   tag: CreditPackage["tag"] | null;
+  audience?: CreditPackage["audience"] | null;
 }
 
 /** Active credit packages, in the admin's display order. */
 export const getCreditPackages = cache(async (): Promise<CreditPackage[]> => {
   const { data } = await createAdminClient()
     .from("credit_packages")
-    .select("id, label, credits, price_inr, tag")
+    // "*": the audience column only exists once migration 0072 has been run.
+    .select("*")
     .eq("active", true)
     .order("sort_order", { ascending: true });
   return ((data ?? []) as CreditPackageRow[]).map((p) => ({
@@ -95,5 +97,6 @@ export const getCreditPackages = cache(async (): Promise<CreditPackage[]> => {
     credits: p.credits,
     priceInr: Number(p.price_inr),
     tag: p.tag ?? undefined,
+    audience: p.audience ?? "all",
   }));
 });

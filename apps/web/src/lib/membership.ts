@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordSaleWithOverrides } from "@/lib/sales-commission";
 import { recordRedemption, type RedeemedCoupon } from "@/lib/coupons";
 import type { Profile } from "@brandgills/shared";
+import { planFits } from "@/lib/plan-audience";
 
 export type MembershipResult = { error: string } | { success: string };
 
@@ -24,7 +25,7 @@ export async function activateMembership(profile: Profile, planId: string, paidI
     .eq("id", planId)
     .maybeSingle();
   if (!plan || !plan.active) return { error: "This plan isn't available." };
-  const audienceOk = plan.audience === "all" || (plan.audience === "creator" ? profile.account_type === "creator" : profile.account_type === "brand" || profile.account_type === "agency");
+  const audienceOk = planFits(plan, profile);
   if (!audienceOk) return { error: "This plan isn't available for your account type." };
 
   const price = paidInr ?? Number(plan.price_inr);

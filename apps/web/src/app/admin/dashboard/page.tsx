@@ -12,9 +12,9 @@ import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtAdmin, fmtDate, fmtRelativeTime, initialsOf, nowMs } from "@/lib/format";
 
 const ROLE_COLORS: Record<string, string> = {
-  creator: "var(--adm-ai-1)",
+  creator: "var(--color-info)",
   brand: "var(--adm-accent)",
-  agency: "var(--adm-ai-2)",
+  agency: "#9b7be0",
   sales: "var(--adm-teal)",
   admin: "#64748b",
   other: "#94a3b8",

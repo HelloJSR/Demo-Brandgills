@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { NETWORK_DEPTH, getSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
+import { NETWORK_DEPTH, getSalesContext, scopeSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
@@ -31,7 +32,7 @@ const levelLabel = (n: number) => `Level ${n}`;
 export default async function SalesCustomersPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const me = await requireRole("sales");
-  const ctx = await getSalesContext(me);
+  const ctx = scopeSalesContext(await getSalesContext(me), await getSalesLocation());
   const view: View = params.view === "direct" || params.view === "network" ? params.view : "all";
   const page = pageFrom(params.page);
   const q = (params.q ?? "").trim().toLowerCase();
@@ -59,12 +60,12 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
 
   return (
     <div>
-      <PageHeader title="My Customers" sub="Your client portfolio: accounts you sourced directly, and accounts your sales team sourced, which earn you a team override." />
+      <PageHeader title="My Customers" sub="Your client portfolio: accounts you sourced directly, and accounts your sales team sourced, which earn you a Team Sales commission." />
       <div className="grid grid-4 mb-16">
         <MetricCard label="Total accounts" value={all.length} icon="users" note={`${active(all)} active clients`} />
         <MetricCard label="Direct accounts" value={direct.length} icon="target" note={`${active(direct)} active · ${money(earned(direct))} earned`} />
         <MetricCard label="Network accounts" value={network.length} icon="sales" note={`${active(network)} active · ${NETWORK_DEPTH} team levels`} />
-        <MetricCard label="Commission earned" value={money(earned(all))} icon="dirham" note={`${money(earned(network))} from team overrides`} />
+        <MetricCard label="Commission earned" value={money(earned(all))} icon="dirham" note={`${money(earned(network))} from Team Sales`} />
       </div>
 
       <div className="tabs scx-tabs">
@@ -180,7 +181,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                           items={[
                             { label: "Account type", value: c.kind },
                             { label: "Source", value: sourceText(c) },
-                            ...(c.source === "network" ? [{ label: "Your override", value: c.overridePct != null ? `${c.overridePct}% of each sale` : "Not set for this level" }] : []),
+                            ...(c.source === "network" ? [{ label: "Your Team Sales share", value: c.overridePct != null ? `${c.overridePct}% of each sale` : "Not set for this level" }] : []),
                             { label: "Signed up", value: fmtDate(c.joinedAt) },
                             { label: "Account status", value: c.status.replace(/_/g, " ") },
                             { label: "Current membership", value: c.membershipPlan || "None" },
@@ -319,7 +320,7 @@ function AgentGroup({
           <b>{agent.name}</b>
           <small>
             {levelLabel(agent.depth)} · {parent ? `recruited by ${parent}` : agent.depth === 1 ? "your direct recruit" : "in your team"}
-            {overridePct != null ? ` · ${overridePct}% override` : ""}
+            {overridePct != null ? ` · ${overridePct}% Team Sales` : ""}
           </small>
         </span>
         <span className="scx-stats">
@@ -349,7 +350,7 @@ function AgentGroup({
                 <th>Stage</th>
                 <th>Membership</th>
                 <th>Revenue</th>
-                <th>Your override</th>
+                <th>Your Team Sales %</th>
               </tr>
             </thead>
             <tbody>

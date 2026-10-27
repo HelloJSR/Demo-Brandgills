@@ -10,19 +10,21 @@ import { fmtDate } from "@/lib/format";
 import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
 import { referralDiscountFor } from "@/lib/referral";
 import type { MembershipPlan, Profile } from "@brandgills/shared";
+import { planAudiencesFor } from "@/lib/plan-audience";
+import { nowMs } from "@/lib/format";
 
 /** The brand's membership: where it stands, how much of the plan is used, and the plans to choose from. */
 export async function MembershipRequired({ profile, usage = [] }: { profile: Profile; usage?: PlanUsageRow[] }) {
   const supabase = await createClient();
   const [{ data: plans }, settings, referral] = await Promise.all([
-    supabase.from("membership_plans").select("*").eq("active", true).in("audience", profile.account_type === "creator" ? ["creator", "all"] : ["brand", "all"]).order("sort_order"),
+    supabase.from("membership_plans").select("*").eq("active", true).in("audience", planAudiencesFor(profile)).order("sort_order"),
     getPlatformSettings(),
     referralDiscountFor(profile),
   ]);
   const list = (plans ?? []) as MembershipPlan[];
   const isCreator = profile.account_type === "creator";
   const active = hasActiveMembership(profile);
-  const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - Date.now()) / 86_400_000)) : null;
+  const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - nowMs()) / 86_400_000)) : null;
   const current = active ? list.find((p) => p.name === profile.membership_plan) : undefined;
   const periodDays = current?.duration_days ?? 30;
   const elapsedPct = active && daysLeft !== null ? Math.min(100, Math.max(0, Math.round(((periodDays - daysLeft) / periodDays) * 100))) : 0;

@@ -6,6 +6,7 @@ import { fmtCurrencyLocalized, currencyForCountry } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { Icon } from "@/components/icons/Icon";
 import { PrintButton } from "@/components/wallet/PrintButton";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 // A single printable invoice (the browser's Print → Save as PDF makes the file).
 export default async function CreatorInvoicePage({ params }: { params: Promise<{ id: string }> }) {
@@ -29,7 +30,7 @@ export default async function CreatorInvoicePage({ params }: { params: Promise<{
         <header className="inv-doc-head">
           <div>
             <div className="inv-logo">
-              BrandGills<span>.</span>
+              <BrandLogo tone="onLight" />
             </div>
             <small>Issued through BrandGills secure payments</small>
           </div>

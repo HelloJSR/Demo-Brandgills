@@ -332,15 +332,15 @@
 }
 #app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active .nav-ic-tile {
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-ai-1) 35%, transparent);
 }
 #app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active .nav-ic-tile .nav-ic {
-  color: #fff;
+  color: #111820;
 }
 #app:is(.portal-creator, .portal-brand) .sidebar .nav-item.active .nav-badge {
   background: var(--adm-ai-2);
-  color: #fff;
+  color: #111820;
 }
 
 /* ============================================================================

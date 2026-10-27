@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { commissionStatusLabel, getSalesContext, salesSummary } from "@/lib/sales-portal";
+import { commissionStatusLabel, getSalesContext, salesSummary, scopeSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
@@ -20,7 +21,7 @@ const TONE: Record<string, string> = { pending: "warning", approved: "info", pai
 export default async function SalesCommissionsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const me = await requireRole("sales");
-  const ctx = await getSalesContext(me);
+  const ctx = scopeSalesContext(await getSalesContext(me), await getSalesLocation());
   const s = salesSummary(ctx);
   const page = pageFrom(params.page);
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
@@ -38,7 +39,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
 
   return (
     <div>
-      <PageHeader title="Sales & Commissions" sub="Every sale credited to you and every team override, with where its commission is in the approve → pay flow." />
+      <PageHeader title="Sales & Commissions" sub="Every sale credited to you and every Team Sales commission, with where its commission is in the approve → pay flow." />
       <SalesPayoutRequestCard
         availableLabel={money(payout.available)}
         feeLabel={payout.fee > 0 ? money(payout.fee) : null}
@@ -83,7 +84,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               label: "Type",
               options: [
                 { value: "direct", label: "My own sales" },
-                { value: "team", label: "Team overrides" },
+                { value: "team", label: "Team Sales" },
               ],
             },
             {

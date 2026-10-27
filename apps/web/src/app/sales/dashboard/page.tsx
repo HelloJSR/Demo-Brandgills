@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { commissionStatusLabel, getSalesContext, isLive, monthlySeries, salesSummary } from "@/lib/sales-portal";
+import { commissionStatusLabel, getSalesContext, isLive, monthlySeries, salesSummary, scopeSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
+import { countryName, parseLocation } from "@/lib/geo-regions";
 import { AreaChart, Donut } from "@/components/admin/AdminCharts";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { DataTable } from "@/components/ui/DataTable";
@@ -14,7 +16,8 @@ const STATUS_TONE: Record<string, string> = { pending: "warning", approved: "inf
 
 export default async function SalesDashboardPage() {
   const me = await requireRole("sales");
-  const ctx = await getSalesContext(me);
+  const location = await getSalesLocation();
+  const ctx = scopeSalesContext(await getSalesContext(me), location);
   const s = salesSummary(ctx);
   const money = (n: number | null) => (n == null ? "—" : fmtCurrencyLocalized(n, me.country));
   const series = monthlySeries(ctx, 6);
@@ -44,12 +47,30 @@ export default async function SalesDashboardPage() {
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, 5);
 
+  // With a place picked in the top bar: its customers, split by state (or by city once a state is picked).
+  const place = location ? [location.city, location.state, countryName(location.country)].filter(Boolean).join(", ") : null;
+  const areas = (() => {
+    if (!location) return [];
+    const groups = new Map<string, { name: string; customers: number; buyers: number; revenue: number }>();
+    for (const c of [...ctx.customers, ...ctx.networkCustomers]) {
+      const region = parseLocation(c.place);
+      const name = (location.state ? region.city : region.state) || "Not specified";
+      const g = groups.get(name) ?? { name, customers: 0, buyers: 0, revenue: 0 };
+      g.customers++;
+      if (c.purchases > 0) g.buyers++;
+      g.revenue += c.revenue;
+      groups.set(name, g);
+    }
+    return Array.from(groups.values()).sort((a, b) => b.customers - a.customers || b.revenue - a.revenue);
+  })();
+
   return (
     <div className="adm-dash">
       <section className="adm-hero">
         <div className="adm-hero-main">
           <div className="adm-hero-eyebrow">
             <span className="adm-live-dot" /> Sales overview · {today}
+            {place && <> · {place}</>}
           </div>
           <h2>Welcome back, {firstName}</h2>
           <p>
@@ -113,6 +134,43 @@ export default async function SalesDashboardPage() {
         ))}
       </div>
 
+      {location && (
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <div>
+              <h3>Customers in {place}</h3>
+              <p>Registered accounts in this {location.state ? "state, city by city" : "country, state by state"} · change or clear it from the top bar</p>
+            </div>
+          </div>
+          {areas.length === 0 ? (
+            <p className="text-sm text-muted">No customers registered here yet.</p>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="dtable">
+                <thead>
+                  <tr>
+                    <th>{location.state ? "City" : "State"}</th>
+                    <th>Customers</th>
+                    <th>Bought a plan</th>
+                    <th>Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {areas.map((a) => (
+                    <tr key={a.name}>
+                      <td>{a.name}</td>
+                      <td>{a.customers}</td>
+                      <td>{a.buyers}</td>
+                      <td>{money(a.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="adm-grid adm-grid-2-1">
         <div className="adm-panel">
           <div className="adm-panel-head">
@@ -136,7 +194,7 @@ export default async function SalesDashboardPage() {
           <Donut
             centerLabel="sales"
             segments={[
-              { label: "Creator memberships", value: byType("creator_membership"), color: "var(--adm-ai-1)" },
+              { label: "Creator memberships", value: byType("creator_membership"), color: "var(--color-info)" },
               { label: "Brand memberships", value: byType("brand_membership"), color: "var(--color-gold)" },
               { label: "On-site services", value: byType("onsite_service"), color: "var(--adm-teal)" },
               { label: "Other", value: byType("other"), color: "var(--color-muted)" },
@@ -267,7 +325,7 @@ export default async function SalesDashboardPage() {
         <div className="adm-panel-head">
           <div>
             <h3>Recent sales & commissions</h3>
-            <p>Newest first — your own sales and your team overrides</p>
+            <p>Newest first — your own sales and your Team Sales</p>
           </div>
           <Link href="/sales/commissions" className="adm-link">
             All <Icon name="chevronRight" size={12} />
@@ -292,7 +350,7 @@ export default async function SalesDashboardPage() {
               <DetailSection title="Sale">
                 <DetailList
                   items={[
-                    { label: "Type", value: r.level > 0 ? `Team override · level ${r.level}` : "Your own sale" },
+                    { label: "Type", value: r.level > 0 ? `Team Sales · level ${r.level}` : "Your own sale" },
                     { label: "Customer", value: r.customer_name || "—" },
                     { label: "Website", value: r.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
                     { label: "Sale amount", value: money(Number(r.sale_amount)) },

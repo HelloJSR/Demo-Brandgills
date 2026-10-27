@@ -13,6 +13,7 @@ function revalidateWallets() {
   revalidatePath("/admin/pricing");
   revalidatePath("/brand/wallet");
   revalidatePath("/creator/wallet");
+  revalidatePath("/agency/wallet");
 }
 
 // Create (packageId = null) or update a credit package (§4.10 "Administrators
@@ -26,17 +27,20 @@ export async function saveCreditPackage(packageId: string | null, _prev: AdminAc
   const tag = String(formData.get("tag") ?? "");
   const sortOrder = Math.round(Number(formData.get("sort_order") ?? 0)) || 0;
   const active = formData.get("active") === "on";
+  const audience = String(formData.get("audience") ?? "all");
 
   if (!label) return { error: "Give the package a name." };
   if (!(credits > 0)) return { error: "Credits must be at least 1." };
   if (!(price >= 0)) return { error: "Enter a valid price." };
+  if (!["creator", "brand", "agency", "all"].includes(audience)) return { error: "Choose who the package is for." };
 
-  const row = { label, credits, price_inr: price, tag: TAGS.includes(tag) ? tag : null, sort_order: sortOrder, active };
+  const row = { label, credits, price_inr: price, tag: TAGS.includes(tag) ? tag : null, sort_order: sortOrder, active, audience };
+  const missingColumn = (e: { message: string }) => /audience/i.test(e.message) && /column|schema cache/i.test(e.message);
   const supabase = await createClient();
 
   if (packageId) {
     const { error } = await supabase.from("credit_packages").update(row).eq("id", packageId);
-    if (error) return { error: error.message };
+    if (error) return { error: missingColumn(error) ? "Run migration 0072_credit_package_audience.sql in Supabase first, then save again." : error.message };
   } else {
     const id =
       label
@@ -45,7 +49,7 @@ export async function saveCreditPackage(packageId: string | null, _prev: AdminAc
         .replace(/^-|-$/g, "")
         .slice(0, 40) || "pack";
     const { error } = await supabase.from("credit_packages").insert({ id: `${id}-${Date.now().toString(36)}`, ...row });
-    if (error) return { error: error.message };
+    if (error) return { error: missingColumn(error) ? "Run migration 0072_credit_package_audience.sql in Supabase first, then save again." : error.message };
   }
 
   await logAdminAction(admin.id, packageId ? "credit_package.update" : "credit_package.create", { entityType: "credit_package", entityId: packageId ?? label, metadata: row });

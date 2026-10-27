@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 // Minimal chrome for the public CMS pages (terms, privacy, FAQ, blog).
 export function PublicShell({ children }: { children: ReactNode }) {
@@ -7,7 +8,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <div className="public-shell">
       <header className="public-header">
         <Link href="/" className="public-logo">
-          BrandGills<span style={{ color: "var(--color-gold)" }}>.</span>
+          <BrandLogo priority />
         </Link>
         <nav className="public-nav">
           <Link href="/blog">Blog</Link>

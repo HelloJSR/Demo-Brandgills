@@ -179,6 +179,11 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "transactions", label: "Transactions & Revenue", icon: "dirham", href: "/admin/transactions" },
         { id: "withdrawals", label: "Payout Requests", icon: "wallet", href: "/admin/withdrawals" },
         { id: "invoices", label: "Invoices & Refunds", icon: "list", href: "/admin/invoices" },
+      ],
+    },
+    {
+      section: "Memberships",
+      items: [
         { id: "memberships", label: "Membership Plans", icon: "loyalty", href: "/admin/memberships" },
         { id: "coupons", label: "Membership Coupons", icon: "star", href: "/admin/coupons" },
         { id: "pricing", label: "Credits & Commission", icon: "target", href: "/admin/pricing" },
@@ -211,7 +216,13 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
   ],
   // Sales portal — proposal §4.22 (admin-console look).
   sales: [
-    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" }] },
+    {
+      section: "Overview",
+      items: [
+        { id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/sales/dashboard" },
+        { id: "calendar", label: "Events", icon: "calendar", href: "/sales/calendar" },
+      ],
+    },
     {
       section: "Selling",
       items: [

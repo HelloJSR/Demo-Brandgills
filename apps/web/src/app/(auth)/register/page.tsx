@@ -10,6 +10,7 @@ import { checkReferralCode, registerAction, type ActionState, type ReferralCheck
 import { SIGNUP_OPTIONS, SIGNUP_OPTION_META, type SignupOption } from "@brandgills/shared";
 import { DIAL_CODES } from "@/lib/currency";
 import { CountrySelect } from "@/components/ui/CountrySelect";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 const CREATOR_CATEGORIES = ["Beauty", "Technology", "Food", "Fashion", "Fitness", "Gaming"];
 const BRAND_INDUSTRIES = ["Beauty & Personal Care", "Apparel", "F&B", "Electronics", "FinTech"];
@@ -160,10 +161,7 @@ function RegisterForm() {
       <div className="auth-split-card">
         <aside className="auth-brand-panel">
           <div className="auth-brand-logo">
-            <div className="mark">BG</div>
-            <div className="name">
-              BrandGills<span>.</span>
-            </div>
+            <BrandLogo tone="onDark" priority />
           </div>
           <h1 className="auth-brand-headline tight">
             Create your <em className="inline">account</em>

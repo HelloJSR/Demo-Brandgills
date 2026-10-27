@@ -473,7 +473,7 @@ function AgentForm({
                   <dt>Their commission</dt>
                   <dd>{standardPct}% standard</dd>
                   <dt>You earn on them</dt>
-                  <dd>{level <= overridePcts.length ? `${overridePcts[level - 1]}% override` : `No override at L${level}`}</dd>
+                  <dd>{level <= overridePcts.length ? `${overridePcts[level - 1]}% Team Sales` : `No Team Sales at L${level}`}</dd>
                   <dt>Your rate</dt>
                   <dd>{viewerPct}% · unchanged</dd>
                 </dl>

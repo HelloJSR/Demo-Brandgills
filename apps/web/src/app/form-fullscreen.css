@@ -12,9 +12,16 @@
   margin-left: 0;
   margin-right: 0;
 }
+/* Same gap from the side menu as the dashboard and list pages. */
 .shell-console .content > .adm-form-page {
-  padding-left: 0;
-  padding-right: 0;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+@media (max-width: 720px) {
+  .shell-console .content > .adm-form-page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }
 
 /* Roomier, richer cards */

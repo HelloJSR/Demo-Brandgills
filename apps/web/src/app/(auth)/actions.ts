@@ -9,6 +9,8 @@ import { isSupportedCountry } from "@/lib/currency";
 import { isDisposableEmail } from "@/lib/identity";
 import { findReferrer, normalizeReferralCode } from "@/lib/referral";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { notifyProfile } from "@/lib/notify";
+import { sendPasswordResetLink } from "@/lib/password-reset";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -178,21 +180,50 @@ export async function resendOtpAction(
   return { success: "A new code has been sent to your email." };
 }
 
+// One request per e-mail per minute from this server, so the form can't be used to flood someone's inbox.
+const recentResets = new Map<string, number>();
+
 export async function forgotPasswordAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const email = String(formData.get("email") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Enter the email linked to your account." };
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Enter a valid email address." };
+  const last = recentResets.get(email) ?? 0;
+  if (Date.now() - last < 60_000) return { error: "A request for this email was just sent. Wait a minute, then try again." };
+  recentResets.set(email, Date.now());
 
-  const supabase = await createClient();
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${appUrl}/reset-password`,
-  });
-  if (error) return { error: error.message };
+  const settings = await getPlatformSettings();
+  // The same answer whether or not the e-mail has an account, so the form can't be used to find out who is registered.
+  if (settings.general.self_password_reset) {
+    const res = await sendPasswordResetLink(email);
+    if (!res.ok && /rate|wait a minute/i.test(res.error)) return { error: res.error };
+    return { success: "If that email is registered, a reset link is on its way. Check your inbox (and spam folder)." };
+  }
 
-  return { success: "If that email is registered, a reset link is on its way." };
+  // Resets are approved by an admin: tell them, and they reset it from the user's page in one click.
+  // (generateLink only looks the account up here; nothing is sent.)
+  const admin = createAdminClient();
+  const { data } = await admin.auth.admin.generateLink({ type: "recovery", email });
+  const userId = data?.user?.id;
+  if (userId) {
+    const [{ data: profile }, { data: admins }] = await Promise.all([
+      admin.from("profiles").select("full_name, business_name, username, account_type").eq("id", userId).maybeSingle(),
+      admin.from("profiles").select("id").eq("account_type", "admin").limit(50),
+    ]);
+    const p = (profile ?? {}) as { full_name?: string | null; business_name?: string | null; username?: string | null; account_type?: string };
+    const who = p.full_name || p.business_name || p.username || email;
+    for (const a of (admins ?? []) as { id: string }[]) {
+      await notifyProfile(a.id, {
+        category: "support",
+        title: "Password reset requested",
+        sub: `${who} (${p.account_type ?? "account"}, ${email}) asked to reset their password.`,
+        link: `/admin/users/${userId}`,
+      });
+    }
+  }
+  return { success: "Request sent. BrandGills will e-mail you a reset link or a new password once it is approved." };
 }
 
 export async function logoutAction() {

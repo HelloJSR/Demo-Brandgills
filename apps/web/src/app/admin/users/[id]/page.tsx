@@ -15,6 +15,7 @@ import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage, type CreatorProfile, type Profile } from "@brandgills/shared";
 import { changeAccountStatus } from "../actions";
+import { PasswordResetTools } from "@/components/admin/PasswordResetTools";
 
 type TabKey = "overview" | "profile" | "social" | "documents" | "campaigns" | "collaborations" | "wallet" | "credits" | "support" | "activity" | "manage";
 
@@ -665,6 +666,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
           </div>
         )}
       </div>
+
+      {!isAdminAccount && <PasswordResetTools userId={id} name={displayName(profile)} />}
 
       <div className="grid grid-4 mb-16">
         <MetricCard label="Wallet Balance" value={fmtAdmin(Number(profile.wallet_balance ?? 0))} icon="wallet" />

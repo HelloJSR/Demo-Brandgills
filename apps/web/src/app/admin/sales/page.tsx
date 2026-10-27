@@ -496,7 +496,7 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                     <DetailList
                       items={[
                         { label: "Sales member", value: displayName(people.get(s.sales_id)) },
-                        { label: "Sold by (for overrides)", value: s.earned_from_id ? displayName(people.get(s.earned_from_id)) : null },
+                        { label: "Sold by (for Team Sales)", value: s.earned_from_id ? displayName(people.get(s.earned_from_id)) : null },
                         { label: "Customer", value: s.customer_id ? displayName(people.get(s.customer_id)) : s.customer_name || "—" },
                         { label: "Website", value: s.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
                         { label: "Product type", value: humanize(s.item_type) },

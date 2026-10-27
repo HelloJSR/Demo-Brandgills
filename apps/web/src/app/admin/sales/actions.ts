@@ -241,7 +241,7 @@ export async function recordReferralSale(_prev: AdminActionState, formData: Form
     metadata: { amount, direct: result.directCommission, overrides: result.overrides },
   });
   revalidatePath("/admin/sales");
-  const teamNote = result.overrides.length ? ` + ${result.overrides.length} team override${result.overrides.length === 1 ? "" : "s"}` : "";
+  const teamNote = result.overrides.length ? ` + ${result.overrides.length} Team Sales commission${result.overrides.length === 1 ? "" : "s"}` : "";
   return { success: `Sale recorded — ${fmtAdmin(result.directCommission ?? 0)} commission${teamNote}, pending approval.` };
 }
 
@@ -300,7 +300,7 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
     link: "/sales/dashboard",
   });
   revalidatePath("/admin/sales");
-  return { success: `${rule.title}.${voided ? ` ${voided} team override${voided === 1 ? "" : "s"} also ${status}.` : ""}` };
+  return { success: `${rule.title}.${voided ? ` ${voided} Team Sales commission${voided === 1 ? "" : "s"} also ${status}.` : ""}` };
 }
 
 // -----------------------------------------------------------------------

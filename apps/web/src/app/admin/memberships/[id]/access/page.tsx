@@ -24,7 +24,7 @@ export default async function PlanAccessPage({ params, searchParams }: { params:
   if (!data) notFound();
   const plan = data as MembershipPlan;
 
-  const portalIds: FeaturePortal[] = plan.audience === "creator" ? ["creator"] : plan.audience === "brand" ? ["brand"] : ["creator", "brand"];
+  const portalIds: FeaturePortal[] = plan.audience === "creator" ? ["creator"] : plan.audience === "brand" || plan.audience === "agency" ? ["brand"] : ["creator", "brand"];
   const portals = portalIds.map((p) => ({
     id: p,
     label: p === "creator" ? "Creator portal" : "Brand portal",

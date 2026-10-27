@@ -4,8 +4,9 @@ import type { MembershipPlan } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export const AUDIENCE_LABEL: Record<MembershipPlan["audience"], string> = {
-  creator: "Creators",
-  brand: "Brands & Agencies",
+  creator: "Creator",
+  brand: "Brand",
+  agency: "Agency",
   all: "Everyone",
 };
 

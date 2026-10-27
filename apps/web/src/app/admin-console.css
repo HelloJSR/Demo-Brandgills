@@ -25,10 +25,11 @@
   --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 
   --adm-accent: var(--color-gold);
-  --adm-ai-1: #8b6cff;
-  --adm-ai-2: #ec5fa4;
+  --adm-ai-1: #f5bb27;
+  --adm-ai-2: #d9a21b;
   --adm-teal: #22c3a6;
-  --adm-ai-grad: linear-gradient(135deg, #8b6cff 0%, #ec5fa4 52%, #f2b33d 100%);
+  /* Gold highlight: used for the current menu item, badges and hero accents. */
+  --adm-ai-grad: linear-gradient(135deg, #ffd978 0%, #f5bb27 52%, #d9a21b 100%);
   --adm-radius: 8px;
 
   background: var(--color-background);
@@ -57,10 +58,10 @@
   --shadow-sm: 0 1px 2px rgba(22, 20, 45, 0.05), 0 1px 1px rgba(22, 20, 45, 0.03);
   --shadow: 0 10px 30px rgba(22, 20, 45, 0.08);
 
-  --adm-ai-1: #6d4df2;
-  --adm-ai-2: #d9468f;
+  --adm-ai-1: #d9a21b;
+  --adm-ai-2: #b8860b;
   --adm-teal: #0f9f8a;
-  --adm-ai-grad: linear-gradient(135deg, #6d4df2 0%, #d9468f 52%, #e0a019 100%);
+  --adm-ai-grad: linear-gradient(135deg, #ffd978 0%, #f5bb27 52%, #d9a21b 100%);
 }
 
 /* ---------------------------------- Sidebar ------------------------------- */
@@ -73,9 +74,9 @@
 }
 .shell-console .sidebar-brand .mark {
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
   border-radius: 6px;
-  box-shadow: 0 6px 18px rgba(139, 108, 255, 0.35);
+  box-shadow: 0 6px 18px rgba(245, 187, 39, 0.3);
   font-size: 13px;
   letter-spacing: 0.02em;
 }
@@ -190,7 +191,7 @@
 }
 .shell-console .nav-item .nav-badge {
   background: var(--adm-ai-2);
-  color: #fff;
+  color: #111820;
   font-size: 10px;
   min-width: 18px;
   text-align: center;
@@ -206,7 +207,7 @@
 .admin-sidebar-user .avatar {
   flex: none;
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
   font-weight: 700;
 }
 .admin-sidebar-user-meta {
@@ -968,7 +969,7 @@
   align-items: center;
   justify-content: center;
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
 }
 .adm-insight-list {
   list-style: none;
@@ -1385,11 +1386,11 @@
 }
 .shell-console .nav-item.active .nav-ic-tile {
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-ai-1) 35%, transparent);
 }
 .shell-console .nav-item.active .nav-ic-tile .nav-ic {
-  color: #fff;
+  color: #111820;
 }
 .shell-console .nav-item .label {
   overflow: hidden;
@@ -1406,7 +1407,7 @@
 }
 .shell-console .nav-item.active .nav-badge {
   background: var(--adm-ai-2);
-  color: #fff;
+  color: #111820;
 }
 
 /* Collapsed rail: tiles only, centred, no group headers. */
@@ -1459,7 +1460,7 @@
   align-items: center;
   justify-content: center;
   background: var(--adm-ai-grad);
-  color: #fff;
+  color: #111820;
   box-shadow: 0 8px 20px color-mix(in srgb, var(--adm-ai-1) 28%, transparent);
 }
 .adm-form-head h2 {
@@ -4780,7 +4781,7 @@
 }
 .pa-steps span.active b {
   background: var(--color-gold);
-  color: #fff;
+  color: #111820;
 }
 .pa-steps i {
   flex: 0 0 40px;
@@ -5181,7 +5182,7 @@
   height: 56px;
   border-radius: 16px;
   background: var(--adm-ai-grad, linear-gradient(135deg, #4f8bff, #9b6bff));
-  color: #fff;
+  color: #111820;
   box-shadow: 0 8px 20px -8px rgba(90, 100, 255, 0.55);
 }
 .fm-hero .fm-stats {
@@ -5708,4 +5709,74 @@
 }
 @media (max-width: 760px) {
   .rp-kpis, .rp-row-a, .rp-row-b, .rp-row-c, .rp-quick { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Admin → user page: one-click password reset. */
+.pw-tools {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.pw-tools-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pw-tools-head > div:not(.pw-tools-actions) {
+  flex: 1;
+  min-width: 200px;
+  display: grid;
+}
+.pw-tools-head b {
+  font-size: 14px;
+}
+.pw-tools-head small {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.pw-tools-ic {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--color-on-accent);
+  background: var(--adm-ai-grad);
+}
+.pw-tools-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pw-tools .alert-banner {
+  margin-bottom: 0;
+}
+.pw-tools .alert-banner.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.pw-secret {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 6px;
+  background: var(--color-surface-alt);
+}
+.pw-secret small {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.pw-secret code {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }

@@ -10,6 +10,7 @@ export type ActionState = { error?: string; success?: string } | undefined;
 function revalidateCalendars() {
   revalidatePath("/creator/calendar");
   revalidatePath("/brand/calendar");
+  revalidatePath("/sales/calendar");
 }
 
 export async function registerForEvent(eventId: string): Promise<ActionState> {

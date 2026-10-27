@@ -8,8 +8,8 @@ import { COUNTRY_OPTIONS } from "@/lib/currency";
 // by text against a creator's profile location / a brand's headquarters,
 // because only the country is stored as a separate field on an account.
 
-import { ADMIN_LOCATION_COOKIE } from "@/lib/admin/location-cookie";
-export { ADMIN_LOCATION_COOKIE };
+import { ADMIN_LOCATION_COOKIE, SALES_LOCATION_COOKIE } from "@/lib/admin/location-cookie";
+export { ADMIN_LOCATION_COOKIE, SALES_LOCATION_COOKIE };
 const NO_MATCH = "00000000-0000-0000-0000-000000000000";
 
 export interface AdminLocation {
@@ -27,6 +27,11 @@ export function parseAdminLocation(raw: string | undefined | null): AdminLocatio
 
 export async function getAdminLocation(): Promise<AdminLocation | null> {
   return parseAdminLocation((await cookies()).get(ADMIN_LOCATION_COOKIE)?.value);
+}
+
+/** The location picked in the Sales Team top bar. */
+export async function getSalesLocation(): Promise<AdminLocation | null> {
+  return parseAdminLocation((await cookies()).get(SALES_LOCATION_COOKIE)?.value);
 }
 
 export interface LocationScope {

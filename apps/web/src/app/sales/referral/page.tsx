@@ -70,7 +70,7 @@ export default async function SalesReferralPage() {
                       <b>{p.name}</b>
                       <div className="text-xs text-muted">{p.duration_days} days</div>
                     </td>
-                    <td style={{ textTransform: "capitalize" }}>{p.audience === "all" ? "Creators & brands" : `${p.audience}s`}</td>
+                    <td style={{ textTransform: "capitalize" }}>{p.audience === "all" ? "Everyone" : p.audience === "agency" ? "Agencies" : `${p.audience}s`}</td>
                     <td>{fmtCurrencyLocalized(Number(p.price_inr), me.country)}</td>
                     <td className="admin-amount-in">{fmtCurrencyLocalized((Number(p.price_inr) * myPct) / 100, me.country)}</td>
                   </tr>
@@ -94,7 +94,7 @@ export default async function SalesReferralPage() {
             </li>
             {overrides.map((pct, i) => (
               <li key={i}>
-                <span>Team override — level {i + 1}</span>
+                <span>Team Sales — level {i + 1}</span>
                 <b>{pct}%</b>
               </li>
             ))}

@@ -63,6 +63,9 @@ export interface ReferredCustomer {
   overridePct: number | null;
   /** What the viewer has earned from this account: direct commission, or team override. */
   earned: number;
+  /** Registered country (code) and the place on their profile (a creator's location, a brand's headquarters). */
+  country: string | null;
+  place: string | null;
 }
 
 export interface TeamSaleLite {
@@ -104,7 +107,7 @@ export const getSalesContext = cache(async (me: Profile) => {
     supabase.from("referral_sales").select("*").eq("sales_id", me.id).order("created_at", { ascending: false }).limit(5000),
     supabase.from("sales_targets").select("period_start, target_amount").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
     admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at, mobile, sales_commission_pct").eq("account_type", "sales").limit(5000),
-    admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
+    admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata, country").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
     origin(),
     getPlatformSettings(),
   ]);
@@ -148,7 +151,7 @@ export const getSalesContext = cache(async (me: Profile) => {
     networkAgents.length
       ? admin
           .from("profiles")
-          .select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata, referred_by")
+          .select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata, referred_by, country")
           .in("referred_by", networkAgents.map((t) => t.id))
           .neq("account_type", "sales")
           .order("created_at", { ascending: false })
@@ -156,7 +159,20 @@ export const getSalesContext = cache(async (me: Profile) => {
       : Promise.resolve({ data: [] }),
   ]);
 
-  type CustomerRow = { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null; metadata: Record<string, unknown> | null; referred_by?: string | null };
+  type CustomerRow = { id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; created_at: string; membership_plan: string | null; metadata: Record<string, unknown> | null; referred_by?: string | null; country: string | null };
+
+  // Where each customer is: a creator's profile location, a brand's headquarters.
+  const customerIds = [...((customerRows ?? []) as CustomerRow[]), ...((networkRows ?? []) as CustomerRow[])].map((c) => c.id);
+  const placeOf = new Map<string, string>();
+  for (let i = 0; i < customerIds.length; i += 150) {
+    const chunk = customerIds.slice(i, i + 150);
+    const [{ data: cp }, { data: bp }] = await Promise.all([
+      admin.from("creator_profiles").select("profile_id, location").in("profile_id", chunk),
+      admin.from("brand_profiles").select("profile_id, headquarters").in("profile_id", chunk),
+    ]);
+    for (const r of (cp ?? []) as { profile_id: string; location: string | null }[]) if (r.location) placeOf.set(r.profile_id, r.location);
+    for (const r of (bp ?? []) as { profile_id: string; headquarters: string | null }[]) if (r.headquarters) placeOf.set(r.profile_id, r.headquarters);
+  }
   const sum = (list: { sale_amount?: number; commission_amount?: number }[], k: "sale_amount" | "commission_amount") => list.reduce((s, x) => s + Number(x[k] ?? 0), 0);
   const account = (c: CustomerRow) => ({
     id: c.id,
@@ -166,6 +182,8 @@ export const getSalesContext = cache(async (me: Profile) => {
     status: c.status,
     joinedAt: c.created_at,
     membershipPlan: c.membership_plan,
+    country: c.country,
+    place: placeOf.get(c.id) ?? null,
   });
 
   const direct = mySales.filter((s) => s.level === 0);
@@ -221,6 +239,35 @@ export const getSalesContext = cache(async (me: Profile) => {
 });
 
 export type SalesContext = Awaited<ReturnType<typeof getSalesContext>>;
+
+/** Does this customer belong to the country / state / city picked in the top bar? */
+export function inSalesLocation(c: Pick<ReferredCustomer, "country" | "place">, loc: { country: string; state: string; city: string } | null): boolean {
+  if (!loc?.country) return true;
+  if (c.country !== loc.country) return false;
+  const place = (c.place ?? "").toLowerCase();
+  if (loc.state && !place.includes(loc.state.toLowerCase())) return false;
+  if (loc.city && !place.includes(loc.city.toLowerCase())) return false;
+  return true;
+}
+
+/**
+ * The context narrowed to one place: customers registered there, and the
+ * sales made to them. The team itself is not narrowed. With no place picked
+ * it is returned unchanged.
+ */
+export function scopeSalesContext(ctx: SalesContext, loc: { country: string; state: string; city: string } | null): SalesContext {
+  if (!loc?.country) return ctx;
+  const customers = ctx.customers.filter((c) => inSalesLocation(c, loc));
+  const networkCustomers = ctx.networkCustomers.filter((c) => inSalesLocation(c, loc));
+  const ids = new Set([...customers, ...networkCustomers].map((c) => c.id));
+  return {
+    ...ctx,
+    customers,
+    networkCustomers,
+    sales: ctx.sales.filter((s) => !!s.customer_id && ids.has(s.customer_id)),
+    teamSales: ctx.teamSales.filter((s) => !!s.customer_id && ids.has(s.customer_id)),
+  };
+}
 
 /** Headline numbers (§4.22: referrals, leads, confirmed/cancelled, conversion, commission by status). */
 export function salesSummary(ctx: SalesContext) {
