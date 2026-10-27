@@ -277,7 +277,8 @@ function AppShellInner({
     });
   const consoleChrome = isAdmin || role === "sales";
   const pageSection = consoleChrome ? getPageSection(sections, pathname) : null;
-  const activeHref = consoleChrome ? getActiveHref(sections, pathname) : null;
+  // Every portal highlights the menu item for the page being viewed, including its inner pages (e.g. a single campaign).
+  const activeHref = getActiveHref(sections, pathname);
   const foldedSections = parseFolded(useSyncExternalStore(subscribeFolded, readFolded, () => "[]"));
   function toggleSection(section: string) {
     const next = foldedSections.includes(section) ? foldedSections.filter((s) => s !== section) : [...foldedSections, section];
@@ -292,6 +293,11 @@ function AppShellInner({
   // Chat and the AI Studio open full screen (Teams / WhatsApp style): no portal sidebar or
   // topbar; their own bar has a Back button to the last portal page.
   const focusMode = !isAdmin && /^\/(creator\/chat|brand\/chat|brand\/ai-studio)(\/|$)/.test(pathname);
+
+  // Keep the highlighted item in view when the sidebar is taller than the screen.
+  useEffect(() => {
+    document.querySelector(".sidebar .nav-subitem.active, .sidebar .nav-item.active")?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
 
   useEffect(() => {
     if (isAdmin || focusMode) return;
@@ -407,7 +413,7 @@ function AppShellInner({
                   <div className="sidebar-section-label">{sec.section}</div>
                 ))}
               {!folded && sec.items.filter((item) => navLocks[item.href] !== "off").map((item) => {
-                const inside = consoleChrome ? item.href === activeHref : pathname === item.href;
+                const inside = item.href === activeHref;
                 // A sub-page the viewer is on: it takes the highlight, not its parent.
                 const activeSub = item.subItems?.find((s) => s.href && (pathname === s.href || pathname.startsWith(`${s.href}/`)));
                 const active = inside && !activeSub;
@@ -429,13 +435,9 @@ function AppShellInner({
                       }}
                       title={collapsed ? item.label : undefined}
                     >
-                      {consoleChrome ? (
-                        <span className="nav-ic-tile">
-                          <Icon name={item.icon} size={15} className="nav-ic" />
-                        </span>
-                      ) : (
-                        <Icon name={item.icon} size={18} className="nav-ic" />
-                      )}
+                      <span className="nav-ic-tile">
+                        <Icon name={item.icon} size={15} className="nav-ic" />
+                      </span>
                       <span className="label">{item.label}</span>
                       {item.tag && <span className="nav-tag">{item.tag}</span>}
                       {badgeCount > 0 && <span className="nav-badge">{badgeCount}</span>}
