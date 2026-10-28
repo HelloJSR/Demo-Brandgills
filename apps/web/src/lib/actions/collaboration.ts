@@ -12,8 +12,8 @@ import { fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliverableTypes, type DeliverableAttachment } from "@/lib/deliverables";
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
-import { brandFeePctFor, commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
-import { refundBrandFee } from "@/lib/brand-fee";
+import { brandFeePctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
+import { refundBrandFee, settleBrandFee } from "@/lib/brand-fee";
 import { gateActionFeature } from "@/lib/features";
 import { checkPlanLimit } from "@/lib/plan-limits";
 import { getAccessRule } from "@/lib/access";
@@ -569,97 +569,107 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
 
   const amount = Number(collab.amount ?? 0);
   const admin = createAdminClient();
+  const brandFeePct = brandFeePctFor(await getPlatformSettings());
+  const round2 = (n: number) => Math.round(n * 100) / 100;
 
-  // The campaign's budget was already secured when the brief was posted. This
-  // collaboration is paid from that first — the wallet is only debited for
-  // what the campaign's secured budget doesn't cover any more.
+  // The campaign's budget was already secured when the brief was posted — and,
+  // since the brand fee moved there, its platform fee too (the lock row's
+  // platform_fee). This collaboration is paid from that first; the wallet is
+  // only debited for what the campaign's secured amount doesn't cover any more.
   let fromCampaign = 0;
+  let feeFromCampaign = 0;
+  let campaignPct: number | null = null;
   if (collab.campaign_id) {
-    const { data: lock } = await admin
+    const { data: rows } = await admin
       .from("wallet_transactions")
-      .select("amount")
+      .select("type, amount, platform_fee")
       .eq("campaign_id", collab.campaign_id)
-      .eq("type", "campaign_escrow_lock")
       .eq("profile_id", profile.id)
-      .maybeSingle();
-    if (lock) {
-      const { data: released } = await admin.from("wallet_transactions").select("amount").eq("campaign_id", collab.campaign_id).eq("type", "campaign_escrow_release");
-      const used = (released ?? []).reduce((s, r) => s + Number(r.amount), 0);
-      fromCampaign = Math.max(0, Math.min(amount, Number(lock.amount) - used));
+      .in("type", ["campaign_escrow_lock", "campaign_escrow_release", "campaign_escrow_release_undo", "campaign_fee_release", "campaign_fee_release_undo"]);
+    const list = (rows ?? []) as { type: string; amount: number; platform_fee: number | null }[];
+    const sumOf = (type: string) => list.filter((r) => r.type === type).reduce((s, r) => s + Number(r.amount), 0);
+    const locks = list.filter((r) => r.type === "campaign_escrow_lock");
+    if (locks.length) {
+      const lockedFee = locks.reduce((s, r) => s + Number(r.platform_fee ?? 0), 0);
+      const lockedBudget = sumOf("campaign_escrow_lock") - lockedFee;
+      const budgetLeft = lockedBudget - sumOf("campaign_escrow_release") + sumOf("campaign_escrow_release_undo");
+      fromCampaign = round2(Math.max(0, Math.min(amount, budgetLeft)));
+      if (lockedFee > 0 && lockedBudget > 0) {
+        campaignPct = (lockedFee / lockedBudget) * 100;
+        const feeLeft = lockedFee - sumOf("campaign_fee_release") + sumOf("campaign_fee_release_undo");
+        feeFromCampaign = round2(Math.max(0, Math.min(feeLeft, platformFeeFor(fromCampaign, campaignPct))));
+      }
     }
   }
-  // The brand fee is paid on top of the agreed amount, from the wallet.
-  const brandFeePct = brandFeePctFor(await getPlatformSettings());
-  const brandFee = platformFeeFor(amount, brandFeePct);
-  const fromWallet = Math.round((amount - fromCampaign + brandFee) * 100) / 100;
+  // The brand fee on whatever the campaign doesn't cover is paid from the wallet now
+  // (for a campaign posted before the fee was secured with it: on the whole amount).
+  const walletFee =
+    campaignPct !== null
+      ? round2(platformFeeFor(amount - fromCampaign, brandFeePct) + Math.max(0, platformFeeFor(fromCampaign, campaignPct) - feeFromCampaign))
+      : platformFeeFor(amount, brandFeePct);
+  const brandFee = round2(feeFromCampaign + walletFee);
+  const feePctShown = amount > 0 ? Math.round((brandFee / amount) * 1000) / 10 : brandFeePct;
+  const fromWallet = round2(amount - fromCampaign + walletFee);
   if ((profile.wallet_balance ?? 0) < fromWallet) {
-    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(fromWallet, profile.country)} more${brandFee > 0 ? ` (including the ${brandFeePct}% platform fee)` : ""} but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
+    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(fromWallet, profile.country)} more${walletFee > 0 ? ` (including the platform fee)` : ""} but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
   }
 
   // wallet_transactions is admin-insert-only under RLS — this action has
   // already validated ownership and balance above, so route the actual
-  // ledger write through the service-role client.
-  if (fromCampaign > 0) {
-    // Moves that part of the campaign's secured budget onto this collaboration (wallet unchanged).
-    const { error: releaseError } = await admin.from("wallet_transactions").insert({
+  // ledger writes through the service-role client. PostgREST gives no
+  // transaction across them, so each written row is reversed by hand if a
+  // later one fails.
+  type Tx = { type: string; amount: number; direction: "credit" | "debit"; description: string; campaign?: boolean };
+  const done: Tx[] = [];
+  const write = async (t: Tx) => {
+    const { error } = await admin.from("wallet_transactions").insert({
       profile_id: profile.id,
-      type: "campaign_escrow_release",
-      description: "Released from the campaign's secured budget for a collaboration",
-      amount: fromCampaign,
-      direction: "credit",
       collaboration_id: collaborationId,
-      campaign_id: collab.campaign_id,
+      type: t.type,
+      description: t.description,
+      amount: t.amount,
+      direction: t.direction,
+      ...(t.campaign ? { campaign_id: collab.campaign_id } : {}),
     });
-    if (releaseError) return { error: releaseError.message };
-  }
-  if (brandFee > 0) {
-    const { error: feeError } = await admin.from("wallet_transactions").insert({
-      profile_id: profile.id,
-      type: "brand_platform_fee",
-      description: `Platform fee (${brandFeePct}%) on a collaboration`,
-      amount: brandFee,
-      direction: "debit",
-      collaboration_id: collaborationId,
-      platform_fee: brandFee,
-    });
-    if (feeError) {
-      if (fromCampaign > 0) {
-        await admin.from("wallet_transactions").insert({
-          profile_id: profile.id,
-          type: "campaign_escrow_lock",
-          description: "Campaign budget re-secured (collaboration funding did not complete)",
-          amount: fromCampaign,
-          direction: "debit",
-          collaboration_id: collaborationId,
-          campaign_id: collab.campaign_id,
-        });
+    if (!error) done.push(t);
+    return error;
+  };
+  const undo = async () => {
+    for (const t of done.reverse()) {
+      if (t.type === "brand_fee_hold") {
+        await refundBrandFee(collaborationId, profile.id, "funding did not complete");
+        continue;
       }
-      return { error: feeError.message };
-    }
-  }
-  const { error: txError } = await admin.from("wallet_transactions").insert({
-    profile_id: profile.id,
-    type: "escrow_hold",
-    description: fromCampaign > 0 ? "Funds secured for collaboration (from the campaign's secured budget)" : "Funds secured for collaboration",
-    amount,
-    direction: "debit",
-    collaboration_id: collaborationId,
-  });
-  if (txError) {
-    if (brandFee > 0) await refundBrandFee(collaborationId, profile.id, "funding did not complete");
-    if (fromCampaign > 0) {
-      // Put the release back so the campaign's budget stays secured.
       await admin.from("wallet_transactions").insert({
         profile_id: profile.id,
-        type: "campaign_escrow_lock",
-        description: "Campaign budget re-secured (collaboration funding did not complete)",
-        amount: fromCampaign,
-        direction: "debit",
         collaboration_id: collaborationId,
-        campaign_id: collab.campaign_id,
+        type: `${t.type}_undo`,
+        description: "Reversed — securing the funds did not complete",
+        amount: t.amount,
+        direction: t.direction === "credit" ? "debit" : "credit",
+        ...(t.campaign ? { campaign_id: collab.campaign_id } : {}),
       });
     }
-    return { error: txError.message };
+  };
+
+  const steps: Tx[] = [
+    // Moves that part of the campaign's secured budget (and its fee) onto this collaboration — wallet unchanged.
+    ...(fromCampaign > 0 ? [{ type: "campaign_escrow_release", amount: fromCampaign, direction: "credit" as const, description: "Released from the campaign's secured budget for a collaboration", campaign: true }] : []),
+    ...(feeFromCampaign > 0 ? [{ type: "campaign_fee_release", amount: feeFromCampaign, direction: "credit" as const, description: "Platform fee moved from the campaign's secured amount to this collaboration", campaign: true }] : []),
+    ...(brandFee > 0 ? [{ type: "brand_fee_hold", amount: brandFee, direction: "debit" as const, description: `Platform fee (${feePctShown}%) secured — paid to BrandGills when the work is complete` }] : []),
+    {
+      type: "escrow_hold",
+      amount,
+      direction: "debit",
+      description: fromCampaign > 0 ? "Funds secured for collaboration (from the campaign's secured budget)" : "Funds secured for collaboration",
+    },
+  ];
+  for (const step of steps) {
+    const error = await write(step);
+    if (error) {
+      await undo();
+      return { error: error.message };
+    }
   }
 
   await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
@@ -668,9 +678,9 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   return {
     success:
       fromCampaign >= amount && amount > 0
-        ? brandFee > 0
-          ? `Funds secured from your campaign's secured budget. Only the ${brandFeePct}% platform fee was taken from your wallet.`
-          : "Funds secured from your campaign's secured budget — nothing extra was deducted."
+        ? walletFee > 0
+          ? `Funds secured from your campaign's secured amount. Only ${fmtCurrencyLocalized(walletFee, profile.country)} platform fee was taken from your wallet.`
+          : "Funds secured from your campaign's secured amount — nothing extra was deducted."
         : "Funds secured.",
   };
 }
@@ -827,8 +837,9 @@ export async function reviewDeliverable(deliverableId: string, decision: "approv
 }
 
 // -----------------------------------------------------------------------
-// Brand: release the payout — creator gets amount minus the platform fee,
-// funds move out of escrow.
+// Brand: release the payout — the creator's wallet gets the whole agreed
+// amount (their platform fee is taken when they withdraw), and the brand fee
+// secured with the deal goes to BrandGills.
 // -----------------------------------------------------------------------
 export async function releasePayout(collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
@@ -843,13 +854,7 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
   if (!collab) return { error: "Collaboration not found." };
   if (collab.stage !== "approval") return { error: "Content must be approved before releasing payout." };
 
-  // Commission is admin-configurable per campaign type (Admin → Credits &
-  // Commission); the fee actually taken is stored on the payout row.
-  const campaignType = (collab.campaigns as unknown as { campaign_type: string } | null)?.campaign_type;
-  const feePct = commissionPctFor(await getPlatformSettings(), campaignType);
-  const amount = Number(collab.amount ?? 0);
-  const fee = platformFeeFor(amount, feePct);
-  const payout = Math.round((amount - fee) * 100) / 100;
+  const payout = Number(collab.amount ?? 0);
 
   // Crediting the CREATOR's wallet while the BRAND is the caller — this can
   // never satisfy an owner-only RLS check, so it has to go through the
@@ -857,16 +862,16 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
   const { error: payoutError } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: collab.creator_id,
     type: "collaboration_payout",
-    description: `Payout for collaboration (${feePct}% platform fee deducted)`,
+    description: "Payout for collaboration",
     amount: payout,
     direction: "credit",
     collaboration_id: collaborationId,
-    platform_fee: fee,
   });
   if (payoutError) return { error: payoutError.message };
+  await settleBrandFee(collaborationId, collab.brand_id);
 
   await supabase.from("collaborations").update({ stage: "completion" }).eq("id", collaborationId);
-  await notify(collab.creator_id, "payment", "Payout released", `You received ${payout} for this collaboration.`, "/creator/wallet");
+  await notify(collab.creator_id, "payment", "Payout released", `You received ${await fmtForProfile(collab.creator_id, payout)} for this collaboration.`, "/creator/wallet");
   revalidateCollab(collaborationId);
   return { success: "Payout released." };
 }

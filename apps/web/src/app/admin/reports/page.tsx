@@ -67,7 +67,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     inRange(supabase.from("wallet_transactions").select("type, amount, direction, platform_fee")).limit(50000),
     inRange(supabase.from("credit_transactions").select("type, amount, direction, price_inr")).limit(50000),
     inRange(supabase.from("membership_subscriptions").select("plan_name, price_inr, source")).limit(20000),
-    inRange(supabase.from("withdrawal_requests").select("status, amount"), "requested_at").limit(20000),
+    inRange(supabase.from("withdrawal_requests").select("status, amount, platform_fee"), "requested_at").limit(20000),
     inRange(supabase.from("marketing_campaigns").select("channel, status, recipient_count")).limit(20000),
     inRange(supabase.from("ai_usage_logs").select("tool, credits_used, status")).limit(50000),
   ]);
@@ -101,16 +101,18 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const walletRows = (wallet ?? []) as { type: string; amount: number; direction: string; platform_fee: number | null }[];
   const creditRows = (credits ?? []) as { type: string; amount: number; direction: string; price_inr: number | null }[];
   const membershipRows = (memberships ?? []) as { plan_name: string; price_inr: number; source: string }[];
-  const withdrawalRows = (withdrawals ?? []) as { status: string; amount: number }[];
+  const withdrawalRows = (withdrawals ?? []) as { status: string; amount: number; platform_fee?: number | null }[];
   const walletSum = (type: string, key: "amount" | "platform_fee" = "amount") => walletRows.filter((w) => w.type === type).reduce((s, w) => s + Number(w[key] ?? 0), 0);
-  const commission = walletSum("collaboration_payout", "platform_fee");
+  // The creator fee is taken on withdrawals now; payouts released before that held it back.
+  const commission = walletSum("collaboration_payout", "platform_fee") + withdrawalRows.filter((w) => w.status === "paid").reduce((s, w) => s + Number(w.platform_fee ?? 0), 0);
   const creditSales = creditRows.filter((c) => c.type === "credit_purchase").reduce((s, c) => s + Number(c.price_inr ?? 0), 0);
   const membershipSales = membershipRows.reduce((s, m) => s + Number(m.price_inr), 0);
   const financeTable: Row[] = [
     ["Secured deposits (brand top-ups)", fmtAdmin(walletSum("escrow_deposit"))],
     ["Funds secured for collaborations", fmtAdmin(walletSum("escrow_hold"))],
     ["Payouts released to creators", fmtAdmin(walletSum("collaboration_payout"))],
-    ["Platform commission (creator fee)", fmtAdmin(commission)],
+    ["Platform fee (creator fee, on withdrawals)", fmtAdmin(commission)],
+    ["Secured amounts, net in this period (campaigns + deals)", fmtAdmin(walletSum("campaign_escrow_lock") - walletSum("campaign_escrow_release") - walletSum("campaign_fee_release") + walletSum("escrow_hold") + walletSum("brand_fee_hold") - walletSum("collaboration_payout") - walletSum("escrow_refund") - walletSum("brand_fee_hold_release") - walletSum("brand_fee_hold_refund"))],
     ["Platform fee (brand fee, net of returns)", fmtAdmin(walletSum("brand_platform_fee") - walletSum("brand_fee_refund"))],
     ["Credit package sales", fmtAdmin(creditSales)],
     ["Membership sales", fmtAdmin(membershipSales)],

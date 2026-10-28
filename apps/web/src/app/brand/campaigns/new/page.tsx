@@ -8,7 +8,7 @@ import { getBrandCampaignById } from "@/lib/campaign-data";
 import { inrToLocal } from "@/lib/currency";
 import { currencyForCountry } from "@/lib/currency";
 import { getDiscoverableCreators } from "@/lib/discovery-data";
-import { getPlatformSettings } from "@/lib/platform-settings";
+import { brandFeePctFor, getPlatformSettings } from "@/lib/platform-settings";
 import { getFeatureConfig } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { accessCost } from "@brandgills/shared";
@@ -103,6 +103,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         availableCredits={profile.credits ?? 0}
         unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))}
         brandCountry={profile.country}
+        brandFeePct={brandFeePctFor(await getPlatformSettings())}
         brandName={profile.business_name || profile.full_name || `Your ${orgLabel(profile)}`}
         brandWebsite={brandProfile?.website ?? null}
         brandLogoUrl={brandProfile?.logo_url ?? null}

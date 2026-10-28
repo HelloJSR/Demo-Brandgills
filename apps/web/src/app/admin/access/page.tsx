@@ -6,11 +6,14 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { AddFunctionForm } from "@/components/admin/AddFunctionForm";
 import { ACCESS_RULES, ACCESS_RULE_KEYS, FEATURE_CATALOG, FEATURE_EXTRAS, featureModules, type FeaturePortal } from "@brandgills/shared";
-import { saveFeatureMatrix, setFeatureExtra } from "./actions";
+import { saveAgencyMatrix, saveFeatureMatrix, setFeatureExtra } from "./actions";
 
-const PORTALS: { id: FeaturePortal; label: string; blurb: string; icon: "creators" | "building" }[] = [
+type Tab = "creator" | "brand" | "agency";
+
+const PORTALS: { id: Tab; label: string; blurb: string; icon: "creators" | "building" | "brands" }[] = [
   { id: "creator", label: "Creator Portal", blurb: "What creators can use, and what it costs them", icon: "creators" },
-  { id: "brand", label: "Brand Portal", blurb: "What brands, agencies and agents can use, and what it costs them", icon: "building" },
+  { id: "brand", label: "Brand Portal", blurb: "What brands and agents can use, and what it costs them", icon: "building" },
+  { id: "agency", label: "Agency Portal", blurb: "What agencies can use, and what it costs them", icon: "brands" },
 ];
 
 // Access Control Center: every function of the Creator and Brand portals,
@@ -19,7 +22,10 @@ const PORTALS: { id: FeaturePortal; label: string; blurb: string; icon: "creator
 // server — see lib/features.ts, lib/access.ts and each section's layout.
 export default async function AdminAccessPage({ searchParams }: { searchParams: Promise<{ portal?: string }> }) {
   const params = await searchParams;
-  const portal: FeaturePortal = params.portal === "brand" ? "brand" : "creator";
+  const tab: Tab = params.portal === "brand" || params.portal === "agency" ? params.portal : "creator";
+  // The Agency Portal has the Brand Portal's functions.
+  const isAgency = tab === "agency";
+  const portal: FeaturePortal = tab === "creator" ? "creator" : "brand";
   const supabase = await createClient();
   const [settings, { data: unlocks }, { count: creatorUnlocks }] = await Promise.all([
     getPlatformSettings(),
@@ -40,20 +46,35 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
   stats["rule.creator_profile"] = { count: creatorUnlocks ?? 0, credits: stats["rule.creator_profile"]?.credits ?? 0 };
 
   const added = settings.feature_extras.added;
-  const modules = featureModules(portal, added);
+  // The Agency Portal has the Brand Portal's functions, worded for agencies ("Brand profile" → "Agency profile").
+  const forAgency = (t: string) => t.replace(/\bBrand\b/g, "Agency").replace(/\bbrand\b/g, "agency");
+  const modules = featureModules(portal, added).map((m) => (isAgency ? { ...m, title: forAgency(m.title), items: m.items.map((i) => ({ ...i, title: forAgency(i.title), description: forAgency(i.description) })) } : m));
   const extrasForPortal = FEATURE_EXTRAS.filter((e) => e.portal === portal);
   const addedExtras = extrasForPortal.filter((e) => added.includes(e.key));
   const available = extrasForPortal.filter((e) => !added.includes(e.key));
   const moduleTitle = (id: string) => FEATURE_CATALOG[portal].find((m) => m.id === id)?.title ?? id;
-  const initial: Record<string, PlanValue> = {};
-  for (const item of modules.flatMap((m) => m.items)) {
-    if (item.kind === "rule" && item.rule) {
-      const r = settings.access[item.rule];
-      initial[item.key] = { mode: r.locked ? "credits" : "free", credits: r.credits };
-    } else if (item.kind !== "core") {
-      initial[item.key] = settings.features[item.key] ?? { mode: "free", credits: 0 };
+  // What every function is set to for one portal tab (the Agency Portal starts from the Brand Portal).
+  const valuesFor = (t: Tab): Record<string, PlanValue> => {
+    const out: Record<string, PlanValue> = {};
+    for (const item of featureModules(t === "creator" ? "creator" : "brand", added).flatMap((m) => m.items)) {
+      if (item.kind === "rule" && item.rule) {
+        const r = settings.access[item.rule];
+        const o = t === "agency" ? settings.agency_features[item.key] : undefined;
+        out[item.key] = o ? { mode: o.mode === "credits" && o.credits > 0 ? "credits" : "free", credits: o.mode === "credits" ? o.credits : 0 } : { mode: r.locked ? "credits" : "free", credits: r.credits };
+      } else if (item.kind !== "core") {
+        out[item.key] = (t === "agency" ? settings.agency_features[item.key] : undefined) ?? settings.features[item.key] ?? { mode: "free", credits: 0 };
+      }
     }
-  }
+    return out;
+  };
+  const initial = valuesFor(tab);
+  const brandValues = valuesFor("brand");
+  const tally = (v: Record<string, PlanValue>) => {
+    const list = Object.values(v);
+    return { free: list.filter((x) => x.mode === "free" || (x.mode === "credits" && x.credits === 0)).length, credits: list.filter((x) => x.mode === "credits" && x.credits > 0).length, off: list.filter((x) => x.mode === "off").length };
+  };
+  const summary = Object.fromEntries(PORTALS.map((p) => [p.id, tally(valuesFor(p.id))])) as Record<Tab, { free: number; credits: number; off: number }>;
+  const agencyDiffers = Object.entries(valuesFor("agency")).filter(([k, v]) => v.mode !== brandValues[k]?.mode || (v.mode === "credits" && v.credits !== brandValues[k]?.credits)).length;
   const values = Object.values(initial);
   const totalCredits = Object.values(stats).reduce((s, v) => s + v.credits, 0);
   const totalFunctions = modules.reduce((s, m) => s + m.items.length, 0);
@@ -123,26 +144,55 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
       </div>
 
       <div className="fm-portal-tabs" role="tablist">
-        {PORTALS.map((p) => (
-          <Link
-            key={p.id}
-            href={p.id === "creator" ? "/admin/access" : "/admin/access?portal=brand"}
-            role="tab"
-            aria-selected={portal === p.id}
-            className={`fm-portal-tab${portal === p.id ? " active" : ""}`}
-          >
-            <span className="fm-portal-icon">
-              <Icon name={p.icon} size={16} />
-            </span>
-            <span>
-              <b>{p.label}</b>
-              <small>{p.blurb}</small>
-            </span>
-          </Link>
-        ))}
+        {PORTALS.map((p) => {
+          const s = summary[p.id];
+          const n = Math.max(1, s.free + s.credits + s.off);
+          return (
+            <Link
+              key={p.id}
+              href={p.id === "creator" ? "/admin/access" : `/admin/access?portal=${p.id}`}
+              role="tab"
+              aria-selected={tab === p.id}
+              className={`fm-portal-tab ac-${p.id}${tab === p.id ? " active" : ""}`}
+            >
+              <span className="fm-portal-top">
+                <span className="fm-portal-icon">
+                  <Icon name={p.icon} size={19} />
+                </span>
+                <span className="fm-portal-text">
+                  <b>{p.label}</b>
+                  <small>{p.blurb}</small>
+                </span>
+                {p.id === "agency" && agencyDiffers > 0 && <em className="fm-portal-diff">{agencyDiffers} differ from Brand</em>}
+              </span>
+              <span className="fm-portal-bar" aria-hidden>
+                <i className="free" style={{ width: `${(s.free / n) * 100}%` }} />
+                <i className="credits" style={{ width: `${(s.credits / n) * 100}%` }} />
+                <i className="off" style={{ width: `${(s.off / n) * 100}%` }} />
+              </span>
+              <span className="fm-portal-chips">
+                <span>
+                  <i className="free" /> {s.free} Free
+                </span>
+                <span>
+                  <i className="credits" /> {s.credits} Credits
+                </span>
+                <span>
+                  <i className="off" /> {s.off} Off
+                </span>
+              </span>
+            </Link>
+          );
+        })}
       </div>
 
-      <section className="fx-extras">
+      {isAgency && (
+        <p className="text-xs text-muted" style={{ margin: "0 0 12px" }}>
+          Agencies start with the Brand Portal settings. Change a function here and it applies to agencies only; anything you leave as it is keeps following the Brand Portal. Optional functions are added from the Brand Portal tab.
+        </p>
+      )}
+
+      <section className="fx-extras" style={isAgency ? { display: "none" } : undefined}>
         <div className="fx-strip">
           <div className="fx-strip-info">
             <span className="fx-strip-icon">
@@ -188,12 +238,14 @@ export default async function AdminAccessPage({ searchParams }: { searchParams: 
       </section>
 
       <PlanAccessEditor
-        key={`${portal}-${added.join(",")}`}
+        key={`${tab}-${added.join(",")}`}
         variant="platform"
-        action={saveFeatureMatrix.bind(null, portal)}
-        portals={[{ id: portal, label: portal === "creator" ? "Creator portal" : "Brand portal", modules }]}
+        action={isAgency ? saveAgencyMatrix : saveFeatureMatrix.bind(null, portal)}
+        portals={[{ id: portal, label: tab === "creator" ? "Creator portal" : tab === "brand" ? "Brand portal" : "Agency portal", modules }]}
         defaults={{}}
         initial={initial}
+        compareTo={isAgency ? brandValues : undefined}
+        accent={tab}
         stats={stats}
         rulePer={Object.fromEntries(ACCESS_RULE_KEYS.map((k) => [k, ACCESS_RULES[k].per]))}
         ruleExtrasHref={{ creator_profile: "/admin/access/creator_profile", chat_contact: "/admin/access/chat_contact" }}

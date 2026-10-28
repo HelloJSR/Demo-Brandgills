@@ -7,7 +7,7 @@ import { currencyForCountry } from "@/lib/currency";
 import { resendAgentLogin } from "@/app/sales/team/actions";
 import { MonthBars, Ring, Sparkline } from "./charts";
 import { AddAgentSheet, type SponsorOption } from "./AddAgentSheet";
-import { initials, type TeamAgent, type TeamViewer } from "./team-types";
+import { initials, type TeamAgent, type TeamSponsor, type TeamViewer } from "./team-types";
 
 // Sales → My Team: hero, KPIs with trends, the team as an org chart (target
 // rings, levels, collapse, zoom) or a list, leaderboard, activity, a member
@@ -19,6 +19,7 @@ const SALE_TONE: Record<string, string> = { pending: "pending", approved: "confi
 
 export function SalesTeamBoard({
   viewer,
+  sponsor = null,
   agents,
   overridePcts,
   standardPct,
@@ -27,6 +28,8 @@ export function SalesTeamBoard({
   openAdd,
 }: {
   viewer: TeamViewer;
+  /** Who the viewer reports to (null at the top of the tree). */
+  sponsor?: TeamSponsor | null;
   agents: TeamAgent[];
   overridePcts: number[];
   standardPct: number;
@@ -39,6 +42,7 @@ export function SalesTeamBoard({
   const router = useRouter();
   const [view, setView] = useState<"chart" | "list">("chart");
   const [selected, setSelected] = useState<string | null>(null);
+  const [showSponsor, setShowSponsor] = useState(false);
   const [tab, setTab] = useState<"overview" | "team" | "sales">("overview");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
@@ -158,6 +162,26 @@ export function SalesTeamBoard({
     </span>
   );
 
+  // The viewer's own card with their team below it.
+  const meTree = (
+    <>
+              <div className="stx-node is-me">
+                <Ring pct={null} size={48}>
+                  <span className="stx-av lvl-0">{initials(viewer.name) || "Y"}</span>
+                </Ring>
+                <div className="stx-node-txt">
+                  <b>You</b>
+                  <small>{viewer.code ?? "Code pending"}</small>
+                  <small className="stx-node-val">{money(teamMonth)} team · this month</small>
+                </div>
+                <button type="button" className="stx-node-add" title="Add an agent under you" aria-label="Add an agent under you" onClick={() => setAdding(viewer.id)}>
+                  <Icon name="plus" size={12} />
+                </button>
+              </div>
+              <Branch parent={viewer.id} kids={kids} collapsed={collapsed} toggle={toggle} selected={selected} onSelect={open} onAdd={startAdd} matches={matches} downline={downline} money={money} avatar={avatar} />
+    </>
+  );
+
   return (
     <div className="stx">
       {/* Hero */}
@@ -259,7 +283,7 @@ export function SalesTeamBoard({
         </div>
         {overridePcts.map((p, i) => (
           <div className="stx-rate" key={`L${i + 1}`}>
-            <small>L{i + 1} override</small>
+            <small>L{i + 1} Team Sales</small>
             <b>{p}%</b>
           </div>
         ))}
@@ -314,20 +338,23 @@ export function SalesTeamBoard({
                 <div className="stx-chart-inner" style={{ zoom }}>
                   <ul className="stx-tree">
                     <li>
-                      <div className="stx-node is-me">
-                        <Ring pct={null} size={48}>
-                          <span className="stx-av lvl-0">{initials(viewer.name) || "Y"}</span>
-                        </Ring>
-                        <div className="stx-node-txt">
-                          <b>You</b>
-                          <small>{viewer.code ?? "Code pending"}</small>
-                          <small className="stx-node-val">{money(teamMonth)} team · this month</small>
-                        </div>
-                        <button type="button" className="stx-node-add" title="Add an agent under you" aria-label="Add an agent under you" onClick={() => setAdding(viewer.id)}>
-                          <Icon name="plus" size={12} />
-                        </button>
-                      </div>
-                      <Branch parent={viewer.id} kids={kids} collapsed={collapsed} toggle={toggle} selected={selected} onSelect={open} onAdd={startAdd} matches={matches} downline={downline} money={money} avatar={avatar} />
+                      {sponsor ? (
+                        <>
+                          <button type="button" className="stx-node is-sponsor" onClick={() => setShowSponsor(true)} aria-label={`${sponsor.name}: contact details`}>
+                            <span className="stx-av lvl-0">{initials(sponsor.name) || "S"}</span>
+                            <span className="stx-node-txt">
+                              <b>{sponsor.name}</b>
+                              <small>Your sponsor</small>
+                              <small className="stx-node-val">Tap for contact details</small>
+                            </span>
+                          </button>
+                          <ul>
+                            <li>{meTree}</li>
+                          </ul>
+                        </>
+                      ) : (
+                        meTree
+                      )}
                     </li>
                   </ul>
                   {agents.length === 0 && (
@@ -670,6 +697,31 @@ export function SalesTeamBoard({
           defaultCountry={viewer.country ?? "AE"}
           onClose={closeAdd}
         />
+      )}
+
+      {showSponsor && sponsor && (
+        <div className="stx-pop-wrap" onClick={() => setShowSponsor(false)}>
+          <div className="stx-pop" role="dialog" aria-modal="true" aria-label={`${sponsor.name} contact details`} onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="icon-btn stx-pop-x" aria-label="Close" onClick={() => setShowSponsor(false)}>
+              <Icon name="close" size={16} />
+            </button>
+            <div className="stx-pop-head">
+              <span className="stx-av xl lvl-0">{initials(sponsor.name) || "S"}</span>
+              <div>
+                <b>{sponsor.name}</b>
+                <small>Your sponsor{sponsor.code ? ` · ${sponsor.code}` : ""}</small>
+              </div>
+            </div>
+            <dl className="stx-pop-rows">
+              <dt>E-mail</dt>
+              <dd>{sponsor.email ? <a href={`mailto:${sponsor.email}`}>{sponsor.email}</a> : "—"}</dd>
+              <dt>Contact number</dt>
+              <dd>{sponsor.phone ? <a href={`tel:${sponsor.phone.replace(/[^\d+]/g, "")}`}>{sponsor.phone}</a> : "—"}</dd>
+              <dt>Location</dt>
+              <dd>{sponsor.location ?? "—"}</dd>
+            </dl>
+          </div>
+        </div>
       )}
 
       {toast && (

@@ -5,7 +5,9 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { ENGAGEMENTS, type Engagement } from "@/lib/sales-agents";
 import { fmtDate } from "@/lib/format";
 import { SalesTeamBoard } from "@/components/sales/team/SalesTeamBoard";
-import type { AgentStatus, TeamAgent } from "@/components/sales/team/team-types";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { countryName } from "@/lib/geo-regions";
+import type { AgentStatus, TeamAgent, TeamSponsor } from "@/components/sales/team/team-types";
 
 // §4.22 "Sales Team Leaders — monitor team sales, targets, performance".
 // The whole downline as an org chart / list with each agent's sales, and
@@ -22,6 +24,29 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   const monthDates = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1)));
   const monthKeys = monthDates.map((d) => d.toISOString().slice(0, 7));
   const months = monthDates.map((d) => d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }));
+
+  // Whoever the viewer reports to: shown above them in the tree, with how to reach them (e-mail, number, location).
+  let sponsor: TeamSponsor | null = null;
+  if (me.referred_by) {
+    const service = createAdminClient();
+    const [{ data: sp }, { data: auth }, { data: det }] = await Promise.all([
+      service.from("profiles").select("id, full_name, business_name, username, mobile, country, referral_code").eq("id", me.referred_by).maybeSingle(),
+      service.auth.admin.getUserById(me.referred_by),
+      // Missing table (migration 0064 not run yet) just means no city.
+      service.from("sales_agent_details").select("city, country").eq("profile_id", me.referred_by).maybeSingle(),
+    ]);
+    if (sp) {
+      const country = det?.country || sp.country;
+      sponsor = {
+        id: sp.id,
+        name: sp.full_name || sp.business_name || sp.username || "Your sponsor",
+        code: sp.referral_code,
+        email: auth?.user?.email ?? null,
+        phone: sp.mobile,
+        location: [det?.city, country ? countryName(country) : null].filter(Boolean).join(", ") || null,
+      };
+    }
+  }
 
   const agents: TeamAgent[] = ctx.team.map((t) => {
     const details = ctx.details.get(t.id);
@@ -74,6 +99,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
         country: me.country,
       }}
       agents={agents}
+      sponsor={sponsor}
       overridePcts={settings.sales.override_pcts}
       standardPct={standardPct}
       months={months}

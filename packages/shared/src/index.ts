@@ -817,6 +817,11 @@ export interface PlatformSettings {
   features: Record<string, FeatureConfig>;
   /** Functions added from "Add a function" in Access Control (FEATURE_EXTRAS keys). */
   feature_extras: { added: string[] };
+  /**
+   * Agency Portal: the same functions as the Brand Portal, priced for agencies on their own.
+   * Only what differs from `features` is stored (lock points as "rule.<name>"); missing = the Brand Portal setting.
+   */
+  agency_features: Record<string, FeatureConfig>;
   /** Access Control Center — one entry per lock point (see ACCESS_RULES). */
   access: Record<AccessRuleKey, AccessRuleConfig>;
 }
@@ -1381,6 +1386,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   access: DEFAULT_ACCESS,
   features: {},
   feature_extras: { added: [] },
+  agency_features: {},
 };
 
 /** Deep-merges stored settings over the defaults, one section at a time. */
@@ -1407,6 +1413,12 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
   );
   const addedRaw = (s.feature_extras as { added?: unknown } | undefined)?.added;
   out.feature_extras = { added: Array.isArray(addedRaw) ? addedRaw.filter((k): k is string => typeof k === "string" && FEATURE_EXTRAS.some((e) => e.key === k)) : [] };
+  const storedAgency = (s.agency_features ?? {}) as Record<string, Partial<FeatureConfig>>;
+  out.agency_features = Object.fromEntries(
+    Object.entries(storedAgency)
+      .filter(([k, v]) => (FEATURE_KEYS.includes(k) || k === "rule.creator_profile") && v && (FEATURE_MODES as readonly string[]).includes(v.mode as string))
+      .map(([k, v]) => [k, { mode: v.mode as FeatureMode, credits: Math.max(0, Math.round(Number(v.credits) || 0)) }]),
+  );
   return out as unknown as PlatformSettings;
 }
 

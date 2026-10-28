@@ -3,7 +3,7 @@ import { checkPlanLimit } from "@/lib/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { activePlanAccess } from "@/lib/plan-access";
+import { activePlanAccess, effectiveAccess } from "@/lib/plan-access";
 import { FEATURE_EXTRAS, featureCost, featureItem, featureModules, type FeatureConfig, type FeaturePortal } from "@brandgills/shared";
 
 // Server-side enforcement of the feature access matrix (Admin → Access
@@ -39,7 +39,7 @@ export async function getFeatureConfig(key: string, profileId?: string): Promise
   // Optional functions ("Add a function") are free until the admin adds them.
   if (FEATURE_EXTRAS.some((e) => e.key === key) && !settings.feature_extras.added.includes(key)) return { mode: "free", credits: 0 };
   if (profileId) {
-    const override = (await activePlanAccess(profileId))[key];
+    const override = (await effectiveAccess(profileId))[key];
     if (override) return override;
   }
   return settings.features[key] ?? { mode: "free", credits: 0 };
@@ -77,7 +77,8 @@ export async function navFeatureLocks(profileId: string, portal: FeaturePortal):
     .filter((i) => i.kind === "page" && i.href);
   // This user's plan (if any) can change what each screen costs, or whether it is available.
   const plan = await activePlanAccess(profileId);
-  const cfg = (key: string) => plan[key] ?? settings.features[key];
+  const applied = await effectiveAccess(profileId);
+  const cfg = (key: string) => applied[key] ?? settings.features[key];
   const paid = pages.filter((i) => cfg(i.key)?.mode === "credits" && featureCost(cfg(i.key)) > 0);
   const unlocked = await unlockedPages(
     profileId,

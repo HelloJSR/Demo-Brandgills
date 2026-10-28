@@ -91,14 +91,10 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
   const supabase = await createClient();
 
   const method = String(formData.get("payout_method") ?? "");
-  if (method !== "upi" && method !== "bank" && method !== "iban") return { error: "Choose a payout method." };
+  if (method !== "bank" && method !== "iban") return { error: "Add your bank details." };
 
   const update: Record<string, string | null> = { payout_method: method };
-  if (method === "upi") {
-    const upiId = String(formData.get("payout_upi_id") ?? "").trim();
-    if (!upiId) return { error: "Enter your UPI ID." };
-    update.payout_upi_id = upiId;
-  } else if (method === "iban") {
+  if (method === "iban") {
     const holder = String(formData.get("payout_bank_holder_name") ?? "").trim();
     const iban = normalizeIban(String(formData.get("payout_iban") ?? ""));
     const swift = String(formData.get("payout_swift") ?? "").replace(/\s+/g, "").toUpperCase();
@@ -131,7 +127,7 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
 // No payout API is connected yet, so this doesn't move real money — it
 // reserves the amount from the wallet immediately (so it can't be
 // double-withdrawn) and creates a tracked request. An admin sends the
-// money manually via their own banking/UPI app, then marks it paid from
+// money manually from their own bank, then marks it paid from
 // /admin/withdrawals. wallet_transactions is admin-insert-only under RLS,
 // so the debit is routed through the service-role client, same as the
 // escrow-funding and payout-release flows.
@@ -140,7 +136,7 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  if (!profile.payout_method) return { error: "Add your payout details first." };
+  if (profile.payout_method !== "bank" && profile.payout_method !== "iban") return { error: "Add your bank details first." };
 
   // Entered in the creator's own currency; stored in INR.
   const amountRaw = String(formData.get("amount") ?? "").trim();
@@ -163,9 +159,7 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   if (!gate.ok) return { error: gate.error };
 
   const payoutDetails =
-    profile.payout_method === "upi"
-      ? { upi_id: profile.payout_upi_id ?? "" }
-      : profile.payout_method === "iban"
+    profile.payout_method === "iban"
         ? {
             holder_name: profile.payout_bank_holder_name ?? "",
             iban: profile.payout_iban ?? "",

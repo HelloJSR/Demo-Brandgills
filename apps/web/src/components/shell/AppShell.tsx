@@ -551,7 +551,7 @@ function AppShellInner({
               </nav>
               <form action={isAdmin ? "/admin/users" : "/sales/customers"} method="get" className="admin-topbar-search" role="search">
                 <Icon name="search" size={14} />
-                <input ref={adminSearchRef} name="q" placeholder={isAdmin ? "Search users by name, username or mobile" : "Search my customers"} aria-label={isAdmin ? "Search users" : "Search customers"} />
+                <input ref={adminSearchRef} name="q" placeholder={isAdmin ? "Search users by name, username or mobile" : "Search my clients"} aria-label={isAdmin ? "Search users" : "Search clients"} />
                 <kbd>/</kbd>
               </form>
             </>

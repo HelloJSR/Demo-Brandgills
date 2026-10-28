@@ -59,8 +59,8 @@ export async function getCreatorInvoices(creatorId: string): Promise<Invoice[]> 
     const feePct = commissionPctFor(settings, campaign?.campaign_type);
     const fee = platformFeeFor(gross, feePct);
     const net = Math.round((gross - fee) * 100) / 100;
-    // The payout entry with this net amount, paid after the collaboration began.
-    const idx = unusedPayouts.findIndex((p) => Math.abs(Number(p.amount) - net) < 0.01 && p.created_at >= c.created_at);
+    // The payout entry for this deal, paid after it began: the full amount (now) or, for older payouts, the amount less the fee.
+    const idx = unusedPayouts.findIndex((p) => (Math.abs(Number(p.amount) - gross) < 0.01 || Math.abs(Number(p.amount) - net) < 0.01) && p.created_at >= c.created_at);
     const paid = idx >= 0 ? unusedPayouts.splice(idx, 1)[0] : null;
     const brand = brands.get(c.brand_id);
     return {

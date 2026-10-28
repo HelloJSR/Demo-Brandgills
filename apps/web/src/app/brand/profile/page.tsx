@@ -78,7 +78,7 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
   const verificationMissing = missingRequired(verifReqs, verifDocs).length;
   const countryName = COUNTRY_OPTIONS.find((c) => c.code === profile.country)?.label ?? null;
 
-  const name = profile.business_name || profile.full_name || profile.username || "Brand";
+  const name = profile.business_name || profile.full_name || profile.username || orgLabel(profile);
   const org = orgLabel(profile);
   const social = brandProfile?.social_links ?? {};
   const socialEntries = (Object.entries(social) as [string, string | undefined][]).filter(([, v]) => !!v);

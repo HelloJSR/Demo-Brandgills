@@ -31,56 +31,173 @@
 }
 .fm-portal-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+/* Portal cards: each portal has its own colour. */
 .fm-portal-tab {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  --ac: var(--color-gold);
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 18px 18px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.fm-portal-tab.ac-creator {
+  --ac: #d9a856;
+}
+.fm-portal-tab.ac-brand {
+  --ac: #3b82f6;
+}
+.fm-portal-tab.ac-agency {
+  --ac: var(--color-gold);
+}
+.fm-portal-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--ac);
+  opacity: 0.35;
+  transition: opacity 0.15s;
 }
 .fm-portal-tab:hover {
-  border-color: var(--color-border-strong);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--ac) 50%, var(--color-border));
 }
 .fm-portal-tab.active {
-  border: 1px solid transparent;
-  background: linear-gradient(var(--color-surface), var(--color-surface)) padding-box, var(--adm-ai-grad) border-box;
-  box-shadow: var(--shadow);
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 7%, var(--color-surface));
+  box-shadow: 0 0 0 1px var(--ac), var(--shadow);
 }
-.fm-portal-tab > span:last-child {
+.fm-portal-tab.active::before {
+  opacity: 1;
+}
+.fm-portal-top {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fm-portal-text {
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
 .fm-portal-tab b {
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
 }
 .fm-portal-tab small {
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
   color: var(--color-muted);
 }
 .fm-portal-icon {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   flex: none;
-  border-radius: 6px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-neutral-bg);
-  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--ac, var(--color-gold)) 16%, transparent);
+  color: var(--ac, var(--color-text-secondary));
 }
 .fm-portal-tab.active .fm-portal-icon {
-  background: var(--adm-ai-grad);
+  background: var(--ac);
+  color: #fff;
+}
+.fm-portal-tab.ac-creator.active .fm-portal-icon,
+.fm-portal-tab.ac-agency.active .fm-portal-icon {
   color: #111820;
+}
+.fm-portal-diff {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--ac) 16%, transparent);
+  color: var(--ac);
+}
+.fm-portal-bar {
+  display: flex;
+  height: 6px;
+  gap: 2px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--color-border);
+}
+.fm-portal-chips {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.fm-portal-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fm-portal-chips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.fm-portal-bar i,
+.fm-portal-chips i {
+  display: inline-block;
+}
+.fm-portal-bar .free,
+.fm-portal-chips .free {
+  background: var(--color-success, #16a34a);
+}
+.fm-portal-bar .credits,
+.fm-portal-chips .credits {
+  background: var(--color-gold);
+}
+.fm-portal-bar .off,
+.fm-portal-chips .off {
+  background: var(--color-muted);
+}
+
+/* Agency Portal: how each row compares with the Brand Portal. */
+.pa-vs {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+}
+.pa-vs.diff {
+  background: color-mix(in srgb, var(--color-gold) 16%, transparent);
+  color: var(--color-gold);
+}
+.pa-vs-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+.pa-row.vs-diff {
+  background: color-mix(in srgb, var(--color-gold) 6%, transparent);
 }
 .fm-stats {
   display: grid;

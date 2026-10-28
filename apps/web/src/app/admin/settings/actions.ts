@@ -51,10 +51,6 @@ function parseSection(section: Section, fd: FormData): object | string {
       // Entered in the admin currency (AED); stored in INR.
       const min = num(fd, "min_withdrawal", { min: 0 });
       if (typeof min === "string") return min;
-      const feePct = num(fd, "withdrawal_fee_pct", { min: 0, max: 50 });
-      if (typeof feePct === "string") return feePct;
-      const feeFlat = num(fd, "withdrawal_fee_flat", { min: 0 });
-      if (typeof feeFlat === "string") return feeFlat;
       const salesMin = num(fd, "sales_min_payout", { min: 0 });
       if (typeof salesMin === "string") return salesMin;
       const salesPct = num(fd, "sales_fee_pct", { min: 0, max: 50 });
@@ -63,8 +59,9 @@ function parseSection(section: Section, fd: FormData): object | string {
       if (typeof salesFlat === "string") return salesFlat;
       return {
         min_withdrawal_inr: fromAdmin(min),
-        withdrawal_fee_pct: feePct,
-        withdrawal_fee_flat_inr: fromAdmin(feeFlat),
+        // The creator fee (Platform fees) is what a withdrawal costs now; this old separate fee stays off.
+        withdrawal_fee_pct: 0,
+        withdrawal_fee_flat_inr: 0,
         sales_min_payout_inr: fromAdmin(salesMin),
         sales_fee_pct: salesPct,
         sales_fee_flat_inr: fromAdmin(salesFlat),
@@ -98,6 +95,7 @@ function parseSection(section: Section, fd: FormData): object | string {
     }
     case "features":
     case "feature_extras":
+    case "agency_features":
     case "access":
       // Saved from Admin → Access Control (saveFeatureMatrix / saveAccessRule).
       return "Access rules are managed on the Access Control page.";

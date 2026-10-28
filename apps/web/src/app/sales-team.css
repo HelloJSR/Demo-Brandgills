@@ -418,3 +418,37 @@
   .agf-person { grid-template-columns: minmax(0, 1fr); }
   .agf-photo { justify-self: center; }
 }
+
+/* Add-agent form: mobile with the dial code, language dropdown. */
+.agf-phone { display: flex; align-items: stretch; }
+.agf-phone > .agf-dial { display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--color-border); border-right: 0; border-radius: 8px 0 0 8px; background: var(--color-surface-alt); color: var(--color-text-secondary); font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.agf-phone > input { flex: 1; min-width: 0; border-radius: 0 8px 8px 0 !important; }
+.agf-lang { position: relative; }
+.agf-lang-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 42px; padding: 6px 38px 6px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); cursor: pointer; position: relative; }
+.agf-lang-ph { color: var(--color-muted); font-size: 13.5px; }
+.agf-lang-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--color-gold); border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent); background: var(--color-gold-soft); }
+.agf-lang-chip button { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.agf-lang-chip button:hover { background: color-mix(in srgb, var(--color-gold) 25%, transparent); }
+.agf-lang-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; border: 0; background: transparent; color: var(--color-muted); cursor: pointer; }
+.agf-lang-menu { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
+.agf-lang-search { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--color-border); color: var(--color-muted); }
+.agf-lang-search input { flex: 1; border: 0 !important; outline: 0; background: transparent !important; color: var(--color-text); font: inherit; font-size: 13.5px; padding: 2px 0 !important; box-shadow: none !important; }
+.agf-lang-list { max-height: 220px; overflow: auto; padding: 4px; }
+.agf-lang-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.agf-lang-list button:hover { background: var(--color-surface-alt); }
+.agf-lang-list button.on { color: var(--color-gold); font-weight: 600; }
+.agf-lang-none { padding: 14px; text-align: center; font-size: 13px; color: var(--color-muted); }
+
+/* My Team: the sponsor above the viewer in the tree, and their contact card. */
+.stx-node.is-sponsor { cursor: pointer; font: inherit; color: inherit; text-align: left; border-style: dashed; }
+.stx-node.is-sponsor:hover { border-color: var(--color-gold); }
+.stx-pop-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
+.stx-pop { position: relative; width: min(380px, 100%); padding: 22px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow); }
+.stx-pop-x { position: absolute; top: 12px; right: 12px; }
+.stx-pop-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding-right: 28px; }
+.stx-pop-head b { display: block; font-size: 16px; color: var(--color-text); }
+.stx-pop-head small { font-size: 12.5px; color: var(--color-muted); }
+.stx-pop-rows { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--color-border); font-size: 13.5px; }
+.stx-pop-rows dt { color: var(--color-muted); }
+.stx-pop-rows dd { margin: 0; text-align: right; font-weight: 600; color: var(--color-text); overflow-wrap: anywhere; }
+.stx-pop-rows a { color: var(--color-gold); }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -21,15 +22,19 @@ export default async function PayoutRulesPage() {
             <input id="min_withdrawal" name="min_withdrawal" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.min_withdrawal_inr)} />
           </div>
         </FormSection>
-        <FormSection title="Platform fee on withdrawals" hint="Taken from the amount a creator withdraws when you approve the request. The creator sees the fee and what they will receive before they request. 0 = no fee.">
-          <div className="field" style={{ maxWidth: 260 }}>
-            <label htmlFor="withdrawal_fee_pct">Fee (% of the amount)</label>
-            <input id="withdrawal_fee_pct" name="withdrawal_fee_pct" type="number" min="0" max="50" step="0.01" defaultValue={settings.payouts.withdrawal_fee_pct} />
-          </div>
-          <div className="field" style={{ maxWidth: 260 }}>
-            <label htmlFor="withdrawal_fee_flat">Flat fee per withdrawal ({ADMIN_CURRENCY_CODE})</label>
-            <input id="withdrawal_fee_flat" name="withdrawal_fee_flat" type="number" min="0" step="0.01" defaultValue={toAdmin(settings.payouts.withdrawal_fee_flat_inr)} />
-          </div>
+        <FormSection
+          title="Platform fee on withdrawals"
+          hint={
+            <>
+              The creator fee ({settings.commission.default_pct}%) is taken from every withdrawal and goes to BrandGills. Change it on{" "}
+              <Link href="/admin/pricing/commission" className="link">
+                Platform fees
+              </Link>
+              .
+            </>
+          }
+        >
+          <p className="text-sm text-muted">There is no separate withdrawal fee, so a creator pays the platform fee once.</p>
         </FormSection>
         <FormSection title="Sales team payouts" hint="Sales members ask to be paid their approved commissions from the Sales portal. They can't request less than the minimum; the fee is taken from what you pay out and shown to them before they send the request. 0 = none.">
           <div className="adm-fields-3">

@@ -141,7 +141,8 @@ export async function getCreatorReport(creatorId: string, bounds: DateBounds = {
   return {
     collabs: list,
     totalEarned: payouts.reduce((s, p) => s + Number(p.amount), 0),
-    totalFees: payouts.reduce((s, p) => s + Number(p.platform_fee ?? 0), 0),
+    // Older payouts held the fee back at release; now it is taken on each withdrawal.
+    totalFees: payouts.reduce((s, p) => s + Number(p.platform_fee ?? 0), 0) + tx.filter((t) => t.type === "withdrawal").reduce((s, t) => s + Number(t.platform_fee ?? 0), 0),
     monthEarned: payouts.filter((p) => p.created_at.slice(0, 7) === thisMonth).reduce((s, p) => s + Number(p.amount), 0),
     withdrawn: tx.filter((t) => t.type === "withdrawal").reduce((s, t) => s + Number(t.amount), 0),
     active: list.filter((c) => !CLOSED.has(c.stage)).length,

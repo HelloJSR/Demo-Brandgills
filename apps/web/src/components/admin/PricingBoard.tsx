@@ -453,12 +453,12 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
             <ul className="pp-split">
               <li>
                 <i style={{ background: "#2386e8" }} />
-                <span>Brand pays</span>
+                <span>Brand secures</span>
                 <b>{fmtMoney(brandPays)}</b>
               </li>
               <li>
                 <i style={{ background: "#27d59a" }} />
-                <span>Creator receives</span>
+                <span>Creator gets after withdrawal</span>
                 <b>{fmtMoney(creatorGets)}</b>
               </li>
               <li>

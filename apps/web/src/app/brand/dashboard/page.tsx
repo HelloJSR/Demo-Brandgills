@@ -175,7 +175,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
           </div>
           {completion < 100 && (
             <Link href="/brand/profile" className="db-link">
-              Finish your brand profile <Icon name="arrowRight" size={12} />
+              Finish your {org.toLowerCase()} profile <Icon name="arrowRight" size={12} />
             </Link>
           )}
           <div className="db-sign">{data.brandName}</div>

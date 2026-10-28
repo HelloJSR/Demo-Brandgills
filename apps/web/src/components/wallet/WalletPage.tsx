@@ -121,7 +121,7 @@ export async function WalletPage() {
             count: withdrawalRows.filter((r) => r.status === "pending").length,
             content: (
               <>
-                <WithdrawSection profile={profile} fee={{ pct: settings.payouts.withdrawal_fee_pct, flatInr: settings.payouts.withdrawal_fee_flat_inr }} />
+                <WithdrawSection profile={profile} fee={{ pct: settings.commission.default_pct, flatInr: 0 }} />
                 {withdrawalRows.length > 0 && (
                   <div className="card mb-16">
                     <div className="card-header">
@@ -130,7 +130,7 @@ export async function WalletPage() {
                     <DataTable
                       columns={[
                         { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
-                        { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
+                        { label: "Method", render: (r) => (r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
                         { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
                         { label: "Platform fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrencyLocalized(Number(r.platform_fee), profile.country) : "—") },
                         { label: "You receive", render: (r) => fmtCurrencyLocalized(Number(r.net_amount ?? r.amount), profile.country) },

@@ -78,7 +78,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
           basePath="/sales/commissions"
           values={params}
           selects={[
-            { name: "status", label: "Status", options: REFERRAL_STATUSES.map((x) => ({ value: x, label: commissionStatusLabel(x) })) },
+            { name: "status", label: "Status", options: REFERRAL_STATUSES.filter((x) => x !== "rejected").map((x) => ({ value: x, label: commissionStatusLabel(x) })) },
             {
               name: "kind",
               label: "Type",

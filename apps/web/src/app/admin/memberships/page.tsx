@@ -47,7 +47,7 @@ export default async function AdminMembershipsPage() {
           <p>Shown on the Wallet page of each plan&apos;s audience.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link href="/admin/access" className="btn btn-secondary" title="What users with no plan get — plans override it">
+          <Link href="/admin/access" className="btn btn-secondary" title="What users with no plan get — plans take priority over it">
             <Icon name="lock" size={15} /> Default access rules
           </Link>
           <Link href="/admin/memberships/new" className="btn btn-gold">

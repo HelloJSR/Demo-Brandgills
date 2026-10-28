@@ -5,20 +5,21 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { BrandVerificationCard } from "@/components/verification/BrandVerificationCard";
 import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verification";
 import { fmtDate } from "@/lib/format";
+import { orgLabel } from "@/lib/portal";
 
 type Status = "unverified" | "pending" | "rejected" | "verified";
 
-const BANNER: Record<Status, { tone: string; icon: IconName; title: string; text: string }> = {
+const bannerFor = (org: string): Record<Status, { tone: string; icon: IconName; title: string; text: string }> => ({
   unverified: {
     tone: "info",
     icon: "shield",
     title: "Upload your business documents to unlock your panel",
-    text: "Upload the documents listed below. The rest of BrandGills opens once our team approves your brand.",
+    text: `Upload the documents listed below. The rest of BrandGills opens once our team approves your ${org}.`,
   },
   pending: {
     tone: "warn",
     icon: "clock",
-    title: "Your brand is under review",
+    title: `Your ${org} is under review`,
     text: "Our team is verifying your business details. This usually takes less than 24 hours — you'll be notified as soon as it's approved, and every section will open.",
   },
   rejected: {
@@ -30,10 +31,10 @@ const BANNER: Record<Status, { tone: string; icon: IconName; title: string; text
   verified: {
     tone: "ok",
     icon: "checkCircle",
-    title: "Your brand is verified",
+    title: `Your ${org} is verified`,
     text: "Your business is approved and every section is unlocked.",
   },
-};
+});
 
 const STATUS_LABEL: Record<Status, string> = { unverified: "Documents needed", pending: "Under review", rejected: "Info requested", verified: "Verified" };
 
@@ -46,7 +47,7 @@ export default async function BrandVerificationPage() {
 
   const status: Status =
     profile.status === "pending_approval" ? (profile.status_reason ? "rejected" : missing.length ? "unverified" : "pending") : "verified";
-  const banner = BANNER[status];
+  const banner = bannerFor(orgLabel(profile).toLowerCase())[status];
   const submittedAt = docs.length ? docs.map((d) => d.uploadedAt).sort().at(-1) ?? null : null;
 
   return (

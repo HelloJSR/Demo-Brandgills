@@ -1,0 +1,68 @@
+/* Sales → My Leads. Theme tokens only. */
+.sl-match {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, var(--color-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-gold) 9%, transparent);
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+.sl-history {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  display: grid;
+  gap: 14px;
+  border-left: 2px solid var(--color-border);
+}
+.sl-history li {
+  position: relative;
+  padding-left: 12px;
+}
+.sl-history li::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  border: 2px solid var(--color-surface);
+}
+.sl-history li.sl-h-paid::before {
+  background: var(--color-success, #16a34a);
+}
+.sl-history li.sl-h-on_process::before {
+  background: var(--color-gold);
+}
+.sl-h-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sl-history p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+}
+.sl-note {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+.sl-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.sl-link {
+  color: var(--color-gold);
+  font-weight: 600;
+}

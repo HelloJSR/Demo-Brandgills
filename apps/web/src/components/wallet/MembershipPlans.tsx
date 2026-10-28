@@ -127,7 +127,7 @@ export function MembershipPlans({
       <div className="mp-head">
         <div>
           <h3>{active ? "Plans" : "Choose your plan"}</h3>
-          <p>Pick the plan that fits your brand. It starts the moment you choose it.</p>
+          <p>Pick the plan that fits you. It starts the moment you choose it.</p>
         </div>
         {active && (
           <span className={`badge ${daysLeft! <= 7 ? "badge-warning" : "badge-success"}`}>

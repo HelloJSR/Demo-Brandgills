@@ -48,7 +48,7 @@ export function SalesCommissionForm({
       <div className="field">
         <label>Direct commission — the member who made the sale (%)</label>
         <input name="default_commission_pct" type="number" min="0" max="100" step="0.1" value={direct} onChange={(e) => setDirect(e.target.value)} />
-        <div className="hint">Default for everyone; a member&apos;s own rate (set on their edit page) overrides it.</div>
+        <div className="hint">Default for everyone; a member&apos;s own rate (set on their edit page) replaces it.</div>
       </div>
       </FormSection>
 

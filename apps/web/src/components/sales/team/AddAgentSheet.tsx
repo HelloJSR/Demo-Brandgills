@@ -3,6 +3,9 @@
 import { startTransition, useActionState, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { STATES_BY_COUNTRY, citiesOf, regionLabelOf } from "@/lib/geo-regions";
+import { checkMobile, dialOf } from "@/lib/phone";
+import { LanguageSelect } from "./LanguageSelect";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { addTeamAgent, type AddAgentState, type AgentField } from "@/app/sales/team/actions";
 import { initials } from "./team-types";
@@ -47,7 +50,6 @@ const ENGAGEMENTS: { id: Draft["type"]; label: string }[] = [
   { id: "part_time", label: "Part-time" },
   { id: "freelance", label: "Freelance" },
 ];
-const LANGUAGES = ["English", "Arabic", "Hindi", "Urdu", "Malayalam", "Tagalog"];
 const REQUIRED: (keyof Draft)[] = ["name", "email", "phone", "line1", "city", "state", "country", "sponsorId", "joining", "type"];
 
 /** Focus the first field with an error once it has rendered. */
@@ -113,7 +115,7 @@ function AgentForm({
   onAnother: () => void;
 }) {
   const [state, formAction, pending] = useActionState<AddAgentState, FormData>(addTeamAgent, undefined);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA");
   const [d, setD] = useState<Draft>({
     name: "",
     email: "",
@@ -138,6 +140,7 @@ function AgentForm({
     notes: "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof Draft | "photo", string>>>({});
+  const [otherCity, setOtherCity] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
 
@@ -164,6 +167,18 @@ function AgentForm({
   const filled = REQUIRED.filter((k) => String(d[k] ?? "").trim()).length;
   const pct = Math.round((filled / REQUIRED.length) * 100);
   const typeLabel = ENGAGEMENTS.find((t) => t.id === d.type)?.label ?? "";
+  // State / emirate / province and city follow the country picked.
+  const states = STATES_BY_COUNTRY[d.country] ?? [];
+  const cities = d.state ? citiesOf(d.country, d.state) : [];
+  const regionLabel = regionLabelOf(d.country);
+  const dial = dialOf(d.country);
+  const cityIsOther = cities.length > 0 && (otherCity || (d.city !== "" && !cities.includes(d.city)));
+  const changeCountry = (code: string) => {
+    const only = STATES_BY_COUNTRY[code]?.length === 1 ? STATES_BY_COUNTRY[code][0] : "";
+    setD((x) => ({ ...x, country: code, state: only, city: "" }));
+    setOtherCity(false);
+    setErrors((e) => ({ ...e, country: undefined, state: undefined, city: undefined, phone: undefined, emergencyPhone: undefined }));
+  };
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setD((x) => ({ ...x, [k]: v }));
@@ -190,7 +205,6 @@ function AgentForm({
     r.onload = () => setPhoto(r.result as string);
     r.readAsDataURL(f);
   };
-  const toggleLang = (l: string) => set("languages", d.languages.includes(l) ? d.languages.filter((x) => x !== l) : [...d.languages, l]);
 
   // Submitted by hand (not <form action>) so a failed attempt keeps every field, the photo included.
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -198,13 +212,18 @@ function AgentForm({
     const next: Partial<Record<keyof Draft | "photo", string>> = {};
     for (const k of REQUIRED) if (!String(d[k] ?? "").trim()) next[k] = "Required";
     if (d.email && !/^\S+@\S+\.\S+$/.test(d.email.trim())) next.email = "Enter a valid e-mail — the login details go here.";
-    if (d.phone && d.phone.replace(/\D/g, "").length < 8) next.phone = "Enter a full mobile number.";
-    if (d.emergencyPhone && d.emergencyPhone.replace(/\D/g, "").length < 7) next.emergencyPhone = "Enter a full number.";
+    const mobile = d.phone ? checkMobile(d.country, d.phone) : null;
+    if (mobile && !mobile.ok) next.phone = mobile.error;
+    const emergency = d.emergencyPhone ? checkMobile(d.country, d.emergencyPhone) : null;
+    if (emergency && !emergency.ok) next.emergencyPhone = emergency.error;
+    if (d.joining && d.joining < today) next.joining = "The joining date can't be in the past.";
     if (errors.photo) next.photo = errors.photo;
     setErrors(next);
     if (Object.keys(next).length) return focusFirstInvalid();
     const fd = new FormData(e.currentTarget);
     fd.delete("photo");
+    if (mobile?.ok) fd.set("phone", mobile.full);
+    if (emergency?.ok) fd.set("emergencyPhone", emergency.full);
     if (photoFile) fd.set("photo", photoFile);
     startTransition(() => formAction(fd));
   };
@@ -269,7 +288,10 @@ function AgentForm({
                       <label htmlFor="agf_phone">
                         Mobile <span className="req">*</span>
                       </label>
-                      <input id="agf_phone" type="tel" placeholder="+971 50 123 4567" maxLength={30} {...input("phone")} />
+                      <div className="agf-phone">
+                        <span className="agf-dial">{dial || "+"}</span>
+                        <input id="agf_phone" type="tel" inputMode="tel" placeholder="Number without the code" maxLength={30} {...input("phone")} />
+                      </div>
                       {err("phone")}
                     </div>
                     <div className="field">
@@ -313,24 +335,10 @@ function AgentForm({
                     <input id="agf_l2" placeholder="Area, landmark (optional)" maxLength={160} {...input("line2")} />
                   </div>
                   <div className="field">
-                    <label htmlFor="agf_city">
-                      City <span className="req">*</span>
-                    </label>
-                    <input id="agf_city" placeholder="Dubai" maxLength={80} {...input("city")} />
-                    {err("city")}
-                  </div>
-                  <div className="field">
-                    <label htmlFor="agf_state">
-                      State / Emirate <span className="req">*</span>
-                    </label>
-                    <input id="agf_state" placeholder="Dubai" maxLength={80} {...input("state")} />
-                    {err("state")}
-                  </div>
-                  <div className="field">
                     <label htmlFor="agf_country">
                       Country <span className="req">*</span>
                     </label>
-                    <select id="agf_country" {...input("country")}>
+                    <select id="agf_country" {...input("country")} onChange={(e) => changeCountry(e.target.value)}>
                       {COUNTRY_OPTIONS.map((c) => (
                         <option key={c.code} value={c.code}>
                           {c.label}
@@ -338,6 +346,69 @@ function AgentForm({
                       ))}
                     </select>
                     {err("country")}
+                  </div>
+                  <div className="field">
+                    <label htmlFor="agf_state">
+                      {regionLabel} <span className="req">*</span>
+                    </label>
+                    {states.length > 0 ? (
+                      <select
+                        id="agf_state"
+                        {...input("state")}
+                        onChange={(e) => {
+                          set("state", e.target.value);
+                          set("city", "");
+                          setOtherCity(false);
+                        }}
+                      >
+                        <option value="">Select {regionLabel.toLowerCase()}</option>
+                        {states.map((x) => (
+                          <option key={x} value={x}>
+                            {x}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input id="agf_state" placeholder={regionLabel} maxLength={80} {...input("state")} />
+                    )}
+                    {err("state")}
+                  </div>
+                  <div className="field">
+                    <label htmlFor="agf_city">
+                      City <span className="req">*</span>
+                    </label>
+                    {cities.length > 0 ? (
+                      <>
+                        <select
+                          id="agf_city"
+                          name={cityIsOther ? undefined : "city"}
+                          value={cityIsOther ? "__other" : d.city}
+                          aria-invalid={errors.city ? true : undefined}
+                          className={errors.city ? "is-err" : undefined}
+                          onChange={(e) => {
+                            if (e.target.value === "__other") {
+                              setOtherCity(true);
+                              set("city", "");
+                            } else {
+                              setOtherCity(false);
+                              set("city", e.target.value);
+                            }
+                          }}
+                        >
+                          <option value="">Select city</option>
+                          {cities.map((x) => (
+                            <option key={x} value={x}>
+                              {x}
+                            </option>
+                          ))}
+                          <option value="__other">Other city…</option>
+                        </select>
+                        {cityIsOther && <input className={errors.city ? "is-err" : undefined} style={{ marginTop: 8 }} name="city" placeholder="Type the city" maxLength={80} value={d.city} onChange={(e) => set("city", e.target.value)} />}
+                      </>
+                    ) : (
+                      <input id="agf_city" placeholder={d.state || states.length === 0 ? "City" : "Select the " + regionLabel.toLowerCase() + " first"} maxLength={80} {...input("city")} />
+                    )}
+                    {err("city")}
                   </div>
                   <div className="field">
                     <label htmlFor="agf_postal">PO Box / Postal code</label>
@@ -371,6 +442,7 @@ function AgentForm({
                       name="joining"
                       value={d.joining}
                       onChange={(v) => set("joining", v)}
+                      min={today}
                       placeholder="Select joining date"
                       invalid={!!errors.joining}
                     />
@@ -404,13 +476,7 @@ function AgentForm({
                   </div>
                   <div className="field span-2">
                     <label>Languages</label>
-                    <div className="agf-chips">
-                      {LANGUAGES.map((l) => (
-                        <button type="button" key={l} className={d.languages.includes(l) ? "on" : ""} aria-pressed={d.languages.includes(l)} onClick={() => toggleLang(l)}>
-                          {d.languages.includes(l) && <Icon name="check" size={11} />} {l}
-                        </button>
-                      ))}
-                    </div>
+                    <LanguageSelect value={d.languages} onChange={(next) => set("languages", next)} />
                   </div>
                 </div>
               </Section>
@@ -427,7 +493,10 @@ function AgentForm({
                   </div>
                   <div className="field">
                     <label htmlFor="agf_ep">Phone</label>
-                    <input id="agf_ep" type="tel" placeholder="+971 55 000 0000" maxLength={30} {...input("emergencyPhone")} />
+                    <div className="agf-phone">
+                      <span className="agf-dial">{dial || "+"}</span>
+                      <input id="agf_ep" type="tel" inputMode="tel" placeholder="Number without the code" maxLength={30} {...input("emergencyPhone")} />
+                    </div>
                     {err("emergencyPhone")}
                   </div>
                   <div className="field span-3">
@@ -440,7 +509,7 @@ function AgentForm({
               <div className="agf-kyc">
                 <Icon name="shield" size={15} />
                 <span>
-                  <b>ID and payout details</b> — the agent adds their own bank / UPI / IBAN details after first sign-in, so you never handle them.
+                  <b>ID and payout details</b> — the agent adds their own bank details after first sign-in, so you never handle them.
                 </span>
               </div>
             </div>

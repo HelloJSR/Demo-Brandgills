@@ -7,6 +7,8 @@ import { getSalesContext } from "@/lib/sales-portal";
 import { ENGAGEMENTS, emailAgentLogin, newReferralCode, oneTimePassword, type Engagement } from "@/lib/sales-agents";
 import { MUST_CHANGE_PASSWORD, mustChangePassword } from "@/lib/first-login";
 import { isSupportedCountry } from "@/lib/currency";
+import { AGENT_LANGUAGES } from "@/lib/languages";
+import { checkMobile } from "@/lib/phone";
 import { isMobileTaken } from "@/lib/mobile";
 import { notifyUser } from "@/lib/admin/notify";
 
@@ -49,7 +51,6 @@ export type AddAgentState =
 
 const GENDERS = ["Female", "Male", "Other"];
 const EXPERIENCE = ["New to sales", "1–2 years", "3–5 years", "5+ years"];
-const LANGUAGES = ["English", "Arabic", "Hindi", "Urdu", "Malayalam", "Tagalog"];
 const MAX_PHOTO = 5 * 1024 * 1024;
 
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -61,7 +62,7 @@ export async function addTeamAgent(_prev: AddAgentState, fd: FormData): Promise<
 
   const name = str("name");
   const email = str("email", 254).toLowerCase();
-  const phone = str("phone", 30);
+  let phone = str("phone", 30);
   const dob = str("dob", 10);
   const gender = str("gender", 20);
   const line1 = str("line1", 160);
@@ -78,25 +79,34 @@ export async function addTeamAgent(_prev: AddAgentState, fd: FormData): Promise<
   const languages = fd
     .getAll("languages")
     .map(String)
-    .filter((l) => LANGUAGES.includes(l));
+    .filter((l) => (AGENT_LANGUAGES as readonly string[]).includes(l));
   const emergencyName = str("emergencyName");
   const emergencyRelation = str("emergencyRelation", 60);
-  const emergencyPhone = str("emergencyPhone", 30);
+  let emergencyPhone = str("emergencyPhone", 30);
   const notes = str("notes", 1000);
   const photo = fd.get("photo");
 
   if (!name) return fail("Enter the agent's full name.", "name");
   if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter a valid e-mail — the login details go here.", "email");
-  if (phone.replace(/\D/g, "").length < 8) return fail("Enter a full mobile number.", "phone");
   if (dob && (!isDate(dob) || dob >= new Date().toISOString().slice(0, 10))) return fail("Enter a valid date of birth.", "dob");
   if (gender && !GENDERS.includes(gender)) return fail("Choose a gender from the list.", "gender");
   if (!line1) return fail("Enter the address.", "line1");
   if (!city) return fail("Enter the city.", "city");
   if (!state) return fail("Enter the state or emirate.", "state");
   if (!isSupportedCountry(country)) return fail("Choose a country from the list.", "country");
+  // The numbers must fit the country picked (right code, right length); they are saved with the dial code.
+  const mobile = checkMobile(country, phone);
+  if (!mobile.ok) return fail(mobile.error, "phone");
+  phone = mobile.full;
   if (!isDate(joining)) return fail("Enter the joining date.", "joining");
+  // A day of slack: the member's calendar day can be a day ahead of or behind the server's.
+  if (joining < new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)) return fail("The joining date can't be in the past.", "joining");
   if (!(engagement in ENGAGEMENTS)) return fail("Choose how they'll work with you.", "type");
-  if (emergencyPhone && emergencyPhone.replace(/\D/g, "").length < 7) return fail("Enter a full emergency contact number.", "emergencyPhone");
+  if (emergencyPhone) {
+    const emergency = checkMobile(country, emergencyPhone);
+    if (!emergency.ok) return fail(emergency.error, "emergencyPhone");
+    emergencyPhone = emergency.full;
+  }
   const photoFile = photo instanceof File && photo.size > 0 ? photo : null;
   if (photoFile && !photoFile.type.startsWith("image/")) return fail("The photo must be an image.", "photo");
   if (photoFile && photoFile.size > MAX_PHOTO) return fail("The photo must be under 5 MB.", "photo");

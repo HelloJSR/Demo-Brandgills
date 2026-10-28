@@ -4,32 +4,20 @@ import { useActionState, useState } from "react";
 import { saveSalesPayout, type SalesActionState } from "@/lib/actions/sales";
 import type { Profile } from "@brandgills/shared";
 
-type Method = "upi" | "bank" | "iban";
+// Bank details only: an Indian account (account number + IFSC) or, elsewhere, an IBAN.
+type Method = "bank" | "iban";
 
 /** Where the admin pays this member's approved commissions. */
 export function SalesPayoutForm({ profile }: { profile: Profile }) {
   const [state, action, pending] = useActionState<SalesActionState, FormData>(saveSalesPayout, undefined);
   const inIndia = (profile.country ?? "IN") === "IN";
-  const [method, setMethod] = useState<Method>(profile.payout_method ?? (inIndia ? "upi" : "iban"));
+  const [method, setMethod] = useState<Method>(profile.payout_method === "bank" || profile.payout_method === "iban" ? profile.payout_method : inIndia ? "bank" : "iban");
 
   return (
     <form action={action}>
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
       {state?.success && <div className="dl-success">{state.success}</div>}
-      <div className="field">
-        <label htmlFor="payout_method">Payout method</label>
-        <select id="payout_method" name="payout_method" value={method} onChange={(e) => setMethod(e.target.value as Method)}>
-          {(inIndia || method === "upi") && <option value="upi">UPI</option>}
-          {(inIndia || method === "bank") && <option value="bank">Bank account (India · IFSC)</option>}
-          <option value="iban">International bank (IBAN / SWIFT)</option>
-        </select>
-      </div>
-      {method === "upi" && (
-        <div className="field">
-          <label htmlFor="payout_upi_id">UPI ID</label>
-          <input id="payout_upi_id" name="payout_upi_id" defaultValue={profile.payout_upi_id ?? ""} placeholder="name@bank" />
-        </div>
-      )}
+      <input type="hidden" name="payout_method" value={method} />
       {method === "bank" && (
         <div className="input-row">
           <div className="field">
@@ -71,7 +59,7 @@ export function SalesPayoutForm({ profile }: { profile: Profile }) {
         </>
       )}
       <button type="submit" className="btn btn-gold btn-sm" disabled={pending}>
-        {pending ? "Saving…" : "Save payout details"}
+        {pending ? "Saving…" : "Save bank details"}
       </button>
     </form>
   );

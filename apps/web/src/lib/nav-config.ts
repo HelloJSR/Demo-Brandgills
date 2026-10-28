@@ -228,7 +228,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Selling",
       items: [
         { id: "referral", label: "Referral Link & QR", icon: "qr", href: "/sales/referral" },
-        { id: "customers", label: "My Customers", icon: "users", href: "/sales/customers" },
+        { id: "leads", label: "My Leads", icon: "flag", href: "/sales/leads" },
+        { id: "customers", label: "My Clients", icon: "users", href: "/sales/customers" },
         { id: "commissions", label: "Sales & Commissions", icon: "dirham", href: "/sales/commissions" },
         { id: "record", label: "Report On-site Sale", icon: "plus", href: "/sales/record" },
       ],

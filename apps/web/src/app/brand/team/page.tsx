@@ -169,7 +169,7 @@ export default async function BrandTeamPage() {
             <div className="field">
               <label htmlFor="email">E-mail</label>
               <input id="email" name="email" type="email" required />
-              <div className="hint">If they already have a BrandGills brand login, they&apos;re simply added to this workspace.</div>
+              <div className="hint">If they already have a BrandGills {orgLabel(workspace).toLowerCase()} login, they&apos;re simply added to this workspace.</div>
             </div>
             <div className="field">
               <label htmlFor="role">Role</label>
@@ -201,7 +201,7 @@ export default async function BrandTeamPage() {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted mt-12">Messages and actions by teammates appear as coming from the brand. Each person uses their own password.</p>
+          <p className="text-xs text-muted mt-12">Messages and actions by teammates appear as coming from the {orgLabel(workspace).toLowerCase()}. Each person uses their own password.</p>
         </div>
       </div>
     </div>

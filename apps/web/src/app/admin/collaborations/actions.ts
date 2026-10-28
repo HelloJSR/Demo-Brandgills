@@ -5,8 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
-import { commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
-import { refundBrandFee } from "@/lib/brand-fee";
+import { refundBrandFee, settleBrandFee } from "@/lib/brand-fee";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fmtAdmin } from "@/lib/format";
 import { fmtForProfile } from "@/lib/profile-currency";
@@ -91,8 +90,9 @@ export async function cancelCollaboration(id: string, _prev: AdminActionState, f
 }
 
 // Admin-side payout release, for disputes where the brand won't release an
-// approved (or admin-judged complete) collaboration. Same commission rules
-// as the brand's own release.
+// approved (or admin-judged complete) collaboration. Same rules as the
+// brand's own release: the whole amount to the creator's wallet, the secured
+// brand fee to BrandGills.
 export async function adminReleasePayout(id: string, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   const admin = await requireRole("admin");
   const note = String(formData.get("note") ?? "").trim();
@@ -102,23 +102,20 @@ export async function adminReleasePayout(id: string, _prev: AdminActionState, fo
   if (!collab) return { error: "Collaboration not found." };
   if (!ESCROW_HELD_STAGES.includes(collab.stage)) return { error: "Payout can only be released while the funds are secured." };
 
-  const settings = await getPlatformSettings();
-  const pct = commissionPctFor(settings, collab.campaigns?.campaign_type);
   const amount = Number(collab.amount ?? 0);
-  const fee = platformFeeFor(amount, pct);
-  const payout = Math.round((amount - fee) * 100) / 100;
+  const payout = amount;
 
   const supabase = await createClient();
   const { error } = await supabase.from("wallet_transactions").insert({
     profile_id: collab.creator_id,
     type: "collaboration_payout",
-    description: `Payout released by BrandGills (${pct}% platform fee deducted)`,
+    description: "Payout released by BrandGills",
     amount: payout,
     direction: "credit",
     collaboration_id: id,
-    platform_fee: fee,
   });
   if (error) return { error: error.message };
+  const brandFee = await settleBrandFee(id, collab.brand_id);
   await supabase.from("collaborations").update({ stage: "completion" }).eq("id", id);
 
   await logAdminAction(admin.id, "collaboration.release_payout", {
@@ -126,7 +123,7 @@ export async function adminReleasePayout(id: string, _prev: AdminActionState, fo
     entityType: "collaboration",
     entityId: id,
     notes: note,
-    metadata: { amount, fee, payout, pct },
+    metadata: { amount, payout, brand_fee: brandFee },
   });
   await Promise.all([
     notifyUser(collab.creator_id, { category: "payment", title: "Payout released", sub: `${await fmtForProfile(collab.creator_id, payout)} was added to your wallet.`, link: "/creator/wallet" }),

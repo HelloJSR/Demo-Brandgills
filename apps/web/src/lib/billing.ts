@@ -41,6 +41,8 @@ const WALLET_KIND: Record<string, { kind: BillingKind; title: string }> = {
   campaign_escrow_lock: { kind: "escrow", title: "Campaign funds secured" },
   brand_platform_fee: { kind: "escrow", title: "Platform fee" },
   brand_fee_refund: { kind: "refund", title: "Platform fee refund" },
+  brand_fee_hold: { kind: "escrow", title: "Platform fee secured" },
+  brand_fee_hold_refund: { kind: "refund", title: "Platform fee refund" },
   escrow_refund: { kind: "refund", title: "Secured funds refund" },
   refund: { kind: "refund", title: "Refund" },
   admin_grant: { kind: "other", title: "Adjustment by BrandGills" },
@@ -69,10 +71,28 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
   // A collaboration paid from the campaign's already-secured budget has a release (credit) next to its hold (debit): wallet unchanged.
   const releasedFor = new Map<string, number>();
   for (const w of walletRows) if (w.type === "campaign_escrow_release" && w.collaboration_id) releasedFor.set(w.collaboration_id, (releasedFor.get(w.collaboration_id) ?? 0) + Number(w.amount));
+  // Same for the fee: moved from the campaign's secured amount (campaign_fee_release), and paid
+  // over at completion from what was already secured (brand_fee_hold_release) — wallet unchanged.
+  const feeMovedFor = new Map<string, number>();
+  const feeSettledFor = new Map<string, number>();
+  for (const w of walletRows) {
+    if (!w.collaboration_id) continue;
+    if (w.type === "campaign_fee_release") feeMovedFor.set(w.collaboration_id, (feeMovedFor.get(w.collaboration_id) ?? 0) + Number(w.amount));
+    if (w.type === "brand_fee_hold_release") feeSettledFor.set(w.collaboration_id, (feeSettledFor.get(w.collaboration_id) ?? 0) + Number(w.amount));
+  }
+  const HIDDEN = new Set(["campaign_escrow_release", "campaign_fee_release", "brand_fee_hold_release"]);
 
   for (const w of walletRows) {
-    if (w.type === "campaign_escrow_release") continue;
-    const fromCampaign = w.type === "escrow_hold" && w.collaboration_id ? Math.min(Number(w.amount), releasedFor.get(w.collaboration_id) ?? 0) : 0;
+    if (HIDDEN.has(w.type)) continue;
+    const fromCampaign = !w.collaboration_id
+      ? 0
+      : w.type === "escrow_hold"
+        ? Math.min(Number(w.amount), releasedFor.get(w.collaboration_id) ?? 0)
+        : w.type === "brand_fee_hold"
+          ? Math.min(Number(w.amount), feeMovedFor.get(w.collaboration_id) ?? 0)
+          : w.type === "brand_platform_fee"
+            ? Math.min(Number(w.amount), feeSettledFor.get(w.collaboration_id) ?? 0)
+            : 0;
     const meta = WALLET_KIND[w.type] ?? { kind: "other" as BillingKind, title: titleCase(w.type) };
     const amount = Number(w.amount) || 0;
     const fee = w.platform_fee != null ? Number(w.platform_fee) : null;

@@ -18,9 +18,7 @@ export default async function SalesProfilePage() {
   ]);
   const pct = me.sales_commission_pct ?? settings.sales.default_commission_pct;
   const payoutSummary =
-    me.payout_method === "upi"
-      ? `UPI · ${me.payout_upi_id}`
-      : me.payout_method === "bank"
+    me.payout_method === "bank"
         ? `Bank ····${(me.payout_bank_account ?? "").slice(-4)} · ${me.payout_bank_ifsc}`
         : me.payout_method === "iban"
           ? `IBAN ${maskIban(me.payout_iban)}`

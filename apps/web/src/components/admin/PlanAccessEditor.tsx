@@ -114,8 +114,14 @@ export function PlanAccessEditor({
   stats = {},
   rulePer = {},
   ruleExtrasHref = {},
+  compareTo,
+  accent,
 }: {
   variant?: "plan" | "platform";
+  /** platform, Agency Portal: the Brand Portal's settings, shown beside each row so the differences stand out. */
+  compareTo?: Record<string, PlanValue>;
+  /** Colour of the portal being edited ("creator" | "brand" | "agency"). */
+  accent?: string;
   /** plan: functions that can be capped per membership period → what is counted ("campaigns"). */
   limitable?: Record<string, string>;
   /** plan: the saved caps. */
@@ -176,6 +182,17 @@ export function PlanAccessEditor({
   const editable = (item: FeatureItem) => item.kind === "page" || item.kind === "action" || (item.kind === "rule" && (isPlatform || item.rule !== "chat_contact"));
   const resetMode: PlanMode = isPlatform ? "free" : "default";
 
+  const sameAsBrand = (key: string) => {
+    const b = compareTo?.[key];
+    const v = values[key];
+    return !b || !v || (v.mode === b.mode && (v.mode !== "credits" || v.credits === b.credits));
+  };
+  const brandText = (key: string) => {
+    const b = compareTo?.[key];
+    return !b || b.mode === "free" || (b.mode === "credits" && b.credits === 0) ? "Free" : b.mode === "off" ? "Off" : `${b.credits} credits`;
+  };
+  const differing = compareTo ? Object.keys(values).filter((k) => !sameAsBrand(k)) : [];
+
   return (
     <form
       action={(fd) => {
@@ -183,7 +200,7 @@ export function PlanAccessEditor({
         setSavedLimits(limits);
         return formAction(fd);
       }}
-      className="pa"
+      className={`pa${accent ? ` pa-ac-${accent}` : ""}`}
     >
       {Object.entries(values).map(([key, v]) => (
         <span key={key} hidden>
@@ -212,6 +229,17 @@ export function PlanAccessEditor({
             </>
           )}
         </span>
+        {compareTo && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={differing.length === 0}
+            title="Set every function to what the Brand Portal has. Press Save access to keep it."
+            onClick={() => setValues((p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, compareTo[k] ?? v])))}
+          >
+            Reset to Brand
+          </button>
+        )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(allOpen ? new Set() : new Set(everyModuleId))}>
           <Icon name={allOpen ? "chevronDown" : "chevronRight"} size={13} /> {allOpen ? "Collapse all" : "Expand all"}
         </button>
@@ -250,9 +278,10 @@ export function PlanAccessEditor({
                         const res = resultOf(item, v, defaults[item.key], isPlatform, rulePer[item.rule ?? ""]);
                         const changed = dirty.includes(item.key);
                         return (
-                          <div className={`pa-row${v.mode !== resetMode ? " custom" : ""}${changed ? " changed" : ""}`} key={item.key}>
+                          <div className={`pa-row${v.mode !== resetMode ? " custom" : ""}${changed ? " changed" : ""}${compareTo && !sameAsBrand(item.key) ? " vs-diff" : ""}`} key={item.key}>
                             <div className="pa-fn">
                               <b>
+                                {compareTo && !sameAsBrand(item.key) && <i className="pa-vs-dot" title="Differs from the Brand Portal" />}
                                 {item.title}
                                 {changed && <span className="pa-unsaved">Unsaved</span>}
                               </b>
@@ -318,6 +347,7 @@ export function PlanAccessEditor({
                                 )}
                                 <div className={`pa-result tone-${res.tone}`}>
                                   {res.text}
+                                  {compareTo && <span className={`pa-vs${sameAsBrand(item.key) ? "" : " diff"}`}>{sameAsBrand(item.key) ? "Same as Brand" : `Brand: ${brandText(item.key)}`}</span>}
                                   {!isPlatform && limitable[item.key] && limits[item.key] ? ` · up to ${Number(limits[item.key]).toLocaleString("en-IN")} ${limitable[item.key]}` : ""}
                                 </div>
                               </>
