@@ -108,7 +108,21 @@ function parseSection(section: Section, fd: FormData): object | string {
     case "billing": {
       const tax = num(fd, "tax_pct", { min: 0, max: 50 });
       if (typeof tax === "string") return tax;
-      return { company_name: text(fd, "company_name"), address: text(fd, "address"), tax_id: text(fd, "tax_id"), tax_pct: tax };
+      const iban = text(fd, "bank_iban").replace(/\s+/g, "").toUpperCase();
+      const bic = text(fd, "bank_bic").replace(/\s+/g, "").toUpperCase();
+      if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return "That IBAN doesn't look right.";
+      if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) return "Enter an 8 or 11 character BIC / SWIFT code.";
+      return {
+        company_name: text(fd, "company_name"),
+        address: text(fd, "address"),
+        tax_id: text(fd, "tax_id"),
+        tax_pct: tax,
+        bank_account_holder: text(fd, "bank_account_holder"),
+        bank_iban: iban,
+        bank_bic: bic,
+        bank_name: text(fd, "bank_name"),
+        bank_address: text(fd, "bank_address"),
+      };
     }
     case "notifications":
       return { email: bool(fd, "email"), whatsapp: bool(fd, "whatsapp"), sms: bool(fd, "sms"), push: bool(fd, "push") };

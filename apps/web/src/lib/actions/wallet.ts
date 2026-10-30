@@ -8,7 +8,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/platform-settings";
 import { planFits } from "@/lib/plan-audience";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
-import { razorpayConfigured } from "@/lib/razorpay";
+import { stripeConfigured } from "@/lib/stripe";
 import { activateMembership } from "@/lib/membership";
 import { checkCoupon } from "@/lib/coupons";
 import { gateActionFeature } from "@/lib/features";
@@ -16,7 +16,7 @@ import { gateActionFeature } from "@/lib/features";
 export type ActionState = { error?: string; success?: string } | undefined;
 
 // -----------------------------------------------------------------------
-// No payment gateway is connected yet (no Razorpay/Stripe keys in this
+// No payment gateway is connected yet (no Stripe keys in this
 // project), so this credits the account directly instead of pretending to
 // charge a card. When a real gateway is wired up, insert the
 // credit_transactions row from its payment-confirmed webhook instead of
@@ -33,8 +33,8 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   const pkg = (await getCreditPackages()).find((p) => p.id === packageId);
   if (!pkg) return { error: "Select a credit package." };
   if (!planFits({ audience: pkg.audience ?? "all" }, profile)) return { error: "This credit package isn't available for your account type." };
-  // With Razorpay connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
-  if (razorpayConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
+  // With Stripe connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
+  if (stripeConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
 
   const { error } = await supabase.from("credit_transactions").insert({
     profile_id: profile.id,
@@ -68,8 +68,8 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
   const localAmount = Number(amountRaw);
   if (!amountRaw || !(localAmount > 0)) return { error: "Enter a valid amount." };
   const amount = localToInr(localAmount, profile.country);
-  // With Razorpay connected, money only enters the wallet after a verified payment.
-  if (razorpayConfigured()) return { error: "Please pay online to top up your wallet." };
+  // With Stripe connected, money only enters the wallet after a verified payment.
+  if (stripeConfigured()) return { error: "Please pay online to top up your wallet." };
 
   const { error } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: profile.id,
@@ -214,13 +214,13 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
 }
 
 // -----------------------------------------------------------------------
-// Free plans activate straight away. With Razorpay connected, a paid plan is
+// Free plans activate straight away. With Stripe connected, a paid plan is
 // only activated after its payment is verified (lib/actions/payments.ts).
 // -----------------------------------------------------------------------
 export async function subscribeMembership(planId: string, couponCode: string | undefined, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const { data: plan } = await createAdminClient().from("membership_plans").select("id, price_inr").eq("id", planId).maybeSingle();
-  if (razorpayConfigured() && plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
+  if (stripeConfigured() && plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
   // No payment gateway (demo activation): a coupon still works, the plan is just activated at the lower price.
   if (couponCode && plan) {
     const check = await checkCoupon(profile, couponCode, plan);

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Icon } from "@/components/icons/Icon";
-import { PayWithRazorpay } from "@/components/wallet/PayWithRazorpay";
+import { PayButton } from "@/components/wallet/PayButton";
 import { subscribeMembership, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { previewCoupon, type CouponPreview, type PlanOffer } from "@/lib/actions/coupons";
@@ -10,7 +10,7 @@ import type { MembershipPlan } from "@brandgills/shared";
 
 const NOT_INCLUDED = /^Not included:\s*/i;
 
-function PlanCard({ plan, country, isCurrent, razorpay, highlights, couponCode, offer }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; razorpay?: { enabled: boolean; test: boolean }; highlights: string[]; couponCode?: string; offer?: PlanOffer }) {
+function PlanCard({ plan, country, isCurrent, payments, highlights, couponCode, offer }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; payments?: { enabled: boolean; test: boolean }; highlights: string[]; couponCode?: string; offer?: PlanOffer }) {
   // The coupon only travels with the order when it works for this plan; the server checks it again.
   const applied = offer?.ok ? couponCode : undefined;
   const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.id, applied), undefined);
@@ -68,8 +68,8 @@ function PlanCard({ plan, country, isCurrent, razorpay, highlights, couponCode, 
       <div className="mp-action">
         {state?.error && <div className="auth-error mb-8">{state.error}</div>}
         {state?.success && <div className="mp-ok">{state.success}</div>}
-        {razorpay?.enabled && Number(plan.price_inr) > 0 ? (
-          <PayWithRazorpay purpose="membership" reference={plan.id} coupon={applied} label={isCurrent ? "Renew plan" : "Choose plan"} />
+        {payments?.enabled && Number(plan.price_inr) > 0 ? (
+          <PayButton purpose="membership" reference={plan.id} coupon={applied} label={isCurrent ? "Renew plan" : "Choose plan"} />
         ) : (
           <form action={formAction}>
             <button type="submit" className="btn btn-gold btn-block" disabled={pending}>
@@ -88,10 +88,10 @@ export function MembershipPlans({
   country,
   currentPlan,
   daysLeft,
-  razorpay,
+  payments,
   highlights = {},
 }: {
-  razorpay?: { enabled: boolean; test: boolean };
+  payments?: { enabled: boolean; test: boolean };
   /** Plain-language perks per plan id (from the plan's access rules). */
   highlights?: Record<string, string[]>;
   plans: MembershipPlan[];
@@ -175,14 +175,14 @@ export function MembershipPlans({
       </div>
       <div className="mp-grid">
         {plans.map((p) => (
-          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} razorpay={razorpay} highlights={highlights[p.id] ?? []} couponCode={coupon?.code} offer={coupon?.plans[p.id]} />
+          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} payments={payments} highlights={highlights[p.id] ?? []} couponCode={coupon?.code} offer={coupon?.plans[p.id]} />
         ))}
       </div>
       <p className="mp-note">
-        {razorpay?.enabled
-          ? razorpay.test
-            ? "Test mode — card 4386 2894 0766 0153 (Indian Visa), any future date, any CVV — or UPI: success@razorpay. No real money moves."
-            : "Secure checkout by Razorpay."
+        {payments?.enabled
+          ? payments.test
+            ? "Test mode — card 4242 4242 4242 4242, any future date, any CVC. No real money moves."
+            : "Secure checkout by Stripe."
           : "Demo activation — no payment gateway is connected yet, so plans activate immediately."}
       </p>
     </section>

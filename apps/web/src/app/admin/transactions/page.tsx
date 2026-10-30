@@ -267,7 +267,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
     return { up: pct >= 0, label: `${Math.abs(pct).toFixed(0)}%` };
   };
 
-  // Quick stats: Razorpay checkouts in the period (service role — the table has no user policies).
+  // Quick stats: online checkouts (Stripe) in the period (service role — the table has no user policies).
   const adminDb = createAdminClient();
   const payWindow = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T): T => {
     let out = q;

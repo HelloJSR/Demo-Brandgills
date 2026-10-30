@@ -205,7 +205,7 @@ export const DATASETS: DatasetMeta[] = [
   {
     key: "payments",
     label: "Online payments",
-    description: "Razorpay payments for credits, memberships and wallet top-ups.",
+    description: "Online card payments (Stripe; older ones Razorpay) for credits, memberships and wallet top-ups.",
     icon: "dirham",
     dateLabel: "Created",
     searchHint: "User, order or payment id",

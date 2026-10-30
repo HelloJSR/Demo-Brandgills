@@ -4,42 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
-import { confirmPayment, previewPayment, startPayment, type PaymentPurpose, type PaymentSummary } from "@/lib/actions/payments";
-
-interface CheckoutResponse {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-}
-interface RazorpayCheckout {
-  open: () => void;
-  on: (event: "payment.failed", cb: (r: { error?: { description?: string } }) => void) => void;
-}
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckout;
-  }
-}
-
-function loadCheckoutScript(): Promise<boolean> {
-  if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
+import { previewPayment, startPayment, type PaymentPurpose, type PaymentSummary } from "@/lib/actions/payments";
 
 /**
  * The "Pay" button for wallet top-ups, credit packs and memberships. Clicking
  * it first opens an order summary (what is being bought and the total); only
- * "Continue to payment" opens Razorpay Checkout. The price is worked out on
- * the server; the browser only opens Checkout and hands the result back for
- * verification.
+ * "Continue to payment" goes on to Stripe's secure payment page. The price is
+ * worked out on the server; Stripe sends the payer back to this page, where
+ * StripeReturn confirms the payment.
  */
-export function PayWithRazorpay({
+export function PayButton({
   purpose,
   reference = "",
   amountLocal,
@@ -61,7 +35,7 @@ export function PayWithRazorpay({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   // Order summary step.
   const [reviewOpen, setReviewOpen] = useState(false);
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
@@ -85,54 +59,31 @@ export function PayWithRazorpay({
     setReviewError(null);
     setBusy(true);
     try {
-      const started = await startPayment(purpose, reference, amountLocal, coupon);
-      if ("error" in started) return setReviewError(started.error);
+      const started = await startPayment(purpose, reference, amountLocal, coupon, window.location.pathname);
+      if ("error" in started) {
+        setBusy(false);
+        return setReviewError(started.error);
+      }
       if ("done" in started) {
+        setBusy(false);
         setReviewOpen(false);
-        setMessage({ tone: "success", text: started.done });
+        setMessage(started.done);
         router.refresh();
         return;
       }
-      if (!(await loadCheckoutScript()) || !window.Razorpay) return setReviewError("Couldn't load the payment window. Check your connection and try again.");
-      // The summary has done its job - the secure card window takes over.
-      setReviewOpen(false);
-
-      await new Promise<void>((resolve) => {
-        const checkout = new window.Razorpay!({
-          key: started.keyId,
-          order_id: started.orderId,
-          amount: started.amountPaise,
-          currency: started.currency,
-          name: started.title,
-          description: started.description,
-          prefill: started.prefill,
-          theme: { color: "#b8902f" },
-          modal: {
-            ondismiss: () => {
-              setMessage({ tone: "error", text: "Payment cancelled — nothing was charged." });
-              resolve();
-            },
-          },
-          handler: async (r: CheckoutResponse) => {
-            const res = await confirmPayment({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature });
-            setMessage("error" in res ? { tone: "error", text: res.error } : { tone: "success", text: res.success });
-            router.refresh();
-            resolve();
-          },
-        });
-        checkout.on("payment.failed", (r) => setMessage({ tone: "error", text: r.error?.description ?? "The payment failed." }));
-        checkout.open();
-      });
-    } finally {
+      // Stripe's page takes over; it sends the payer back here when they finish.
+      window.location.assign(started.url);
+    } catch {
       setBusy(false);
+      setReviewError("Couldn't open the payment page. Please try again.");
     }
   }
 
   return (
     <>
       {message && (
-        <div className={message.tone === "error" ? "auth-error mb-8" : "badge badge-success mb-8"} style={message.tone === "success" ? { display: "flex" } : undefined}>
-          {message.text}
+        <div className="badge badge-success mb-8" style={{ display: "flex" }}>
+          {message}
         </div>
       )}
       <button type="button" className={className} disabled={busy || disabled} onClick={openReview}>
@@ -181,18 +132,20 @@ export function PayWithRazorpay({
               <strong>{summary.free ? "Free" : summary.totalLocal}</strong>
             </div>
             {!summary.free && summary.chargedInDifferentCurrency && (
-              <div className="pay-summary-note">Payments in your currency aren&apos;t available yet, so your card is charged in Indian Rupees ({summary.totalInr}). Your bank may add its own conversion fee.</div>
+              <div className="pay-summary-note">
+                Payments in your currency aren&apos;t available yet, so your card is charged in {summary.chargeCurrency} ({summary.totalLocal}). Your bank may add its own conversion fee.
+              </div>
             )}
 
             {!summary.free && (
               <div className="pay-summary-secure">
                 <Icon name="lock" size={14} />
-                <span>You&apos;ll enter your card or UPI details in Razorpay&apos;s secure window on the next step. BrandGills never sees or stores them.</span>
+                <span>You&apos;ll enter your card details on Stripe&apos;s secure payment page on the next step. BrandGills never sees or stores them.</span>
               </div>
             )}
             {summary.test && !summary.free && (
               <div className="pay-summary-test">
-                <b>Test mode: no real money moves.</b> Card 4386 2894 0766 0153 (Indian Visa), any future date, any CVV, or UPI: success@razorpay.
+                <b>Test mode: no real money moves.</b> Card 4242 4242 4242 4242, any future date, any CVC.
               </div>
             )}
 

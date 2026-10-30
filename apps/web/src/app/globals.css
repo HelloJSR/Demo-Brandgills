@@ -11445,6 +11445,13 @@ tr.drw-row:focus-visible {
 .pay-summary-secure { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--color-muted); font-size: 11.5px; line-height: 1.5; }
 .pay-summary-secure svg { flex-shrink: 0; margin-top: 2px; color: var(--color-success); }
 .pay-summary-test { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--color-gold); border-radius: var(--radius); color: var(--color-text-secondary); font-size: 11.5px; line-height: 1.5; }
+/* Back from Stripe: how the payment went (components/wallet/StripeReturn.tsx). */
+.stripe-return { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--color-border); background: var(--color-surface); font-size: 13.5px; color: var(--color-text); }
+.stripe-return > span { flex: 1; }
+.stripe-return.ok { border-color: color-mix(in srgb, var(--color-success, #16a34a) 50%, transparent); background: color-mix(in srgb, var(--color-success, #16a34a) 10%, var(--color-surface)); }
+.stripe-return.ok > svg { color: var(--color-success, #16a34a); }
+.stripe-return.err { border-color: color-mix(in srgb, var(--color-danger, #dc2626) 50%, transparent); background: color-mix(in srgb, var(--color-danger, #dc2626) 10%, var(--color-surface)); }
+.stripe-return.wait > svg { color: var(--color-gold); }
 .pay-summary-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .pay-skel { border-radius: 8px; background: linear-gradient(90deg, rgba(128, 128, 128, 0.14) 25%, rgba(128, 128, 128, 0.26) 37%, rgba(128, 128, 128, 0.14) 63%); background-size: 400% 100%; animation: social-shimmer 1.6s ease infinite; }
 @media (prefers-reduced-motion: reduce) { .pay-skel { animation: none; } }
@@ -12135,3 +12142,19 @@ tr.drw-row:focus-visible {
 .inv-logo .bg-logo {
   height: 26px;
 }
+
+/* BrandGills' bank account (components/billing/BankDetails.tsx) and a brand's bank-transfer top-ups. */
+.bank-details { display: grid; gap: 10px; }
+.bank-details-title { font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-muted); }
+.bank-details dl { display: grid; gap: 2px; margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
+.bank-details dl > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 12px; background: var(--color-surface-alt); }
+.bank-details dt { font-size: 12.5px; color: var(--color-muted); }
+.bank-details dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-weight: 600; color: var(--color-text); overflow-wrap: anywhere; }
+.bank-details dd .icon-btn { width: 26px; height: 26px; flex: none; }
+.bank-details-note { margin: 0; font-size: 12.5px; color: var(--color-muted); }
+@media (max-width: 640px) { .bank-details dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.bank-topup-list { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-border); display: grid; gap: 8px; }
+.bank-topup-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bank-topup-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: var(--radius); background: var(--color-surface-alt); }
+.bank-topup-list li > span { display: grid; gap: 2px; min-width: 0; }
+.bank-topup-list small { color: var(--color-muted); font-size: 12px; }

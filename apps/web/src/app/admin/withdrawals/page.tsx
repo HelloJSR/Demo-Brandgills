@@ -15,6 +15,9 @@ import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { amountParam, matchProfileIds } from "@/lib/admin/filters";
 import { ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { WithdrawalRequest } from "@brandgills/shared";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { bankAccountOf } from "@/lib/bank-account";
+import { BankDetails } from "@/components/billing/BankDetails";
 
 type Search = { q?: string; status?: string; method?: string; min_amount?: string; from?: string; to?: string };
 
@@ -118,10 +121,14 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
         />
       </div>
 
+      <div className="card mb-16">
+        <BankDetails account={bankAccountOf(await getPlatformSettings())} title="Pay creators from" note="BrandGills' creator payout account. Change it in Settings → Billing & invoices." />
+      </div>
+
       <div className="alert-banner warning mb-16">
         <Icon name="info" size={15} />
         <span>
-          No payout gateway (RazorpayX / Cashfree Payouts) is connected yet. Send the money from your bank first, then mark the
+          Withdrawals aren&apos;t paid out automatically. Send the money from your bank first, then mark the
           request paid with the bank reference. Rejecting a request returns the amount to the creator&apos;s wallet.
         </span>
       </div>

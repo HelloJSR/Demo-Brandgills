@@ -1,3 +1,4 @@
+import { formatIbanGroups } from "@/lib/bank-account";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
@@ -78,9 +79,10 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
   const { net, tax } = taxSplit(gross, billing.tax_pct);
   const fee = !isInvoice && incoming && row.feeInr ? row.feeInr : 0;
   const lineAmount = isInvoice ? net : gross + fee;
-  const paymentRef = /pay_[A-Za-z0-9]+/.exec(row.description)?.[0] ?? null;
-  const viaRazorpay = /razorpay/i.test(row.description);
-  const method = isInvoice ? (viaRazorpay ? "Razorpay" : "Paid online") : viaRazorpay ? "Razorpay" : "BrandGills wallet";
+  // Stripe PaymentIntent (pi_…) or, for older payments, Razorpay (pay_…).
+  const paymentRef = /\b(?:pi|pay)_[A-Za-z0-9]+/.exec(row.description)?.[0] ?? null;
+  const gateway = /stripe/i.test(row.description) ? "Stripe" : /razorpay/i.test(row.description) ? "Razorpay" : null;
+  const method = gateway ?? (isInvoice ? "Paid online" : "BrandGills wallet");
   const totalLabel = isInvoice ? "Total" : fee ? "Net received" : incoming ? "Amount received" : "Amount debited";
   const totalLocal = inrToLocal(gross, profile.country);
 
@@ -273,6 +275,18 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
               )}
             </div>
           </section>
+
+          {isInvoice && billing.bank_iban && (
+            <section className="bdx-bank">
+              <b>Bank details</b>
+              <span>{billing.bank_account_holder}</span>
+              <span>
+                IBAN {formatIbanGroups(billing.bank_iban)}
+                {billing.bank_bic ? ` · BIC ${billing.bank_bic}` : ""}
+              </span>
+              {(billing.bank_name || billing.bank_address) && <span>{[billing.bank_name, billing.bank_address].filter(Boolean).join(", ")}</span>}
+            </section>
+          )}
 
           <footer className="bdx-foot">
             <div className="bdx-sign">

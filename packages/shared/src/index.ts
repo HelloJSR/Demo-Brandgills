@@ -89,7 +89,7 @@ export const ADMIN_ROLE_META: Record<AdminRole, { label: string; desc: string }>
 const ADMIN_ALWAYS = ["/admin/dashboard", "/admin/notifications"];
 const ADMIN_ROLE_PATHS: Record<Exclude<AdminRole, "super">, string[]> = {
   operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements"],
-  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/invoices", "/admin/memberships", "/admin/coupons", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/exports", "/admin/collaborations"],
+  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/bank-transfers", "/admin/invoices", "/admin/memberships", "/admin/coupons", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/exports", "/admin/collaborations"],
   support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/campaigns"],
   content: ["/admin/announcements", "/admin/content", "/admin/support"],
 };
@@ -752,6 +752,12 @@ export interface PlatformSettings {
     tax_id: string;
     /** VAT / GST %, included in the invoiced price. */
     tax_pct: number;
+    /** BrandGills' bank account: printed on invoices, shown to brands paying by bank transfer and to admins paying creators. */
+    bank_account_holder: string;
+    bank_iban: string;
+    bank_bic: string;
+    bank_name: string;
+    bank_address: string;
   };
   commission: {
     /** Creator fee: the % held back from a creator's payout (kept under its old name, default_pct). */
@@ -1365,7 +1371,17 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     self_password_reset: true,
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
-  billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
+  billing: {
+    company_name: "",
+    address: "",
+    tax_id: "",
+    tax_pct: 5,
+    bank_account_holder: "Brandgills ventures - F.Z.E",
+    bank_iban: "AE090860000009165459583",
+    bank_bic: "WIOBAEADXXX",
+    bank_name: "Wio Bank",
+    bank_address: "Etihad Airways Centre 5th Floor, Abu Dhabi, UAE",
+  },
   verification: DEFAULT_VERIFICATION_DOCS,
   commission: { default_pct: PLATFORM_FEE_PCT, brand_pct: 0, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0, sales_min_payout_inr: 0, sales_fee_pct: 0, sales_fee_flat_inr: 0 },

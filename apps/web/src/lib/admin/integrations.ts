@@ -29,15 +29,15 @@ export function getIntegrations(): Integration[] {
     },
     {
       key: "payments",
-      name: "Payment gateway — Razorpay / Cashfree",
+      name: env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? "Payment gateway — Stripe (test mode)" : "Payment gateway — Stripe",
       impact: "Credits, memberships and wallet top-ups are credited without a real charge",
       icon: "wallet",
-      ok: !!env.RAZORPAY_KEY_ID || !!env.CASHFREE_APP_ID,
+      ok: !!env.STRIPE_SECRET_KEY,
       core: true,
     },
     {
       key: "payouts",
-      name: "Payouts — RazorpayX / Cashfree Payouts",
+      name: "Payouts — automatic bank payouts",
       impact: "Withdrawals are paid manually and marked paid by an admin",
       icon: "dirham",
       ok: !!env.RAZORPAYX_ACCOUNT_NUMBER || !!env.CASHFREE_PAYOUT_CLIENT_ID,

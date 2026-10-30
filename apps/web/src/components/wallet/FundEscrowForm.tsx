@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { PayWithRazorpay } from "@/components/wallet/PayWithRazorpay";
+import { PayButton } from "@/components/wallet/PayButton";
 import { fundEscrow, type ActionState } from "@/lib/actions/wallet";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 
@@ -15,7 +15,7 @@ function tidy(n: number): number {
   return Math.round(n / step) * step;
 }
 
-export function FundEscrowForm({ country, razorpay }: { country: string | null; razorpay?: { enabled: boolean; test: boolean } }) {
+export function FundEscrowForm({ country, payments }: { country: string | null; payments?: { enabled: boolean; test: boolean } }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(fundEscrow, undefined);
   const [amount, setAmount] = useState("");
   const currency = currencyForCountry(country);
@@ -54,8 +54,8 @@ export function FundEscrowForm({ country, razorpay }: { country: string | null; 
             </button>
           ))}
         </div>
-        {razorpay?.enabled ? (
-          <PayWithRazorpay purpose="wallet_topup" amountLocal={Number(amount)} disabled={!(Number(amount) > 0)} label={`Pay ${Number(amount) > 0 ? `${currency.symbol}${Number(amount).toLocaleString(currency.locale)}` : ""} & add to wallet`.replace("  ", " ")} />
+        {payments?.enabled ? (
+          <PayButton purpose="wallet_topup" amountLocal={Number(amount)} disabled={!(Number(amount) > 0)} label={`Pay ${Number(amount) > 0 ? `${currency.symbol}${Number(amount).toLocaleString(currency.locale)}` : ""} & add to wallet`.replace("  ", " ")} />
         ) : (
           <button className="btn btn-gold btn-sm" type="submit" disabled={pending}>
             {pending ? "Adding…" : "Add to Wallet"}
@@ -63,7 +63,7 @@ export function FundEscrowForm({ country, razorpay }: { country: string | null; 
         )}
       </form>
 
-      {!razorpay?.enabled && <div className="text-xs text-muted mt-16">Demo top-up — no payment gateway is connected yet, so funds are added immediately.</div>}
+      {!payments?.enabled && <div className="text-xs text-muted mt-16">Demo top-up — no payment gateway is connected yet, so funds are added immediately.</div>}
     </div>
   );
 }

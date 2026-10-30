@@ -178,6 +178,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "transactions", label: "Transactions & Revenue", icon: "dirham", href: "/admin/transactions" },
         { id: "withdrawals", label: "Payout Requests", icon: "wallet", href: "/admin/withdrawals" },
+        { id: "bankTransfers", label: "Bank Transfers", icon: "dirham", href: "/admin/bank-transfers" },
         { id: "invoices", label: "Invoices & Refunds", icon: "list", href: "/admin/invoices" },
       ],
     },
