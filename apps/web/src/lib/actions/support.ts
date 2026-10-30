@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyAdmins } from "@/lib/notify";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
@@ -44,6 +45,20 @@ export async function openSupportTicket(_prev: ActionState, formData: FormData):
   const { error: msgError } = await supabase.from("support_messages").insert({ ticket_id: ticket.id, sender_id: profile.id, is_staff: false, body });
   if (msgError) return { error: msgError.message };
 
+  await notifyAdmins({
+    category: "support",
+    title: `New support ticket: ${subject}`,
+    sub: `${profile.business_name || profile.full_name || profile.username || "A user"} (${profile.account_type}) opened a ${category} ticket.`,
+    link: `/admin/support/${ticket.id}`,
+    emailSubject: `New support ticket: ${subject}`,
+    emailBody: body.length > 600 ? `${body.slice(0, 600)}…` : body,
+    details: [
+      { label: "From", value: `${profile.business_name || profile.full_name || profile.username || "A user"} (${profile.account_type})` },
+      { label: "Category", value: category },
+      { label: "Priority", value: category === "dispute" || category === "payment" ? "High" : "Normal" },
+    ],
+    ctaLabel: "Reply to ticket",
+  });
   revalidatePath(`/${profile.account_type}/support`);
   redirect(`/${profile.account_type}/support/${ticket.id}`);
 }

@@ -6,6 +6,7 @@ import { getCurrentProfile, requireRole } from "@/lib/auth/require-role";
 import { currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
+import { notifyAdmins } from "@/lib/notify";
 
 // Wallet top-ups by bank transfer (migration 0074). The brand pays into
 // BrandGills' bank account and reports the transfer; an admin checks the bank
@@ -39,6 +40,20 @@ export async function requestBankTopup(_prev: BankTopupState, fd: FormData): Pro
     note: note || null,
   });
   if (error) return { error: error.message };
+  await notifyAdmins({
+    category: "payment",
+    title: "New bank transfer to check",
+    sub: `${profile.business_name || profile.full_name || profile.username || "A user"} says they sent ${currencyForCountry(profile.country).code} ${amountLocal.toLocaleString("en-US")} (ref ${reference}).`,
+    link: "/admin/bank-transfers",
+    emailSubject: `Bank transfer to check: ${profile.business_name || profile.full_name || profile.username || "A user"}`,
+    emailBody: `${profile.business_name || profile.full_name || profile.username || "A user"} says they paid into the BrandGills account. Find it on the bank statement, then approve it to credit their wallet.`,
+    details: [
+      { label: "Amount", value: `${currencyForCountry(profile.country).code} ${amountLocal.toLocaleString("en-US", { minimumFractionDigits: 2 })}` },
+      { label: "Reference", value: reference },
+      ...(note ? [{ label: "Note", value: note }] : []),
+    ],
+    ctaLabel: "Check the transfer",
+  });
   revalidatePath(`/${profile.account_type}/wallet`);
   revalidatePath("/admin/bank-transfers");
   return { success: "Thanks — we'll add it to your wallet as soon as the transfer reaches our account (usually within one working day)." };

@@ -189,7 +189,11 @@ export async function previewPayment(purpose: PaymentPurpose, reference: string,
 /** Where Stripe sends the payer back: the page they paid from (a plain path on this site, nothing else). */
 async function returnUrls(returnPath: string | undefined) {
   const h = await headers();
-  const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
+  // The address the payer is actually on (a local server on any port, a preview URL or the live domain);
+  // NEXT_PUBLIC_APP_URL only when the request doesn't say.
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(host ?? "") ? "http" : "https");
+  const origin = host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const path = returnPath && /^\/[A-Za-z0-9/_-]*$/.test(returnPath) ? returnPath : "/";
   return {
     success: `${origin}${path}?stripe_session={CHECKOUT_SESSION_ID}`,

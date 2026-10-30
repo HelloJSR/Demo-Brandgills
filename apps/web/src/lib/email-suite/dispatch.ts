@@ -83,6 +83,7 @@ export async function sendQueued(db: Db, queued: OutgoingRow[], settings: Sender
       rows.slice(i, i + 5).map(async (row) => {
         const { text, html, unsubscribe } = renderEmail(row.body, settings, brandName, row.kind === "direct" ? null : row.contact_id);
         const { error, id } = await sendEmail(row.to_email, row.subject, text, html, {
+          sender: "marketing",
           fromName: settings.sender_name || brandName,
           replyTo: settings.reply_to ?? undefined,
           unsubscribeUrl: unsubscribe ?? undefined,

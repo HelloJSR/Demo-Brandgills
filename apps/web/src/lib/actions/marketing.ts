@@ -68,7 +68,7 @@ async function dispatchEmail(brandId: string, brandName: string, campaign: { id:
         }
         const name = profiles.get(id)?.full_name || "there";
         const body = campaign.body.replaceAll("{{creator_name}}", name).replaceAll("{{brand_name}}", brandName);
-        const { error } = await sendEmail(email, (campaign.subject ?? "").replaceAll("{{creator_name}}", name).replaceAll("{{brand_name}}", brandName), body);
+        const { error } = await sendEmail(email, (campaign.subject ?? "").replaceAll("{{creator_name}}", name).replaceAll("{{brand_name}}", brandName), body, undefined, { sender: "marketing" });
         if (error) failed++;
         else sent++;
       }),

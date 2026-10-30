@@ -11,6 +11,9 @@ import { findReferrer, normalizeReferralCode } from "@/lib/referral";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { notifyProfile } from "@/lib/notify";
 import { sendPasswordResetLink } from "@/lib/password-reset";
+import { welcomeNewAccount } from "@/lib/welcome";
+import { recordSignIn } from "@/lib/login-alert";
+import { headers } from "next/headers";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -20,8 +23,12 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   if (!email || !password) return { error: "Enter your email and password." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
+  if (signedIn.user) {
+    const h = await headers();
+    await recordSignIn(signedIn.user.id, h.get("user-agent"), h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+  }
 
   redirect("/");
 }
@@ -110,6 +117,7 @@ export async function registerAction(
       .update({ status: accountType === "brand" ? "pending_approval" : "active" })
       .eq("id", created.data.user.id)
       .eq("status", "pending_verification");
+    await welcomeNewAccount(created.data.user.id);
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) return { error: signInError.message };
     redirect("/");
@@ -162,6 +170,7 @@ export async function verifyOtpAction(
   if (data.user && isSupportedCountry(signupCountry)) {
     await supabase.from("profiles").update({ country: signupCountry }).eq("id", data.user.id).is("country", null);
   }
+  if (data.user) await welcomeNewAccount(data.user.id);
 
   redirect("/");
 }

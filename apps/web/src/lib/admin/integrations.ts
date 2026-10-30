@@ -45,7 +45,7 @@ export function getIntegrations(): Integration[] {
     },
     {
       key: "email",
-      name: "E-mail — Resend",
+      name: "E-mail — Hostinger SMTP (noreply@ · info@ · invoice@brandgills.ai)",
       impact: "Notification and announcement e-mails aren't sent",
       icon: "mail",
       ok: isEmailProviderConnected(),

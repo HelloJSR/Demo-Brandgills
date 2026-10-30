@@ -677,6 +677,26 @@ button {
     padding: 32px 20px;
   }
 }
+.auth-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--color-success-bg, rgba(22, 163, 74, 0.12));
+  color: var(--color-success, #16a34a);
+  border: 1px solid color-mix(in srgb, var(--color-success, #16a34a) 30%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  margin-bottom: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.auth-success svg {
+  flex: none;
+  margin-top: 2px;
+}
 .auth-error {
   background: var(--color-danger-bg);
   color: var(--color-danger);

@@ -114,3 +114,21 @@ export function verifyWebhookSignature(rawBody: string, header: string | null): 
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   });
 }
+
+/** "Visa ending 4242" for a PaymentIntent, when Stripe says which card paid. */
+export async function getPaymentCardLabel(paymentIntentId: string): Promise<string | null> {
+  if (!paymentIntentId.startsWith("pi_")) return null;
+  try {
+    const pi = await call<{ latest_charge?: { payment_method_details?: { type?: string; card?: { brand?: string; last4?: string } } } | null }>(
+      `/payment_intents/${encodeURIComponent(paymentIntentId)}?expand[]=latest_charge`,
+    );
+    const d = pi.latest_charge?.payment_method_details;
+    if (d?.card?.last4) {
+      const brand = (d.card.brand ?? "card").replace(/^amex$/, "American Express").replace(/^\w/, (ch) => ch.toUpperCase());
+      return `${brand} ending ${d.card.last4}`;
+    }
+    return d?.type ? d.type.replace(/_/g, " ").replace(/^\w/, (ch) => ch.toUpperCase()) : null;
+  } catch {
+    return null;
+  }
+}

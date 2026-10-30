@@ -2,6 +2,7 @@
 
 import { isValidIban, isValidSwift, normalizeIban } from "@/lib/iban";
 import { revalidatePath } from "next/cache";
+import { notifyAdmins } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
@@ -204,6 +205,20 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
     return { error: txError.message };
   }
 
+  await notifyAdmins({
+    category: "payment",
+    title: "New withdrawal request",
+    sub: `${profile.business_name || profile.full_name || profile.username || "A user"} asked to withdraw ${fmtCurrencyLocalized(amount, "AE")}.`,
+    link: "/admin/withdrawals",
+    emailSubject: `Withdrawal request: ${profile.business_name || profile.full_name || profile.username || "A user"}`,
+    emailBody: `${profile.business_name || profile.full_name || profile.username || "A user"} asked to withdraw money from their wallet. Send it to their bank, then mark the request paid.`,
+    details: [
+      { label: "Requested", value: fmtCurrencyLocalized(amount, "AE") },
+      { label: "Platform fee", value: fmtCurrencyLocalized(fee, "AE") },
+      { label: "To send", value: fmtCurrencyLocalized(net, "AE") },
+    ],
+    ctaLabel: "Open payout requests",
+  });
   revalidatePath("/creator/wallet");
   return {
     success:

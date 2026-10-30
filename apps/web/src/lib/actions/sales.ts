@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyAdmins } from "@/lib/notify";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { recordSaleWithOverrides } from "@/lib/sales-commission";
@@ -156,5 +157,19 @@ export async function requestSalesPayout(_prev: SalesActionState, _formData: For
 
   revalidatePath("/sales", "layout");
   revalidatePath("/admin/withdrawals");
+  await notifyAdmins({
+    category: "payment",
+    title: "New sales payout request",
+    sub: `${me.business_name || me.full_name || me.username || "A user"} asked to be paid ${fmtCurrencyLocalized(net, "AE")} in commission.`,
+    link: "/admin/withdrawals",
+    emailSubject: `Sales payout request: ${me.business_name || me.full_name || me.username || "A user"}`,
+    emailBody: `${me.business_name || me.full_name || me.username || "A user"} from the sales team asked to be paid their approved commission.`,
+    details: [
+      { label: "Approved commission", value: fmtCurrencyLocalized(amount, "AE") },
+      { label: "Fee", value: fmtCurrencyLocalized(fee, "AE") },
+      { label: "To send", value: fmtCurrencyLocalized(net, "AE") },
+    ],
+    ctaLabel: "Open payout requests",
+  });
   return { success: `Payout requested — ${fmtCurrencyLocalized(net, me.country)} will be sent to you once the admin pays it.` };
 }

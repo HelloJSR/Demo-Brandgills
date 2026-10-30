@@ -83,7 +83,7 @@ export default function AcceptInvitePage() {
       )}
 
       {phase === "done" && (
-        <div className="badge badge-success" style={{ display: "flex" }}>
+        <div className="auth-success" role="status">
           Password set — taking you to your dashboard…
         </div>
       )}
