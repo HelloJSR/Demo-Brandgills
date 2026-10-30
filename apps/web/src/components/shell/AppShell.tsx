@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -24,6 +24,7 @@ import { adminCanAccess, ADMIN_ROLE_META, type AccountType, type AdminRole } fro
 import { WorkspaceSwitcher, type SwitcherOption } from "@/components/shell/WorkspaceSwitcher";
 import { toAgencyPath, toBrandPath } from "@/lib/portal-path";
 import { AgencyLinks } from "./AgencyLinks";
+import { StripeReturn } from "@/components/wallet/StripeReturn";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 
 // The current tab's own name, shown where a generic global search box used
@@ -551,7 +552,7 @@ function AppShellInner({
               </nav>
               <form action={isAdmin ? "/admin/users" : "/sales/customers"} method="get" className="admin-topbar-search" role="search">
                 <Icon name="search" size={14} />
-                <input ref={adminSearchRef} name="q" placeholder={isAdmin ? "Search users by name, username or mobile" : "Search my customers"} aria-label={isAdmin ? "Search users" : "Search customers"} />
+                <input ref={adminSearchRef} name="q" placeholder={isAdmin ? "Search users by name, username or mobile" : "Search my clients"} aria-label={isAdmin ? "Search users" : "Search clients"} />
                 <kbd>/</kbd>
               </form>
             </>
@@ -759,6 +760,10 @@ function AppShellInner({
 
         <main className="content" onClick={() => openPanel && setOpenPanel(null)}>
           <AnnouncementBar banners={banners} />
+          {/* Back from Stripe's payment page: confirm the payment and say how it went. */}
+          <Suspense fallback={null}>
+            <StripeReturn />
+          </Suspense>
           {children}
         </main>
         {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}

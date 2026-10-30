@@ -315,14 +315,17 @@ export function inferCountryFromMobile(mobile: string | null | undefined): strin
   return best?.code ?? null;
 }
 
-// Currencies Razorpay Checkout can charge (all two-decimal ones). Anyone else
-// is charged in INR and told so before they pay.
-const RAZORPAY_CURRENCIES = new Set(["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "NZD", "HKD", "CHF", "SAR", "QAR", "MYR", "THB", "ZAR"]);
+// Currencies we charge cards in through Stripe Checkout (two-decimal ones).
+// Anyone else is charged in AED — BrandGills' own currency — and told so before they pay.
+const CHARGE_CURRENCIES = new Set([
+  "AED", "USD", "EUR", "GBP", "INR", "SAR", "QAR", "SGD", "AUD", "CAD", "NZD", "HKD", "CHF", "MYR", "THB", "ZAR",
+  "PKR", "LKR", "BDT", "NPR", "EGP", "TRY", "NGN", "KES", "PHP", "SEK", "NOK", "DKK", "PLN", "MXN", "BRL",
+]);
 
-/** What a user's card is actually charged in: their own currency when Razorpay supports it, otherwise INR. */
+/** What a user's card is actually charged in: their own currency when we can charge it, otherwise AED. */
 export function chargeCurrencyFor(country: string | null | undefined): CurrencyInfo {
   const own = currencyForCountry(country);
-  return RAZORPAY_CURRENCIES.has(own.code) && own.decimals === 2 ? own : CURRENCIES.IN;
+  return CHARGE_CURRENCIES.has(own.code) && own.decimals === 2 ? own : CURRENCIES.AE;
 }
 
 export function currencyForCountry(country: string | null | undefined): CurrencyInfo {

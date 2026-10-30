@@ -154,8 +154,8 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
               icon: "wallet",
               rows: [
                 { label: "Agreed amount", value: fmtAdmin(amount) },
-                { label: `Creator fee (${pct}%)`, value: fmtAdmin(fee) },
-                { label: "Creator receives", value: fmtAdmin(amount - fee) },
+                { label: `Creator fee (${pct}%, on withdrawal)`, value: fmtAdmin(fee) },
+                { label: "Paid to the creator's wallet", value: fmtAdmin(amount) },
                 { label: `Brand fee (${brandPct}%)`, value: fmtAdmin(brandFee) },
                 { label: "Brand pays", value: fmtAdmin(amount + brandFee) },
                 { label: "BrandGills earns", value: fmtAdmin(fee + brandFee) },
@@ -330,7 +330,7 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
   if (tab === "actions") {
     const actions: { href: string; label: string; desc: string; icon: IconName; danger?: boolean }[] = [
       ...(thread ? [{ href: `${base}/message`, label: "Message both parties", desc: "Post a note into their chat", icon: "chat" as IconName }] : []),
-      ...(escrowHeld ? [{ href: `${base}/release`, label: "Release payout (dispute)", desc: `${fmtAdmin(amount - fee)} to the creator after ${pct}% fee`, icon: "wallet" as IconName }] : []),
+      ...(escrowHeld ? [{ href: `${base}/release`, label: "Release payout (dispute)", desc: `${fmtAdmin(amount)} to the creator's wallet (their ${pct}% fee is taken when they withdraw)`, icon: "wallet" as IconName }] : []),
       ...(!closed ? [{ href: `${base}/cancel`, label: "Cancel collaboration", desc: escrowHeld ? `Optionally refund ${fmtAdmin(amount)} of secured funds` : "Notify both parties and lock chat", icon: "close" as IconName, danger: true }] : []),
     ];
     body = (
@@ -419,8 +419,8 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
 
       <div className="grid grid-4 mb-16">
         <MetricCard label="Agreed Amount" value={fmtAdmin(amount)} icon="wallet" note={escrowHeld ? "Funds secured" : "Funds not secured yet"} />
-        <MetricCard label={`Platform Fee (${pct}%)`} value={fmtAdmin(fee)} icon="target" />
-        <MetricCard label="Creator Receives" value={fmtAdmin(amount - fee)} icon="dirham" />
+        <MetricCard label={`Creator fee (${pct}%, on withdrawal)`} value={fmtAdmin(fee)} icon="target" />
+        <MetricCard label="Paid to the creator's wallet" value={fmtAdmin(amount)} icon="dirham" />
         <MetricCard label="Deadline" value={c.deadline ? fmtDate(c.deadline) : "Not set"} icon="clock" note={`Updated ${fmtDate(c.updated_at)}`} />
       </div>
 

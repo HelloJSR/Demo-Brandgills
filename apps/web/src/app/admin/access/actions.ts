@@ -107,6 +107,49 @@ export async function saveFeatureMatrix(portal: FeaturePortal, _prev: AdminActio
   return { success: `${portal === "creator" ? "Creator" : "Brand"} portal access saved — live for everyone now.` };
 }
 
+// Agency Portal: the Brand Portal's functions, priced for agencies on their own.
+// Only what differs from the Brand Portal setting is stored, so anything left
+// the same keeps following the Brand Portal.
+export async function saveAgencyMatrix(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
+  const stored = (row?.settings ?? {}) as Record<string, unknown>;
+  const current = mergePlatformSettings(stored);
+  const readCredits = (name: string) => {
+    const n = Number(String(formData.get(name) ?? "0").trim() || 0);
+    return Number.isInteger(n) && n >= 0 && n <= 10000 ? n : null;
+  };
+
+  const agency: Record<string, { mode: FeatureMode; credits: number }> = {};
+  for (const item of featureModules("brand", current.feature_extras.added).flatMap((m) => m.items)) {
+    if (item.kind === "core") continue;
+    const mode = String(formData.get(`mode:${item.key}`) ?? "free");
+    const credits = readCredits(`credits:${item.key}`);
+    if (credits === null) return { error: `Credits for “${item.title}” must be a whole number from 0 to 10,000.` };
+    if (item.kind === "rule" && item.rule) {
+      const base = current.access[item.rule];
+      const same = (mode === "credits") === base.locked && (mode !== "credits" || credits === base.credits);
+      if (!same) agency[item.key] = { mode: mode === "credits" ? "credits" : "free", credits };
+    } else {
+      if (!FEATURE_MODES.includes(mode as FeatureMode)) return { error: `Invalid setting for “${item.title}”.` };
+      const base = current.features[item.key] ?? { mode: "free", credits: 0 };
+      if (mode !== base.mode || (mode === "credits" && credits !== base.credits)) agency[item.key] = { mode: mode as FeatureMode, credits };
+    }
+  }
+
+  const { error } = await supabase
+    .from("platform_settings")
+    .upsert({ id: true, settings: { ...stored, agency_features: agency }, updated_at: new Date().toISOString(), updated_by: admin.id });
+  if (error) return { error: error.message };
+  invalidatePlatformSettings();
+
+  await logAdminAction(admin.id, "settings.feature_access", { entityType: "feature_matrix", entityId: "agency", metadata: { agency_features: agency } });
+  revalidatePath("/admin/access");
+  revalidatePath("/brand", "layout");
+  return { success: "Agency portal access saved — live for agencies now." };
+}
+
 // -----------------------------------------------------------------------
 // "Add a function": bring one of the smaller optional functions
 // (FEATURE_EXTRAS) under Access Control, or take it back out (→ free).

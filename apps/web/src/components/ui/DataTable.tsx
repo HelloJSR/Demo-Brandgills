@@ -35,8 +35,8 @@ export function DataTable<T>({
     <table className={`dtable${drawer ? " dtable-drawer" : ""}`}>
       <thead>
         <tr>
-          {columns.map((c) => (
-            <th key={c.label} className={cls(c)} style={c.width ? { width: c.width } : undefined}>
+          {columns.map((c, ci) => (
+            <th key={`${ci}-${c.label}`} className={cls(c)} style={c.width ? { width: c.width } : undefined}>
               {c.label}
             </th>
           ))}
@@ -51,8 +51,8 @@ export function DataTable<T>({
           </tr>
         ) : (
           rows.map((row, i) => {
-            const cells = columns.map((c) => (
-              <td key={c.label} className={cls(c)}>
+            const cells = columns.map((c, ci) => (
+              <td key={`${ci}-${c.label}`} className={cls(c)}>
                 {c.render(row)}
               </td>
             ));

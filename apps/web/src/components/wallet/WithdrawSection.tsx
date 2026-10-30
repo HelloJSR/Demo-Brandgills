@@ -6,15 +6,16 @@ import type { Profile } from "@brandgills/shared";
 import { currencyForCountry, fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { formatIban, maskIban } from "@/lib/iban";
 
-type Method = "upi" | "bank" | "iban";
+type Method = "bank" | "iban";
 
 export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platform fee rule for withdrawals (INR for the flat part). */ fee?: { pct: number; flatInr: number } }) {
   const [payoutState, payoutAction, payoutPending] = useActionState<ActionState, FormData>(savePayoutDetails, undefined);
   const [withdrawState, withdrawAction, withdrawPending] = useActionState<ActionState, FormData>(requestWithdrawal, undefined);
-  // UPI and Indian bank transfers only exist for India; everyone else is paid to an IBAN.
+  // Bank details only: an Indian bank account (account number + IFSC) for India, an IBAN for everyone else.
   const inIndia = (profile.country ?? "IN") === "IN";
-  const [method, setMethod] = useState<Method>(profile.payout_method ?? (inIndia ? "upi" : "iban"));
-  const [editingPayout, setEditingPayout] = useState(!profile.payout_method);
+  const saved = profile.payout_method === "bank" || profile.payout_method === "iban" ? profile.payout_method : null;
+  const [method] = useState<Method>(saved ?? (inIndia ? "bank" : "iban"));
+  const [editingPayout, setEditingPayout] = useState(!saved);
 
   const balance = profile.wallet_balance ?? 0;
   // The creator types the amount in their own currency.
@@ -31,30 +32,11 @@ export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platfo
         <h3>Withdraw Money</h3>
       </div>
 
-      {!profile.payout_method || editingPayout ? (
+      {!saved || editingPayout ? (
         <form action={payoutAction}>
           {payoutState?.error && <div className="auth-error">{payoutState.error}</div>}
-          <div className="field">
-            <label htmlFor="payout_method">Payout Method</label>
-            <select id="payout_method" name="payout_method" value={method} onChange={(e) => setMethod(e.target.value as Method)}>
-              {(inIndia || method === "upi") && <option value="upi">UPI</option>}
-              {(inIndia || method === "bank") && <option value="bank">Bank account (India · IFSC)</option>}
-              <option value="iban">International bank (IBAN / SWIFT)</option>
-            </select>
-          </div>
-          {method === "upi" ? (
-            <div className="field">
-              <label htmlFor="payout_upi_id">UPI ID</label>
-              <input
-                id="payout_upi_id"
-                name="payout_upi_id"
-                type="text"
-                placeholder="yourname@bank"
-                defaultValue={profile.payout_upi_id ?? ""}
-                required
-              />
-            </div>
-          ) : method === "iban" ? (
+          <input type="hidden" name="payout_method" value={method} />
+          {method === "iban" ? (
             <>
               <div className="field">
                 <label htmlFor="payout_bank_holder_name">Account holder name</label>
@@ -114,7 +96,7 @@ export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platfo
             <button className="btn btn-gold btn-sm" type="submit" disabled={payoutPending}>
               {payoutPending ? "Saving…" : "Save Payout Details"}
             </button>
-            {profile.payout_method && (
+            {saved && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingPayout(false)}>
                 Cancel
               </button>
@@ -127,9 +109,7 @@ export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platfo
             <div className="text-sm text-muted">
               Payout to:{" "}
               <b style={{ color: "var(--color-text)" }}>
-                {profile.payout_method === "upi"
-                  ? profile.payout_upi_id
-                  : profile.payout_method === "iban"
+                {profile.payout_method === "iban"
                     ? `${profile.payout_bank_holder_name} · ${maskIban(profile.payout_iban)} · ${profile.payout_bank_name ?? ""}`
                     : `${profile.payout_bank_holder_name} · ••••${(profile.payout_bank_account ?? "").slice(-4)}`}
               </b>

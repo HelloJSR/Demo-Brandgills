@@ -2,13 +2,14 @@
 
 import { isValidIban, isValidSwift, normalizeIban } from "@/lib/iban";
 import { revalidatePath } from "next/cache";
+import { notifyAdmins } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/platform-settings";
 import { planFits } from "@/lib/plan-audience";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
-import { razorpayConfigured } from "@/lib/razorpay";
+import { stripeConfigured } from "@/lib/stripe";
 import { activateMembership } from "@/lib/membership";
 import { checkCoupon } from "@/lib/coupons";
 import { gateActionFeature } from "@/lib/features";
@@ -16,7 +17,7 @@ import { gateActionFeature } from "@/lib/features";
 export type ActionState = { error?: string; success?: string } | undefined;
 
 // -----------------------------------------------------------------------
-// No payment gateway is connected yet (no Razorpay/Stripe keys in this
+// No payment gateway is connected yet (no Stripe keys in this
 // project), so this credits the account directly instead of pretending to
 // charge a card. When a real gateway is wired up, insert the
 // credit_transactions row from its payment-confirmed webhook instead of
@@ -33,8 +34,8 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   const pkg = (await getCreditPackages()).find((p) => p.id === packageId);
   if (!pkg) return { error: "Select a credit package." };
   if (!planFits({ audience: pkg.audience ?? "all" }, profile)) return { error: "This credit package isn't available for your account type." };
-  // With Razorpay connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
-  if (razorpayConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
+  // With Stripe connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
+  if (stripeConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
 
   const { error } = await supabase.from("credit_transactions").insert({
     profile_id: profile.id,
@@ -68,8 +69,8 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
   const localAmount = Number(amountRaw);
   if (!amountRaw || !(localAmount > 0)) return { error: "Enter a valid amount." };
   const amount = localToInr(localAmount, profile.country);
-  // With Razorpay connected, money only enters the wallet after a verified payment.
-  if (razorpayConfigured()) return { error: "Please pay online to top up your wallet." };
+  // With Stripe connected, money only enters the wallet after a verified payment.
+  if (stripeConfigured()) return { error: "Please pay online to top up your wallet." };
 
   const { error } = await createAdminClient().from("wallet_transactions").insert({
     profile_id: profile.id,
@@ -91,14 +92,10 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
   const supabase = await createClient();
 
   const method = String(formData.get("payout_method") ?? "");
-  if (method !== "upi" && method !== "bank" && method !== "iban") return { error: "Choose a payout method." };
+  if (method !== "bank" && method !== "iban") return { error: "Add your bank details." };
 
   const update: Record<string, string | null> = { payout_method: method };
-  if (method === "upi") {
-    const upiId = String(formData.get("payout_upi_id") ?? "").trim();
-    if (!upiId) return { error: "Enter your UPI ID." };
-    update.payout_upi_id = upiId;
-  } else if (method === "iban") {
+  if (method === "iban") {
     const holder = String(formData.get("payout_bank_holder_name") ?? "").trim();
     const iban = normalizeIban(String(formData.get("payout_iban") ?? ""));
     const swift = String(formData.get("payout_swift") ?? "").replace(/\s+/g, "").toUpperCase();
@@ -131,7 +128,7 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
 // No payout API is connected yet, so this doesn't move real money — it
 // reserves the amount from the wallet immediately (so it can't be
 // double-withdrawn) and creates a tracked request. An admin sends the
-// money manually via their own banking/UPI app, then marks it paid from
+// money manually from their own bank, then marks it paid from
 // /admin/withdrawals. wallet_transactions is admin-insert-only under RLS,
 // so the debit is routed through the service-role client, same as the
 // escrow-funding and payout-release flows.
@@ -140,7 +137,7 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   const profile = await getCurrentProfile();
   const supabase = await createClient();
 
-  if (!profile.payout_method) return { error: "Add your payout details first." };
+  if (profile.payout_method !== "bank" && profile.payout_method !== "iban") return { error: "Add your bank details first." };
 
   // Entered in the creator's own currency; stored in INR.
   const amountRaw = String(formData.get("amount") ?? "").trim();
@@ -163,9 +160,7 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
   if (!gate.ok) return { error: gate.error };
 
   const payoutDetails =
-    profile.payout_method === "upi"
-      ? { upi_id: profile.payout_upi_id ?? "" }
-      : profile.payout_method === "iban"
+    profile.payout_method === "iban"
         ? {
             holder_name: profile.payout_bank_holder_name ?? "",
             iban: profile.payout_iban ?? "",
@@ -210,6 +205,20 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
     return { error: txError.message };
   }
 
+  await notifyAdmins({
+    category: "payment",
+    title: "New withdrawal request",
+    sub: `${profile.business_name || profile.full_name || profile.username || "A user"} asked to withdraw ${fmtCurrencyLocalized(amount, "AE")}.`,
+    link: "/admin/withdrawals",
+    emailSubject: `Withdrawal request: ${profile.business_name || profile.full_name || profile.username || "A user"}`,
+    emailBody: `${profile.business_name || profile.full_name || profile.username || "A user"} asked to withdraw money from their wallet. Send it to their bank, then mark the request paid.`,
+    details: [
+      { label: "Requested", value: fmtCurrencyLocalized(amount, "AE") },
+      { label: "Platform fee", value: fmtCurrencyLocalized(fee, "AE") },
+      { label: "To send", value: fmtCurrencyLocalized(net, "AE") },
+    ],
+    ctaLabel: "Open payout requests",
+  });
   revalidatePath("/creator/wallet");
   return {
     success:
@@ -220,13 +229,13 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
 }
 
 // -----------------------------------------------------------------------
-// Free plans activate straight away. With Razorpay connected, a paid plan is
+// Free plans activate straight away. With Stripe connected, a paid plan is
 // only activated after its payment is verified (lib/actions/payments.ts).
 // -----------------------------------------------------------------------
 export async function subscribeMembership(planId: string, couponCode: string | undefined, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const { data: plan } = await createAdminClient().from("membership_plans").select("id, price_inr").eq("id", planId).maybeSingle();
-  if (razorpayConfigured() && plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
+  if (stripeConfigured() && plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
   // No payment gateway (demo activation): a coupon still works, the plan is just activated at the lower price.
   if (couponCode && plan) {
     const check = await checkCoupon(profile, couponCode, plan);

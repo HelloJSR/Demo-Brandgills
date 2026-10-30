@@ -4,7 +4,6 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { reportOnsiteSale } from "@/lib/actions/sales";
-import { ItemTypeSelect } from "./ItemTypeSelect";
 import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 
@@ -31,17 +30,36 @@ export default async function SalesRecordPage() {
               <label htmlFor="service">Service / package</label>
               <input id="service" name="service" required placeholder="e.g. Restaurant shoot — Gold package" />
             </div>
-            <ItemTypeSelect />
+            <div className="field">
+              <label htmlFor="service_details">Service details</label>
+              <input id="service_details" name="service_details" maxLength={200} placeholder="A short note on the service, e.g. 2 reels + 10 stories, 1 month" />
+            </div>
           </div>
           <div className="input-row">
             <div className="field">
-              <label htmlFor="customer_name">Customer / business</label>
+              <label htmlFor="customer_name">Business Name</label>
               <input id="customer_name" name="customer_name" required />
             </div>
             <div className="field">
               <label htmlFor="amount">Sale amount ({currency.code})</label>
               <input id="amount" name="amount" type="number" min="1" step="0.01" required />
             </div>
+          </div>
+        </FormSection>
+        <FormSection title="Point of contact" hint="Who at the business the admin can reach to verify the order.">
+          <div className="input-row">
+            <div className="field">
+              <label htmlFor="contact_name">Name</label>
+              <input id="contact_name" name="contact_name" required maxLength={120} />
+            </div>
+            <div className="field">
+              <label htmlFor="contact_phone">Contact number</label>
+              <input id="contact_phone" name="contact_phone" type="tel" required maxLength={30} placeholder="+971 50 123 4567" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="contact_email">E-mail</label>
+            <input id="contact_email" name="contact_email" type="email" maxLength={160} />
           </div>
         </FormSection>
         <FormSection title="Proof" hint="The admin matches this against the order before approving your commission.">

@@ -675,3 +675,7 @@
     border-radius: 0;
   }
 }
+
+/* Invoices: BrandGills' bank details. */
+.bdx-bank { display: grid; gap: 2px; margin: 18px 48px 0; padding: 12px 14px; border: 1px solid var(--line, #e5e5e5); border-radius: 8px; font-size: 12px; color: var(--ink-2, #555); }
+.bdx-bank b { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-1, #111); margin-bottom: 2px; }

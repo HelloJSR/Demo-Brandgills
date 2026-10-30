@@ -51,10 +51,6 @@ function parseSection(section: Section, fd: FormData): object | string {
       // Entered in the admin currency (AED); stored in INR.
       const min = num(fd, "min_withdrawal", { min: 0 });
       if (typeof min === "string") return min;
-      const feePct = num(fd, "withdrawal_fee_pct", { min: 0, max: 50 });
-      if (typeof feePct === "string") return feePct;
-      const feeFlat = num(fd, "withdrawal_fee_flat", { min: 0 });
-      if (typeof feeFlat === "string") return feeFlat;
       const salesMin = num(fd, "sales_min_payout", { min: 0 });
       if (typeof salesMin === "string") return salesMin;
       const salesPct = num(fd, "sales_fee_pct", { min: 0, max: 50 });
@@ -63,8 +59,9 @@ function parseSection(section: Section, fd: FormData): object | string {
       if (typeof salesFlat === "string") return salesFlat;
       return {
         min_withdrawal_inr: fromAdmin(min),
-        withdrawal_fee_pct: feePct,
-        withdrawal_fee_flat_inr: fromAdmin(feeFlat),
+        // The creator fee (Platform fees) is what a withdrawal costs now; this old separate fee stays off.
+        withdrawal_fee_pct: 0,
+        withdrawal_fee_flat_inr: 0,
         sales_min_payout_inr: fromAdmin(salesMin),
         sales_fee_pct: salesPct,
         sales_fee_flat_inr: fromAdmin(salesFlat),
@@ -98,6 +95,7 @@ function parseSection(section: Section, fd: FormData): object | string {
     }
     case "features":
     case "feature_extras":
+    case "agency_features":
     case "access":
       // Saved from Admin → Access Control (saveFeatureMatrix / saveAccessRule).
       return "Access rules are managed on the Access Control page.";
@@ -110,7 +108,21 @@ function parseSection(section: Section, fd: FormData): object | string {
     case "billing": {
       const tax = num(fd, "tax_pct", { min: 0, max: 50 });
       if (typeof tax === "string") return tax;
-      return { company_name: text(fd, "company_name"), address: text(fd, "address"), tax_id: text(fd, "tax_id"), tax_pct: tax };
+      const iban = text(fd, "bank_iban").replace(/\s+/g, "").toUpperCase();
+      const bic = text(fd, "bank_bic").replace(/\s+/g, "").toUpperCase();
+      if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return "That IBAN doesn't look right.";
+      if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) return "Enter an 8 or 11 character BIC / SWIFT code.";
+      return {
+        company_name: text(fd, "company_name"),
+        address: text(fd, "address"),
+        tax_id: text(fd, "tax_id"),
+        tax_pct: tax,
+        bank_account_holder: text(fd, "bank_account_holder"),
+        bank_iban: iban,
+        bank_bic: bic,
+        bank_name: text(fd, "bank_name"),
+        bank_address: text(fd, "bank_address"),
+      };
     }
     case "notifications":
       return { email: bool(fd, "email"), whatsapp: bool(fd, "whatsapp"), sms: bool(fd, "sms"), push: bool(fd, "push") };

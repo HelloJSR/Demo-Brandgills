@@ -36,7 +36,7 @@ export const getPlatformSettings = cache(async (): Promise<PlatformSettings> => 
   return value.catch(() => mergePlatformSettings(null));
 });
 
-/** Creator fee %: held back from a creator's payout. The same for every campaign type. */
+/** Creator fee %: taken from every withdrawal a creator makes. The same for every campaign type. */
 export function commissionPctFor(settings: PlatformSettings, _campaignType?: CampaignBriefType | string | null): number {
   return Math.max(0, Math.min(100, Number(settings.commission.default_pct) || 0));
 }
@@ -63,11 +63,13 @@ export function salesPayoutFeeFor(settings: PlatformSettings, amount: number): n
   return Math.min(amount, Math.round(fee * 100) / 100);
 }
 
-/** Fee taken from a withdrawal: the % part plus the flat part, never more than the amount itself. */
+/**
+ * Fee taken from a creator's withdrawal: the creator fee % (Admin → Pricing →
+ * Platform fees). It is the creator's only platform fee — payouts reach the
+ * wallet in full — and never more than the amount itself.
+ */
 export function withdrawalFeeFor(settings: PlatformSettings, amount: number): number {
-  const { withdrawal_fee_pct: pct, withdrawal_fee_flat_inr: flat } = settings.payouts;
-  const fee = Math.round(amount * (pct / 100) * 100) / 100 + flat;
-  return Math.min(amount, Math.round(fee * 100) / 100);
+  return Math.min(amount, platformFeeFor(amount, commissionPctFor(settings)));
 }
 
 export function platformFeeFor(amount: number, pct: number): number {

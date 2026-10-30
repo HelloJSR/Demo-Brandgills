@@ -7,7 +7,7 @@ import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { parsePlanLimits, type PlanUsageRow } from "@/lib/plan-limits";
 import { hasActiveMembership } from "@/lib/brand-membership";
 import { fmtDate } from "@/lib/format";
-import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
+import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { referralDiscountFor } from "@/lib/referral";
 import type { MembershipPlan, Profile } from "@brandgills/shared";
 import { planAudiencesFor } from "@/lib/plan-audience";
@@ -90,7 +90,7 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
 
       {list.length > 0 ? (
         <MembershipPlans
-          razorpay={{ enabled: razorpayConfigured(), test: razorpayIsTest() }}
+          payments={{ enabled: stripeConfigured(), test: stripeIsTest() }}
           highlights={Object.fromEntries(list.map((p) => [p.id, planHighlights(parsePlanAccess(p.access), settings, parsePlanLimits(p.access))]))}
           plans={list}
           country={profile.country}

@@ -44,8 +44,8 @@ export function CollaborationDetail({
     : collab.brand?.business_name || collab.brand?.full_name || "Brand";
 
   const amount = Number(collab.amount ?? 0);
+  // The creator's wallet gets the whole amount; their platform fee is taken when they withdraw.
   const fee = Math.round(amount * (feePct / 100) * 100) / 100;
-  const payout = Math.round((amount - fee) * 100) / 100;
 
   const myRating = collab.reviews.find((r) => r.reviewer_id === viewerId);
   const theirRating = collab.reviews.find((r) => r.reviewer_id !== viewerId);
@@ -104,10 +104,12 @@ export function CollaborationDetail({
           <span>Offer Amount</span>
           <b>{fmtCurrencyLocalized(amount, currencyCountry)}</b>
         </div>
-        <div>
-          <span>Platform Fee ({feePct}%)</span>
-          <b>{fmtCurrencyLocalized(fee, currencyCountry)}</b>
-        </div>
+        {viewerRole !== "brand" && (
+          <div>
+            <span>Platform Fee on withdrawal ({feePct}%)</span>
+            <b>{fmtCurrencyLocalized(fee, currencyCountry)}</b>
+          </div>
+        )}
         {viewerRole === "brand" && brandFeePct > 0 && (
           <div>
             <span>Your Platform Fee ({brandFeePct}%)</span>
@@ -115,8 +117,8 @@ export function CollaborationDetail({
           </div>
         )}
         <div>
-          <span>Creator Receives</span>
-          <b>{fmtCurrencyLocalized(payout, currencyCountry)}</b>
+          <span>{viewerRole === "brand" ? "Creator Receives" : "Paid to your wallet"}</span>
+          <b>{fmtCurrencyLocalized(amount, currencyCountry)}</b>
         </div>
       </div>
 

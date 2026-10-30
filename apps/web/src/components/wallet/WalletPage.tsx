@@ -1,3 +1,5 @@
+import { BankTransferTopup, type BankTopupRow } from "@/components/wallet/BankTransferTopup";
+import { bankAccountOf } from "@/lib/bank-account";
 import Link from "next/link";
 import { parsePlanLimits } from "@/lib/plan-limits";
 import { Icon } from "@/components/icons/Icon";
@@ -13,7 +15,7 @@ import { fmtCurrencyLocalized } from "@/lib/currency";
 import { MembershipPlans } from "@/components/wallet/MembershipPlans";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
 import { accessRulesFor } from "@/lib/access";
-import { razorpayConfigured, razorpayIsTest } from "@/lib/razorpay";
+import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { expireCredits } from "@/lib/credits";
 import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
@@ -47,8 +49,20 @@ export async function WalletPage() {
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
   const planAudiences = planAudiencesFor(profile);
-  // Razorpay connected? Then top-ups, credit packs and paid plans go through checkout.
-  const razorpay = { enabled: razorpayConfigured(), test: razorpayIsTest() };
+  // Stripe connected? Then top-ups, credit packs and paid plans go through checkout.
+  const payments = { enabled: stripeConfigured(), test: stripeIsTest() };
+  // Brands: their recent bank-transfer top-ups (migration 0074; none before it is run).
+  const { data: bankRows } = isCreator
+    ? { data: [] }
+    : await supabase.from("bank_topups").select("id, amount_local, currency, reference, status, admin_note, created_at").eq("profile_id", profile.id).order("created_at", { ascending: false }).limit(5);
+  const bankTopups: BankTopupRow[] = ((bankRows ?? []) as { id: string; amount_local: number; currency: string; reference: string; status: BankTopupRow["status"]; admin_note: string | null; created_at: string }[]).map((r) => ({
+    id: r.id,
+    amountLabel: `${r.currency} ${Number(r.amount_local).toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
+    reference: r.reference,
+    status: r.status,
+    dateLabel: new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+    adminNote: r.admin_note,
+  }));
   // Write off expired credits first so the balance and history below are current.
   const expiry = await expireCredits(profile.id);
   const credits = Math.max(0, (profile.credits ?? 0) - expiry.expired);
@@ -121,7 +135,7 @@ export async function WalletPage() {
             count: withdrawalRows.filter((r) => r.status === "pending").length,
             content: (
               <>
-                <WithdrawSection profile={profile} fee={{ pct: settings.payouts.withdrawal_fee_pct, flatInr: settings.payouts.withdrawal_fee_flat_inr }} />
+                <WithdrawSection profile={profile} fee={{ pct: settings.commission.default_pct, flatInr: 0 }} />
                 {withdrawalRows.length > 0 && (
                   <div className="card mb-16">
                     <div className="card-header">
@@ -130,7 +144,7 @@ export async function WalletPage() {
                     <DataTable
                       columns={[
                         { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
-                        { label: "Method", render: (r) => (r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
+                        { label: "Method", render: (r) => (r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
                         { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
                         { label: "Platform fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrencyLocalized(Number(r.platform_fee), profile.country) : "—") },
                         { label: "You receive", render: (r) => fmtCurrencyLocalized(Number(r.net_amount ?? r.amount), profile.country) },
@@ -147,15 +161,27 @@ export async function WalletPage() {
             ),
           },
         ]
-      : [{ key: "escrow", label: "Top up & secured funds", icon: "wallet" as const, content: <FundEscrowForm country={profile.country} razorpay={razorpay} /> }]),
-    { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm razorpay={razorpay} country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
+      : [
+          {
+            key: "escrow",
+            label: "Top up & secured funds",
+            icon: "wallet" as const,
+            content: (
+              <>
+                <FundEscrowForm country={profile.country} payments={payments} />
+                {settings.billing.bank_iban && <BankTransferTopup account={bankAccountOf(settings)} country={profile.country} recent={bankTopups} />}
+              </>
+            ),
+          },
+        ]),
+    { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm payments={payments} country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
     {
       key: "membership",
       label: "Membership",
       icon: "loyalty",
       content: (
         <MembershipPlans
-          razorpay={razorpay}
+          payments={payments}
           highlights={Object.fromEntries(((plans ?? []) as MembershipPlan[]).map((p) => [p.id, planHighlights(parsePlanAccess(p.access), settings, parsePlanLimits(p.access))]))}
           plans={(plans ?? []) as MembershipPlan[]}
           country={profile.country}

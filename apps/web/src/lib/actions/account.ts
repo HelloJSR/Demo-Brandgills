@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyProfile } from "@/lib/notify";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
@@ -52,5 +53,15 @@ export async function changePassword(_prev: PasswordState, formData: FormData): 
 
   const { error } = await supabase.auth.updateUser({ password: next });
   if (error) return { error: error.message };
+  await notifyProfile(user.id, {
+    category: "account",
+    title: "Your password was changed",
+    sub: "If this wasn't you, reset your password and contact us straight away.",
+    link: "/login",
+    emailSubject: "Your BrandGills password was changed",
+    emailBody: "The password for your BrandGills account was just changed. If you did this, there's nothing more to do.\n\nIf it wasn't you, reset your password from the sign-in page right away and write to us so we can secure your account.",
+    details: [{ label: "When", value: new Date().toUTCString().replace("GMT", "UTC") }],
+    ctaLabel: "Go to sign in",
+  });
   return { success: "Password changed." };
 }

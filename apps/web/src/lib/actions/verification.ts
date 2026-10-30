@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/workspace";
 import { missingRequired, requirementsFor, uploadedDocs, VERIFICATION_BUCKET } from "@/lib/verification";
 import { workspaceRoleAtLeast, type VerificationAudience } from "@brandgills/shared";
+import { notifyAdmins } from "@/lib/notify";
 
 export type VerificationActionState = { error?: string; success?: string } | undefined;
 
@@ -77,6 +78,19 @@ export async function uploadVerificationDoc(audience: VerificationAudience, docK
   if (audience === "creator") {
     await admin.from("creator_profiles").update({ verification_status: "unverified" }).eq("profile_id", profile.id).eq("verification_status", "rejected");
   }
+  // A brand has every required document now: it's ready for review.
+  if (audience === "brand" && missingRequired(reqs, await uploadedDocs(profile.id, "brand")).length === 0) {
+    await notifyAdmins({
+      category: "account",
+      title: "Brand documents ready to review",
+      sub: `${profile.business_name || profile.full_name || profile.username || "A user"} uploaded every required document.`,
+      link: `/admin/users/${profile.id}`,
+      emailSubject: `Brand verification ready: ${profile.business_name || profile.full_name || profile.username || "A user"}`,
+      emailBody: `${profile.business_name || profile.full_name || profile.username || "A user"} has uploaded every document their country requires. Their account is waiting for your review.`,
+      details: [{ label: "Last document", value: req.label }],
+      ctaLabel: "Review documents",
+    });
+  }
   revalidatePath("/creator/profile/edit");
   revalidatePath("/creator/verification");
   revalidatePath("/brand/profile");
@@ -109,5 +123,15 @@ export async function submitCreatorVerification(_prev: VerificationActionState, 
   // "layout" so the sidebar gate (under review / locked) updates straight away.
   revalidatePath("/creator", "layout");
   revalidatePath("/admin/verifications");
+  await notifyAdmins({
+    category: "account",
+    title: "Creator verification submitted",
+    sub: `${profile.business_name || profile.full_name || profile.username || "A user"} sent ${docs.length} document${docs.length === 1 ? "" : "s"} for review.`,
+    link: "/admin/verifications",
+    emailSubject: `Creator verification submitted: ${profile.business_name || profile.full_name || profile.username || "A user"}`,
+    emailBody: `${profile.business_name || profile.full_name || profile.username || "A user"} has sent their documents for the Verified Creator review.`,
+    details: [{ label: "Documents", value: docs.map((d) => d.label).join(", ") }],
+    ctaLabel: "Review documents",
+  });
   return { success: "Submitted for review — we'll notify you once it's approved." };
 }

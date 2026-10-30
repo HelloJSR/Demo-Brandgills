@@ -3,7 +3,7 @@ import { checkPlanLimit } from "@/lib/plan-limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessCost, ACCESS_RULE_KEYS, type AccessRuleConfig, type AccessRuleKey } from "@brandgills/shared";
-import { activePlanAccess, applyPlanRule } from "@/lib/plan-access";
+import { effectiveAccess, applyPlanRule } from "@/lib/plan-access";
 
 // Server-side helpers for the Access Control Center (admin-configured lock
 // points — see ACCESS_RULES in @brandgills/shared). Masking happens here,
@@ -17,12 +17,12 @@ import { activePlanAccess, applyPlanRule } from "@/lib/plan-access";
  */
 export async function getAccessRule(key: AccessRuleKey, profileId?: string): Promise<AccessRuleConfig> {
   const base = (await getPlatformSettings()).access[key];
-  return profileId ? applyPlanRule(base, key, await activePlanAccess(profileId)) : base;
+  return profileId ? applyPlanRule(base, key, await effectiveAccess(profileId)) : base;
 }
 
 /** Every lock point as this member sees it. */
 export async function accessRulesFor(profileId: string): Promise<Record<AccessRuleKey, AccessRuleConfig>> {
-  const [settings, plan] = await Promise.all([getPlatformSettings(), activePlanAccess(profileId)]);
+  const [settings, plan] = await Promise.all([getPlatformSettings(), effectiveAccess(profileId)]);
   return Object.fromEntries(ACCESS_RULE_KEYS.map((k) => [k, applyPlanRule(settings.access[k], k, plan)])) as Record<AccessRuleKey, AccessRuleConfig>;
 }
 

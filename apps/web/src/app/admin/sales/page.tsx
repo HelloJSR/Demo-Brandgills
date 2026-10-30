@@ -281,15 +281,12 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
                                 {
                                   label: "Method",
                                   value:
-                                    m.payout_method === "upi"
-                                      ? "UPI"
-                                      : m.payout_method === "bank"
+                                    m.payout_method === "bank"
                                         ? "Bank (India)"
                                         : m.payout_method === "iban"
                                           ? "International (IBAN)"
                                           : "Not added yet",
                                 },
-                                { label: "UPI ID", value: m.payout_method === "upi" ? m.payout_upi_id : null },
                                 { label: "Account holder", value: m.payout_method === "bank" || m.payout_method === "iban" ? m.payout_bank_holder_name : null },
                                 { label: "Account no.", value: m.payout_method === "bank" ? m.payout_bank_account : null },
                                 { label: "IFSC", value: m.payout_method === "bank" ? m.payout_bank_ifsc : null },

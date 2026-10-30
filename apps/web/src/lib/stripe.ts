@@ -1,0 +1,134 @@
+import "server-only";
+import crypto from "node:crypto";
+
+// Stripe Checkout, server side. Keys come from the environment
+// (STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, and for the webhook
+// STRIPE_WEBHOOK_SECRET); the secret never leaves the server. Talks to the
+// REST API directly (form-encoded), so no SDK is needed. Amounts are in the
+// charge currency's minor unit (fils, cents, paise…).
+
+const API = "https://api.stripe.com/v1";
+
+export const stripeConfigured = () => !!process.env.STRIPE_SECRET_KEY;
+/** Test keys start with sk_test_ — no real money moves. */
+export const stripeIsTest = () => (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_");
+
+/** Stripe's form encoding: nested objects and arrays as a[b][0][c]=… */
+function encode(value: unknown, prefix = "", out: string[] = []): string[] {
+  if (value === undefined || value === null) return out;
+  if (Array.isArray(value)) value.forEach((v, i) => encode(v, `${prefix}[${i}]`, out));
+  else if (typeof value === "object") for (const [k, v] of Object.entries(value)) encode(v, prefix ? `${prefix}[${k}]` : k, out);
+  else out.push(`${encodeURIComponent(prefix)}=${encodeURIComponent(String(value))}`);
+  return out;
+}
+
+async function call<T>(path: string, init?: { method?: "GET" | "POST"; body?: Record<string, unknown>; idempotencyKey?: string }): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method: init?.method ?? "GET",
+    headers: {
+      authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      "content-type": "application/x-www-form-urlencoded",
+      ...(init?.idempotencyKey ? { "idempotency-key": init.idempotencyKey } : {}),
+    },
+    body: init?.body ? encode(init.body).join("&") : undefined,
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } } & T;
+  if (!res.ok) throw new Error(json.error?.message ?? `Stripe returned ${res.status}`);
+  return json;
+}
+
+export interface StripeCheckoutSession {
+  id: string;
+  url: string | null;
+  status: "open" | "complete" | "expired";
+  payment_status: "paid" | "unpaid" | "no_payment_required";
+  amount_total: number | null;
+  currency: string | null;
+  payment_intent: string | null;
+  client_reference_id: string | null;
+  metadata: Record<string, string>;
+}
+
+/** A one-off Checkout payment. `amountMinor` is in the currency's smallest unit. */
+export function createCheckoutSession(input: {
+  amountMinor: number;
+  currency: string;
+  name: string;
+  description?: string;
+  successUrl: string;
+  cancelUrl: string;
+  email?: string | null;
+  clientReferenceId: string;
+  metadata: Record<string, string>;
+  idempotencyKey: string;
+}) {
+  return call<StripeCheckoutSession>("/checkout/sessions", {
+    method: "POST",
+    idempotencyKey: input.idempotencyKey,
+    body: {
+      mode: "payment",
+      success_url: input.successUrl,
+      cancel_url: input.cancelUrl,
+      client_reference_id: input.clientReferenceId,
+      ...(input.email ? { customer_email: input.email } : {}),
+      metadata: input.metadata,
+      payment_intent_data: { metadata: input.metadata, description: input.name },
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: input.currency.toLowerCase(),
+            unit_amount: input.amountMinor,
+            product_data: { name: input.name, ...(input.description ? { description: input.description } : {}) },
+          },
+        },
+      ],
+    },
+  });
+}
+
+export function getCheckoutSession(sessionId: string) {
+  return call<StripeCheckoutSession>(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+/**
+ * Checks a webhook's Stripe-Signature header ("t=…,v1=…") against the raw body:
+ * HMAC-SHA256 of "t.body" with the endpoint's signing secret, and a timestamp no
+ * older than five minutes.
+ */
+export function verifyWebhookSignature(rawBody: string, header: string | null): boolean {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !header) return false;
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2) as [string, string]));
+  const t = Number(parts.t);
+  const signatures = header
+    .split(",")
+    .filter((p) => p.startsWith("v1="))
+    .map((p) => p.slice(3));
+  if (!t || !signatures.length || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const expected = crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest("hex");
+  return signatures.some((sig) => {
+    const a = Buffer.from(expected);
+    const b = Buffer.from(sig);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+}
+
+/** "Visa ending 4242" for a PaymentIntent, when Stripe says which card paid. */
+export async function getPaymentCardLabel(paymentIntentId: string): Promise<string | null> {
+  if (!paymentIntentId.startsWith("pi_")) return null;
+  try {
+    const pi = await call<{ latest_charge?: { payment_method_details?: { type?: string; card?: { brand?: string; last4?: string } } } | null }>(
+      `/payment_intents/${encodeURIComponent(paymentIntentId)}?expand[]=latest_charge`,
+    );
+    const d = pi.latest_charge?.payment_method_details;
+    if (d?.card?.last4) {
+      const brand = (d.card.brand ?? "card").replace(/^amex$/, "American Express").replace(/^\w/, (ch) => ch.toUpperCase());
+      return `${brand} ending ${d.card.last4}`;
+    }
+    return d?.type ? d.type.replace(/_/g, " ").replace(/^\w/, (ch) => ch.toUpperCase()) : null;
+  } catch {
+    return null;
+  }
+}

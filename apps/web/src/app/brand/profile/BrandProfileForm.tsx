@@ -46,7 +46,7 @@ export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { pro
       )}
 
       <div className="form-section" id="brand-identity">
-        <FormSectionTitle icon="image" kicker={"Brand Identity"} title={"Logo & cover banner"} />
+        <FormSectionTitle icon="image" kicker={`${org} Identity`} title={"Logo & cover banner"} />
         <ProfileHeaderPhotos
           coverName="cover_photo"
           photoName="logo_photo"
@@ -71,8 +71,8 @@ export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { pro
           <label className="fl" htmlFor="tagline">
             Tagline <FieldCount value={tagline} max={80} />
           </label>
-          <input id="tagline" name="tagline" type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="One line about your brand" />
-          <div className="hint">Shown under your brand name.</div>
+          <input id="tagline" name="tagline" type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={`One line about your ${orgLower}`} />
+          <div className="hint">Shown under your {orgLower} name.</div>
         </div>
         <div className="field is-bio">
           <label className="fl" htmlFor="description">
@@ -153,7 +153,7 @@ export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { pro
       </div>
 
       <div className="form-section" id="brand-guidelines">
-        <FormSectionTitle icon="star" kicker={"Brand Highlights"} title={"Up to 4 short highlight cards shown on your About tab"} />
+        <FormSectionTitle icon="star" kicker={`${org} Highlights`} title={"Up to 4 short highlight cards shown on your About tab"} />
         {[1, 2, 3, 4].map((i) => {
           const h = highlights[i - 1];
           return (

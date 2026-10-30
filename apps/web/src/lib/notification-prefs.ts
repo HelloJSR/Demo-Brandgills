@@ -11,12 +11,15 @@ export interface NotifCategoryMeta {
   description: string;
   /** In-app can't be switched off (money / account matters). */
   inappLocked?: boolean;
+  /** E-mail can't be switched off either: approvals, account status, money. */
+  emailLocked?: boolean;
 }
 
 export const NOTIF_CATEGORIES: NotifCategoryMeta[] = [
+  { key: "account", label: "Account & security", description: "Approval, verification, account status, password and team changes.", inappLocked: true, emailLocked: true },
   { key: "collaboration", label: "Collaborations", description: "Invites, applications, agreements, deliverables and approvals." },
   { key: "message", label: "Messages", description: "New chat messages, offers and shared files." },
-  { key: "payment", label: "Payments", description: "Funds secured, payouts released, withdrawals.", inappLocked: true },
+  { key: "payment", label: "Payments", description: "Payments and receipts, funds secured, payouts released, withdrawals.", inappLocked: true, emailLocked: true },
   { key: "campaign", label: "Campaigns", description: "New briefs that match you and updates to ones you applied to." },
   { key: "announcement", label: "Announcements", description: "Product news and platform updates from BrandGills." },
   { key: "support", label: "Support", description: "Replies to your support tickets." },
@@ -39,7 +42,7 @@ export function resolvePrefs(stored: unknown): NotifPrefs {
     if (!v || typeof v !== "object") continue;
     const s = v as Partial<Record<NotifChannel, unknown>>;
     if (typeof s.inapp === "boolean" && !c.inappLocked) out[c.key].inapp = s.inapp;
-    if (typeof s.email === "boolean") out[c.key].email = s.email;
+    if (typeof s.email === "boolean" && !c.emailLocked) out[c.key].email = s.email;
   }
   return out;
 }

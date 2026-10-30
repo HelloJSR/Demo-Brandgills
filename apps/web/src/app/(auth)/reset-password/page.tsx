@@ -88,7 +88,7 @@ export default function ResetPasswordPage() {
         </>
       )}
       {phase === "done" && (
-        <div className="badge badge-success" style={{ display: "flex" }}>
+        <div className="auth-success" role="status">
           Password updated. Redirecting to sign in…
         </div>
       )}

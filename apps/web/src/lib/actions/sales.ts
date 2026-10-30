@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyAdmins } from "@/lib/notify";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { recordSaleWithOverrides } from "@/lib/sales-commission";
@@ -22,24 +23,28 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
   const service = String(formData.get("service") ?? "").trim().slice(0, 120);
   const customer = String(formData.get("customer_name") ?? "").trim().slice(0, 120);
   const reference = String(formData.get("reference") ?? "").trim().slice(0, 120);
-  const kind = String(formData.get("item_type") ?? "onsite_service");
-  const otherType = String(formData.get("item_type_other") ?? "").trim().slice(0, 60);
+  const details = String(formData.get("service_details") ?? "").trim().slice(0, 200);
+  const contactName = String(formData.get("contact_name") ?? "").trim().slice(0, 120);
+  const contactPhone = String(formData.get("contact_phone") ?? "").trim().slice(0, 30);
+  const contactEmail = String(formData.get("contact_email") ?? "").trim().toLowerCase().slice(0, 160);
   const amountLocal = Number(String(formData.get("amount") ?? "").trim());
   if (!service) return { error: "Enter the service or package sold." };
-  if (kind === "other" && !otherType) return { error: "You picked Other — say what was sold." };
-  if (!customer) return { error: "Enter the customer's name or business." };
+  if (!customer) return { error: "Enter the business name." };
   if (!(amountLocal > 0)) return { error: "Enter the sale amount." };
+  if (!contactName) return { error: "Enter the name of the contact person." };
+  if (!/^\+?[\d\s()-]{7,}$/.test(contactPhone)) return { error: "Enter a valid contact number." };
+  if (contactEmail && !/^\S+@\S+\.\S+$/.test(contactEmail)) return { error: "Enter a valid e-mail address, or leave it empty." };
   if (!reference) return { error: "Add the order / invoice reference so the admin can verify it." };
 
   const result = await recordSaleWithOverrides({
     salesId: me.id,
     customerName: customer,
     source: "onsite",
-    itemType: kind === "other" ? "other" : "onsite_service",
-    itemLabel: kind === "other" ? `${service} (${otherType})`.slice(0, 120) : service,
+    itemType: "onsite_service",
+    itemLabel: service,
     saleAmount: Math.round(localToInr(amountLocal, me.country) * 100) / 100,
     createdBy: me.id,
-    note: `Reported by member · ref ${reference}`,
+    note: `Reported by member · ref ${reference}${details ? ` · ${details}` : ""} · Contact: ${[contactName, contactPhone, contactEmail].filter(Boolean).join(", ")}`,
   });
   if (result.error) return { error: result.error };
   revalidatePath("/sales", "layout");
@@ -55,6 +60,7 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
   const method = String(formData.get("payout_method") ?? "");
   const update: Record<string, string | null> = {
     payout_method: null,
+    // Clears a UPI ID saved before UPI was removed.
     payout_upi_id: null,
     payout_bank_account: null,
     payout_bank_ifsc: null,
@@ -64,11 +70,7 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
     payout_bank_name: null,
   };
   const text = (k: string) => String(formData.get(k) ?? "").trim();
-  if (method === "upi") {
-    const upi = text("payout_upi_id");
-    if (!/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(upi)) return { error: "Enter a valid UPI ID (name@bank)." };
-    Object.assign(update, { payout_method: "upi", payout_upi_id: upi });
-  } else if (method === "bank") {
+  if (method === "bank") {
     const account = text("payout_bank_account");
     const ifsc = text("payout_bank_ifsc").toUpperCase();
     const holder = text("payout_bank_holder_name");
@@ -85,7 +87,7 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
     if (!holder) return { error: "Enter the account holder's name." };
     Object.assign(update, { payout_method: "iban", payout_iban: iban, payout_swift: swift || null, payout_bank_name: text("payout_bank_name") || null, payout_bank_holder_name: holder });
   } else {
-    return { error: "Choose how you want to be paid." };
+    return { error: "Add your bank details." };
   }
 
   const supabase = await createClient();
@@ -97,11 +99,11 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
 
 // -----------------------------------------------------------------------
 // Ask to be paid every approved commission that isn't already in a request.
-// The admin pays it (bank / UPI) and marks it paid with the bank reference.
+// The admin pays it to the member's bank account and marks it paid with the bank reference.
 // -----------------------------------------------------------------------
 export async function requestSalesPayout(_prev: SalesActionState, _formData: FormData): Promise<SalesActionState> {
   const me = await requireRole("sales");
-  if (!me.payout_method) return { error: "Add your payout details first (Profile & Payouts), so we know where to pay you." };
+  if (me.payout_method !== "bank" && me.payout_method !== "iban") return { error: "Add your bank details first (Profile & Payouts), so we know where to pay you." };
 
   const admin = createAdminClient();
   const settings = await getPlatformSettings();
@@ -128,9 +130,7 @@ export async function requestSalesPayout(_prev: SalesActionState, _formData: For
   const net = Math.round((amount - fee) * 100) / 100;
 
   const details =
-    me.payout_method === "upi"
-      ? { upi_id: me.payout_upi_id ?? "" }
-      : me.payout_method === "iban"
+    me.payout_method === "iban"
         ? { holder_name: me.payout_bank_holder_name ?? "", iban: me.payout_iban ?? "", swift: me.payout_swift ?? "", bank_name: me.payout_bank_name ?? "" }
         : { holder_name: me.payout_bank_holder_name ?? "", account: me.payout_bank_account ?? "", ifsc: me.payout_bank_ifsc ?? "" };
 
@@ -157,5 +157,19 @@ export async function requestSalesPayout(_prev: SalesActionState, _formData: For
 
   revalidatePath("/sales", "layout");
   revalidatePath("/admin/withdrawals");
+  await notifyAdmins({
+    category: "payment",
+    title: "New sales payout request",
+    sub: `${me.business_name || me.full_name || me.username || "A user"} asked to be paid ${fmtCurrencyLocalized(net, "AE")} in commission.`,
+    link: "/admin/withdrawals",
+    emailSubject: `Sales payout request: ${me.business_name || me.full_name || me.username || "A user"}`,
+    emailBody: `${me.business_name || me.full_name || me.username || "A user"} from the sales team asked to be paid their approved commission.`,
+    details: [
+      { label: "Approved commission", value: fmtCurrencyLocalized(amount, "AE") },
+      { label: "Fee", value: fmtCurrencyLocalized(fee, "AE") },
+      { label: "To send", value: fmtCurrencyLocalized(net, "AE") },
+    ],
+    ctaLabel: "Open payout requests",
+  });
   return { success: `Payout requested — ${fmtCurrencyLocalized(net, me.country)} will be sent to you once the admin pays it.` };
 }

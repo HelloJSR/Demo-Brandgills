@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { NETWORK_DEPTH, getSalesContext, scopeSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
 import { getSalesLocation } from "@/lib/admin/location";
+import { getLeads, LEAD_STATUS_META } from "@/lib/sales-leads";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
@@ -16,12 +17,12 @@ import { fmtDate, initialsOf } from "@/lib/format";
 import "../../sales-customers.css";
 
 type View = "all" | "direct" | "network";
-type Search = { q?: string; type?: string; stage?: string; page?: string; view?: string };
+type Search = { q?: string; type?: string; stage?: string; payment?: string; page?: string; view?: string };
 
 const VIEWS: { key: View; label: string; sub: string }[] = [
   { key: "all", label: "All accounts", sub: "Direct and network" },
-  { key: "direct", label: "Direct accounts", sub: "Sourced by you" },
-  { key: "network", label: "Network accounts", sub: `Sourced by your team · ${NETWORK_DEPTH} levels` },
+  { key: "direct", label: "My Sales", sub: "Sourced by you" },
+  { key: "network", label: "Team Sales", sub: `Sourced by your team · ${NETWORK_DEPTH} levels` },
 ];
 
 const levelLabel = (n: number) => `Level ${n}`;
@@ -32,18 +33,33 @@ const levelLabel = (n: number) => `Level ${n}`;
 export default async function SalesCustomersPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const me = await requireRole("sales");
-  const ctx = scopeSalesContext(await getSalesContext(me), await getSalesLocation());
+  const fullCtx = await getSalesContext(me);
+  const ctx = scopeSalesContext(fullCtx, await getSalesLocation());
+  // Leads the member saved in My Leads that match one of these clients (a client who bought turns the lead Paid).
+  const { byCustomer: leadOf } = await getLeads(me.id, new Map(fullCtx.customers.map((c) => [c.id, c.purchases])));
   const view: View = params.view === "direct" || params.view === "network" ? params.view : "all";
   const page = pageFrom(params.page);
   const q = (params.q ?? "").trim().toLowerCase();
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+
+  // Where this member's commission on each account stands: waiting for the admin ("pending") or paid out.
+  const commissionOf = new Map<string, Set<string>>();
+  for (const sale of ctx.sales) {
+    if (!sale.customer_id) continue;
+    const set = commissionOf.get(sale.customer_id) ?? new Set<string>();
+    set.add(sale.status);
+    commissionOf.set(sale.customer_id, set);
+  }
+  const hasCommission = (c: ReferredCustomer, status: string) => commissionOf.get(c.id)?.has(status) ?? false;
 
   const matches = (c: ReferredCustomer) =>
     (!q || c.name.toLowerCase().includes(q) || (c.agentName ?? "").toLowerCase().includes(q)) &&
     (params.type !== "creator" || c.accountType === "creator") &&
     (params.type !== "brand" || c.accountType === "brand" || c.accountType === "agency") &&
     (params.stage !== "lead" || c.purchases === 0) &&
-    (params.stage !== "customer" || c.purchases > 0);
+    (params.stage !== "customer" || c.purchases > 0) &&
+    (params.payment !== "paid" || hasCommission(c, "paid")) &&
+    (params.payment !== "review" || hasCommission(c, "pending"));
 
   const direct = ctx.customers;
   const network = ctx.networkCustomers;
@@ -60,7 +76,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
 
   return (
     <div>
-      <PageHeader title="My Customers" sub="Your client portfolio: accounts you sourced directly, and accounts your sales team sourced, which earn you a Team Sales commission." />
+      <PageHeader title="My Clients" sub="Your client portfolio: accounts you sourced directly, and accounts your sales team sourced, which earn you a Team Sales commission." />
       <div className="grid grid-4 mb-16">
         <MetricCard label="Total accounts" value={all.length} icon="users" note={`${active(all)} active clients`} />
         <MetricCard label="Direct accounts" value={direct.length} icon="target" note={`${active(direct)} active · ${money(earned(direct))} earned`} />
@@ -98,6 +114,14 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
               options: [
                 { value: "lead", label: "Leads" },
                 { value: "customer", label: "Customers" },
+              ],
+            },
+            {
+              name: "payment",
+              label: "Payment",
+              options: [
+                { value: "paid", label: "Paid" },
+                { value: "review", label: "In review" },
               ],
             },
           ]}
@@ -158,10 +182,23 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                     ]
                   : []),
                 { label: "Stage", render: (c) => (c.purchases ? <StatusBadge tone="success">Customer</StatusBadge> : <StatusBadge tone="warning">Lead</StatusBadge>) },
+                {
+                  label: "Lead status",
+                  render: (c: ReferredCustomer) => {
+                    const lead = leadOf.get(c.id);
+                    return lead ? (
+                      <Link href={`/sales/leads/${lead.id}`} title={lead.status_note ?? undefined}>
+                        <StatusBadge tone={LEAD_STATUS_META[lead.status].tone}>{LEAD_STATUS_META[lead.status].label}</StatusBadge>
+                      </Link>
+                    ) : (
+                      "—"
+                    );
+                  },
+                },
                 { label: "Membership", render: (c) => c.membershipPlan || "—" },
                 { label: "Revenue", render: (c) => (c.revenue ? money(c.revenue) : "—") },
                 { label: "Your commission", render: (c) => (c.earned ? <b className="scx-earn">{money(c.earned)}</b> : "—") },
-                { label: "Account", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
+                { label: "Account status", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
               ]}
               drawer={(c) => {
                 const purchases = c.source === "direct" ? ctx.sales.filter((s) => s.level === 0 && s.customer_id === c.id) : [];
@@ -334,7 +371,7 @@ function AgentGroup({
             <b>{revenue ? money(revenue) : "—"}</b> revenue
           </span>
           <span className="earn">
-            <b>{earned ? money(earned) : "—"}</b> your override
+            <b>{earned ? money(earned) : "—"}</b> your Team Sales
           </span>
         </span>
         <Icon name="chevronDown" size={14} className="scx-caret" />

@@ -44,6 +44,11 @@ const WALLET_TYPES = [
   "escrow_deposit",
   "escrow_hold",
   "escrow_refund",
+  // Secured with a paid campaign (budget + brand fee), the brand fee held with a deal, paid over or returned.
+  "campaign_escrow_lock",
+  "brand_fee_hold",
+  "brand_platform_fee",
+  "brand_fee_hold_refund",
   "collaboration_payout",
   "withdrawal",
   "withdrawal_reversal",
@@ -54,7 +59,7 @@ const WALLET_TYPES = [
 const CREDIT_TYPES = ["credit_purchase", "membership_credits", "unlock_creator", "admin_grant", "admin_deduction", "credit_expiry"];
 const SALE_STATUSES = ["pending", "approved", "paid", "rejected", "cancelled"];
 /** Ledger entries that hand money back — shown in their own Refund column. */
-const REFUND_TYPES = ["refund", "escrow_refund", "withdrawal_reversal"];
+const REFUND_TYPES = ["refund", "escrow_refund", "withdrawal_reversal", "brand_fee_hold_refund"];
 const NO_MATCH = "00000000-0000-0000-0000-000000000000";
 /** The "Users" dropdown: whose transactions to show, by account type. */
 const USER_GROUPS: Record<string, { label: string; types: string[] }> = {
@@ -262,7 +267,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
     return { up: pct >= 0, label: `${Math.abs(pct).toFixed(0)}%` };
   };
 
-  // Quick stats: Razorpay checkouts in the period (service role — the table has no user policies).
+  // Quick stats: online checkouts (Stripe) in the period (service role — the table has no user policies).
   const adminDb = createAdminClient();
   const payWindow = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T): T => {
     let out = q;

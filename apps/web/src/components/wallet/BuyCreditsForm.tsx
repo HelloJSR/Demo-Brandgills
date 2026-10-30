@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { PayWithRazorpay } from "@/components/wallet/PayWithRazorpay";
+import { PayButton } from "@/components/wallet/PayButton";
 import { buyCredits, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { CreditPackage, CreditRateSheetItem } from "@brandgills/shared";
@@ -12,7 +12,7 @@ const TAG_LABEL: Record<string, string> = {
   max_savings: "Max Savings",
 };
 
-function CreditPackageCard({ pkg, country, unlockCost, razorpay }: { pkg: CreditPackage; country: string | null; unlockCost: number; razorpay?: { enabled: boolean; test: boolean } }) {
+function CreditPackageCard({ pkg, country, unlockCost, payments }: { pkg: CreditPackage; country: string | null; unlockCost: number; payments?: { enabled: boolean; test: boolean } }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(buyCredits, undefined);
   const unlocks = unlockCost > 0 ? Math.floor(pkg.credits / unlockCost) : null;
 
@@ -29,8 +29,8 @@ function CreditPackageCard({ pkg, country, unlockCost, razorpay }: { pkg: Credit
           Added
         </div>
       )}
-      {razorpay?.enabled && pkg.priceInr > 0 ? (
-        <PayWithRazorpay purpose="credits" reference={pkg.id} label={`Buy ${pkg.credits} Credits`} />
+      {payments?.enabled && pkg.priceInr > 0 ? (
+        <PayButton purpose="credits" reference={pkg.id} label={`Buy ${pkg.credits} Credits`} />
       ) : (
         <form action={formAction}>
           <input type="hidden" name="package_id" value={pkg.id} />
@@ -50,9 +50,9 @@ export function BuyCreditsForm({
   packages,
   rateSheet,
   unlockCost,
-  razorpay,
+  payments,
 }: {
-  razorpay?: { enabled: boolean; test: boolean };
+  payments?: { enabled: boolean; test: boolean };
   country: string | null;
   packages: CreditPackage[];
   rateSheet: CreditRateSheetItem[];
@@ -70,13 +70,13 @@ export function BuyCreditsForm({
       ) : (
         <div className="credit-pkg-grid">
           {packages.map((pkg) => (
-            <CreditPackageCard pkg={pkg} country={country} unlockCost={unlockCost} razorpay={razorpay} key={pkg.id} />
+            <CreditPackageCard pkg={pkg} country={country} unlockCost={unlockCost} payments={payments} key={pkg.id} />
           ))}
         </div>
       )}
 
-      {razorpay?.enabled ? (
-        razorpay.test && <div className="text-xs text-muted mb-16">Test mode — card 4386 2894 0766 0153 (Indian Visa), any future date, any CVV — or UPI: success@razorpay. No real money moves.</div>
+      {payments?.enabled ? (
+        payments.test && <div className="text-xs text-muted mb-16">Test mode — card 4242 4242 4242 4242, any future date, any CVC. No real money moves.</div>
       ) : (
         <div className="text-xs text-muted mb-16">Demo top-up — no payment gateway is connected yet, so credits are added immediately.</div>
       )}

@@ -53,6 +53,17 @@ export interface TeamViewer {
   country: string | null;
 }
 
+/** The person the viewer reports to. Only how to reach them is handed over. */
+export interface TeamSponsor {
+  id: string;
+  name: string;
+  code: string | null;
+  email: string | null;
+  phone: string | null;
+  /** "City, Country" (or just the country). */
+  location: string | null;
+}
+
 export const initials = (name: string) =>
   name
     .split(" ")

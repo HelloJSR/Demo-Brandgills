@@ -38,7 +38,7 @@ export async function saveNotificationPrefs(_prev: PrefsState, formData: FormDat
   const profile = await getCurrentProfile();
   const next: NotifPrefs = {};
   for (const c of NOTIF_CATEGORIES) {
-    next[c.key] = { inapp: c.inappLocked ? true : formData.get(`${c.key}.inapp`) === "on", email: formData.get(`${c.key}.email`) === "on" };
+    next[c.key] = { inapp: c.inappLocked ? true : formData.get(`${c.key}.inapp`) === "on", email: c.emailLocked ? true : formData.get(`${c.key}.email`) === "on" };
   }
   const { error } = await createAdminClient()
     .from("profiles")

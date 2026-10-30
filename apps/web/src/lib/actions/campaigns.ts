@@ -10,7 +10,7 @@ import { countWordsOf } from "@/lib/markdown-lite";
 import { imageSize } from "@/lib/image-size";
 import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
-import { getPlatformSettings } from "@/lib/platform-settings";
+import { brandFeePctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { brandNeedsMembership, MEMBERSHIP_REQUIRED_MESSAGE } from "@/lib/brand-membership";
@@ -164,10 +164,14 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     return req;
   });
 
+  // The brand fee is secured together with the budget and paid to BrandGills deal by deal as the work completes.
+  const brandFeePct = campaignType === "paid" ? brandFeePctFor(await getPlatformSettings()) : 0;
+  const brandFee = platformFeeFor(budget, brandFeePct);
+  const toSecure = Math.round((budget + brandFee) * 100) / 100;
   if (campaignType === "paid") {
-    if (walletBalance < budget) {
+    if (walletBalance < toSecure) {
       return {
-        error: `Insufficient wallet balance. This brief needs ${fmtCurrencyLocalized(budget, profile.country)} secured — you have ${fmtCurrencyLocalized(walletBalance, profile.country)}. Top up from Wallet.`,
+        error: `Insufficient wallet balance. This brief needs ${fmtCurrencyLocalized(toSecure, profile.country)} secured${brandFee > 0 ? ` (${fmtCurrencyLocalized(budget, profile.country)} budget + ${fmtCurrencyLocalized(brandFee, profile.country)} platform fee)` : ""} — you have ${fmtCurrencyLocalized(walletBalance, profile.country)}. Top up from Wallet.`,
       };
     }
   }
@@ -240,12 +244,14 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     // to write it directly). This action has already validated the balance
     // and business rules above, so it's a trusted, server-only insert.
     const admin = createAdminClient();
+    // One row for both, so they are secured together or not at all; platform_fee is the fee part.
     const lockRow = {
       profile_id: profile.id,
       type: "campaign_escrow_lock",
-      description: `Funds secured for campaign brief "${title}"`,
-      amount: budget,
+      description: brandFee > 0 ? `Funds secured for campaign brief "${title}" (budget + ${brandFeePct}% platform fee)` : `Funds secured for campaign brief "${title}"`,
+      amount: toSecure,
       direction: "debit",
+      ...(brandFee > 0 ? { platform_fee: brandFee } : {}),
     };
     // campaign_id comes from migration 0061; until it has run, lock without the link.
     let { error: txError } = await admin.from("wallet_transactions").insert({ ...lockRow, campaign_id: campaign.id });

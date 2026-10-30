@@ -20,7 +20,7 @@ export default function ForgotPasswordPage() {
 
       {state?.error && <div className="auth-error">{state.error}</div>}
       {state?.success && (
-        <div className="badge badge-success mb-16" style={{ display: "flex" }}>
+        <div className="auth-success" role="status">
           {state.success}
         </div>
       )}

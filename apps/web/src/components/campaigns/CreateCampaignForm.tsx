@@ -125,7 +125,10 @@ export function CreateCampaignForm({
   brandWebsite,
   brandLogoUrl,
   brandCountry,
+  brandFeePct = 0,
 }: {
+  /** Admin's brand fee %, secured together with a paid campaign's budget. */
+  brandFeePct?: number;
   /** ISO code the location dropdowns start from (the brand's own country). */
   brandCountry?: string | null;
   prefill?: CampaignPrefill | null;
@@ -474,7 +477,11 @@ export function CreateCampaignForm({
                 required
               />
               <div className="hint">
-                {campaignType === "paid" ? "Secured from your wallet balance when you post this brief." : "Estimated value of the barter offer."}
+                {campaignType === "paid"
+                  ? brandFeePct > 0
+                    ? `Secured from your wallet when you post this brief, together with the ${brandFeePct}% platform fee${Number(budget) > 0 ? ` (${currencySymbol.trim()} ${(Math.round(Number(budget) * brandFeePct) / 100).toLocaleString()})` : ""}. The fee goes to BrandGills as each creator's work is completed.`
+                    : "Secured from your wallet balance when you post this brief."
+                  : "Estimated value of the barter offer."}
               </div>
             </div>
             <div className="field">
@@ -682,7 +689,7 @@ export function CreateCampaignForm({
           <div className="field">
             <label htmlFor="min_followers">Follower Range — Min</label>
             <input id="min_followers" name="min_followers" type="number" min="0" placeholder="10000" defaultValue={prefill?.minFollowers} onChange={updatePreview("minFollowers")} />
-            <div className="hint">Overrides the tier above with an exact number, if set.</div>
+            <div className="hint">Replaces the tier above with an exact number, if set.</div>
           </div>
           <div className="field">
             <label htmlFor="max_followers">Follower Range — Max</label>

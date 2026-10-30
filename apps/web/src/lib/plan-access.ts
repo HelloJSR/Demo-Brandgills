@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { ACCESS_RULE_KEYS, FEATURE_KEYS, PLAN_LIMITS, FEATURE_MODES, featureItem, type AccessRuleConfig, type AccessRuleKey, type FeatureConfig, type FeatureMode, type PlatformSettings } from "@brandgills/shared";
 
 // Per-membership-plan overrides of the feature access matrix (migration 0059).
@@ -49,7 +50,21 @@ export const activePlanAccess = cache(async (profileId: string): Promise<PlanAcc
   return parsePlanAccess(plan?.access);
 });
 
-const modeText = (f: FeatureConfig) => (f.mode === "off" ? "Off" : f.mode === "free" || f.credits === 0 ? "Free" : `${f.credits} credits`);
+/**
+ * What applies to this user on top of the platform-wide Access Control: for an
+ * agency, the Agency Portal prices from Admin → Access Control; then their
+ * membership plan's overrides, which win over both.
+ */
+export const effectiveAccess = cache(async (profileId: string): Promise<PlanAccess> => {
+  const [plan, { data: profile }, settings] = await Promise.all([
+    activePlanAccess(profileId),
+    createAdminClient().from("profiles").select("account_type").eq("id", profileId).maybeSingle(),
+    getPlatformSettings(),
+  ]);
+  return profile?.account_type === "agency" ? { ...settings.agency_features, ...plan } : plan;
+});
+
+const modeText =(f: FeatureConfig) => (f.mode === "off" ? "Off" : f.mode === "free" || f.credits === 0 ? "Free" : `${f.credits} credits`);
 
 /** Plain-language perks of a plan's overrides, for the plan card users see on their Wallet page. */
 export function planHighlights(access: PlanAccess, settings: PlatformSettings, limits: Record<string, number> = {}): string[] {

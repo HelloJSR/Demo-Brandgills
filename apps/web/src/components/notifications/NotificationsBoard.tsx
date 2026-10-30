@@ -17,6 +17,7 @@ interface Row {
 }
 
 const CAT_ICON: Record<string, IconName> = {
+  account: "shield",
   collaboration: "collab",
   message: "chat",
   payment: "wallet",
@@ -163,8 +164,8 @@ function PrefsForm({ prefs, onClose }: { prefs: NotifPrefs; onClose: () => void 
               <input type="checkbox" name={`${c.key}.inapp`} defaultChecked={prefs[c.key]?.inapp ?? true} disabled={c.inappLocked} />
               <i />
             </label>
-            <label className="nf-switch">
-              <input type="checkbox" name={`${c.key}.email`} defaultChecked={prefs[c.key]?.email ?? false} />
+            <label className={`nf-switch${c.emailLocked ? " locked" : ""}`} title={c.emailLocked ? "Always on" : undefined}>
+              <input type="checkbox" name={`${c.key}.email`} defaultChecked={c.emailLocked || (prefs[c.key]?.email ?? false)} disabled={c.emailLocked} />
               <i />
             </label>
           </div>
@@ -172,7 +173,7 @@ function PrefsForm({ prefs, onClose }: { prefs: NotifPrefs; onClose: () => void 
       </div>
       {state?.error && <div className="auth-error">{state.error}</div>}
       {state?.success && <div className="dl-success">{state.success}</div>}
-      <p className="nf-prefs-note">Payment alerts always show in the app. E-mails are sent only when BrandGills has e-mail delivery switched on.</p>
+      <p className="nf-prefs-note">Account and payment alerts always show in the app and are always e-mailed. E-mails are sent only when BrandGills has e-mail delivery switched on.</p>
       <button type="submit" className="btn btn-gold btn-sm" disabled={pending}>
         {pending ? "Saving…" : "Save preferences"}
       </button>

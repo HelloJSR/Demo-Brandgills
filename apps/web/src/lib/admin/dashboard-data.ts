@@ -124,7 +124,7 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     inRange(supabase.from("collaborations").select("amount").in("stage", DONE_STAGES)).limit(5000),
     inRange(supabase.from("wallet_transactions").select("amount, platform_fee").eq("type", "collaboration_payout")).limit(5000),
     inRange(supabase.from("wallet_transactions").select("amount").eq("type", "escrow_deposit")).limit(5000),
-    inRange(supabase.from("withdrawal_requests").select("amount").eq("status", "paid"), "processed_at").limit(5000),
+    inRange(supabase.from("withdrawal_requests").select("amount, platform_fee").eq("status", "paid"), "processed_at").limit(5000),
     ranged
       ? count(inRange(supabase.from("membership_subscriptions").select("id", { count: "exact", head: true })))
       : count(supabase.from("profiles").select("id", { count: "exact", head: true }).gt("membership_expires_at", now.toISOString())),
@@ -176,7 +176,8 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     campaigns: { total: campaignsTotal, live: campaignsLive, completed: campaignsCompleted },
     collaborations: { active: collabsActive, completed: (doneCollabs ?? []).length, gmv: sum(doneCollabs) },
     finance: {
-      commission: sum(payouts, "platform_fee") + brandFeeNet,
+      // Creator fee: on paid withdrawals now (older payouts held it back at release).
+      commission: sum(payouts, "platform_fee") + sum(withdrawals, "platform_fee") + brandFeeNet,
       escrowDeposits: sum(escrow),
       payoutsReleased: sum(payouts),
       withdrawalsPaid: sum(withdrawals),

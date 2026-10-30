@@ -15,6 +15,9 @@ import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { amountParam, matchProfileIds } from "@/lib/admin/filters";
 import { ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { WithdrawalRequest } from "@brandgills/shared";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { bankAccountOf } from "@/lib/bank-account";
+import { BankDetails } from "@/components/billing/BankDetails";
 
 type Search = { q?: string; status?: string; method?: string; min_amount?: string; from?: string; to?: string };
 
@@ -31,7 +34,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
   const filtered = <T extends { eq: (c: string, v: string) => T; in: (c: string, v: string[]) => T; gte: (c: string, v: string | number) => T; lte: (c: string, v: string) => T }>(q: T): T => {
     let out = q;
     if (params.status && ["pending", "paid", "rejected"].includes(params.status)) out = out.eq("status", params.status);
-    if (params.method && ["upi", "bank", "iban"].includes(params.method)) out = out.eq("payout_method", params.method);
+    if (params.method && ["bank", "iban"].includes(params.method)) out = out.eq("payout_method", params.method);
     if (creatorIds) out = out.in("creator_id", creatorIds);
     if (geo.country) out = out.eq("profiles.country", geo.country);
     if (minAmount != null) out = out.gte("amount", minAmount);
@@ -100,7 +103,6 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
               name: "method",
               label: "Method",
               options: [
-                { value: "upi", label: "UPI" },
                 { value: "bank", label: "Bank (India)" },
                 { value: "iban", label: "International (IBAN)" },
               ],
@@ -119,11 +121,15 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
         />
       </div>
 
+      <div className="card mb-16">
+        <BankDetails account={bankAccountOf(await getPlatformSettings())} title="Pay creators from" note="BrandGills' creator payout account. Change it in Settings → Billing & invoices." />
+      </div>
+
       <div className="alert-banner warning mb-16">
         <Icon name="info" size={15} />
         <span>
-          No payout gateway (RazorpayX / Cashfree Payouts) is connected yet. Send the money from your bank or UPI app first, then mark the
-          request paid with the bank/UPI reference. Rejecting a request returns the amount to the creator&apos;s wallet.
+          Withdrawals aren&apos;t paid out automatically. Send the money from your bank first, then mark the
+          request paid with the bank reference. Rejecting a request returns the amount to the creator&apos;s wallet.
         </span>
       </div>
 
@@ -143,15 +149,13 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
             { label: "Requested", render: (r) => <DateCell value={r.requested_at} />, nowrap: true },
             {
               label: "Method",
-              render: (r) => <StatusBadge tone="info">{r.payout_method === "upi" ? "UPI" : r.payout_method === "iban" ? "IBAN" : "Bank"}</StatusBadge>,
+              render: (r) => <StatusBadge tone="info">{r.payout_method === "iban" ? "IBAN" : "Bank"}</StatusBadge>,
             },
             {
               label: "Send money to",
               render: (r) => (
                 <span className="cell-stack">
-                  {r.payout_method === "upi" ? (
-                    <b className="cell-primary">{r.payout_details.upi_id}</b>
-                  ) : r.payout_method === "iban" ? (
+                  {r.payout_method === "iban" ? (
                     <>
                       <b className="cell-primary">{r.payout_details.holder_name}</b>
                       <span className="cell-sub">
@@ -188,7 +192,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
                 r.status === "pending" ? (
                   <div className="wd-actions">
                     <form action={markWithdrawalPaid.bind(null, r.id)}>
-                      <input name="reference" type="text" placeholder="UTR / UPI ref" aria-label="Payment reference (UTR / UPI ref)" />
+                      <input name="reference" type="text" placeholder="Bank reference (UTR)" aria-label="Bank payment reference (UTR)" />
                       <button type="submit" className="btn btn-gold btn-sm">
                         Mark Paid
                       </button>
@@ -231,7 +235,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
                   label: "Send money to",
                   render: (r) => (
                     <span className="cell-stack">
-                      <b className="cell-primary">{r.payout_method === "upi" ? r.payout_details.upi_id : r.payout_details.holder_name}</b>
+                      <b className="cell-primary">{r.payout_details.holder_name}</b>
                       {r.payout_method === "bank" && (
                         <span className="cell-sub">
                           {r.payout_details.account} · IFSC {r.payout_details.ifsc}
@@ -258,7 +262,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
                     r.status === "pending" ? (
                       <div className="wd-actions">
                         <form action={markSalesPayoutPaid.bind(null, r.id)}>
-                          <input name="reference" type="text" placeholder="UTR / UPI ref" aria-label="Payment reference (UTR / UPI ref)" />
+                          <input name="reference" type="text" placeholder="Bank reference (UTR)" aria-label="Bank payment reference (UTR)" />
                           <button type="submit" className="btn btn-gold btn-sm">
                             Mark Paid
                           </button>

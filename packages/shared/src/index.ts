@@ -89,7 +89,7 @@ export const ADMIN_ROLE_META: Record<AdminRole, { label: string; desc: string }>
 const ADMIN_ALWAYS = ["/admin/dashboard", "/admin/notifications"];
 const ADMIN_ROLE_PATHS: Record<Exclude<AdminRole, "super">, string[]> = {
   operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements"],
-  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/invoices", "/admin/memberships", "/admin/coupons", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/collaborations"],
+  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/bank-transfers", "/admin/invoices", "/admin/memberships", "/admin/coupons", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/exports", "/admin/collaborations"],
   support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/campaigns"],
   content: ["/admin/announcements", "/admin/content", "/admin/support"],
 };
@@ -752,6 +752,12 @@ export interface PlatformSettings {
     tax_id: string;
     /** VAT / GST %, included in the invoiced price. */
     tax_pct: number;
+    /** BrandGills' bank account: printed on invoices, shown to brands paying by bank transfer and to admins paying creators. */
+    bank_account_holder: string;
+    bank_iban: string;
+    bank_bic: string;
+    bank_name: string;
+    bank_address: string;
   };
   commission: {
     /** Creator fee: the % held back from a creator's payout (kept under its old name, default_pct). */
@@ -817,6 +823,11 @@ export interface PlatformSettings {
   features: Record<string, FeatureConfig>;
   /** Functions added from "Add a function" in Access Control (FEATURE_EXTRAS keys). */
   feature_extras: { added: string[] };
+  /**
+   * Agency Portal: the same functions as the Brand Portal, priced for agencies on their own.
+   * Only what differs from `features` is stored (lock points as "rule.<name>"); missing = the Brand Portal setting.
+   */
+  agency_features: Record<string, FeatureConfig>;
   /** Access Control Center — one entry per lock point (see ACCESS_RULES). */
   access: Record<AccessRuleKey, AccessRuleConfig>;
 }
@@ -1360,7 +1371,17 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     self_password_reset: true,
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
-  billing: { company_name: "", address: "", tax_id: "", tax_pct: 5 },
+  billing: {
+    company_name: "",
+    address: "",
+    tax_id: "",
+    tax_pct: 5,
+    bank_account_holder: "Brandgills ventures - F.Z.E",
+    bank_iban: "AE090860000009165459583",
+    bank_bic: "WIOBAEADXXX",
+    bank_name: "Wio Bank",
+    bank_address: "Etihad Airways Centre 5th Floor, Abu Dhabi, UAE",
+  },
   verification: DEFAULT_VERIFICATION_DOCS,
   commission: { default_pct: PLATFORM_FEE_PCT, brand_pct: 0, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0, sales_min_payout_inr: 0, sales_fee_pct: 0, sales_fee_flat_inr: 0 },
@@ -1381,6 +1402,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   access: DEFAULT_ACCESS,
   features: {},
   feature_extras: { added: [] },
+  agency_features: {},
 };
 
 /** Deep-merges stored settings over the defaults, one section at a time. */
@@ -1407,6 +1429,12 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
   );
   const addedRaw = (s.feature_extras as { added?: unknown } | undefined)?.added;
   out.feature_extras = { added: Array.isArray(addedRaw) ? addedRaw.filter((k): k is string => typeof k === "string" && FEATURE_EXTRAS.some((e) => e.key === k)) : [] };
+  const storedAgency = (s.agency_features ?? {}) as Record<string, Partial<FeatureConfig>>;
+  out.agency_features = Object.fromEntries(
+    Object.entries(storedAgency)
+      .filter(([k, v]) => (FEATURE_KEYS.includes(k) || k === "rule.creator_profile") && v && (FEATURE_MODES as readonly string[]).includes(v.mode as string))
+      .map(([k, v]) => [k, { mode: v.mode as FeatureMode, credits: Math.max(0, Math.round(Number(v.credits) || 0)) }]),
+  );
   return out as unknown as PlatformSettings;
 }
 

@@ -135,26 +135,26 @@ export function ProfileForm({
           suggestionsLabel="Add:"
           placeholder="English, Hindi"
         />
-        {creatorProfile?.location ? (
-          <LockedField
-            label="City / Location"
-            value={creatorProfile.location}
-            hint="Locked. To change it, send a request to the admin."
-            requestHref={changeRequest("Location change request", `I'd like to change my location from ${creatorProfile.location} to: `)}
-          />
-        ) : (
-          <div className="field">
-            <label htmlFor="location">City / Location</label>
-            <LocationSelect name="location" id="creator-location" defaultCountry={country} />
-            <div className="hint">You can add this once. After you save it, only the admin can change it.</div>
-          </div>
-        )}
         <LockedField
           label="Country"
           value={country ? countryName(country) : ""}
           hint={`The country you registered with. It sets your currency — ${currencyForCountry(country).code}. To change it, send a request to the admin.`}
           requestHref={changeRequest("Country change request", `I'd like to change my country from ${country ? countryName(country) : "my current country"} to: `)}
         />
+        {creatorProfile?.location ? (
+          <LockedField
+            label="State / City"
+            value={creatorProfile.location}
+            hint="Locked. To change it, send a request to the admin."
+            requestHref={changeRequest("Location change request", `I'd like to change my location from ${creatorProfile.location} to: `)}
+          />
+        ) : (
+          <div className="field">
+            <label htmlFor="location">State / City</label>
+            <LocationSelect name="location" id="creator-location" defaultCountry={country} />
+            <div className="hint">You can add this once. After you save it, only the admin can change it.</div>
+          </div>
+        )}
       </div>
 
       <div className="form-section">
