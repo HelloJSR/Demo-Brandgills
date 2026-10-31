@@ -123,7 +123,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
                 label: "User",
                 render: (i) =>
                   i.who ? (
-                    <PersonCell href={`/admin/users/${i.who}`} name={displayName(people.get(i.who))} />
+                    <PersonCell href={`/admin/users/${i.who}`} name={displayName(people.get(i.who))} avatarUrl={people.get(i.who)?.avatar_url} />
                   ) : (
                     "—"
                   ),
@@ -180,13 +180,13 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
           emptyTitle="No admin actions recorded"
           columns={[
             { label: "When", render: (r) => <DateCell value={r.created_at} />, nowrap: true },
-            { label: "Admin", render: (r) => <PersonCell name={displayName(people.get(r.admin_id))} /> },
+            { label: "Admin", render: (r) => <PersonCell name={displayName(people.get(r.admin_id))} avatarUrl={people.get(r.admin_id)?.avatar_url} /> },
             { label: "Action", render: (r) => <code className="admin-code">{r.action}</code> },
             {
               label: "Target",
               render: (r) =>
                 r.target_user_id ? (
-                  <PersonCell href={`/admin/users/${r.target_user_id}`} name={displayName(people.get(r.target_user_id))} />
+                  <PersonCell href={`/admin/users/${r.target_user_id}`} name={displayName(people.get(r.target_user_id))} avatarUrl={people.get(r.target_user_id)?.avatar_url} />
                 ) : (
                   humanize(r.entity_type)
                 ),

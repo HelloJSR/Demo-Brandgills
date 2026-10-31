@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { inviteByEmail, resendInvite } from "@/lib/auth-mail";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
@@ -137,12 +138,13 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   const service = createAdminClient();
   const created = tempPassword
     ? await service.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: fullName, mobile } })
-    : await service.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName, mobile }, redirectTo: `${await appOrigin()}/accept-invite` });
+    : await inviteByEmail(email, { full_name: fullName, mobile }, { name: fullName, as: "a member of the Sales Team", by: "BrandGills" });
   if (created.error || !created.data.user) {
     const msg = created.error?.message ?? "Couldn't create the account.";
     return { error: /already been registered|already exists/i.test(msg) ? "An account with this e-mail already exists." : msg };
   }
   const userId = created.data.user.id;
+  const inviteMailError = (created as { emailError?: string }).emailError;
 
   // The signup trigger created a plain profile; turn it into an active
   // Sales Team account with its own referral code and sponsor (service
@@ -184,7 +186,7 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   await logAdminAction(admin.id, "sales.member_add", { targetUserId: userId, entityType: "sales_member", entityId: userId, notes: email, metadata: { pct, target, sponsor: sponsor.id } });
   revalidatePath("/admin/sales");
   revalidatePath("/admin/users");
-  redirect(tempPassword ? "/admin/sales?added=2" : "/admin/sales?added=1");
+  redirect(tempPassword ? "/admin/sales?added=2" : inviteMailError ? "/admin/sales?added=3" : "/admin/sales?added=1");
 }
 
 export async function resendSalesInvite(userId: string, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
@@ -195,8 +197,9 @@ export async function resendSalesInvite(userId: string, _prev: AdminActionState,
   if (!user?.email) return { error: "User not found." };
   if (user.email_confirmed_at) return { error: "They've already accepted the invite — they can use Forgot password if needed." };
 
-  const { error } = await service.auth.admin.inviteUserByEmail(user.email, { redirectTo: `${await appOrigin()}/accept-invite` });
-  if (error) return { error: error.message };
+  const memberName = String(user.user_metadata?.full_name ?? "");
+  const { error } = await resendInvite(user.email, { name: memberName, as: "a member of the Sales Team" });
+  if (error) return { error };
   await logAdminAction(admin.id, "sales.invite_resend", { targetUserId: userId, entityType: "sales_member", entityId: userId });
   return { success: "Invite sent again." };
 }

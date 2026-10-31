@@ -1358,3 +1358,210 @@ button.ann-kind-option {
   color: var(--color-muted);
   cursor: default;
 }
+
+/* Team Tree org chart (Admin → Sales Team & Referrals) — black & white, gold only as a touch */
+.org-scroll {
+  overflow-x: auto;
+  padding: 12px 8px 20px;
+}
+.org-forest {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+}
+.org-root {
+  display: flex;
+  align-items: flex-start;
+}
+.org-join {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin: 58px 14px 0;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: 50%;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  flex: none;
+}
+.org-tree ul {
+  --org-line: var(--color-border-strong);
+  display: flex;
+  justify-content: center;
+  position: relative;
+  margin: 0;
+  padding: 26px 0 0;
+  list-style: none;
+}
+.org-tree > ul {
+  padding-top: 0;
+}
+.org-tree ul ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 26px;
+  border-left: 2px solid var(--org-line);
+}
+.org-tree li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 10px 0;
+}
+.org-tree li::before,
+.org-tree li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 50%;
+  width: 50%;
+  height: 26px;
+  border-top: 2px solid var(--org-line);
+}
+.org-tree li::after {
+  right: auto;
+  left: 50%;
+  border-left: 2px solid var(--org-line);
+}
+.org-tree li:only-child {
+  padding-top: 0;
+}
+.org-tree li:only-child::before,
+.org-tree li:only-child::after {
+  display: none;
+}
+.org-tree li:first-child::before,
+.org-tree li:last-child::after {
+  border: 0;
+}
+.org-tree li:last-child::before {
+  border-right: 2px solid var(--org-line);
+  border-radius: 0 16px 0 0;
+}
+.org-tree li:first-child::after {
+  border-radius: 16px 0 0 0;
+}
+.org-node {
+  --tone-a: #fafaf8;
+  --tone-b: #8c8c92;
+  --tone-fg: #111113;
+  --ring-track: #2a2a2e;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 156px;
+  padding: 18px 12px 14px;
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 24px -16px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+:root[data-theme="light"] .org-node {
+  --tone-a: #222224;
+  --tone-b: #5a5a5d;
+  --tone-fg: #ffffff;
+  --ring-track: #e6e6ec;
+}
+.org-node:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 30px -16px rgba(0, 0, 0, 0.45);
+}
+.org-ring {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--tone-a), var(--tone-b) var(--p, 100%), var(--ring-track) 0);
+}
+.org-face {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.org-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.org-role {
+  position: relative;
+  margin-top: -12px;
+  padding: 3px 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--tone-a) 0%, var(--tone-b) 100%);
+  color: var(--tone-fg);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+}
+/* The top of the tree gets the gold touch: a small dot on its level pill. */
+.org-node.tone-0 .org-role::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #c9ab72;
+  vertical-align: 1px;
+}
+.org-name {
+  margin-top: 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.org-name:hover {
+  text-decoration: underline;
+}
+.org-code {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+.org-stats {
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.org-team {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b99a5e;
+}
+:root[data-theme="light"] .org-team {
+  color: #a87a1f;
+}

@@ -1,0 +1,495 @@
+/* ============================================================================
+   ADMIN SKIN — the Admin Console look from the design references.
+   Loaded last and scoped to #app.shell-admin, so the Creator and Brand
+   portals keep their own look.
+
+   Dark : black panels, warm gold gradients, a gold wave in every stat card,
+          gold-tinted active menu pill, gold primary button.
+   Light: the sidebar stays dark, white cards on a soft lavender page,
+          pastel stat icons, a dark primary button.
+
+   Everything below reads from the --sk-* tokens: one block per theme.
+   ========================================================================== */
+
+#app.shell-admin {
+  --sk-page: #070708;
+  --sk-card: linear-gradient(150deg, #1c1c1f 0%, #111113 58%, #0d0d0f 100%);
+  --sk-card-plain: #0f0f11;
+  --sk-border: #26262b;
+  --sk-border-soft: #1c1c20;
+  --sk-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 30px rgba(0, 0, 0, 0.35);
+  --sk-radius: 14px;
+  --sk-head-bg: #0b0b0d;
+  --sk-row-hover: rgba(217, 168, 86, 0.06);
+  --sk-field: #101012;
+  --sk-field-border: #2a2a2f;
+
+  --sk-icon-bg: linear-gradient(145deg, #34343a 0%, #1c1c20 100%);
+  --sk-icon-fg: #f2f2ef;
+  --sk-wave: 1;
+
+  --sk-primary: linear-gradient(135deg, #7c6538 0%, #b69858 46%, #85693a 100%);
+  --sk-primary-fg: #ffffff;
+  --sk-primary-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+
+  --sk-pill-ok-bg: rgba(34, 197, 94, 0.16);
+  --sk-pill-ok-fg: #4ade80;
+
+  --sk-nav-active: linear-gradient(90deg, rgba(150, 118, 62, 0.78) 0%, rgba(112, 90, 52, 0.46) 46%, rgba(64, 54, 38, 0.22) 100%);
+  --sk-nav-active-border: rgba(201, 167, 106, 0.32);
+
+  --color-background: var(--sk-page);
+}
+
+/* Light theme tokens */
+:root[data-theme="light"] #app.shell-admin {
+  --sk-page: #f4f4f5;
+  --sk-card: #ffffff;
+  --sk-card-plain: #ffffff;
+  --sk-border: #e4e4e7;
+  --sk-border-soft: #efeff1;
+  --sk-shadow: 0 1px 3px rgba(0, 0, 0, 0.07), 0 8px 20px -12px rgba(0, 0, 0, 0.12);
+  --sk-head-bg: #f4f4f5;
+  --sk-row-hover: #f4f4f5;
+  --sk-field: #ffffff;
+  --sk-field-border: #dcdce0;
+
+  --sk-icon-bg: #ececee;
+  --sk-icon-fg: #3f3f46;
+  --sk-wave: 0;
+  /* Charcoal gradient with a fine dot grain: every selected / highlighted detail in light mode. */
+  --sk-ink: radial-gradient(rgba(255, 255, 255, 0.07) 0.8px, transparent 1px) 0 0 / 4px 4px, linear-gradient(180deg, #222224 0%, #3b3b3e 48%, #5a5a5d 100%);
+  --sk-ink-fg: #ffffff;
+
+  --sk-primary: var(--sk-ink);
+  --sk-primary-fg: #ffffff;
+  --sk-primary-shadow: 0 8px 18px -8px rgba(34, 34, 36, 0.45);
+
+  --sk-pill-ok-bg: #dcfce7;
+  --sk-pill-ok-fg: #15803d;
+
+  /* Black & white first: every place that used the gold accent turns charcoal. */
+  --color-gold: #2a2a2d;
+  --color-gold-light: #4a4a4e;
+  --color-gold-soft: rgba(30, 30, 34, 0.07);
+  --color-on-accent: #ffffff;
+  --shadow-gold: 0 8px 18px -8px rgba(34, 34, 36, 0.45);
+  --adm-ai-1: #3a3a3e;
+  --adm-ai-2: #5a5a5d;
+  --adm-ai-grad: linear-gradient(135deg, #222224 0%, #5a5a5d 100%);
+
+  --color-background: var(--sk-page);
+  --color-text: #18181b;
+  --color-text-secondary: #52525b;
+  --color-muted: #7c7c85;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
+  --color-surface-alt: #ececee;
+  --color-neutral-bg: #efeff1;
+}
+
+/* ------------------------------ Sidebar ------------------------------------
+   Dark theme: gold pill. Light theme: the normal white sidebar, and a hovered or
+   selected item turns white-on-black-to-grey gradient. */
+#app.shell-admin .sidebar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+}
+#app.shell-admin .nav-item {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 6px 10px 6px 8px;
+  min-height: 38px;
+}
+#app.shell-admin .nav-item:hover {
+  background: var(--sidebar-hover-bg);
+}
+#app.shell-admin .nav-item.active {
+  background: var(--sk-nav-active);
+  border-color: var(--sk-nav-active-border);
+  
+}
+#app.shell-admin .nav-group-toggle {
+  letter-spacing: 0.12em;
+}
+
+/* ------------------------------ Page + topbar ----------------------------- */
+#app.shell-admin .topbar {
+  background: color-mix(in srgb, var(--sk-page) 88%, transparent);
+  border-bottom: 1px solid var(--sk-border-soft);
+  box-shadow: none;
+}
+:root[data-theme="light"] #app.shell-admin .topbar {
+  background: rgba(255, 255, 255, 0.86);
+  border-bottom-color: #e4e4e7;
+}
+#app.shell-admin .content {
+  background: var(--sk-page);
+}
+#app.shell-admin .page-title,
+#app.shell-admin .page-header h1 {
+  letter-spacing: -0.02em;
+}
+
+/* ------------------------------ Primary button ---------------------------- */
+#app.shell-admin .btn-gold {
+  background: var(--sk-primary);
+  color: var(--sk-primary-fg);
+  border-color: transparent;
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: var(--sk-primary-shadow);
+}
+#app.shell-admin .btn-gold:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+#app.shell-admin .btn-secondary,
+#app.shell-admin .btn-ghost {
+  background: var(--sk-field);
+  border: 1px solid var(--sk-field-border);
+  border-radius: 10px;
+}
+#app.shell-admin .btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-gold) 55%, var(--sk-field-border));
+}
+
+/* ------------------------------ Stat cards -------------------------------- */
+#app.shell-admin .adm-kpi {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px 16px;
+  background: var(--sk-card);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  box-shadow: var(--sk-shadow);
+}
+#app.shell-admin .adm-kpi > * {
+  position: relative;
+  z-index: 1;
+}
+/* The gold wave rising from the bottom-right corner (dark theme only). */
+#app.shell-admin .adm-kpi::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 62%;
+  height: 74%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--sk-wave);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 90' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23c8c8cc' stop-opacity='0.16'/%3E%3Cstop offset='1' stop-color='%23c8c8cc' stop-opacity='0.01'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 89 C58 86 96 74 128 50 S190 8 220 3 L220 90 L0 90 Z' fill='url(%23f)'/%3E%3Cpath d='M0 89 C58 86 96 74 128 50 S190 8 220 3' fill='none' stroke='%23b99a5e' stroke-opacity='0.7' stroke-width='1.4'/%3E%3C/svg%3E") right bottom / 100% 100% no-repeat;
+}
+#app.shell-admin .adm-kpi .adm-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--sk-icon-bg);
+  color: var(--sk-icon-fg);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+#app.shell-admin .adm-kpi:nth-child(n) .adm-kpi-icon {
+  background: var(--sk-icon-bg);
+  color: var(--sk-icon-fg);
+}
+#app.shell-admin .adm-kpi .adm-kpi-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+#app.shell-admin .adm-kpi .adm-kpi-value {
+  font-size: 32px;
+  font-weight: 700;
+}
+#app.shell-admin .adm-kpi:hover {
+  border-color: color-mix(in srgb, var(--color-gold) 40%, var(--sk-border));
+}
+
+/* ------------------------------ Cards, tables, filters -------------------- */
+#app.shell-admin .table-wrap,
+#app.shell-admin .card,
+#app.shell-admin .section-card,
+#app.shell-admin .adm-card,
+#app.shell-admin .adm-stat-strip {
+  background: var(--sk-card-plain);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  box-shadow: var(--sk-shadow);
+}
+#app.shell-admin .table-wrap {
+  overflow: hidden;
+}
+#app.shell-admin table.dtable th {
+  background: var(--sk-head-bg);
+  color: var(--color-muted);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid var(--sk-border);
+}
+#app.shell-admin table.dtable td {
+  border-bottom: 1px solid var(--sk-border-soft);
+}
+#app.shell-admin table.dtable tbody tr:nth-child(even) td {
+  background: transparent;
+}
+#app.shell-admin table.dtable tbody tr:hover td {
+  background: var(--sk-row-hover);
+}
+#app.shell-admin table.dtable tbody tr:last-child td {
+  border-bottom: 0;
+}
+#app.shell-admin table.dtable td .btn,
+#app.shell-admin table.dtable td .btn-sm {
+  border-radius: 9px;
+  background: var(--sk-field);
+  border: 1px solid var(--sk-field-border);
+  font-weight: 600;
+}
+#app.shell-admin input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+#app.shell-admin select,
+#app.shell-admin textarea {
+  background-color: var(--sk-field);
+  border-color: var(--sk-field-border);
+  border-radius: 10px;
+}
+
+/* ------------------------------ Avatars + status pills -------------------- */
+#app.shell-admin .cell-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: linear-gradient(145deg, #34343a 0%, #1c1c20 100%);
+  color: #f2f2ef;
+}
+#app.shell-admin .cell-avatar-img {
+  border-radius: 50%;
+}
+/* Neutral avatars in light mode */
+:root[data-theme="light"] #app.shell-admin :is(.cell-avatar, .cell-avatar.tone-creator, .cell-avatar.tone-sales, .cell-avatar.tone-info, .cell-avatar.tone-rose, .adm-avatar) {
+  background: #e4e4e7;
+  color: #3f3f46;
+}
+#app.shell-admin .badge-success,
+#app.shell-admin .status-badge.success {
+  background: var(--sk-pill-ok-bg);
+  color: var(--sk-pill-ok-fg);
+  border-radius: 999px;
+}
+
+/* Light theme sidebar: hover and selected items — white text and icon on a black → grey gradient. */
+:root[data-theme="light"] #app.shell-admin .nav-item:hover,
+:root[data-theme="light"] #app.shell-admin .nav-item.active {
+  background: var(--sk-ink);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(34, 34, 36, 0.22);
+}
+:root[data-theme="light"] #app.shell-admin .nav-item:hover .label,
+:root[data-theme="light"] #app.shell-admin .nav-item.active .label {
+  color: #ffffff;
+}
+:root[data-theme="light"] #app.shell-admin .nav-item:hover .nav-ic-tile,
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic-tile {
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+:root[data-theme="light"] #app.shell-admin .nav-item:hover .nav-ic-tile .nav-ic,
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic-tile .nav-ic,
+:root[data-theme="light"] #app.shell-admin .nav-item:hover .nav-ic,
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic {
+  color: #ffffff;
+  stroke: currentColor;
+}
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-badge,
+:root[data-theme="light"] #app.shell-admin .nav-item:hover .nav-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+/* Light theme: the same charcoal gradient on every small selected / active detail. */
+:root[data-theme="light"] #app.shell-admin :is(
+  .tab-item.active, .pill-tab.active, .page-btn.active, .admin-pagination .page-btn.active,
+  .filter-chip.active, .chip-opt.active, .deliv-filter-tabs button.active, .sa-tabs a.active,
+  .aud-tab.active, .period-switch span.active, .rp-presets a.on, .pa-chip.on, .drf-btn.is-active,
+  .notif-panel-tab.active, .dr-tab-list button.active, .nav-subitem.active, .btn-primary
+) {
+  background: var(--sk-ink);
+  color: var(--sk-ink-fg);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(34, 34, 36, 0.2);
+}
+:root[data-theme="light"] #app.shell-admin :is(.aud-tab.active, .notif-panel-tab.active, .nav-subitem.active) :is(.aud-count, .count, .nav-ic, b) {
+  color: var(--sk-ink-fg);
+}
+
+/* Light theme details: neutral pills and hero, gold kept for small touches only. */
+:root[data-theme="light"] #app.shell-admin .admin-status-pill.warn {
+  background: #f1f1f4;
+  color: #3b3b3f;
+  border-color: #e1e1e6;
+}
+:root[data-theme="light"] #app.shell-admin .admin-status-pill.warn .admin-status-dot {
+  background: #d9a856;
+}
+:root[data-theme="light"] #app.shell-admin .adm-hero::after {
+  background: linear-gradient(90deg, #f4c15d, #d9a856 40%, transparent);
+}
+:root[data-theme="light"] #app.shell-admin .btn-gold {
+  background: var(--sk-ink);
+  color: #ffffff;
+}
+:root[data-theme="light"] #app.shell-admin .adm-kpi:hover {
+  border-color: #cfcfd8;
+}
+
+/* Dark theme palette: ~70% black / charcoal, ~20% grey / silver, ~10% gold, white text and icons.
+   Green stays for Active / Success only; no blue, violet or teal highlights. */
+:root:not([data-theme="light"]) #app.shell-admin {
+  --color-info: #c8c8cc;
+  --color-info-bg: rgba(255, 255, 255, 0.08);
+  /* Muted bronze-gold instead of bright yellow, everywhere. */
+  --color-gold: #b99a5e;
+  --color-gold-light: #cdb07a;
+  --color-gold-soft: rgba(185, 154, 94, 0.14);
+  --shadow-gold: 0 8px 20px -10px rgba(185, 154, 94, 0.5);
+  --adm-ai-1: #b99a5e;
+  --adm-ai-2: #8d7347;
+  --adm-ai-grad: linear-gradient(135deg, #cdb07a 0%, #b99a5e 52%, #86693a 100%);
+  --adm-teal: #c8c8cc;
+  --rc-creator: #b99a5e;
+  --rc-brand: #f2f2ef;
+  --rc-agency: #b9bbc0;
+  --rc-sales: #8e9096;
+  --rc-admin: #6b6d73;
+  --rc-other: #4a4c52;
+}
+:root[data-theme="light"] #app.shell-admin {
+  --rc-creator: #d9a856;
+  --rc-brand: #1d1d20;
+  --rc-agency: #5a5a5d;
+  --rc-sales: #8e9096;
+  --rc-admin: #b3b5ba;
+  --rc-other: #d4d5d9;
+}
+:root:not([data-theme="light"]) #app.shell-admin :is(.tone-violet, .tone-blue, .tone-green, .tone-teal, .tone-rose, .tone-pink, .tone-info, .tone-purple) {
+  --kpi: #d4d4d8;
+  --tone: #d4d4d8;
+}
+:root:not([data-theme="light"]) #app.shell-admin .adm-avatar.role-sales,
+:root:not([data-theme="light"]) #app.shell-admin .adm-avatar.role-creator {
+  background: linear-gradient(145deg, #34343a 0%, #1c1c20 100%);
+  color: #f2f2ef;
+}
+:root:not([data-theme="light"]) #app.shell-admin .adm-trend.up {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6e6e9;
+}
+:root:not([data-theme="light"]) #app.shell-admin .adm-trend.up svg,
+:root:not([data-theme="light"]) #app.shell-admin .adm-trend.up path {
+  color: inherit;
+}
+
+/* Dark theme: primary button and selected menu item in the bronze-gold of the design reference. */
+:root:not([data-theme="light"]) #app.shell-admin .btn-gold {
+  border-color: rgba(255, 255, 255, 0.12);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+:root:not([data-theme="light"]) #app.shell-admin .btn-gold:hover:not(:disabled) {
+  background: var(--sk-primary);
+  box-shadow: var(--sk-primary-shadow);
+  filter: brightness(1.1);
+}
+:root:not([data-theme="light"]) #app.shell-admin .nav-item.active {
+  color: #ffffff;
+  box-shadow: none;
+}
+:root:not([data-theme="light"]) #app.shell-admin .nav-item.active .nav-ic-tile {
+  background: transparent;
+  box-shadow: none;
+  color: #d9b87a;
+}
+:root:not([data-theme="light"]) #app.shell-admin .nav-item.active .nav-ic-tile .nav-ic {
+  color: #d9b87a;
+}
+
+/* Light theme: gold turned charcoal, so anything that carried dark ink on gold carries white now. */
+:root[data-theme="light"] #app.shell-admin :is(
+  .sidebar-brand .mark, .admin-sidebar-user .avatar, .adm-ai-chip, .adm-form-icon, .pa-steps span.active b,
+  .fm-hero-icon, .wallet-chip .coin, .dash-locked-icon, .pdfkit-verified, .pdfkit-channel-primary-badge,
+  .fm-portal-tab.active .fm-portal-icon, .nav-item.active .nav-badge, .sp-step-no
+) {
+  color: #ffffff;
+}
+:root[data-theme="light"] #app.shell-admin :is(.adm-form-icon, .fm-hero-icon, .dash-locked-icon) :is(svg, path, circle, rect, line, polyline) {
+  color: #ffffff;
+  stroke: currentColor;
+}
+:root[data-theme="light"] #app.shell-admin .theme-switch-icon {
+  color: #6b6980;
+}
+
+/* Light theme: neutral grey for the coloured stat tones and the access-portal icons. */
+:root[data-theme="light"] #app.shell-admin :is(.tone-violet, .tone-blue, .tone-green, .tone-teal, .tone-rose, .tone-pink, .tone-info, .tone-purple) {
+  --kpi: #52525b;
+  --tone: #52525b;
+}
+:root[data-theme="light"] #app.shell-admin .fm-portal-tab.active .fm-portal-icon {
+  background: var(--sk-ink);
+  color: #ffffff;
+}
+
+/* Light theme: the logo's gold as a touch, on highlights only. */
+:root[data-theme="light"] #app.shell-admin .nav-item.active {
+  box-shadow: inset 3px 0 0 #d9a856, 0 6px 16px rgba(34, 34, 36, 0.22);
+}
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic-tile,
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic-tile .nav-ic,
+:root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic {
+  color: #f4c15d;
+}
+:root[data-theme="light"] #app.shell-admin :is(.btn-gold, .btn-primary) {
+  box-shadow: 0 8px 18px -8px rgba(34, 34, 36, 0.45), inset 0 -2px 0 #d9a856;
+}
+:root[data-theme="light"] #app.shell-admin :is(.tab-item.active, .pill-tab.active, .aud-tab.active, .sa-tabs a.active, .dr-tab-list button.active, .deliv-filter-tabs button.active) {
+  box-shadow: 0 4px 12px rgba(34, 34, 36, 0.2), inset 0 -2px 0 #d9a856;
+}
+:root[data-theme="light"] #app.shell-admin :is(.adm-kpi-icon, .adm-person-ic, .adm-kpi:nth-child(n) .adm-kpi-icon) {
+  background: linear-gradient(145deg, #fbf6e8 0%, #f1e7cc 100%);
+  color: #8f6a1a;
+  box-shadow: inset 0 0 0 1px rgba(217, 168, 86, 0.45);
+}
+:root[data-theme="light"] #app.shell-admin .adm-person-bar > i {
+  background: linear-gradient(90deg, #d9a856 0%, #f4c15d 100%);
+}
+:root[data-theme="light"] #app.shell-admin .adm-hero::after {
+  height: 3px;
+}
+:root[data-theme="light"] #app.shell-admin table.dtable tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 #d9a856;
+}
+:root[data-theme="light"] #app.shell-admin :is(input, select, textarea):focus {
+  border-color: #d9a856;
+  box-shadow: 0 0 0 3px rgba(217, 168, 86, 0.22);
+  outline: none;
+}
+
+/* Light theme: the same gold-touch icon tiles on every admin page, not just the dashboard. */
+:root[data-theme="light"] #app.shell-admin :is(
+  .adm-stat-icon, .adm-queue-icon, .adm-summary-icon, .adm-manage-icon, .adm-health-icon, .sa-kpi-ic, .sa-eng-ic,
+  .ta-head-ic, .ta-kpi-ic, .ta-ov-ic, .rp-kpi-icon, .rp-quick-icon, .fm-stat-icon, .fx-strip-icon, .pa-module-icon,
+  .m-icon-badge, .adm-aud-icon, .dr-type-ic, .adm-insight-icon.tone-gold
+) {
+  background: linear-gradient(145deg, #fbf6e8 0%, #f1e7cc 100%);
+  color: #8f6a1a;
+  box-shadow: inset 0 0 0 1px rgba(217, 168, 86, 0.45);
+}
+:root[data-theme="light"] #app.shell-admin :is(.adm-stat-icon, .adm-queue-icon, .adm-summary-icon, .adm-manage-icon, .adm-health-icon, .sa-kpi-ic, .sa-eng-ic, .ta-head-ic, .ta-kpi-ic, .ta-ov-ic, .rp-kpi-icon, .rp-quick-icon, .fm-stat-icon, .fx-strip-icon, .pa-module-icon, .m-icon-badge, .adm-aud-icon, .dr-type-ic) :is(svg, path, circle, rect, line, polyline) {
+  color: #8f6a1a;
+}
+:root[data-theme="light"] #app.shell-admin :is(.adm-form-icon, .fm-hero-icon) {
+  box-shadow: inset 0 0 0 1px rgba(217, 168, 86, 0.7), 0 8px 20px rgba(34, 34, 36, 0.22);
+}

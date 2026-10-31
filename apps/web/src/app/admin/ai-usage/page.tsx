@@ -95,7 +95,7 @@ export default async function AdminAiUsagePage() {
                 {
                   label: "User",
                   render: ([id]) => (
-                    <PersonCell href={`/admin/users/${id}`} name={displayName(people.get(id))} />
+                    <PersonCell href={`/admin/users/${id}`} name={displayName(people.get(id))} avatarUrl={people.get(id)?.avatar_url} />
                   ),
                 },
                 { label: "Generations", render: ([, n]) => n, align: "right" as const, nowrap: true },
@@ -108,7 +108,7 @@ export default async function AdminAiUsagePage() {
               emptyTitle="No AI usage yet"
               columns={[
                 { label: "When", render: (r) => <DateCell value={r.created_at} />, nowrap: true },
-                { label: "User", render: (r) => <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} /> },
+                { label: "User", render: (r) => <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} avatarUrl={people.get(r.profile_id)?.avatar_url} /> },
                 { label: "Tool", render: (r) => humanize(r.tool) },
                 { label: "Model", render: (r) => r.model || "—" },
                 { label: "Credits", render: (r) => r.credits_used, align: "right" as const, nowrap: true },

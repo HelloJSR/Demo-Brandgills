@@ -46,6 +46,7 @@ interface MemberRow {
   payout_bank_account: string | null;
   payout_bank_ifsc: string | null;
   payout_bank_holder_name: string | null;
+  avatar_url?: string | null;
   payout_iban?: string | null;
   payout_swift?: string | null;
   payout_bank_name?: string | null;
@@ -132,6 +133,12 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
         <div className="alert-banner mb-16 admin-success-banner">
           <Icon name="checkCircle" size={15} />
           <span>Team member added with the temporary password you set — they can sign in right away and change it from Profile &amp; Payouts.</span>
+        </div>
+      )}
+      {params.added === "3" && (
+        <div className="alert-banner mb-16">
+          <Icon name="info" size={15} />
+          <span>Team member added, but the invite e-mail couldn&apos;t be sent. Check the e-mail connection under Integrations, then use Resend invite on their row.</span>
         </div>
       )}
       {params.added === "1" && (
@@ -398,7 +405,25 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
           {memberRows.length === 0 ? (
             <div className="text-sm text-muted">No team members yet.</div>
           ) : (
-            <TeamTree nodes={childrenOf.get(null) ?? []} childrenOf={childrenOf} perMember={perMember} />
+            <>
+              <div className="org-scroll">
+                <div className="org-forest">
+                  {(childrenOf.get(null) ?? []).map((root, i) => (
+                    <div className="org-root" key={root.id}>
+                      {i > 0 && (
+                        <span className="org-join" aria-hidden>
+                          <Icon name="plus" size={18} />
+                        </span>
+                      )}
+                      <div className="org-tree">
+                        <TeamTree nodes={[root]} childrenOf={childrenOf} perMember={perMember} targetBy={targetBy} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <p className="text-xs text-muted mt-12">The ring shows progress to this month&apos;s sales target; a full ring means no target is set. Scroll sideways for wide teams.</p>
+            </>
           )}
         </SectionCard>
       )}
@@ -537,41 +562,63 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
   );
 }
 
-type MemberStats = { sales: number; teamEarned: number };
+type MemberStats = { sales: number; teamEarned: number; monthRevenue: number };
 
-// Recursive sponsor → team view for the Team Tree tab.
+// Sponsor → team org chart for the Team Tree tab. The ring around each avatar
+// shows progress to this month's sales target (a full ring when no target is set).
 function TeamTree({
   nodes,
   childrenOf,
   perMember,
+  targetBy,
   depth = 0,
 }: {
   nodes: MemberRow[];
   childrenOf: Map<string | null, MemberRow[]>;
   perMember: (id: string) => MemberStats;
+  targetBy: Map<string, number>;
   depth?: number;
 }) {
   if (nodes.length === 0) return null;
   return (
-    <ul className={`team-tree${depth === 0 ? " root" : ""}`}>
+    <ul>
       {nodes.map((m) => {
         const kids = childrenOf.get(m.id) ?? [];
         const s = perMember(m.id);
+        const target = targetBy.get(m.id) ?? 0;
+        const pct = target > 0 ? Math.min(100, Math.round((s.monthRevenue / target) * 100)) : 100;
+        const name = displayName(m);
         return (
           <li key={m.id}>
-            <div className="team-tree-node">
-              <span className="avatar sz-28">{displayName(m).slice(0, 2).toUpperCase()}</span>
-              <div className="team-tree-text">
-                <Link className="pr-name link" href={`/admin/users/${m.id}`}>
-                  {displayName(m)}
-                </Link>
-                <span className="text-xs text-muted">
-                  {m.referral_code ?? "no code"} · {s.sales} own sales · {fmtAdmin(s.teamEarned)} from team
-                  {kids.length ? ` · ${kids.length} direct` : ""}
+            <div className={`org-node tone-${depth % 6}`}>
+              <Link
+                href={`/admin/users/${m.id}`}
+                className="org-ring"
+                style={{ "--p": `${pct}%` } as React.CSSProperties}
+                title={target > 0 ? `${pct}% of this month's target` : "No monthly target set"}
+                aria-label={`${name}, open profile`}
+              >
+                <span className="org-face">
+                  {m.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.avatar_url} alt="" />
+                  ) : (
+                    name.replace(/^@/, "").slice(0, 2).toUpperCase()
+                  )}
                 </span>
-              </div>
+              </Link>
+              <span className="org-role">Level {depth + 1}</span>
+              <Link href={`/admin/users/${m.id}`} className="org-name">
+                {name}
+              </Link>
+              <span className="org-code">{m.referral_code ?? "no code"}</span>
+              <span className="org-stats">
+                {s.sales} sale{s.sales === 1 ? "" : "s"}
+                {kids.length ? ` · ${kids.length} direct` : ""}
+              </span>
+              {s.teamEarned > 0 && <span className="org-team">{fmtAdmin(s.teamEarned)} from team</span>}
             </div>
-            <TeamTree nodes={kids} childrenOf={childrenOf} perMember={perMember} depth={depth + 1} />
+            <TeamTree nodes={kids} childrenOf={childrenOf} perMember={perMember} targetBy={targetBy} depth={depth + 1} />
           </li>
         );
       })}

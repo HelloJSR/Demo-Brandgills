@@ -358,10 +358,10 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
   ];
 
   const donutSegments = [
-    { label: "Commission", value: Math.round(toAdmin(commission)), color: "#c9a24b" },
-    { label: "Withdrawal fees", value: Math.round(toAdmin(withdrawalFee)), color: "#8b5cf6" },
-    { label: "Credit sales", value: Math.round(toAdmin(creditRevenue)), color: "#22c3a0" },
-    { label: "Memberships", value: Math.round(toAdmin(membershipRevenue)), color: "#3b82f6" },
+    { label: "Commission", value: Math.round(toAdmin(commission)), color: "#d9a856" },
+    { label: "Withdrawal fees", value: Math.round(toAdmin(withdrawalFee)), color: "#b9bbc0" },
+    { label: "Credit sales", value: Math.round(toAdmin(creditRevenue)), color: "#8e9096" },
+    { label: "Memberships", value: Math.round(toAdmin(membershipRevenue)), color: "#5d5f66" },
   ];
   const earningsTrend = trendOf(earnings, prev?.earnings);
   const rangeLabel = (() => {
@@ -394,7 +394,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
     );
 
   const accountCell = (id: string) => (
-    <PersonCell href={`/admin/users/${id}`} name={displayName(people.get(id))} />
+    <PersonCell href={`/admin/users/${id}`} name={displayName(people.get(id))} avatarUrl={people.get(id)?.avatar_url} />
   );
   const completed = <StatusBadge tone="success">Completed</StatusBadge>;
 

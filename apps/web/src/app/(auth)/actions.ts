@@ -12,6 +12,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { notifyProfile } from "@/lib/notify";
 import { sendPasswordResetLink } from "@/lib/password-reset";
 import { welcomeNewAccount } from "@/lib/welcome";
+import { issueSignupCode, ownMailReady, resendSignupCode } from "@/lib/auth-mail";
 import { recordSignIn } from "@/lib/login-alert";
 import { headers } from "next/headers";
 
@@ -123,6 +124,14 @@ export async function registerAction(
     redirect("/");
   }
 
+  // With BrandGills' own mailbox connected, the code is e-mailed from there (Supabase
+  // only creates it), so sign-up doesn't depend on the SMTP settings in Supabase.
+  if (ownMailReady()) {
+    const issued = await issueSignupCode(email, password, metadata);
+    if (!issued.ok) return { error: issued.error };
+    redirect(`/verify-otp?email=${encodeURIComponent(email)}`);
+  }
+
   const { data: signUp, error } = await supabase.auth.signUp({
     email,
     password,
@@ -161,8 +170,10 @@ export async function verifyOtpAction(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
-  if (error) return { error: error.message };
+  let { data, error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
+  // A code from "Resend" is an e-mail (magic-link) code rather than a sign-up one.
+  if (error) ({ data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" }));
+  if (error) return { error: /expired|invalid/i.test(error.message) ? "That code is wrong or has expired. Check it, or ask for a new one." : error.message };
 
   // Fallback for databases where 0037_signup_country.sql hasn't run yet: copy
   // the country picked at signup onto the profile if the trigger didn't.
@@ -175,12 +186,24 @@ export async function verifyOtpAction(
   redirect("/");
 }
 
+// One new code per e-mail every 30 seconds from this server, so "Resend" can't be used to flood an inbox.
+const recentCodes = new Map<string, number>();
+
 export async function resendOtpAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Missing email address." };
+
+  if (ownMailReady()) {
+    const last = recentCodes.get(email.toLowerCase()) ?? 0;
+    if (Date.now() - last < 30_000) return { error: "A code was just sent. Wait a few seconds, then try again." };
+    recentCodes.set(email.toLowerCase(), Date.now());
+    const res = await resendSignupCode(email);
+    if (!res.ok) return { error: res.error };
+    return { success: "A new code has been sent to your email." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email });

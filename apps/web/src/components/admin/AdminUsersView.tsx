@@ -6,7 +6,7 @@ import { PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
-import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, PAGE_SIZE, accountLabel, displayName, getEmailsMap, pageFrom, sanitizeSearch } from "@/lib/admin/data";
+import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, PAGE_SIZE, accountLabel, displayName, getEmailsMap, getPhotosMap, pageFrom, sanitizeSearch } from "@/lib/admin/data";
 import { loadUserMetrics, metricsFor } from "@/lib/admin/user-metrics";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
@@ -186,7 +186,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     total = count ?? 0;
   }
 
-  const emails = await getEmailsMap(rows.map((r) => r.id));
+  const [emails, photos] = await Promise.all([getEmailsMap(rows.map((r) => r.id)), getPhotosMap(rows.map((r) => r.id))]);
   const countryName = (code: string | null) => COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? "—";
   const showCreatorCols = scope === "creators";
   const showBrandCols = scope === "brands";
@@ -222,7 +222,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     {
       label: "User",
       render: (r: UserRow) => (
-        <PersonCell href={`/admin/users/${r.id}`} name={displayName(r)} sub={<>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</>} />
+        <PersonCell href={`/admin/users/${r.id}`} name={displayName(r)} avatarUrl={photos.get(r.id)} sub={<>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</>} />
       ),
     },
     { label: "Type", render: (r: UserRow) => accountLabel(r) },
@@ -275,7 +275,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
       <PageHeader
         title={TITLE[scope]}
         actions={
-          <Link href="/admin/sales?add=1" className="btn btn-secondary">
+          <Link href="/admin/sales?add=1" className="btn btn-gold">
             <Icon name="plus" size={15} /> Add Sales Member
           </Link>
         }

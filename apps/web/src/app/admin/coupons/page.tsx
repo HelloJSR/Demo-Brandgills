@@ -124,7 +124,7 @@ export default async function AdminCouponsPage() {
           rows={used.slice(0, 25)}
           emptyTitle="No coupon has been used yet"
           columns={[
-            { label: "Member", render: (r) => <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} /> },
+            { label: "Member", render: (r) => <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} avatarUrl={people.get(r.profile_id)?.avatar_url} /> },
             { label: "Coupon", render: (r) => codeOf.get(r.coupon_id) ?? "—" },
             { label: "Plan", render: (r) => r.plan_name ?? "—" },
             { label: "Discount", render: (r) => fmtAdmin(Number(r.discount_inr)), align: "right" as const, nowrap: true },

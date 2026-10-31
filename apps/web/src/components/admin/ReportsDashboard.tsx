@@ -143,7 +143,7 @@ export async function ReportsDashboard({ from, to, range }: { from: string; to: 
   // ---- collaboration funnel -----------------------------------------------------------------
   const stageCount = new Map<string, number>();
   for (const c of collabs) stageCount.set(c.stage, (stageCount.get(c.stage) ?? 0) + 1);
-  const FUNNEL_COLORS = ["#3b82f6", "#14b8a6", "#e0a019", "#8b5cf6", "#22c55e", "#ec4899", "#94a3b8"];
+  const FUNNEL_COLORS = ["#d9a856", "#f4c15d", "#b9bbc0", "#8e9096", "#6b6d73", "#9b702c", "#4a4c52"];
   const funnel = COLLAB_STAGES.filter((s) => s !== "cancelled" && s !== "declined" && (stageCount.get(s) ?? 0) > 0)
     .slice(0, 7)
     .map((s, i) => ({ label: COLLAB_STAGE_LABEL[s as CollabStage] ?? humanize(s), value: stageCount.get(s) ?? 0, color: FUNNEL_COLORS[i % FUNNEL_COLORS.length] }));

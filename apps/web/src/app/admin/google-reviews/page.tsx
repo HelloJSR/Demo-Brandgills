@@ -64,7 +64,7 @@ export default async function AdminGoogleReviewsPage({ searchParams }: { searchP
             {
               label: "Brand",
               render: (r) => (
-                <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} />
+                <PersonCell href={`/admin/users/${r.profile_id}`} name={displayName(people.get(r.profile_id))} avatarUrl={people.get(r.profile_id)?.avatar_url} />
               ),
             },
             { label: "Status", render: (r) => (r.google_review_url ? <StatusBadge tone="success">Set up</StatusBadge> : <StatusBadge tone="neutral">Not set up</StatusBadge>) },

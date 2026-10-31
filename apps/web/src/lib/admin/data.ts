@@ -41,6 +41,8 @@ export interface AdminProfileLite {
   full_name: string | null;
   business_name: string | null;
   username: string | null;
+  /** Profile photo, or the brand logo; filled in by getProfilesMap. */
+  avatar_url?: string | null;
 }
 
 /** Role label that distinguishes Brand / Agency / Agent (all "brand" accounts). */
@@ -56,16 +58,31 @@ export function displayName(p: Pick<AdminProfileLite, "full_name" | "business_na
   return p.business_name || p.full_name || (p.username ? `@${p.username}` : "Unnamed user");
 }
 
-/** id → lightweight profile, for labelling rows that reference users. */
+/** id → profile photo (a brand's logo when it has no personal photo), for the avatars in admin tables. */
+export async function getPhotosMap(ids: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const unique = Array.from(new Set(ids.filter((id): id is string => !!id)));
+  if (unique.length === 0) return new Map();
+  const supabase = await createClient();
+  const [{ data: people }, { data: brands }] = await Promise.all([
+    supabase.from("profiles").select("id, avatar_url").in("id", unique),
+    supabase.from("brand_profiles").select("profile_id, logo_url").in("profile_id", unique),
+  ]);
+  const map = new Map<string, string>();
+  for (const b of (brands ?? []) as { profile_id: string; logo_url: string | null }[]) if (b.logo_url) map.set(b.profile_id, b.logo_url);
+  for (const p of (people ?? []) as { id: string; avatar_url: string | null }[]) if (p.avatar_url) map.set(p.id, p.avatar_url);
+  return map;
+}
+
+/** id → lightweight profile (with its photo), for labelling rows that reference users. */
 export async function getProfilesMap(ids: (string | null | undefined)[]): Promise<Map<string, AdminProfileLite>> {
   const unique = Array.from(new Set(ids.filter((id): id is string => !!id)));
   if (unique.length === 0) return new Map();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, account_type, status, full_name, business_name, username")
-    .in("id", unique);
-  return new Map(((data ?? []) as AdminProfileLite[]).map((p) => [p.id, p]));
+  const [{ data }, photos] = await Promise.all([
+    supabase.from("profiles").select("id, account_type, status, full_name, business_name, username").in("id", unique),
+    getPhotosMap(unique),
+  ]);
+  return new Map(((data ?? []) as AdminProfileLite[]).map((p) => [p.id, { ...p, avatar_url: photos.get(p.id) ?? null }]));
 }
 
 /** id → e-mail. E-mail lives only in auth.users, so this needs the service role. */

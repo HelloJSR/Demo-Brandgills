@@ -12,12 +12,12 @@ import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtAdmin, fmtDate, fmtRelativeTime, initialsOf, nowMs } from "@/lib/format";
 
 const ROLE_COLORS: Record<string, string> = {
-  creator: "var(--color-info)",
-  brand: "var(--adm-accent)",
-  agency: "#9b7be0",
-  sales: "var(--adm-teal)",
-  admin: "#64748b",
-  other: "#94a3b8",
+  creator: "var(--rc-creator, #d9a856)",
+  brand: "var(--rc-brand, #f2f2ef)",
+  agency: "var(--rc-agency, #b9bbc0)",
+  sales: "var(--rc-sales, #8e9096)",
+  admin: "var(--rc-admin, #6b6d73)",
+  other: "var(--rc-other, #4a4c52)",
 };
 
 function pctChange(now: number, before: number): { label: string; up: boolean } | null {

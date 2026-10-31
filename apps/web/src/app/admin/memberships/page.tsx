@@ -119,7 +119,7 @@ export default async function AdminMembershipsPage() {
             {
               label: "Member",
               render: (s) => (
-                <PersonCell href={`/admin/users/${s.profile_id}`} name={displayName(people.get(s.profile_id))} />
+                <PersonCell href={`/admin/users/${s.profile_id}`} name={displayName(people.get(s.profile_id))} avatarUrl={people.get(s.profile_id)?.avatar_url} />
               ),
             },
             { label: "Plan", render: (s) => s.plan_name },

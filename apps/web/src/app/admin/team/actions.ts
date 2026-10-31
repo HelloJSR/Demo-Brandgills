@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { inviteByEmail } from "@/lib/auth-mail";
 import { logAdminAction } from "@/lib/admin/audit";
 import { ADMIN_ROLES, type AdminRole } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
@@ -54,10 +55,7 @@ export async function inviteAdmin(_prev: AdminActionState, formData: FormData): 
   if (!role) return { error: "Choose a role." };
 
   const service = createAdminClient();
-  const { data: invited, error: inviteError } = await service.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName },
-    redirectTo: `${await appOrigin()}/accept-invite`,
-  });
+  const { data: invited, error: inviteError, emailError } = await inviteByEmail(email, { full_name: fullName }, { name: fullName, as: "a BrandGills admin", by: me.full_name || "A BrandGills admin" });
   if (inviteError || !invited.user) {
     const msg = inviteError?.message ?? "Invite failed.";
     return { error: /already been registered|already exists/i.test(msg) ? "An account with this e-mail already exists." : msg };
@@ -68,5 +66,6 @@ export async function inviteAdmin(_prev: AdminActionState, formData: FormData): 
 
   await logAdminAction(me.id, "admin_team.invite", { targetUserId: invited.user.id, entityType: "admin", entityId: invited.user.id, notes: email, metadata: { role } });
   revalidatePath("/admin/team");
+  if (emailError) return { error: `${email} was added, but the invite e-mail couldn't be sent (${emailError}). Check the e-mail connection under Integrations.` };
   return { success: `Invite sent to ${email}. They set their own password from the e-mail.` };
 }

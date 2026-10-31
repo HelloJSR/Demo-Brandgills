@@ -112,7 +112,7 @@ export default async function AdminCollaborationsPage({ searchParams }: { search
             {
               label: "Brand → Creator",
               render: (r) => (
-                <PersonCell href={`/admin/collaborations/${r.id}`} name={displayName(people.get(r.brand_id))} sub={<>→ {displayName(people.get(r.creator_id))}</>} />
+                <PersonCell href={`/admin/collaborations/${r.id}`} name={displayName(people.get(r.brand_id))} avatarUrl={people.get(r.brand_id)?.avatar_url} sub={<>→ {displayName(people.get(r.creator_id))}</>} />
               ),
             },
             { label: "Stage", render: (r) => <StatusBadge tone={COLLAB_STAGE_TONE[r.stage] ?? "neutral"}>{COLLAB_STAGE_LABEL[r.stage] ?? r.stage}</StatusBadge> },

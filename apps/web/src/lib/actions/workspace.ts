@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { inviteByEmail } from "@/lib/auth-mail";
 import { requireRole } from "@/lib/auth/require-role";
 import { canManageClients, getActor } from "@/lib/workspace";
 import { notifyProfile } from "@/lib/notify";
@@ -61,6 +62,7 @@ export async function inviteWorkspaceMember(_prev: WorkspaceActionState, formDat
   const admin = createAdminClient();
   let memberId = await findUserIdByEmail(email);
   let created = false;
+  let inviteMailError: string | undefined;
   if (memberId) {
     const { data: existing } = await admin.from("profiles").select("account_type, status").eq("id", memberId).maybeSingle();
     if (!existing || existing.account_type !== "brand") return { error: "That e-mail belongs to a creator or staff account — use a different e-mail for the team." };
@@ -68,10 +70,11 @@ export async function inviteWorkspaceMember(_prev: WorkspaceActionState, formDat
   } else {
     const res = tempPassword
       ? await admin.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: fullName, account_type: "brand" } })
-      : await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName, account_type: "brand" }, redirectTo: `${await appOrigin()}/accept-invite` });
+      : await inviteByEmail(email, { full_name: fullName, account_type: "brand" }, { name: fullName, as: "a team member", by: ctx.workspace.business_name || ctx.workspace.full_name || undefined });
     if (res.error || !res.data.user) return { error: res.error?.message ?? "Couldn't create the login." };
     memberId = res.data.user.id;
     created = true;
+    inviteMailError = (res as { emailError?: string }).emailError;
     // A team-only login: active straight away, works inside the brand's workspace.
     await admin
       .from("profiles")
@@ -93,7 +96,9 @@ export async function inviteWorkspaceMember(_prev: WorkspaceActionState, formDat
     success: created
       ? tempPassword
         ? `${fullName} can sign in now with the temporary password.`
-        : `Invite e-mailed to ${email}.`
+        : inviteMailError
+          ? `${fullName} was added, but the invite e-mail couldn't be sent (${inviteMailError}). Ask an admin to check the e-mail connection.`
+          : `Invite e-mailed to ${email}.`
       : `${fullName} already had an account — they've been added and can switch to this workspace.`,
   };
 }
