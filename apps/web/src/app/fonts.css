@@ -1,0 +1,12 @@
+/* The font names the rest of the CSS refers to. The fonts themselves come from Google Fonts (layout.tsx). */
+:root {
+  --font-ibm-plex: "IBM Plex Sans", Arial, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-fraunces: "Fraunces", Georgia, serif;
+  --font-sig-elegant: "Dancing Script", cursive;
+  --font-sig-casual: "Caveat", cursive;
+  --font-sig-formal: "Sacramento", cursive;
+  --font-sig-classic: "Great Vibes", cursive;
+  --font-sig-bold: "Alex Brush", cursive;
+  --font-sig-playful: "Satisfy", cursive;
+}

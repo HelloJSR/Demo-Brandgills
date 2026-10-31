@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { IBM_Plex_Sans, Dancing_Script, Caveat, Sacramento, Great_Vibes, Alex_Brush, Satisfy, Plus_Jakarta_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
+import "./fonts.css";
 import "./admin.css";
 import "./admin-console.css";
 import "./access-matrix.css";
@@ -43,27 +43,11 @@ import "./navy-theme.css";
 import "./admin-skin.css";
 import "./responsive.css";
 
-// Self-hosted + preloaded via next/font instead of the old globals.css
-// @import (a render-blocking cross-origin request to fonts.googleapis.com
-// before any text could paint).
-const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-ibm-plex",
-  display: "swap",
-});
-
-// The "type your signature" style choices in the agreement signature pad
-// (SignaturePad.tsx) — self-hosted the same way as the body font.
-const dancingScript = Dancing_Script({ subsets: ["latin"], variable: "--font-sig-elegant", display: "swap" });
-const caveat = Caveat({ subsets: ["latin"], variable: "--font-sig-casual", display: "swap" });
-const sacramento = Sacramento({ subsets: ["latin"], weight: "400", variable: "--font-sig-formal", display: "swap" });
-const greatVibes = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-sig-classic", display: "swap" });
-const alexBrush = Alex_Brush({ subsets: ["latin"], weight: "400", variable: "--font-sig-bold", display: "swap" });
-const satisfy = Satisfy({ subsets: ["latin"], weight: "400", variable: "--font-sig-playful", display: "swap" });
-// Creator portal (social styling): UI font + an editorial italic accent.
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin"], style: ["italic"], weight: ["500", "600"], variable: "--font-fraunces", display: "swap" });
+// Fonts load in the visitor's browser from Google Fonts (see FONTS_URL), not while the site is being built,
+// so a build can never fail because Google Fonts was unreachable. The --font-* names that the CSS uses are
+// defined in fonts.css; if the fonts can't load, the browser uses its own fallback and the site still works.
+const FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:ital,wght@1,500;1,600&family=Dancing+Script&family=Caveat&family=Sacramento&family=Great+Vibes&family=Alex+Brush&family=Satisfy&display=swap";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPlatformSettings();
@@ -92,10 +76,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${ibmPlexSans.variable} ${dancingScript.variable} ${caveat.variable} ${sacramento.variable} ${greatVibes.variable} ${alexBrush.variable} ${satisfy.variable} ${jakarta.variable} ${fraunces.variable}`}
+      className="h-full antialiased"
       suppressHydrationWarning
     >
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONTS_URL} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {accentCss && <style dangerouslySetInnerHTML={{ __html: accentCss }} />}
       </head>
