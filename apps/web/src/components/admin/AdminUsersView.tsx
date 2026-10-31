@@ -6,7 +6,7 @@ import { PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
-import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, PAGE_SIZE, accountLabel, displayName, getEmailsMap, getPhotosMap, pageFrom, sanitizeSearch } from "@/lib/admin/data";
+import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, PAGE_SIZE, accountLabel, displayName, getEmailsMap, getPhotosMap, pageFrom, sanitizeSearch, dateRange } from "@/lib/admin/data";
 import { loadUserMetrics, metricsFor } from "@/lib/admin/user-metrics";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
@@ -30,6 +30,9 @@ export type UsersSearch = {
   min_rating?: string;
   min_followers?: string;
   min_completed?: string;
+  from?: string;
+  to?: string;
+  range?: string;
 };
 
 const ROLE_FILTERS = [
@@ -142,6 +145,9 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
       if (f.businessOr) next = next.or(f.businessOr);
     }
     if (status) next = next.eq("status", status);
+    const { fromIso, toIso } = dateRange(params.from, params.to);
+    if (fromIso) next = next.gte("created_at", fromIso);
+    if (toIso) next = next.lte("created_at", toIso);
     if (country) next = next.eq("country", country);
     const idFilter = intersectIds(locationIds, geo.ids);
     if (idFilter) next = next.in("id", idFilter);
@@ -320,6 +326,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
           basePath={basePath}
           values={params}
           search={{ placeholder: "Name, username or mobile" }}
+          dates
           selects={selects}
           texts={!geo.country && (scope === "creators" || scope === "all") ? [{ name: "location", placeholder: "City or state" }] : []}
           right={

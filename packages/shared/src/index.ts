@@ -1482,6 +1482,8 @@ export interface SupportMessage {
   sender_id: string | null;
   is_staff: boolean;
   body: string;
+  /** Screenshots attached to the message (migration 0078). */
+  attachments?: { url: string; name: string }[] | null;
   created_at: string;
 }
 

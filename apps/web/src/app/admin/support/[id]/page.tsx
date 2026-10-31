@@ -13,6 +13,7 @@ import { fmtDateTime } from "@/lib/format";
 import { SUPPORT_PRIORITIES, SUPPORT_STATUSES, type SupportMessage, type SupportTicket } from "@brandgills/shared";
 import { adminReplyToTicket, updateTicket } from "../actions";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { MessageScreenshots, ScreenshotField } from "@/components/support/SupportScreenshots";
 
 export default async function AdminSupportTicketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -49,6 +50,7 @@ export default async function AdminSupportTicketPage({ params }: { params: Promi
                     <b>{m.is_staff ? `Support (${displayName(people.get(m.sender_id ?? ""))})` : displayName(user)}</b> · {fmtDateTime(m.created_at)}
                   </div>
                   <RichText text={m.body} className="admin-chat-body" />
+                  <MessageScreenshots items={m.attachments} />
                 </div>
               ))}
             </div>
@@ -57,6 +59,7 @@ export default async function AdminSupportTicketPage({ params }: { params: Promi
                 <div className="field">
                   <AiTextarea name="body" rows={4} placeholder="Reply to the user (also e-mailed when e-mail is enabled)" />
                 </div>
+                <ScreenshotField />
                 <div className="field">
                   <label>Then set status to</label>
                   <select name="status" defaultValue={ticket.status === "open" ? "in_progress" : ticket.status}>

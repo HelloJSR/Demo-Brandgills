@@ -6,6 +6,8 @@ import { DateCell, PersonCell } from "@/components/ui/cells";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere, idsInScope } from "@/lib/admin/geo-scope";
 import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtDateTime, fmtAdmin } from "@/lib/format";
 
@@ -42,6 +44,7 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   const page = pageFrom(params.page);
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
+  const geo = await getLocationScope();
 
   const tabs = (
     <div className="tabs">
@@ -62,11 +65,11 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
       return out;
     };
     const [{ data: signups }, { data: campaigns }, { data: collabs }, { data: wallet }, { data: creditTx }] = await Promise.all([
-      within(supabase.from("profiles").select("id, account_type, created_at")).order("created_at", { ascending: false }).limit(40),
-      within(supabase.from("campaigns").select("id, brand_id, title, created_at")).order("created_at", { ascending: false }).limit(40),
-      within(supabase.from("collaborations").select("id, brand_id, creator_id, amount, created_at")).order("created_at", { ascending: false }).limit(40),
-      within(supabase.from("wallet_transactions").select("id, profile_id, type, amount, direction, created_at")).order("created_at", { ascending: false }).limit(40),
-      within(supabase.from("credit_transactions").select("id, profile_id, type, amount, direction, created_at")).order("created_at", { ascending: false }).limit(40),
+      geoPeople(within(supabase.from("profiles").select("id, account_type, created_at")).order("created_at", { ascending: false }).limit(40), geo),
+      geoWhere(within(supabase.from("campaigns").select(geoCols("id, brand_id, title, created_at", OWNER_JOIN, geo))).order("created_at", { ascending: false }).limit(40), geo, "profiles.country", "brand_id"),
+      geoWhere(within(supabase.from("collaborations").select(geoCols("id, brand_id, creator_id, amount, created_at", "brand:profiles!brand_id!inner(country)", geo))).order("created_at", { ascending: false }).limit(40), geo, "brand.country", "brand_id"),
+      geoWhere(within(supabase.from("wallet_transactions").select(geoCols("id, profile_id, type, amount, direction, created_at", OWNER_JOIN, geo))).order("created_at", { ascending: false }).limit(40), geo, "profiles.country", "profile_id"),
+      geoWhere(within(supabase.from("credit_transactions").select(geoCols("id, profile_id, type, amount, direction, created_at", OWNER_JOIN, geo))).order("created_at", { ascending: false }).limit(40), geo, "profiles.country", "profile_id"),
     ]);
 
     const items: ActivityItem[] = [
@@ -145,6 +148,9 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   if (params.area && AREAS.includes(params.area)) query = query.like("action", `${params.area}.%`);
   if (fromIso) query = query.gte("created_at", fromIso);
   if (toIso) query = query.lte("created_at", toIso);
+  // Admin actions: only those on people from the picked place.
+  const inPlace = await idsInScope(geo);
+  if (inPlace) query = query.in("target_user_id", inPlace);
   const { data, count } = await query;
   const rows = (data ?? []) as AuditRow[];
   const people = await getProfilesMap(rows.flatMap((r) => [r.admin_id, r.target_user_id]));

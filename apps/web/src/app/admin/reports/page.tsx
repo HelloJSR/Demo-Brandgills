@@ -5,6 +5,8 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, SectionCard } from "@/components/admin/AdminUi";
 import { dateRange, humanize } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtAdmin, nowMs } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
@@ -42,6 +44,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const to = params.to || new Date().toISOString().slice(0, 10);
   const { fromIso, toIso } = dateRange(from, to);
   const supabase = await createClient();
+  const geo = await getLocationScope();
 
   const inRange = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T, col = "created_at"): T => {
     let out = q;
@@ -61,15 +64,15 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     { data: marketing },
     { data: ai },
   ] = await Promise.all([
-    inRange(supabase.from("profiles").select("account_type, status")).limit(20000),
-    inRange(supabase.from("campaigns").select("status, campaign_type, budget")).limit(20000),
-    inRange(supabase.from("collaborations").select("stage, amount")).limit(20000),
-    inRange(supabase.from("wallet_transactions").select("type, amount, direction, platform_fee")).limit(50000),
-    inRange(supabase.from("credit_transactions").select("type, amount, direction, price_inr")).limit(50000),
-    inRange(supabase.from("membership_subscriptions").select("plan_name, price_inr, source")).limit(20000),
-    inRange(supabase.from("withdrawal_requests").select("status, amount, platform_fee"), "requested_at").limit(20000),
-    inRange(supabase.from("marketing_campaigns").select("channel, status, recipient_count")).limit(20000),
-    inRange(supabase.from("ai_usage_logs").select("tool, credits_used, status")).limit(50000),
+    geoPeople(inRange(supabase.from("profiles").select("account_type, status")).limit(20000), geo),
+    geoWhere(inRange(supabase.from("campaigns").select(geoCols("status, campaign_type, budget", OWNER_JOIN, geo))).limit(20000), geo, "profiles.country", "brand_id"),
+    geoWhere(inRange(supabase.from("collaborations").select(geoCols("stage, amount", "brand:profiles!brand_id!inner(country)", geo))).limit(20000), geo, "brand.country", "brand_id"),
+    geoWhere(inRange(supabase.from("wallet_transactions").select(geoCols("type, amount, direction, platform_fee", OWNER_JOIN, geo))).limit(50000), geo, "profiles.country", "profile_id"),
+    geoWhere(inRange(supabase.from("credit_transactions").select(geoCols("type, amount, direction, price_inr", OWNER_JOIN, geo))).limit(50000), geo, "profiles.country", "profile_id"),
+    geoWhere(inRange(supabase.from("membership_subscriptions").select(geoCols("plan_name, price_inr, source", OWNER_JOIN, geo))).limit(20000), geo, "profiles.country", "profile_id"),
+    geoWhere(inRange(supabase.from("withdrawal_requests").select(geoCols("status, amount, platform_fee", OWNER_JOIN, geo)), "requested_at").limit(20000), geo, "profiles.country", "creator_id"),
+    geoWhere(inRange(supabase.from("marketing_campaigns").select(geoCols("channel, status, recipient_count", OWNER_JOIN, geo))).limit(20000), geo, "profiles.country", "brand_id"),
+    geoWhere(inRange(supabase.from("ai_usage_logs").select(geoCols("tool, credits_used, status", OWNER_JOIN, geo))).limit(50000), geo, "profiles.country", "profile_id"),
   ]);
 
   // Users

@@ -424,7 +424,7 @@ function AppShellInner({
               {!folded && sec.items.filter((item) => navLocks[item.href] !== "off").map((item) => {
                 const inside = item.href === activeHref;
                 // A sub-page the viewer is on: it takes the highlight, not its parent.
-                const activeSub = item.subItems?.find((s) => s.href && (pathname === s.href || pathname.startsWith(`${s.href}/`)));
+                const activeSub = item.subItems?.filter((s) => s.href && (pathname === s.href || pathname.startsWith(`${s.href}/`))).sort((a, b) => (b.href?.length ?? 0) - (a.href?.length ?? 0))[0];
                 const active = inside && !activeSub;
                 const subsOpen = !!item.subItems && (inside || pathname.startsWith(`${item.href}/`)) && !collapsedSubs.includes(item.id) && !collapsed;
                 const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;

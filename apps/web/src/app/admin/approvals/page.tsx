@@ -9,7 +9,7 @@ import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verificati
 import { setVerificationDocStatus } from "../verifications/actions";
 import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
-import { sanitizeSearch } from "@/lib/admin/data";
+import { sanitizeSearch, dateRange } from "@/lib/admin/data";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { accountLabel, displayName, getEmailsMap } from "@/lib/admin/data";
 import { fmtDate, fmtDateTime, fmtRelativeTime } from "@/lib/format";
@@ -33,7 +33,7 @@ interface PendingRow {
 // Business verification queue (proposal §4.1 / §4.4): brand and agency
 // accounts land in pending_approval after e-mail OTP and stay locked out
 // until an admin reviews them here.
-export default async function AdminApprovalsPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; country?: string; order?: string }> }) {
+export default async function AdminApprovalsPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; country?: string; order?: string; from?: string; to?: string; range?: string }> }) {
   const params = await searchParams;
   const q = sanitizeSearch(params.q);
   const geo = await getLocationScope();
@@ -44,6 +44,9 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
     .eq("status", "pending_approval")
     .order("created_at", { ascending: params.order !== "newest" })
     .limit(50);
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  if (fromIso) pending = pending.gte("created_at", fromIso);
+  if (toIso) pending = pending.lte("created_at", toIso);
   if (params.type === "brand" || params.type === "agency") pending = pending.eq("account_type", params.type);
   const country = geo.country ?? (COUNTRY_OPTIONS.some((c) => c.code === params.country) ? params.country : undefined);
   if (country) pending = pending.eq("country", country);
@@ -86,6 +89,7 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
           basePath="/admin/approvals"
           values={params}
           search={{ placeholder: "Business name, username or mobile" }}
+          dates
           selects={[
             { name: "type", label: "Type", options: [{ value: "brand", label: "Brand" }, { value: "agency", label: "Agency" }] },
             ...(geo.country ? [] : [{ name: "country", label: "Country", options: COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label })) }]),

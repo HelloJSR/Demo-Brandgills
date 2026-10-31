@@ -1,0 +1,149 @@
+/* ============================================================================
+   RESPONSIVE LAYER — one set of rules for laptops at 100% zoom, tablets and phones.
+   Loaded last. It only adds: no page loses anything it had.
+
+   1. The page never grows wider than the screen; wide tables scroll inside their own box.
+   2. Stat cards are one standard size (the All Users cards) on every admin page.
+   3. Laptop widths (1100–1500px): the menu, padding and card rows tighten up.
+   4. Phones and tablets: grids stack, forms go one column, filter bars and headers wrap.
+   ========================================================================== */
+
+/* ---- 1. Nothing pushes the page wider than the screen --------------------- */
+#app.shell-console .main-col,
+#app.shell-console .content,
+#app.shell-console .content > * {
+  min-width: 0;
+}
+#app.shell-console .content > * {
+  max-width: 100%;
+}
+#app.shell-console :is(.table-wrap, .aus-panel, .adm-panel, .tt-list) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* grid and flex children may shrink below their content, otherwise one long word stretches the row */
+#app.shell-console :is(.grid, [class*="-grid"], [class*="kpis"], [class*="-row"], .admin-two-col) > * {
+  min-width: 0;
+}
+#app.shell-console :is(img, video, canvas) {
+  max-width: 100%;
+}
+#app.shell-console .page-header {
+  flex-wrap: wrap;
+}
+
+/* ---- 2. Standard stat cards (admin) -------------------------------------- */
+/* Rows of cards fill the width in equal columns, whatever the screen: 6, 5, 4, 3, 2 or 1 across. */
+#app.shell-admin :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
+#app.shell-admin :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+/* Same height, padding and corners as the All Users cards. */
+#app.shell-admin :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
+  min-height: 104px;
+  padding: 14px 16px;
+  border-radius: 12px;
+}
+#app.shell-admin :is(.adm-kpi, .adm-person, .metric-card) :is(.adm-kpi-value, .m-value, .adm-person-value) {
+  font-size: 26px;
+}
+
+/* ---- 3. Laptops at 100% zoom --------------------------------------------- */
+@media (max-width: 1500px) {
+  #app.shell-console .sidebar {
+    --sidebar-w: 236px;
+  }
+  #app.shell-console .content > * {
+    padding: 20px 22px 52px;
+  }
+}
+@media (max-width: 1280px) {
+  #app.shell-console .sidebar {
+    --sidebar-w: 220px;
+  }
+  #app.shell-console .topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  #app.shell-console .admin-topbar-search {
+    min-width: 0;
+    width: 220px;
+  }
+  /* big two- and three-column report layouts give way to one column before they get cramped */
+  #app.shell-console :is(.adm-grid-2-1, .adm-grid-3-2, .adm-grid-3, .admin-two-col, .rp-row-a, .rp-row-b, .rp-row-c) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- 4. Tablets and phones ------------------------------------------------ */
+@media (max-width: 980px) {
+  #app.shell-console .admin-filter-bar,
+  #app.shell-console .table-toolbar {
+    flex-wrap: wrap;
+  }
+  #app.shell-console .admin-filter-form {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  #app.shell-console .content > * {
+    padding: 14px 12px 44px;
+  }
+  /* the top bar keeps only what fits: menu button, page name, theme, notifications, profile */
+  #app.shell-console :is(.admin-status-pill, .admin-topbar-search) {
+    display: none;
+  }
+  #app.shell-console .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #app.shell-console .page-header > :is(div, .actions) {
+    max-width: 100%;
+  }
+  /* forms and report rows: one column */
+  #app.shell-console :is(.adm-fields-2, .adm-fields-3, .loc-grid, .field-row, .form-row, .adm-grid-2, .rp-quick) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* filter bars: every control full width */
+  #app.shell-console .admin-filter-form > * {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  #app.shell-console .admin-filter-form .toolbar-search,
+  #app.shell-console .admin-filter-form input {
+    width: 100%;
+  }
+  #app.shell-console .admin-filter-right {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  /* tables keep their columns and scroll sideways inside their card */
+  #app.shell-console .table-wrap .dtable {
+    min-width: 620px;
+  }
+  #app.shell-console :is(.modal, .drawer) {
+    width: 96vw;
+    max-width: 96vw;
+  }
+  #app.shell-admin :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
+    min-height: 92px;
+  }
+  #app.shell-admin :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
+  #app.shell-admin :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 460px) {
+  #app.shell-admin :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
+  #app.shell-admin :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app.shell-console :is(.tt-controls, .tt-views) {
+    width: 100%;
+  }
+}

@@ -8,6 +8,8 @@ import { DualLineChart, FunnelBars } from "@/components/admin/ReportCharts";
 import { PersonCell } from "@/components/ui/cells";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, displayName, getEmailsMap, humanize } from "@/lib/admin/data";
+import { getLocationScope, type LocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { countryName } from "@/lib/geo-regions";
 import { fmtAdmin, fmtDate, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { COLLAB_STAGES, COLLAB_STAGE_LABEL, type AccountStatus, type CollabStage } from "@brandgills/shared";
@@ -33,14 +35,15 @@ interface Revenue {
   memberships: { price: number; at: string }[];
 }
 
-async function loadRevenue(supabase: Awaited<ReturnType<typeof createClient>>, fromIso: string, toIso: string): Promise<Revenue> {
+async function loadRevenue(supabase: Awaited<ReturnType<typeof createClient>>, fromIso: string, toIso: string, geo: LocationScope): Promise<Revenue> {
+  const own = <Q,>(q: Q) => geoWhere(q, geo, "profiles.country", "profile_id");
   const between = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T) => q.gte("created_at", fromIso).lte("created_at", toIso);
   const [creator, brand, withdrawal, credits, memberships] = await Promise.all([
-    rows<{ platform_fee: number | null; created_at: string }>(between(supabase.from("wallet_transactions").select("platform_fee, created_at").eq("type", "collaboration_payout")).limit(20000)),
-    rows<{ amount: number; type: string; created_at: string }>(between(supabase.from("wallet_transactions").select("amount, type, created_at").in("type", ["brand_platform_fee", "brand_fee_refund"])).limit(20000)),
-    rows<{ platform_fee: number | null; created_at: string }>(between(supabase.from("wallet_transactions").select("platform_fee, created_at").eq("type", "withdrawal").gt("platform_fee", 0)).limit(20000)),
-    rows<{ price_inr: number | null; created_at: string }>(between(supabase.from("credit_transactions").select("price_inr, created_at").eq("type", "credit_purchase")).limit(20000)),
-    rows<{ price_inr: number | null; created_at: string }>(between(supabase.from("membership_subscriptions").select("price_inr, created_at")).limit(20000)),
+    rows<{ platform_fee: number | null; created_at: string }>(own(between(supabase.from("wallet_transactions").select(geoCols("platform_fee, created_at", OWNER_JOIN, geo)).eq("type", "collaboration_payout")).limit(20000))),
+    rows<{ amount: number; type: string; created_at: string }>(own(between(supabase.from("wallet_transactions").select(geoCols("amount, type, created_at", OWNER_JOIN, geo)).in("type", ["brand_platform_fee", "brand_fee_refund"])).limit(20000))),
+    rows<{ platform_fee: number | null; created_at: string }>(own(between(supabase.from("wallet_transactions").select(geoCols("platform_fee, created_at", OWNER_JOIN, geo)).eq("type", "withdrawal").gt("platform_fee", 0)).limit(20000))),
+    rows<{ price_inr: number | null; created_at: string }>(own(between(supabase.from("credit_transactions").select(geoCols("price_inr, created_at", OWNER_JOIN, geo)).eq("type", "credit_purchase")).limit(20000))),
+    rows<{ price_inr: number | null; created_at: string }>(own(between(supabase.from("membership_subscriptions").select(geoCols("price_inr, created_at", OWNER_JOIN, geo))).limit(20000))),
   ]);
   return {
     creatorFee: creator.map((r) => ({ fee: Number(r.platform_fee ?? 0), at: r.created_at })),
@@ -63,6 +66,7 @@ function delta(cur: number, prev: number): { text: string; up: boolean | null } 
 
 export async function ReportsDashboard({ from, to, range }: { from: string; to: string; range?: string }) {
   const supabase = await createClient();
+  const geo = await getLocationScope();
   const start = dayStart(from);
   const end = new Date(dayStart(to).getTime() + DAY - 1);
   const days = Math.max(1, Math.round((end.getTime() - start.getTime() + 1) / DAY));
@@ -77,21 +81,21 @@ export async function ReportsDashboard({ from, to, range }: { from: string; to: 
   const countOf = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
   const [rev, prevRev, users, totalUsers, prevUsers, campaigns, prevCampaigns, collabs, prevCollabs, activeCollabs, reviews] = await Promise.all([
-    loadRevenue(supabase, fromIso, toIso),
-    loadRevenue(supabase, prevFromIso, prevToIso),
+    loadRevenue(supabase, fromIso, toIso, geo),
+    loadRevenue(supabase, prevFromIso, prevToIso, geo),
     rows<{ id: string; full_name: string | null; business_name: string | null; username: string | null; account_type: string; status: string; country: string | null; created_at: string }>(
-      between(supabase.from("profiles").select("id, full_name, business_name, username, account_type, status, country, created_at")).order("created_at", { ascending: false }).limit(20000),
+      geoPeople(between(supabase.from("profiles").select("id, full_name, business_name, username, account_type, status, country, created_at")).order("created_at", { ascending: false }).limit(20000), geo),
     ),
-    countOf(supabase.from("profiles").select("id", { count: "exact", head: true })),
-    countOf(between(supabase.from("profiles").select("id", { count: "exact", head: true }), prevFromIso, prevToIso)),
+    countOf(geoPeople(supabase.from("profiles").select("id", { count: "exact", head: true }), geo)),
+    countOf(geoPeople(between(supabase.from("profiles").select("id", { count: "exact", head: true }), prevFromIso, prevToIso), geo)),
     rows<{ id: string; title: string; status: string; campaign_type: string; budget: number | null; created_at: string }>(
-      between(supabase.from("campaigns").select("id, title, status, campaign_type, budget, created_at")).limit(20000),
+      geoWhere(between(supabase.from("campaigns").select(geoCols("id, title, status, campaign_type, budget, created_at", OWNER_JOIN, geo))).limit(20000), geo, "profiles.country", "brand_id"),
     ),
-    countOf(between(supabase.from("campaigns").select("id", { count: "exact", head: true }), prevFromIso, prevToIso)),
-    rows<{ stage: CollabStage; amount: number | null; created_at: string }>(between(supabase.from("collaborations").select("stage, amount, created_at")).limit(20000)),
-    countOf(between(supabase.from("collaborations").select("id", { count: "exact", head: true }), prevFromIso, prevToIso)),
-    countOf(supabase.from("collaborations").select("id", { count: "exact", head: true }).not("stage", "in", "(completion,payment,rating,cancelled,declined)")),
-    rows<{ rating: number }>(between(supabase.from("reviews").select("rating")).limit(20000)),
+    countOf(geoWhere(between(supabase.from("campaigns").select(geoCols("id", OWNER_JOIN, geo), { count: "exact", head: true }), prevFromIso, prevToIso), geo, "profiles.country", "brand_id")),
+    rows<{ stage: CollabStage; amount: number | null; created_at: string }>(geoWhere(between(supabase.from("collaborations").select(geoCols("stage, amount, created_at", "brand:profiles!brand_id!inner(country)", geo))).limit(20000), geo, "brand.country", "brand_id")),
+    countOf(geoWhere(between(supabase.from("collaborations").select(geoCols("id", "brand:profiles!brand_id!inner(country)", geo), { count: "exact", head: true }), prevFromIso, prevToIso), geo, "brand.country", "brand_id")),
+    countOf(geoWhere(supabase.from("collaborations").select(geoCols("id", "brand:profiles!brand_id!inner(country)", geo), { count: "exact", head: true }).not("stage", "in", "(completion,payment,rating,cancelled,declined)"), geo, "brand.country", "brand_id")),
+    rows<{ rating: number }>(geoWhere(between(supabase.from("reviews").select(geoCols("rating", "reviewee:profiles!reviewee_id!inner(country)", geo))).limit(20000), geo, "reviewee.country", "reviewee_id")),
   ]);
 
   // Applications per campaign (for "Top campaigns").

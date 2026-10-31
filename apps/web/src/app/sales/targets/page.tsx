@@ -37,6 +37,25 @@ export default async function SalesTargetsPage() {
         <MetricCard label="Targets hit" value={`${hit} / ${rows.length}`} icon="checkCircle" />
       </div>
 
+      {(() => {
+        const current = ctx.targets.find((t) => isCurrent(t.period));
+        if (!current || (!current.note && !current.banner)) return null;
+        return (
+          <div className="adm-panel mb-16 st-offer">
+            {current.banner && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="st-offer-banner" src={current.banner} alt="Offer for completing this month's target" />
+            )}
+            {current.note && (
+              <div className="st-offer-note">
+                <b>From the BrandGills team</b>
+                <p>{current.note}</p>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {s.target ? (
         <div className="adm-panel mb-16">
           <div className="adm-panel-head">

@@ -105,7 +105,7 @@ export const getSalesContext = cache(async (me: Profile) => {
 
   const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base, settings] = await Promise.all([
     supabase.from("referral_sales").select("*").eq("sales_id", me.id).order("created_at", { ascending: false }).limit(5000),
-    supabase.from("sales_targets").select("period_start, target_amount").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
+    supabase.from("sales_targets").select("period_start, target_amount, note, banner_url").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
     admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at, mobile, sales_commission_pct").eq("account_type", "sales").limit(5000),
     admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata, country").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
     origin(),
@@ -227,7 +227,7 @@ export const getSalesContext = cache(async (me: Profile) => {
     code,
     link: code ? `${base}/register?ref=${code}` : null,
     sales: mySales,
-    targets: ((targets ?? []) as { period_start: string; target_amount: number }[]).map((t) => ({ period: t.period_start, amount: Number(t.target_amount) })),
+    targets: ((targets ?? []) as { period_start: string; target_amount: number; note?: string | null; banner_url?: string | null }[]).map((t) => ({ period: t.period_start, amount: Number(t.target_amount), note: t.note ?? null, banner: t.banner_url ?? null })),
     team,
     teamSales: (teamSales ?? []) as TeamSaleLite[],
     details: new Map(((details ?? []) as AgentDetailsLite[]).map((d) => [d.profile_id, d])),

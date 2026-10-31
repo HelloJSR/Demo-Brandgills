@@ -5,6 +5,7 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
 import { getPlatformInvoices, getRefunds, taxSplit, INVOICE_KINDS, INVOICE_KIND_LABEL, type InvoiceKind, type PlatformInvoice, type RefundRow } from "@/lib/admin/invoices";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDateTime, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
@@ -20,7 +21,8 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
   const range = dateRange(params.from, params.to);
   const { billing } = await getPlatformSettings();
 
-  const [invoices, refunds] = await Promise.all([view === "invoices" ? getPlatformInvoices(range, kind) : Promise.resolve([]), view === "refunds" ? getRefunds(range) : Promise.resolve([])]);
+  const geo = await getLocationScope();
+  const [invoices, refunds] = await Promise.all([view === "invoices" ? getPlatformInvoices(range, kind, geo) : Promise.resolve([]), view === "refunds" ? getRefunds(range, geo) : Promise.resolve([])]);
   const list: (PlatformInvoice | RefundRow)[] = view === "invoices" ? invoices : refunds;
   const pageRows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const people = await getProfilesMap(pageRows.map((r) => r.profileId));

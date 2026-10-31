@@ -1,16 +1,19 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { StackCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
-import { PAGE_SIZE, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { PAGE_SIZE, displayName, getProfilesMap, humanize, pageFrom, dateRange } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 import { DELIVERABLE_STATUS_TONE } from "@/lib/admin/status";
 import { fmtDate } from "@/lib/format";
 import { DELIVERABLE_STATUSES } from "@brandgills/shared";
 
-type Search = { status?: string; overdue?: string; page?: string };
+type Search = { status?: string; overdue?: string; from?: string; to?: string; range?: string; page?: string };
 
 interface DeliverableRow {
   id: string;
@@ -30,16 +33,26 @@ export default async function AdminDeliverablesPage({ searchParams }: { searchPa
   const page = pageFrom(params.page);
   const today = new Date().toISOString().slice(0, 10);
   const supabase = await createClient();
+  const geo = await getLocationScope();
+  const dealCols = geo.country ? "collaborations!inner(brand_id, creator_id, brand:profiles!brand_id!inner(country))" : "collaborations(brand_id, creator_id)";
 
   let query = supabase
     .from("deliverables")
-    .select("id, collaboration_id, type, status, due_date, submission_url, updated_at, collaborations(brand_id, creator_id)", { count: "exact" })
+    .select(`id, collaboration_id, type, status, due_date, submission_url, updated_at, ${dealCols}`, { count: "exact" })
     .order("due_date", { ascending: true, nullsFirst: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.status && (DELIVERABLE_STATUSES as readonly string[]).includes(params.status)) query = query.eq("status", params.status);
   if (params.overdue === "1") query = query.lt("due_date", today).in("status", ["pending", "revision_requested"]);
 
-  const [{ data, count }, { data: statusRows }] = await Promise.all([query, supabase.from("deliverables").select("status, due_date").limit(10000)]);
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  if (fromIso) query = query.gte("updated_at", fromIso);
+  if (toIso) query = query.lte("updated_at", toIso);
+  query = geoWhere(query, geo, "collaborations.brand.country", "collaborations.brand_id");
+
+  const [{ data, count }, { data: statusRows }] = await Promise.all([
+    query,
+    geoWhere(supabase.from("deliverables").select(geoCols("status, due_date", "collaborations!inner(brand_id, brand:profiles!brand_id!inner(country))", geo)).limit(10000), geo, "collaborations.brand.country", "collaborations.brand_id"),
+  ]);
   const rows = (data ?? []) as unknown as DeliverableRow[];
   const people = await getProfilesMap(rows.flatMap((r) => [r.collaborations?.brand_id, r.collaborations?.creator_id]));
   const all = (statusRows ?? []) as { status: string; due_date: string | null }[];
@@ -59,10 +72,12 @@ export default async function AdminDeliverablesPage({ searchParams }: { searchPa
         <FilterBar
           basePath="/admin/deliverables"
           values={params}
+          dates
           selects={[
             { name: "status", label: "Status", options: DELIVERABLE_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
             { name: "overdue", label: "Due", options: [{ value: "1", label: "Overdue only" }] },
           ]}
+          right={<ExportCsvButton filename="brandgills-deliverables.csv" headers={["Type", "Status", "Due", "Brand", "Creator", "Updated"]} rows={rows.map((r) => [humanize(r.type), humanize(r.status), r.due_date ?? "", displayName(people.get(r.collaborations?.brand_id ?? "")), displayName(people.get(r.collaborations?.creator_id ?? "")), r.updated_at.slice(0, 10)])} />}
         />
         <DataTable<DeliverableRow>
           rows={rows}

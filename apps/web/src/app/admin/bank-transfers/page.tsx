@@ -1,4 +1,6 @@
 import { requireRole } from "@/lib/auth/require-role";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -36,7 +38,11 @@ const LABEL: Record<Row["status"], string> = { pending: "To check", approved: "C
 export default async function AdminBankTransfersPage() {
   await requireRole("admin");
   const db = createAdminClient();
-  const [settings, { data, error }] = await Promise.all([getPlatformSettings(), db.from("bank_topups").select("*").order("created_at", { ascending: false }).limit(300)]);
+  const geo = await getLocationScope();
+  const [settings, { data, error }] = await Promise.all([
+    getPlatformSettings(),
+    geoWhere(db.from("bank_topups").select(geoCols("*", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(300), geo, "profiles.country", "profile_id"),
+  ]);
   const rows = (data ?? []) as Row[];
   const people = await getPublicProfilesByIds([...new Set(rows.map((r) => r.profile_id))]);
   const nameOf = (id: string) => people.get(id)?.business_name || people.get(id)?.full_name || "Brand";

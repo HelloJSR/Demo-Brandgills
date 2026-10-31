@@ -7,6 +7,9 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { saveSalesMember, setSalesMemberPassword } from "../../actions";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { LocationSelect } from "@/components/ui/LocationSelect";
+import { SalesTargetFields } from "@/components/admin/SalesTargetFields";
+import { countryName } from "@/lib/geo-regions";
 
 export default async function EditSalesMemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,15 +21,17 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
     getPlatformSettings(),
     supabase
       .from("profiles")
-      .select("id, full_name, business_name, username, referral_code, sales_commission_pct, referred_by")
+      .select("id, full_name, business_name, username, referral_code, sales_commission_pct, referred_by, country, metadata")
       .eq("account_type", "sales")
       .order("created_at"),
-    supabase.from("sales_targets").select("target_amount").eq("sales_id", id).eq("period_start", monthStart).maybeSingle(),
+    supabase.from("sales_targets").select("target_amount, note, banner_url").eq("sales_id", id).eq("period_start", monthStart).maybeSingle(),
   ]);
   const all = members ?? [];
   const m = all.find((x) => x.id === id);
   if (!m) notFound();
   const monthLabel = now.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const meta = (m.metadata ?? {}) as { state?: string; city?: string; location?: string };
+  const locationText = meta.location || [meta.city, meta.state, m.country ? countryName(m.country) : ""].filter(Boolean).join(", ");
 
   return (
     <AdminFormPage
@@ -38,6 +43,12 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
       meta={<span>{m.referral_code ? `Referral code ${m.referral_code}` : "No referral code yet — one is generated when you save"}</span>}
     >
       <ActionForm action={saveSalesMember.bind(null, m.id)} submitLabel={m.referral_code ? "Save changes" : "Generate code & save"} redirectTo="/admin/sales" cancelHref="/admin/sales">
+        <FormSection title="Location" hint="Where the member is based. Country and state are required.">
+          <div className="field">
+            <label>Country, state and city</label>
+            <LocationSelect name="location" id="sm-loc" required defaultValue={locationText} defaultCountry={m.country} />
+          </div>
+        </FormSection>
         <FormSection title="Commission & target">
           <div className="adm-fields-2">
             <div className="field">
@@ -61,6 +72,7 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
               <input id="target" name="target" type="number" min="0" step="1" defaultValue={target ? toAdmin(Number(target.target_amount)) : ""} placeholder="Optional" />
             </div>
           </div>
+          <SalesTargetFields note={target?.note} bannerUrl={target?.banner_url} />
         </FormSection>
         <FormSection title="Team" hint="Their sponsor earns team commission on this member's sales.">
           <div className="field">

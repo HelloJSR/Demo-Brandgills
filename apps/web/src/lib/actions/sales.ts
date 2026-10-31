@@ -49,6 +49,8 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
   if (result.error) return { error: result.error };
   revalidatePath("/sales", "layout");
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   return { success: "Sale reported — it shows as pending until an admin verifies it." };
 }
 

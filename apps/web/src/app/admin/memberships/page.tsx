@@ -7,6 +7,8 @@ import { DataTable } from "@/components/ui/DataTable";
 import { PersonCell } from "@/components/ui/cells";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { fmtDate, fmtAdmin, nowMs } from "@/lib/format";
 import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
@@ -14,11 +16,17 @@ import { AUDIENCE_LABEL } from "./fields";
 
 export default async function AdminMembershipsPage() {
   const supabase = await createClient();
+  const geo = await getLocationScope();
   const nowIso = new Date().toISOString();
   const [{ data: plans }, { data: subs }, { data: activeMembers }] = await Promise.all([
     supabase.from("membership_plans").select("*").order("sort_order"),
-    supabase.from("membership_subscriptions").select("id, profile_id, plan_name, price_inr, source, starts_at, expires_at, created_at").order("created_at", { ascending: false }).limit(25),
-    supabase.from("profiles").select("membership_plan, membership_expires_at").gt("membership_expires_at", nowIso).limit(10000),
+    geoWhere(
+      supabase.from("membership_subscriptions").select(geoCols("id, profile_id, plan_name, price_inr, source, starts_at, expires_at, created_at", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(25),
+      geo,
+      "profiles.country",
+      "profile_id",
+    ),
+    geoPeople(supabase.from("profiles").select("membership_plan, membership_expires_at").gt("membership_expires_at", nowIso).limit(10000), geo),
   ]);
   const planRows = (plans ?? []) as MembershipPlan[];
   const subRows = (subs ?? []) as { id: string; profile_id: string; plan_name: string; price_inr: number; source: string; starts_at: string; expires_at: string; created_at: string }[];

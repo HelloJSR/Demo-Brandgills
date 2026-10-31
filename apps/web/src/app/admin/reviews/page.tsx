@@ -6,6 +6,8 @@ import { DataTable } from "@/components/ui/DataTable";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { FilterBar, Pagination, SectionCard } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, displayName, getProfilesMap, pageFrom } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere, idsInScope } from "@/lib/admin/geo-scope";
 import { fmtDate } from "@/lib/format";
 import { removeReview, setFeatured } from "./actions";
 
@@ -26,19 +28,22 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
   const params = await searchParams;
   const page = pageFrom(params.page);
   const supabase = await createClient();
+  const geo = await getLocationScope();
+  const REVIEWEE = "reviewee:profiles!reviewee_id!inner(country)";
 
   let query = supabase
     .from("reviews")
-    .select("id, reviewer_id, reviewee_id, rating, comment, created_at", { count: "exact" })
+    .select(geoCols("id, reviewer_id, reviewee_id, rating, comment, created_at", REVIEWEE, geo), { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.rating === "low") query = query.lte("rating", 2);
   if (params.rating === "high") query = query.gte("rating", 4);
+  query = geoWhere(query, geo, "reviewee.country", "reviewee_id");
 
   const [{ data, count }, { data: allRatings }, { data: featured }] = await Promise.all([
     query,
-    supabase.from("reviews").select("reviewee_id, rating").limit(10000),
-    supabase.from("creator_profiles").select("profile_id, verified, location").eq("featured", true),
+    geoWhere(supabase.from("reviews").select(geoCols("reviewee_id, rating", REVIEWEE, geo)).limit(10000), geo, "reviewee.country", "reviewee_id"),
+    geoWhere(supabase.from("creator_profiles").select(geoCols("profile_id, verified, location", OWNER_JOIN, geo)).eq("featured", true), geo, "profiles.country", "profile_id"),
   ]);
   const rows = (data ?? []) as ReviewRow[];
   const ratings = (allRatings ?? []) as { reviewee_id: string; rating: number }[];

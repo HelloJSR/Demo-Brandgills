@@ -7,6 +7,8 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 import { amountParam, collabIdsForProfiles, matchProfileIds } from "@/lib/admin/filters";
 import { AGREEMENT_STATUS_TONE } from "@/lib/admin/status";
 import { contractIdFor, fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
@@ -34,10 +36,13 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
   const page = pageFrom(params.page);
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
+  const geo = await getLocationScope();
+  // With a country picked, the deal is joined to its brand so the agreement can be filtered by the brand's country.
+  const dealCols = geo.country ? "collaborations!inner(brand_id, creator_id, created_at, brand:profiles!brand_id!inner(country))" : "collaborations(brand_id, creator_id, created_at)";
 
   let query = supabase
     .from("agreements")
-    .select("id, collaboration_id, amount, status, sent_at, signed_brand_at, signed_creator_at, created_at, collaborations(brand_id, creator_id, created_at)", { count: "exact" })
+    .select(`id, collaboration_id, amount, status, sent_at, signed_brand_at, signed_creator_at, created_at, ${dealCols}`, { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.status && STATUSES.includes(params.status)) query = query.eq("status", params.status);
@@ -52,8 +57,12 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
   if (partyIds) query = query.in("collaboration_id", await collabIdsForProfiles(partyIds));
   if (fromIso) query = query.gte("created_at", fromIso);
   if (toIso) query = query.lte("created_at", toIso);
+  query = geoWhere(query, geo, "collaborations.brand.country", "collaborations.brand_id");
 
-  const [{ data, count }, { data: statusRows }] = await Promise.all([query, supabase.from("agreements").select("status, amount").limit(10000)]);
+  const [{ data, count }, { data: statusRows }] = await Promise.all([
+    query,
+    geoWhere(supabase.from("agreements").select(geoCols("status, amount", "collaborations!inner(brand_id, brand:profiles!brand_id!inner(country))", geo)).limit(10000), geo, "collaborations.brand.country", "collaborations.brand_id"),
+  ]);
   const rows = (data ?? []) as unknown as AgreementRow[];
   const people = await getProfilesMap(rows.flatMap((r) => [r.collaborations?.brand_id, r.collaborations?.creator_id]));
   const all = (statusRows ?? []) as { status: string; amount: number }[];

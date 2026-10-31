@@ -6,6 +6,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { SUPPORT_CATEGORIES, type SupportCategory } from "@brandgills/shared";
+import { screenshotFiles, uploadScreenshots } from "@/lib/support-attachments";
+
+const MIGRATION_HINT = "Screenshots need migration 0078 in Supabase.";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -22,6 +25,9 @@ export async function openSupportTicket(_prev: ActionState, formData: FormData):
   if (!subject || subject.length > 150) return { error: "Enter a subject (max 150 characters)." };
   if (!body) return { error: "Describe the issue." };
   if (!SUPPORT_CATEGORIES.includes(category)) return { error: "Choose a category." };
+
+  const shots = await uploadScreenshots(screenshotFiles(formData), profile.id);
+  if ("error" in shots) return { error: shots.error };
 
   const supabase = await createClient();
   const collaborationId = String(formData.get("collaboration_id") ?? "").trim() || null;
@@ -42,8 +48,10 @@ export async function openSupportTicket(_prev: ActionState, formData: FormData):
     .single();
   if (error) return { error: error.message };
 
-  const { error: msgError } = await supabase.from("support_messages").insert({ ticket_id: ticket.id, sender_id: profile.id, is_staff: false, body });
-  if (msgError) return { error: msgError.message };
+  const { error: msgError } = await supabase
+    .from("support_messages")
+    .insert({ ticket_id: ticket.id, sender_id: profile.id, is_staff: false, body, ...(shots.attachments.length ? { attachments: shots.attachments } : {}) });
+  if (msgError) return { error: shots.attachments.length && /attachments/i.test(msgError.message) ? MIGRATION_HINT : msgError.message };
 
   await notifyAdmins({
     category: "support",
@@ -68,9 +76,14 @@ export async function replyToSupportTicket(ticketId: string, _prev: ActionState,
   const body = String(formData.get("body") ?? "").trim();
   if (!body) return { error: "Write a reply." };
 
+  const shots = await uploadScreenshots(screenshotFiles(formData), profile.id);
+  if ("error" in shots) return { error: shots.error };
+
   const supabase = await createClient();
-  const { error } = await supabase.from("support_messages").insert({ ticket_id: ticketId, sender_id: profile.id, is_staff: false, body });
-  if (error) return { error: "This ticket is closed or unavailable." };
+  const { error } = await supabase
+    .from("support_messages")
+    .insert({ ticket_id: ticketId, sender_id: profile.id, is_staff: false, body, ...(shots.attachments.length ? { attachments: shots.attachments } : {}) });
+  if (error) return { error: shots.attachments.length && /attachments/i.test(error.message) ? MIGRATION_HINT : "This ticket is closed or unavailable." };
 
   revalidatePath(`/${profile.account_type}/support/${ticketId}`);
   return { success: "Reply sent." };

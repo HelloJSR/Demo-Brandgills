@@ -7,6 +7,8 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { addSalesMember } from "../actions";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { LocationSelect } from "@/components/ui/LocationSelect";
+import { SalesTargetFields } from "@/components/admin/SalesTargetFields";
 
 export default async function AddSalesMemberPage() {
   const supabase = await createClient();
@@ -36,9 +38,15 @@ export default async function AddSalesMemberPage() {
               <div className="hint">The invite link is sent here; they log in with it.</div>
             </div>
             <div className="field">
-              <label htmlFor="mobile">Mobile (optional)</label>
-              <input id="mobile" name="mobile" type="tel" placeholder="+971 50 123 4567" />
+              <label htmlFor="mobile">Mobile</label>
+              <input id="mobile" name="mobile" type="tel" placeholder="+971 50 123 4567" required />
             </div>
+          </div>
+        </FormSection>
+        <FormSection title="Location" hint="Where the member is based. Country and state are required.">
+          <div className="field">
+            <label>Country, state and city</label>
+            <LocationSelect name="location" id="sm-loc" required />
           </div>
         </FormSection>
         <FormSection title="Sign-in" hint="Leave empty to e-mail an invite link. Fill it to create the login right away (useful for testing on localhost) — share the password privately; they can change it from Profile & Payouts.">
@@ -78,6 +86,7 @@ export default async function AddSalesMemberPage() {
               <input id="target" name="target" type="number" min="0" step="0.01" placeholder="Optional" />
             </div>
           </div>
+          <SalesTargetFields />
           <div className="alert-banner admin-info-banner" style={{ margin: 0 }}>
             <Icon name="info" size={14} />
             <span>A referral code and link are generated automatically. The account is active as soon as they set their password.</span>

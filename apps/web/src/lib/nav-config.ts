@@ -180,6 +180,19 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "withdrawals", label: "Payout Requests", icon: "wallet", href: "/admin/withdrawals" },
         { id: "bankTransfers", label: "Bank Transfers", icon: "dirham", href: "/admin/bank-transfers" },
         { id: "invoices", label: "Invoices & Refunds", icon: "list", href: "/admin/invoices" },
+        {
+          id: "sales",
+          label: "Sales Team & Referrals",
+          icon: "sales",
+          href: "/admin/sales",
+          subItems: [
+            { id: "salesMembers", label: "Team Members", icon: "users", href: "/admin/sales" },
+            { id: "salesTree", label: "Team Tree", icon: "sales", href: "/admin/sales/tree" },
+            { id: "salesReferrals", label: "Referral Sales", icon: "dirham", href: "/admin/sales/referrals" },
+            { id: "salesPayouts", label: "Sales Payouts", icon: "wallet", href: "/admin/sales/payouts" },
+            { id: "salesRules", label: "Commission Rules", icon: "settings", href: "/admin/sales/settings" },
+          ],
+        },
       ],
     },
     {
@@ -194,7 +207,6 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Growth & AI",
       items: [
-        { id: "sales", label: "Sales Team & Referrals", icon: "sales", href: "/admin/sales" },
         { id: "aiUsage", label: "AI Usage", icon: "ai", href: "/admin/ai-usage" },
       ],
     },

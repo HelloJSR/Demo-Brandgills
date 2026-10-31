@@ -17,13 +17,13 @@ export default async function RecordSalePage() {
 
   return (
     <AdminFormPage
-      backHref="/admin/sales?tab=sales"
+      backHref="/admin/sales/referrals"
       backLabel="Sales Team & Referrals"
       title="Record a sale"
       description="Only for sales made outside the platform — On-Site Services, offline or bank-transfer deals."
       icon="sales"
     >
-      <ActionForm action={recordReferralSale} submitLabel="Record sale" redirectTo="/admin/sales?tab=sales" cancelHref="/admin/sales?tab=sales">
+      <ActionForm action={recordReferralSale} submitLabel="Record sale" redirectTo="/admin/sales/referrals" cancelHref="/admin/sales/referrals">
         <FormSection title="Automatic sales" hint={undefined}>
           <div className="alert-banner admin-info-banner" style={{ margin: 0 }}>
             <Icon name="info" size={14} />

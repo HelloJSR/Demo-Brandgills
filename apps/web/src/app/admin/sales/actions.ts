@@ -15,6 +15,66 @@ import { REFERRAL_ITEM_TYPES, type ReferralItemType } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fmtAdmin, fromAdmin } from "@/lib/format";
 import { fmtForProfile } from "@/lib/profile-currency";
+import { isMobileTaken, mobileDigits } from "@/lib/mobile";
+import { STATES_BY_COUNTRY, parseLocation } from "@/lib/geo-regions";
+
+// ---------------------------------------------------------------------------
+// A sales member's location (country and state are required) and their monthly
+// target with its note and offer banner.
+// ---------------------------------------------------------------------------
+const MAX_OFFER_BANNER = 3 * 1024 * 1024;
+
+type MemberLocation = { country: string; state: string; city: string; text: string };
+
+/** The "City, State, Country" text from the form's location picker, split into its parts. */
+function memberLocation(formData: FormData): MemberLocation | { error: string } {
+  const text = String(formData.get("location") ?? "").trim();
+  const place = parseLocation(text);
+  if (!place.country) return { error: "Select the member's country." };
+  if ((STATES_BY_COUNTRY[place.country] ?? []).length > 0 && !place.state) return { error: "Select the member's state." };
+  return { country: place.country, state: place.state ?? "", city: place.city ?? "", text };
+}
+
+async function uploadOfferBanner(file: FormDataEntryValue | null, memberId: string): Promise<string | null | { error: string }> {
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (!file.type.startsWith("image/")) return { error: "The offer banner must be an image." };
+  if (file.size > MAX_OFFER_BANNER) return { error: "The offer banner must be under 3MB." };
+  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `sales-offers/${memberId}-${Date.now()}.${ext}`;
+  const storage = createAdminClient().storage.from("campaign-media");
+  const { error } = await storage.upload(path, file, { contentType: file.type, upsert: true });
+  if (error) return { error: `Couldn't upload the banner: ${error.message}` };
+  return storage.getPublicUrl(path).data.publicUrl;
+}
+
+/** This month's target, plus the note and offer banner the member sees next to it. */
+async function saveTarget(
+  service: ReturnType<typeof createAdminClient>,
+  userId: string,
+  input: { target: number | null; formData: FormData },
+): Promise<{ error: string } | null> {
+  const note = String(input.formData.get("target_note") ?? "").trim().slice(0, 600);
+  const banner = input.formData.get("target_banner");
+  const removeBanner = input.formData.get("remove_banner") === "on";
+  const hasBanner = banner instanceof File && banner.size > 0;
+  if (input.target === null && !note && !hasBanner && !removeBanner) return null;
+
+  const now = new Date();
+  const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
+  const uploaded = await uploadOfferBanner(banner, userId);
+  if (uploaded && typeof uploaded === "object") return uploaded;
+
+  const row: Record<string, unknown> = { sales_id: userId, period_start: periodStart, note: note || null };
+  if (typeof uploaded === "string") row.banner_url = uploaded;
+  else if (removeBanner) row.banner_url = null;
+  if (input.target !== null) row.target_amount = input.target;
+  else {
+    const { data: existing } = await service.from("sales_targets").select("id").eq("sales_id", userId).eq("period_start", periodStart).maybeSingle();
+    if (!existing) return { error: "Set this month's target amount first, then add the note or banner." };
+  }
+  const { error } = await service.from("sales_targets").upsert(row, { onConflict: "sales_id,period_start" });
+  return error ? { error: error.message.includes("note") || error.message.includes("banner_url") ? "Targets need migration 0077 (note and banner) in Supabase." : error.message } : null;
+}
 
 // Sales team administration (§4.22): members + their sponsor (upline),
 // referral codes, commission rules, targets, and the approve → pay
@@ -62,10 +122,16 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
   if (target !== null && !(target >= 0)) return { error: "Target must be 0 or more." };
 
   const service = createAdminClient();
-  const { data: member } = await service.from("profiles").select("id, account_type, referral_code, referred_by").eq("id", userId).single();
+  const { data: member } = await service.from("profiles").select("id, account_type, referral_code, referred_by, metadata").eq("id", userId).single();
   if (!member || member.account_type !== "sales") return { error: "Not a sales team member." };
 
   const update: Record<string, unknown> = { sales_commission_pct: pct };
+  if (formData.has("location")) {
+    const place = memberLocation(formData);
+    if ("error" in place) return { error: place.error };
+    update.country = place.country;
+    update.metadata = { ...((member.metadata as Record<string, unknown> | null) ?? {}), state: place.state, city: place.city, location: place.text };
+  }
   if (formData.has("sponsor_id")) {
     const sponsor = await resolveSponsor(formData);
     if ("error" in sponsor) return { error: sponsor.error };
@@ -83,12 +149,8 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     if (!needsCode || error.code !== "23505" || i === 4) return { error: error.message };
   }
 
-  if (target !== null) {
-    const now = new Date();
-    const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
-    const { error } = await service.from("sales_targets").upsert({ sales_id: userId, period_start: periodStart, target_amount: target }, { onConflict: "sales_id,period_start" });
-    if (error) return { error: error.message };
-  }
+  const targetError = await saveTarget(service, userId, { target, formData });
+  if (targetError) return { error: targetError.error };
 
   await logAdminAction(admin.id, "sales.member_update", {
     targetUserId: userId,
@@ -97,6 +159,8 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     metadata: { pct, target, regenerated: regenerate, sponsor_before: member.referred_by, sponsor_after: update.referred_by ?? member.referred_by },
   });
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   return { success: "Saved." };
 }
 
@@ -123,6 +187,10 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
 
   if (!fullName) return { error: "Enter the member's full name." };
   if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Enter a valid e-mail address." };
+  if (mobileDigits(mobile).length < 7) return { error: "Enter the member's mobile number." };
+  if (await isMobileTaken(mobile)) return { error: "An account with this mobile number already exists." };
+  const place = memberLocation(formData);
+  if ("error" in place) return { error: place.error };
   const pct = pctRaw === "" ? null : Number(pctRaw);
   if (pct !== null && !(pct >= 0 && pct <= 100)) return { error: "Commission must be 0–100%." };
   const target = targetRaw === "" ? null : fromAdmin(Number(targetRaw));
@@ -157,7 +225,9 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
         account_type: "sales",
         status: "active",
         full_name: fullName,
-        mobile: mobile || null,
+        mobile,
+        country: place.country,
+        metadata: { state: place.state, city: place.city, location: place.text },
         referral_code: newCode(),
         sales_commission_pct: pct,
         referred_by: sponsor.id,
@@ -168,11 +238,8 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   }
   if (setupError) return { error: `Invite sent, but setting up the account failed: ${setupError}` };
 
-  if (target !== null) {
-    const now = new Date();
-    const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
-    await service.from("sales_targets").upsert({ sales_id: userId, period_start: periodStart, target_amount: target }, { onConflict: "sales_id,period_start" });
-  }
+  const targetError = await saveTarget(service, userId, { target, formData });
+  if (targetError) return { error: `Member added, but the target wasn't saved: ${targetError.error}` };
 
   if (sponsor.id) {
     await notifyUser(sponsor.id, {
@@ -185,6 +252,8 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
 
   await logAdminAction(admin.id, "sales.member_add", { targetUserId: userId, entityType: "sales_member", entityId: userId, notes: email, metadata: { pct, target, sponsor: sponsor.id } });
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   revalidatePath("/admin/users");
   redirect(tempPassword ? "/admin/sales?added=2" : inviteMailError ? "/admin/sales?added=3" : "/admin/sales?added=1");
 }
@@ -244,6 +313,8 @@ export async function recordReferralSale(_prev: AdminActionState, formData: Form
     metadata: { amount, direct: result.directCommission, overrides: result.overrides },
   });
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   const teamNote = result.overrides.length ? ` + ${result.overrides.length} Team Sales commission${result.overrides.length === 1 ? "" : "s"}` : "";
   return { success: `Sale recorded — ${fmtAdmin(result.directCommission ?? 0)} commission${teamNote}, pending approval.` };
 }
@@ -303,6 +374,8 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
     link: "/sales/dashboard",
   });
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   return { success: `${rule.title}.${voided ? ` ${voided} Team Sales commission${voided === 1 ? "" : "s"} also ${status}.` : ""}` };
 }
 
@@ -330,6 +403,8 @@ export async function setSalesMemberActive(userId: string, active: boolean): Pro
     metadata: { before: member.status, after: status },
   });
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   return { success: active ? "Member activated." : "Member deactivated." };
 }
 
@@ -351,5 +426,7 @@ export async function setSalesMemberPassword(userId: string, _prev: AdminActionS
   if (error) return { error: error.message };
   await logAdminAction(admin.id, "sales.member_password", { targetUserId: userId, entityType: "sales_member", entityId: userId });
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
   return { success: "Password set — they can sign in now and change it from Profile & Payouts." };
 }

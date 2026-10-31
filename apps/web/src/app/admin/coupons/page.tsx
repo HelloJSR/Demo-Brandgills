@@ -7,6 +7,8 @@ import { DataTable } from "@/components/ui/DataTable";
 import { PersonCell } from "@/components/ui/cells";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { fmtAdmin, fmtDate, nowMs } from "@/lib/format";
 import type { Coupon } from "@/lib/coupons";
 import { deleteCoupon, setCouponActive } from "./actions";
@@ -41,10 +43,16 @@ function statusOf(c: Coupon, now: number): { tone: string; label: string } {
 // agencies; they enter the code when buying a membership.
 export default async function AdminCouponsPage() {
   const supabase = await createClient();
+  const geo = await getLocationScope();
   const [{ data: coupons }, { data: plans }, { data: redemptions }] = await Promise.all([
     supabase.from("membership_coupons").select("*").order("created_at", { ascending: false }),
     supabase.from("membership_plans").select("id, name"),
-    supabase.from("membership_coupon_redemptions").select("id, coupon_id, profile_id, plan_name, discount_inr, paid_inr, created_at").order("created_at", { ascending: false }).limit(200),
+    geoWhere(
+      supabase.from("membership_coupon_redemptions").select(geoCols("id, coupon_id, profile_id, plan_name, discount_inr, paid_inr, created_at", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(200),
+      geo,
+      "profiles.country",
+      "profile_id",
+    ),
   ]);
   const list = ((coupons ?? []) as Coupon[]).map((c) => ({ ...c, audiences: c.audiences ?? [], plan_ids: c.plan_ids ?? [] }));
   const planName = new Map(((plans ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));

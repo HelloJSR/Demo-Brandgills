@@ -6,6 +6,8 @@ import { PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, displayName, getProfilesMap, pageFrom } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoPeople, geoWhere, idsInScope } from "@/lib/admin/geo-scope";
 import { fmtDate } from "@/lib/format";
 
 type Search = { status?: string; page?: string };
@@ -23,7 +25,8 @@ export default async function AdminGoogleReviewsPage({ searchParams }: { searchP
   const params = await searchParams;
   const page = pageFrom(params.page);
   // select("*") so the page works before migration 0045 adds the columns.
-  const { data } = await createAdminClient().from("brand_profiles").select("*").limit(10000);
+  const geo = await getLocationScope();
+  const { data } = await geoWhere(createAdminClient().from("brand_profiles").select(geoCols("*", OWNER_JOIN, geo)).limit(10000), geo, "profiles.country", "profile_id");
   const all = (data ?? []) as Row[];
   const withLink = all.filter((r) => !!r.google_review_url);
 

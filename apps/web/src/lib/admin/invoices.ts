@@ -1,5 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import type { LocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 
 // Platform invoices (what BrandGills itself sells): credit packs,
 // memberships, and the commission withheld from creator payouts. Built from
@@ -37,7 +39,7 @@ export function taxSplit(grossInr: number, taxPct: number) {
 type Range = { fromIso: string | null; toIso: string | null };
 const LIMIT = 500;
 
-export async function getPlatformInvoices(range: Range, kind?: InvoiceKind | null): Promise<PlatformInvoice[]> {
+export async function getPlatformInvoices(range: Range, kind?: InvoiceKind | null, geo: LocationScope = { location: null, country: null, ids: null }): Promise<PlatformInvoice[]> {
   const supabase = await createClient();
   const within = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T): T => {
     let out = q;
@@ -48,13 +50,13 @@ export async function getPlatformInvoices(range: Range, kind?: InvoiceKind | nul
   const want = (k: InvoiceKind) => !kind || kind === k;
   const [credits, memberships, commissions] = await Promise.all([
     want("credits")
-      ? within(supabase.from("credit_transactions").select("id, profile_id, description, price_inr, created_at").eq("type", "credit_purchase")).order("created_at", { ascending: false }).limit(LIMIT)
+      ? geoWhere(within(supabase.from("credit_transactions").select(geoCols("id, profile_id, description, price_inr, created_at", OWNER_JOIN, geo)).eq("type", "credit_purchase")).order("created_at", { ascending: false }).limit(LIMIT), geo, "profiles.country", "profile_id")
       : Promise.resolve({ data: [] }),
     want("membership")
-      ? within(supabase.from("membership_subscriptions").select("id, profile_id, plan_name, price_inr, created_at, expires_at").gt("price_inr", 0)).order("created_at", { ascending: false }).limit(LIMIT)
+      ? geoWhere(within(supabase.from("membership_subscriptions").select(geoCols("id, profile_id, plan_name, price_inr, created_at, expires_at", OWNER_JOIN, geo)).gt("price_inr", 0)).order("created_at", { ascending: false }).limit(LIMIT), geo, "profiles.country", "profile_id")
       : Promise.resolve({ data: [] }),
     want("commission")
-      ? within(supabase.from("wallet_transactions").select("id, profile_id, description, platform_fee, created_at").eq("type", "collaboration_payout").gt("platform_fee", 0)).order("created_at", { ascending: false }).limit(LIMIT)
+      ? geoWhere(within(supabase.from("wallet_transactions").select(geoCols("id, profile_id, description, platform_fee, created_at", OWNER_JOIN, geo)).eq("type", "collaboration_payout").gt("platform_fee", 0)).order("created_at", { ascending: false }).limit(LIMIT), geo, "profiles.country", "profile_id")
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -131,7 +133,7 @@ export interface RefundRow {
   date: string;
 }
 
-export async function getRefunds(range: Range): Promise<RefundRow[]> {
+export async function getRefunds(range: Range, geo: LocationScope = { location: null, country: null, ids: null }): Promise<RefundRow[]> {
   const supabase = await createClient();
   const within = <T extends { gte: (c: string, v: string) => T; lte: (c: string, v: string) => T }>(q: T): T => {
     let out = q;
@@ -140,10 +142,15 @@ export async function getRefunds(range: Range): Promise<RefundRow[]> {
     return out;
   };
   const [{ data: wallet }, { data: credits }] = await Promise.all([
-    within(supabase.from("wallet_transactions").select("id, profile_id, type, description, amount, collaboration_id, created_at").in("type", ["refund", "escrow_refund", "withdrawal_reversal"]))
-      .order("created_at", { ascending: false })
-      .limit(LIMIT),
-    within(supabase.from("credit_transactions").select("id, profile_id, type, description, amount, created_at").eq("type", "ai_refund")).order("created_at", { ascending: false }).limit(LIMIT),
+    geoWhere(
+      within(supabase.from("wallet_transactions").select(geoCols("id, profile_id, type, description, amount, collaboration_id, created_at", OWNER_JOIN, geo)).in("type", ["refund", "escrow_refund", "withdrawal_reversal"]))
+        .order("created_at", { ascending: false })
+        .limit(LIMIT),
+      geo,
+      "profiles.country",
+      "profile_id",
+    ),
+    geoWhere(within(supabase.from("credit_transactions").select(geoCols("id, profile_id, type, description, amount, created_at", OWNER_JOIN, geo)).eq("type", "ai_refund")).order("created_at", { ascending: false }).limit(LIMIT), geo, "profiles.country", "profile_id"),
   ]);
   const rows: RefundRow[] = [
     ...((wallet ?? []) as { id: string; profile_id: string; type: string; description: string; amount: number; collaboration_id: string | null; created_at: string }[]).map((r) => ({

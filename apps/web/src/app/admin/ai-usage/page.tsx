@@ -7,6 +7,8 @@ import { DateCell, PersonCell } from "@/components/ui/cells";
 import { Icon } from "@/components/icons/Icon";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
+import { getLocationScope } from "@/lib/admin/location";
+import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDateTime, nowMs } from "@/lib/format";
 
@@ -26,10 +28,16 @@ interface UsageRow {
 // limits, monitor consumption, and manage AI service providers"; §4.18).
 export default async function AdminAiUsagePage() {
   const supabase = await createClient();
+  const geo = await getLocationScope();
   const since = new Date(nowMs() - 30 * 86_400_000).toISOString();
   const [settings, { data }] = await Promise.all([
     getPlatformSettings(),
-    supabase.from("ai_usage_logs").select("id, profile_id, tool, provider, model, credits_used, tokens_used, status, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
+    geoWhere(
+      supabase.from("ai_usage_logs").select(geoCols("id, profile_id, tool, provider, model, credits_used, tokens_used, status, created_at", OWNER_JOIN, geo)).gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
+      geo,
+      "profiles.country",
+      "profile_id",
+    ),
   ]);
   const rows = (data ?? []) as UsageRow[];
 

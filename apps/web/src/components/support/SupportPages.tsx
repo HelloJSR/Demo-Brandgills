@@ -11,6 +11,7 @@ import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { fmtDate, fmtDateTime, fmtRelativeTime } from "@/lib/format";
 import { SUPPORT_CATEGORY_LABEL, SUPPORT_PRIORITY_LABEL, ticketRef } from "@/lib/support-meta";
 import { SUPPORT_CATEGORIES, type SupportCategory, type SupportMessage, type SupportTicket } from "@brandgills/shared";
+import { MessageScreenshots } from "@/components/support/SupportScreenshots";
 
 const STATUS_TONE: Record<string, string> = { open: "warning", in_progress: "info", resolved: "success", closed: "neutral" };
 const STATUS_LABEL: Record<string, string> = { open: "Open", in_progress: "In progress", resolved: "Resolved", closed: "Closed" };
@@ -250,6 +251,7 @@ export async function SupportTicketPage({ ticketId }: { ticketId: string }) {
                 <b>{m.is_staff ? "BrandGills Support" : "You"}</b> · {fmtDateTime(m.created_at)}
               </div>
               <RichText text={m.body} className="admin-chat-body" />
+              <MessageScreenshots items={m.attachments} />
             </div>
           ))}
         </div>

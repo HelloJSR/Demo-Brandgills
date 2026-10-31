@@ -10,11 +10,14 @@ import { Modal } from "@/components/ui/Modal";
 // form, so the server pages keep reading the same two params as before; the
 // extra `range` field only remembers which quick range was picked.
 
-type Preset = "today" | "yesterday" | "last7" | "week" | "last_month" | "month";
+type Preset = "today" | "yesterday" | "last7" | "last30" | "last60" | "last90" | "week" | "last_month" | "month";
 const PRESETS: { key: Preset; label: string }[] = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
   { key: "last7", label: "Last 7 days" },
+  { key: "last30", label: "Last 30 days" },
+  { key: "last60", label: "Last 60 days" },
+  { key: "last90", label: "Last 90 days" },
   { key: "week", label: "Current week" },
   { key: "last_month", label: "Last month" },
   { key: "month", label: "Current month" },
@@ -42,6 +45,12 @@ function rangeFor(key: Preset): { from: string; to: string } {
     }
     case "last7":
       return { from: ymd(addDays(today, -6)), to: ymd(today) };
+    case "last30":
+      return { from: ymd(addDays(today, -29)), to: ymd(today) };
+    case "last60":
+      return { from: ymd(addDays(today, -59)), to: ymd(today) };
+    case "last90":
+      return { from: ymd(addDays(today, -89)), to: ymd(today) };
     case "week": {
       // Monday to today.
       const monday = addDays(today, -((today.getDay() + 6) % 7));

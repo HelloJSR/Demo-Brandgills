@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -216,74 +217,13 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
       </div>
 
       {salesOrdered.length > 0 && (
-        <div className="mt-16">
-          <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>Sales team payout requests</h3>
-          <div className="table-wrap">
-            <DataTable<SalesReq>
-              rows={salesOrdered}
-              emptyTitle="No sales payout requests"
-              columns={[
-                {
-                  label: "Sales member",
-                  render: (r) => {
-                    const p = salesPeople.get(r.sales_id);
-                    return <PersonCell name={p?.full_name || p?.username || "Sales member"} sub={p?.username ? `@${p.username.replace(/^@/, "")}` : undefined} href={`/admin/users/${r.sales_id}`} />;
-                  },
-                },
-                { label: "Requested", render: (r) => <DateCell value={r.requested_at} />, nowrap: true },
-                {
-                  label: "Send money to",
-                  render: (r) => (
-                    <span className="cell-stack">
-                      <b className="cell-primary">{r.payout_details.holder_name}</b>
-                      {r.payout_method === "bank" && (
-                        <span className="cell-sub">
-                          {r.payout_details.account} · IFSC {r.payout_details.ifsc}
-                        </span>
-                      )}
-                      {r.payout_method === "iban" && (
-                        <span className="cell-sub">
-                          {r.payout_details.iban} · SWIFT {r.payout_details.swift}
-                        </span>
-                      )}
-                    </span>
-                  ),
-                },
-                { label: "Amount", render: (r) => fmtCurrency(Number(r.amount)), align: "right" as const, nowrap: true },
-                { label: "Fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrency(Number(r.platform_fee)) : "—"), align: "right" as const, nowrap: true },
-                { label: "You send", render: (r) => <MoneyCell>{fmtCurrency(Number(r.net_amount))}</MoneyCell>, align: "right" as const, nowrap: true },
-                {
-                  label: "Status",
-                  render: (r) => <StatusBadge tone={r.status === "paid" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status === "pending" ? "Pending" : r.status === "paid" ? "Paid" : "Rejected"}</StatusBadge>,
-                },
-                {
-                  label: "Action",
-                  render: (r) =>
-                    r.status === "pending" ? (
-                      <div className="wd-actions">
-                        <form action={markSalesPayoutPaid.bind(null, r.id)}>
-                          <input name="reference" type="text" placeholder="Bank reference (UTR)" aria-label="Bank payment reference (UTR)" />
-                          <button type="submit" className="btn btn-gold btn-sm">
-                            Mark Paid
-                          </button>
-                        </form>
-                        <form action={rejectSalesPayout.bind(null, r.id)}>
-                          <input name="admin_note" type="text" placeholder="Reason (optional)" aria-label="Reason for rejecting" />
-                          <button type="submit" className="btn btn-secondary btn-sm">
-                            Reject
-                          </button>
-                        </form>
-                      </div>
-                    ) : (
-                      <span className="cell-stack">
-                        <span className="cell-primary cell-plain">{r.processed_at ? fmtDate(r.processed_at) : fmtDate(r.requested_at)}</span>
-                        {r.admin_note && <span className="cell-sub">{r.admin_note}</span>}
-                      </span>
-                    ),
-                },
-              ]}
-            />
-          </div>
+        <div className="alert-banner mt-16">
+          <span>
+            {salesOrdered.filter((r) => r.status === "pending").length} sales team payout request(s) waiting.{" "}
+            <Link className="link" href="/admin/sales/payouts">
+              Open Sales Payouts
+            </Link>
+          </span>
         </div>
       )}
     </div>

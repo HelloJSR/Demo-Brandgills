@@ -20,7 +20,7 @@ export default async function SalesCommissionSettingsPage() {
         overridePcts={settings.sales.override_pcts}
         referralDiscountPct={settings.sales.referral_discount_pct}
         currency={ADMIN_CURRENCY_CODE}
-        redirectTo="/admin/sales?tab=tree"
+        redirectTo="/admin/sales/tree"
         cancelHref="/admin/sales"
       />
     </AdminFormPage>

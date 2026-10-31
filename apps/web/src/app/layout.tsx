@@ -41,6 +41,7 @@ import "./form-fullscreen.css";
 import "./profile-form.css";
 import "./navy-theme.css";
 import "./admin-skin.css";
+import "./responsive.css";
 
 // Self-hosted + preloaded via next/font instead of the old globals.css
 // @import (a render-blocking cross-origin request to fonts.googleapis.com

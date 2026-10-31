@@ -131,6 +131,9 @@ export async function markSalesPayoutPaid(id: string, formData: FormData) {
   });
   revalidatePath("/admin/withdrawals");
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
+  revalidatePath("/admin/sales/payouts");
 }
 
 export async function rejectSalesPayout(id: string, formData: FormData) {
@@ -160,4 +163,7 @@ export async function rejectSalesPayout(id: string, formData: FormData) {
   });
   revalidatePath("/admin/withdrawals");
   revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
+  revalidatePath("/admin/sales/payouts");
 }

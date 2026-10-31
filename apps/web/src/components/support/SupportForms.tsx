@@ -9,6 +9,7 @@ import { AiTextarea } from "@/components/ai/AiTextarea";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { SUPPORT_TEMPLATES } from "@/lib/editor-templates";
 import { OtherDetailField } from "@/components/ui/OtherDetailField";
+import { ScreenshotField } from "@/components/support/SupportScreenshots";
 
 import { SUPPORT_CATEGORY_LABEL as CATEGORY_LABEL } from "@/lib/support-meta";
 
@@ -81,6 +82,7 @@ export function NewTicketForm({ preset }: { preset?: TicketPreset }) {
           placeholder={preset?.category === "dispute" ? "What went wrong, what you expected, and what you'd like BrandGills to do (e.g. release payment, refund, extend deadline)." : undefined}
         />
       </div>
+      <ScreenshotField />
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
       <button type="submit" className="btn btn-gold" disabled={pending}>
         {pending ? "Sending…" : "Open ticket"}
@@ -96,6 +98,7 @@ export function TicketReplyForm({ ticketId }: { ticketId: string }) {
       <div className="field">
         <AiTextarea name="body" rows={3} placeholder="Write a reply…" required />
       </div>
+      <ScreenshotField />
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
       <button type="submit" className="btn btn-gold btn-sm" disabled={pending}>
         {pending ? "Sending…" : "Send reply"}
