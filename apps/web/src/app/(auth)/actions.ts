@@ -13,6 +13,7 @@ import { notifyProfile } from "@/lib/notify";
 import { sendPasswordResetLink } from "@/lib/password-reset";
 import { welcomeNewAccount } from "@/lib/welcome";
 import { issueSignupCode, ownMailReady, resendSignupCode } from "@/lib/auth-mail";
+import { checkUsername, type UsernameCheck } from "@/lib/username";
 import { recordSignIn } from "@/lib/login-alert";
 import { headers } from "next/headers";
 
@@ -38,6 +39,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 // when the verification code "doesn't arrive".
 function friendlyAuthError(message: string): string {
   if (/rate limit|too many|seconds/i.test(message)) return "Too many verification e-mails were requested. Wait a minute, then try again.";
+  if (/profiles_username|username.*(duplicate|unique|already)/i.test(message)) return "This username was just taken by someone else. Pick another one.";
   if (/error sending (confirmation|signup)|sending.*email|smtp/i.test(message)) return "We couldn't send the verification e-mail right now. Please try again in a few minutes — if it keeps happening, contact support.";
   return message;
 }
@@ -56,7 +58,7 @@ export async function registerAction(
   const password = String(formData.get("password") ?? "");
   const mobile = String(formData.get("mobile") ?? "").trim();
   const fullName = String(formData.get("full_name") ?? "").trim();
-  const username = String(formData.get("username") ?? "").trim();
+  const usernameRaw = String(formData.get("username") ?? "").trim();
   const businessName = String(formData.get("business_name") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
   // Decides which currency the user sees every amount in.
@@ -86,6 +88,14 @@ export async function registerAction(
   }
   if (await isMobileTaken(mobile)) {
     return { error: "An account with this mobile number already exists. Sign in instead, or use a different number." };
+  }
+
+  // A creator's username is theirs alone: letters and numbers only, nobody else can hold it.
+  let username = "";
+  if (accountType === "creator") {
+    const checked = await checkUsername(usernameRaw);
+    if (!checked.ok) return { error: checked.suggestions.length ? `${checked.error} You can use ${checked.suggestions.map((s) => `@${s}`).join(", ")}.` : checked.error };
+    username = checked.username;
   }
 
   const supabase = await createClient();
@@ -157,6 +167,11 @@ export async function checkReferralCode(raw: string): Promise<ReferralCheck> {
   const [referrer, settings] = await Promise.all([findReferrer(code), getPlatformSettings()]);
   if (!referrer) return { ok: false, error: "We couldn't find that referral code." };
   return { ok: true, code: referrer.code, agent: referrer.name, discountPct: Math.max(0, Math.min(90, Number(settings.sales.referral_discount_pct) || 0)) };
+}
+
+/** Live check for the username field on Register: is it well-formed and free, and if not, what could be used instead. */
+export async function checkUsernameAction(raw: string): Promise<UsernameCheck> {
+  return checkUsername(String(raw ?? "").slice(0, 80));
 }
 
 export async function verifyOtpAction(

@@ -6,7 +6,9 @@ import { AuthFloaties } from "@/components/auth/AuthFloaties";
 import { AuthStage } from "@/components/auth/AuthStage";
 import { useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { checkReferralCode, registerAction, type ActionState, type ReferralCheck } from "../actions";
+import { checkReferralCode, checkUsernameAction, registerAction, type ActionState, type ReferralCheck } from "../actions";
+import type { UsernameCheck } from "@/lib/username";
+import { USERNAME_MAX, USERNAME_MIN, cleanUsername } from "@/lib/username-rules";
 import { SIGNUP_OPTIONS, SIGNUP_OPTION_META, type SignupOption } from "@brandgills/shared";
 import { DIAL_CODES } from "@/lib/currency";
 import { CountrySelect } from "@/components/ui/CountrySelect";
@@ -108,6 +110,92 @@ function ReferralField({ initial }: { initial: string }) {
           </span>
         ) : (
           <span className="reg-ref-err">{result.error}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// The creator's username: letters and numbers only, one per person. Checked live;
+// when the name is taken the form offers free names close to it.
+function UsernameField() {
+  const [value, setValue] = useState("");
+  const [stripped, setStripped] = useState(false);
+  const [check, setCheck] = useState<{ name: string; result: UsernameCheck } | null>(null);
+
+  useEffect(() => {
+    if (value.length < USERNAME_MIN) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const result = await checkUsernameAction(value).catch((): UsernameCheck => ({ ok: false, error: "Couldn't check the username right now.", suggestions: [] }));
+      if (live) setCheck({ name: value, result });
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [value]);
+
+  const result = check && check.name === value ? check.result : null;
+  return (
+    <div className="field">
+      <label htmlFor="username">
+        Username <Req />
+      </label>
+      <div className="input-icon-wrap">
+        <span className="ii" aria-hidden>
+          @
+        </span>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          placeholder="ananyacreates"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={USERNAME_MAX}
+          required
+          value={value}
+          onChange={(e) => {
+            const typed = e.target.value.replace(/^@+/, "");
+            const cleaned = cleanUsername(typed).slice(0, USERNAME_MAX);
+            setStripped(cleaned !== typed.toLowerCase().slice(0, USERNAME_MAX));
+            setValue(cleaned);
+          }}
+          aria-describedby="username_status"
+          aria-invalid={result && !result.ok ? true : undefined}
+        />
+      </div>
+      <div id="username_status" className="reg-ref-status" aria-live="polite">
+        {stripped && <span className="reg-ref-err">Only letters and numbers are allowed: no spaces, dots or symbols.</span>}
+        {value.length === 0 ? (
+          !stripped && <span className="hint">{USERNAME_MIN}–{USERNAME_MAX} letters or numbers. Nobody else can use it once it's yours.</span>
+        ) : value.length < USERNAME_MIN ? (
+          <span className="hint">At least {USERNAME_MIN} letters or numbers.</span>
+        ) : !result ? (
+          <span className="hint">Checking…</span>
+        ) : result.ok ? (
+          <span className="reg-ref-ok">
+            <Icon name="checkCircle" size={14} />
+            <span>
+              <b>@{result.username}</b> is available
+            </span>
+          </span>
+        ) : (
+          <>
+            <span className="reg-ref-err">{result.error}</span>
+            {result.suggestions.length > 0 && (
+              <span className="reg-un-sugg">
+                <span>You can use</span>
+                {result.suggestions.map((s) => (
+                  <button key={s} type="button" onClick={() => { setStripped(false); setValue(s); }}>
+                    @{s}
+                  </button>
+                ))}
+              </span>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -252,19 +340,7 @@ function RegisterForm() {
                         required
                       />
                     </div>
-                    <div className="field">
-                      <label htmlFor="username">
-                        Username <Req />
-                      </label>
-                      <input
-                        id="username"
-                        name="username"
-                        type="text"
-                        placeholder="@ananya.creates"
-                        autoComplete="off"
-                        required
-                      />
-                    </div>
+                    <UsernameField />
                     <div className="field span-2">
                       <label htmlFor="category">
                         Primary Category <Req />

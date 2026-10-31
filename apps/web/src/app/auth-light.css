@@ -981,3 +981,30 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* Username suggestions on the sign-up form */
+.reg-un-sugg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary, #5d5646);
+}
+.reg-un-sugg button {
+  padding: 3px 10px;
+  border: 1px solid var(--color-border-strong, #d4d4d8);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-gold, #b8861f);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reg-un-sugg button:hover {
+  border-color: var(--color-gold, #b8861f);
+}
+.reg-ref-status .reg-ref-err {
+  display: block;
+}

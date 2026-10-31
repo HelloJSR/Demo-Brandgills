@@ -34,6 +34,12 @@ export interface NotifyInput {
   finePrint?: string;
   /** Payments: the invoice layout (lib/email-template.ts). */
   invoice?: EmailContent["invoice"];
+  /** The e-mail's heading, when it should differ from the in-app title. */
+  heading?: string;
+  /** Blue Verified badge row at the top of the e-mail. */
+  badge?: EmailContent["badge"];
+  /** Bulleted list under the message. */
+  bullets?: EmailContent["bullets"];
 }
 
 const CTA: Record<string, string> = {
@@ -136,10 +142,12 @@ export function composeNotificationEmail(
   const html = renderEmail({
     preheader: n.sub,
     eyebrow: n.eyebrow ?? EYEBROW[n.category],
-    title: n.emailSubject?.replace(/^BrandGills:\s*/, "") ?? n.title,
+    title: n.heading ?? n.emailSubject?.replace(/^BrandGills:\s*/, "") ?? n.title,
     hero: n.hero,
     body: [greeting, message],
     summary: n.summary,
+    badge: n.badge,
+    bullets: n.bullets,
     details: n.details,
     invoice: n.invoice,
     cta: { label: ctaLabel, url },
@@ -160,6 +168,7 @@ export function composeNotificationEmail(
     "",
     ...(n.hero ? [`${n.hero.status}: ${n.hero.amount}`, ""] : []),
     plain,
+    ...(n.bullets?.items.length ? ["", ...(n.bullets.heading ? [n.bullets.heading] : []), ...n.bullets.items.map((b) => "- " + b.split("**").join(""))] : []),
     ...(n.invoice ? ["", `${n.invoice.heading} ${n.invoice.number}`, ...n.invoice.items.map((i) => `${i.label}: ${i.value}`), ...n.invoice.totals.map((t) => `${t.label}: ${t.value}`)] : []),
     ...(n.summary ? ["", ...n.summary.items.map((i) => `${i.label}${i.sub ? ` (${i.sub})` : ""}: ${i.value}`), ...n.summary.totals.map((t) => `${t.label}: ${t.value}`)] : []),
     ...(n.details?.length ? ["", ...n.details.map((d) => `${d.label}: ${d.value}`)] : []),

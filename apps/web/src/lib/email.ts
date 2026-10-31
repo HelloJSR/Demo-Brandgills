@@ -1,6 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
-import { EMAIL_LOGO_CID, EMAIL_LOGO_DARK_CID, EMAIL_LOGO_PNG_BASE64, PDF_LOGO_PNG_BASE64 } from "@/lib/email-logo";
+import { EMAIL_BADGE_CID, EMAIL_BADGE_PNG_BASE64, EMAIL_LOGO_CID, EMAIL_LOGO_DARK_CID, EMAIL_LOGO_PNG_BASE64, PDF_LOGO_PNG_BASE64 } from "@/lib/email-logo";
 
 // Platform e-mail, sent through BrandGills' own Hostinger mailboxes over SMTP
 // (smtp.hostinger.com, port 465, SSL). Separate from Supabase Auth's own SMTP
@@ -98,6 +98,7 @@ export async function sendEmail(to: string, subject: string, text: string, html?
       // The logo travels inside the e-mail (lib/email-template.ts), so it never shows as a broken image.
       attachments: [
         ...(html?.includes(`cid:${EMAIL_LOGO_CID}"`) ? [{ filename: "brandgills.png", content: Buffer.from(EMAIL_LOGO_PNG_BASE64, "base64"), cid: EMAIL_LOGO_CID, contentType: "image/png" }] : []),
+        ...(html?.includes(`cid:${EMAIL_BADGE_CID}"`) ? [{ filename: "verified.png", content: Buffer.from(EMAIL_BADGE_PNG_BASE64, "base64"), cid: EMAIL_BADGE_CID, contentType: "image/png" }] : []),
         ...(html?.includes(`cid:${EMAIL_LOGO_DARK_CID}"`) ? [{ filename: "brandgills-dark.png", content: Buffer.from(PDF_LOGO_PNG_BASE64, "base64"), cid: EMAIL_LOGO_DARK_CID, contentType: "image/png" }] : []),
         ...(options.attachments ?? []),
       ],

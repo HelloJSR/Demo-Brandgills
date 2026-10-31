@@ -1,5 +1,5 @@
 import "server-only";
-import { EMAIL_LOGO_CID, EMAIL_LOGO_DARK_CID } from "@/lib/email-logo";
+import { EMAIL_BADGE_CID, EMAIL_LOGO_CID, EMAIL_LOGO_DARK_CID } from "@/lib/email-logo";
 
 // The one look every BrandGills e-mail shares: a dark header with the logo, a
 // clear heading (or, for payments, the amount and a "Paid" badge), short
@@ -33,6 +33,10 @@ export interface EmailContent {
    * allowed), then a "Your Invoice" card with the details grid, line items and totals.
    */
   invoice?: InvoiceBlock;
+  /** The blue Verified badge with a small label (and line) beside it, shown instead of the eyebrow. */
+  badge?: { label: string; sub?: string };
+  /** A short bulleted list under the message, with an optional small heading. */
+  bullets?: { heading?: string; items: string[] };
 }
 
 export interface InvoiceBlock {
@@ -79,6 +83,18 @@ export function renderEmail(c: EmailContent): string {
   const site = siteUrl();
   const rowBorder = (i: number) => (i ? "border-top:1px solid #efe9de;" : "");
 
+  const badgeRow = c.badge
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr>
+        <td valign="middle" style="padding-right:14px;"><img src="cid:${EMAIL_BADGE_CID}" alt="Verified" width="56" height="56" style="display:block;width:56px;height:56px;border:0;"></td>
+        <td valign="middle"><p style="margin:0 0 3px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:#a8842f;">${esc(c.badge.label)}</p>${c.badge.sub ? `<p style="margin:0;font-size:12.5px;color:#6f685d;">${esc(c.badge.sub)}</p>` : ""}</td>
+      </tr></table>`
+    : "";
+  const bullets = c.bullets?.items.length
+    ? `${c.bullets.heading ? `<p style="margin:6px 0 12px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:#9a8f7c;">${esc(c.bullets.heading)}</p>` : ""}<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;">${c.bullets.items
+        .map((t) => `<tr><td valign="top" style="padding:0 10px 12px 0;width:12px;font-size:18px;line-height:21px;color:${GOLD};">&bull;</td><td style="padding:0 0 12px;font-size:14px;line-height:21px;color:#3f3a31;">${esc(t).split("**").map((part, i) => (i % 2 ? `<strong>${part}</strong>` : part)).join("")}</td></tr>`)
+        .join("")}</table>`
+    : "";
+
   const hero = c.hero
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">
         <tr><td>
@@ -90,7 +106,7 @@ export function renderEmail(c: EmailContent): string {
           }</p>
         </td></tr>
       </table>`
-    : `<h1 style="margin:0 0 18px;font-size:22px;line-height:30px;font-weight:700;color:#111111;">${esc(c.title)}</h1>`;
+    : `<h1 style="margin:0 0 18px;font-size:${c.badge ? "24px" : "22px"};line-height:${c.badge ? "32px" : "30px"};font-weight:700;color:#111111;">${esc(c.title)}</h1>`;
 
   const summary = c.summary
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 20px;">
@@ -175,9 +191,10 @@ export function renderEmail(c: EmailContent): string {
         <a href="${esc(site)}" style="text-decoration:none;"><img src="cid:${EMAIL_LOGO_CID}" alt="BrandGills AI" width="178" height="29" style="display:block;height:29px;width:178px;border:0;"></a>
       </td></tr>
       <tr><td class="bg-pad" style="background:#ffffff;padding:34px 36px 28px;">
-        ${c.eyebrow ? `<p style="margin:0 0 12px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:#a8842f;">${esc(c.eyebrow)}</p>` : ""}
+        ${badgeRow || (c.eyebrow ? `<p style="margin:0 0 12px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:#a8842f;">${esc(c.eyebrow)}</p>` : "")}
         ${hero}
         ${paragraphs(c.body)}
+        ${bullets}
         ${summary}
         ${details}
         ${buttons}

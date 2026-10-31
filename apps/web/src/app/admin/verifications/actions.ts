@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
+import { verifiedCreatorNotice } from "@/lib/verified-notice";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { invalidatePlatformSettings } from "@/lib/platform-settings";
 import { mergePlatformSettings, type VerificationAudience, type VerificationDocRequirement } from "@brandgills/shared";
@@ -19,13 +20,7 @@ export async function approveVerification(profileId: string) {
   await supabase.from("verification_documents").update({ status: "approved", review_note: null, updated_at: new Date().toISOString() }).eq("profile_id", profileId).neq("status", "rejected");
 
   await logAdminAction(admin.id, "creator.verify", { targetUserId: profileId, entityType: "creator_profile", entityId: profileId });
-  await notifyUser(profileId, {
-    category: "account",
-    title: "You're now a Verified Creator",
-    sub: "Your documents were approved — the Verified badge now shows on your profile.",
-    link: "/creator/profile",
-    emailSubject: "BrandGills: you're now a Verified Creator",
-  });
+  await notifyUser(profileId, verifiedCreatorNotice());
   revalidatePath("/admin/verifications");
 }
 

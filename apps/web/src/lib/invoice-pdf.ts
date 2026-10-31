@@ -16,7 +16,7 @@ export interface InvoicePdfInput {
   date: string;
   seller: { company: string; address?: string; taxId?: string; supportEmail: string; bank?: { holder: string; iban: string; bic: string; bank: string } };
   /** `country` is the ISO code (sets the currency and VAT / GST); `countryLabel` is what is printed. */
-  buyer: { name: string; email?: string | null; country: string | null; countryLabel?: string | null };
+  buyer: { name: string; username?: string | null; email?: string | null; country: string | null; countryLabel?: string | null };
   item: string;
   detail?: string;
   /** Tax-inclusive amount, INR (what the site records). */
@@ -79,7 +79,7 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
     return yy;
   };
   const sellerEnd = block(M, "FROM", [i.seller.company, ...(i.seller.address ?? "").split("\n"), i.seller.taxId ? `TRN ${i.seller.taxId}` : "", i.seller.supportEmail]);
-  const buyerEnd = block(W / 2 + 10, "BILLED TO", [i.buyer.name, i.buyer.email ?? "", i.buyer.countryLabel ?? i.buyer.country ?? ""]);
+  const buyerEnd = block(W / 2 + 10, "BILLED TO", [i.buyer.name, i.buyer.username ? `@${i.buyer.username.replace(/^@/, "")}` : "", i.buyer.email ?? "", i.buyer.countryLabel ?? i.buyer.country ?? ""]);
   y = Math.max(sellerEnd, buyerEnd) + 18;
 
   // Line item table

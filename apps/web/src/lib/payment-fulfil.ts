@@ -54,7 +54,7 @@ export function receiptEmail(
   r: Receipt,
   card: string | null,
   settings: PlatformSettings,
-  buyer: { name: string; email: string | null },
+  buyer: { name: string; username?: string | null; email: string | null },
 ): NotifyInput {
   const portal = profile.account_type === "creator" ? "creator" : "brand";
   const doc = r.kind === "invoice" ? "invoice" : "receipt";
@@ -84,7 +84,7 @@ export function receiptEmail(
       fields: [
         { label: "Paid on", value: date },
         { label: "Payment method", value: card ?? "Card" },
-        { label: "Billed to", value: buyer.name, sub: buyer.email ?? undefined },
+        { label: "Billed to", value: buyer.name, sub: [buyer.username ? `@${buyer.username.replace(/^@/, "")}` : "", buyer.email ?? ""].filter(Boolean).join(" · ") || undefined },
         { label: "Currency", value: currencyName },
         { label: "Payment reference", value: r.paymentRef },
         { label: "Status", value: "Paid in full" },
@@ -122,7 +122,7 @@ function sendReceipt(profile: Profile, r: Receipt) {
       const admin = createAdminClient();
       const [settings, { data: auth }, card] = await Promise.all([getPlatformSettings(), admin.auth.admin.getUserById(profile.id), getPaymentCardLabel(r.paymentRef)]);
       const b = settings.billing;
-      const buyer = { name: profile.business_name || profile.full_name || profile.username || "Customer", email: auth.user?.email ?? null };
+      const buyer = { name: profile.business_name || profile.full_name || profile.username || "Customer", username: profile.username, email: auth.user?.email ?? null };
       const pdf = buildInvoicePdf({
         kind: r.kind,
         number: r.number,

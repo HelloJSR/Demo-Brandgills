@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
+import { verifiedCreatorNotice } from "@/lib/verified-notice";
 import { dashboardPathFor, type AccountStatus, type AccountType, type Profile } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
@@ -281,7 +282,7 @@ export async function setCreatorFlags(userId: string, _prev: AdminActionState, f
 
   await logAdminAction(admin.id, "creator.flags", { targetUserId: userId, entityType: "creator_profile", entityId: userId, metadata: { before, after: update } });
   if (verified && !before.verified) {
-    await notifyUser(userId, { category: "account", title: "You're now a Verified Creator", sub: "The Verified badge now shows on your profile.", link: "/creator/profile" });
+    await notifyUser(userId, verifiedCreatorNotice());
   }
 
   revalidateUser(userId);
