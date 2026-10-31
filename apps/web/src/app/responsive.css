@@ -139,11 +139,52 @@
   }
 }
 @media (max-width: 460px) {
-  #app.shell-admin :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
-  #app.shell-admin :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
-    grid-template-columns: minmax(0, 1fr);
+  /* Two compact cards per row on phones, so a page is not one long scroll. */
+  #app.shell-admin :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
+    min-height: 0;
+    padding: 12px;
+  }
+  #app.shell-admin .adm-kpi-top {
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  #app.shell-admin .adm-kpi-icon {
+    width: 26px;
+    height: 26px;
+  }
+  #app.shell-admin :is(.adm-kpi-label, .m-label) {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #app.shell-admin .adm-kpi-foot {
+    min-height: 0;
+    margin-top: 6px;
+  }
+  #app.shell-admin :is(.adm-kpi, .adm-person, .metric-card) :is(.adm-kpi-value, .m-value, .adm-person-value) {
+    font-size: 20px;
   }
   #app.shell-console :is(.tt-controls, .tt-views) {
     width: 100%;
+  }
+}
+
+/* Phone: the login / register split card collapses to the form alone. */
+@media (max-width: 820px) {
+  :root .auth-wrap.full-bleed .auth-split-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+  :root .auth-wrap.full-bleed .auth-brand-panel {
+    display: none;
+  }
+  :root .auth-wrap.full-bleed .auth-form-panel {
+    padding: 28px 20px;
+  }
+  :root .auth-wrap.full-bleed .auth-form-card,
+  :root .auth-wrap.full-bleed .auth-form-card.reg-card {
+    max-width: 440px;
+    width: 100%;
+    margin-inline: auto;
   }
 }
