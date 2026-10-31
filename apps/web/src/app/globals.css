@@ -793,6 +793,45 @@ button {
   outline: none;
 }
 
+/* Login with OTP (components/auth/OtpLogin.tsx) */
+.otp-login-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.otp-login-sent {
+  margin: 0 0 4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.otp-login-sent strong {
+  color: var(--color-text);
+}
+.otp-login-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.otp-login-links button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-gold);
+  cursor: pointer;
+}
+.otp-login-links button:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
 .status-hero {
   text-align: center;
   padding: 8px 0 4px;
@@ -3504,6 +3543,17 @@ input:-webkit-autofill:focus {
    (which can't be themed) with one matching the gold/dark design system. */
 .date-picker {
   position: relative;
+}
+.date-picker-value {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 .date-picker-trigger {
   width: 100%;
@@ -7117,6 +7167,172 @@ table.dtable tbody tr:hover {
 }
 .modal.modal-wide {
   width: 780px;
+}
+
+/* Sign-up consent popup (components/auth/ConsentModal.tsx) */
+.consent-overlay {
+  z-index: 1000;
+}
+.consent-modal {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  height: min(86vh, 760px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.consent-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+}
+.consent-head h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.consent-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.consent-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+.consent-tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 4px;
+  margin-right: 14px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.consent-tabs button.on {
+  color: var(--color-text);
+  border-bottom-color: var(--color-gold);
+}
+.consent-doc {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+}
+.consent-updated {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.consent-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 30px 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.consent-loading a,
+.consent-check a {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+.consent-foot {
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-2, var(--color-surface));
+}
+.consent-check {
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.consent-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: var(--color-gold);
+}
+.legal-doc {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+.legal-doc h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+.legal-doc h3,
+.legal-doc h4 {
+  margin: 16px 0 6px;
+  font-size: 14.5px;
+}
+.legal-doc p,
+.legal-doc dl {
+  margin: 0 0 10px;
+}
+.legal-doc ul,
+.legal-doc ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.legal-doc li {
+  margin: 0 0 4px;
+}
+.legal-doc dt {
+  font-weight: 600;
+}
+.legal-doc dd {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+}
+.legal-doc a {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+.legal-doc i.legal-num {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-gold);
+}
+.reg-terms-note {
+  margin: 4px 0 16px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.reg-terms-note b {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .consent-modal {
+    height: 92vh;
+  }
+  .consent-head,
+  .consent-doc,
+  .consent-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .consent-tabs {
+    padding: 0 16px;
+  }
 }
 .modal.modal-sm {
   width: 420px;
@@ -12178,3 +12394,43 @@ tr.drw-row:focus-visible {
 .bank-topup-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: var(--radius); background: var(--color-surface-alt); }
 .bank-topup-list li > span { display: grid; gap: 2px; min-width: 0; }
 .bank-topup-list small { color: var(--color-muted); font-size: 12px; }
+
+/* Form errors in the BrandGills style instead of the browser bubble (components/ui/FormValidation.tsx) */
+.form-err {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-danger);
+  animation: form-err-in 0.16s ease;
+}
+.form-err i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 800;
+}
+@keyframes form-err-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+input.is-invalid,
+select.is-invalid,
+textarea.is-invalid,
+.country-select-trigger.is-invalid,
+.date-picker-trigger.is-invalid {
+  border-color: var(--color-danger) !important;
+  box-shadow: 0 0 0 3px var(--color-danger-bg) !important;
+}

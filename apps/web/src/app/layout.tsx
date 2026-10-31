@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { FormValidation } from "@/components/ui/FormValidation";
 import "./globals.css";
 import "./fonts.css";
 import "./admin.css";
@@ -86,7 +87,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {accentCss && <style dangerouslySetInnerHTML={{ __html: accentCss }} />}
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <FormValidation />
+      </body>
     </html>
   );
 }

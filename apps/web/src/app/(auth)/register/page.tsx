@@ -1,20 +1,25 @@
 "use client";
 
-import { Suspense, useActionState, useEffect, useState } from "react";
+import { Suspense, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { AuthFloaties } from "@/components/auth/AuthFloaties";
 import { AuthStage } from "@/components/auth/AuthStage";
 import { useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { checkReferralCode, checkUsernameAction, registerAction, type ActionState, type ReferralCheck } from "../actions";
+import { checkReferralCode, checkUsernameAction, loadConsentDocs, registerAction, type ActionState, type ReferralCheck } from "../actions";
+import { ConsentModal } from "@/components/auth/ConsentModal";
+import type { LegalDoc, LegalKey } from "@/lib/legal-docs";
 import type { UsernameCheck } from "@/lib/username";
 import { USERNAME_MAX, USERNAME_MIN, cleanUsername } from "@/lib/username-rules";
 import { SIGNUP_OPTIONS, SIGNUP_OPTION_META, type SignupOption } from "@brandgills/shared";
 import { DIAL_CODES } from "@/lib/currency";
+import { limitMobile, mobilePlaceholder } from "@/lib/phone";
 import { CountrySelect } from "@/components/ui/CountrySelect";
+import { SearchSelect } from "@/components/ui/SearchSelect";
+import { CREATOR_CATEGORY_OPTIONS } from "@/lib/instagram-categories";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 
-const CREATOR_CATEGORIES = ["Beauty", "Technology", "Food", "Fashion", "Fitness", "Gaming"];
 const BRAND_INDUSTRIES = ["Beauty & Personal Care", "Apparel", "F&B", "Electronics", "FinTech"];
 
 const ROLE_ICONS: Record<SignupOption, IconName> = {
@@ -170,7 +175,7 @@ function UsernameField() {
       <div id="username_status" className="reg-ref-status" aria-live="polite">
         {stripped && <span className="reg-ref-err">Only letters and numbers are allowed: no spaces, dots or symbols.</span>}
         {value.length === 0 ? (
-          !stripped && <span className="hint">{USERNAME_MIN}–{USERNAME_MAX} letters or numbers. Nobody else can use it once it's yours.</span>
+          !stripped && <span className="hint">{USERNAME_MIN}–{USERNAME_MAX} letters or numbers. Nobody else can use it once it&apos;s yours.</span>
         ) : value.length < USERNAME_MIN ? (
           <span className="hint">At least {USERNAME_MIN} letters or numbers.</span>
         ) : !result ? (
@@ -207,17 +212,37 @@ function Req() {
 }
 
 function IndustrySelect({ required, placeholder }: { required?: boolean; placeholder: string }) {
+  const [value, setValue] = useState("");
   return (
-    <select id="category" name="category" required={required} defaultValue="">
-      <option value="" disabled={required}>
-        {placeholder}
-      </option>
-      {BRAND_INDUSTRIES.map((c) => (
-        <option key={c} value={c}>
-          {c}
-        </option>
-      ))}
-    </select>
+    <SearchSelect
+      id="category"
+      name="category"
+      value={value}
+      onChange={setValue}
+      required={required}
+      placeholder={placeholder}
+      searchPlaceholder="Search industry"
+      emptyText="No industry found"
+      options={BRAND_INDUSTRIES.map((c) => ({ value: c, label: c }))}
+    />
+  );
+}
+
+/** A creator's Primary Category — Instagram's profile categories, searchable. */
+function CreatorCategorySelect() {
+  const [value, setValue] = useState("");
+  return (
+    <SearchSelect
+      id="category"
+      name="category"
+      value={value}
+      onChange={setValue}
+      required
+      placeholder="Select a category"
+      searchPlaceholder="Search category, e.g. Digital creator"
+      emptyText="No category found — pick Other"
+      options={CREATOR_CATEGORY_OPTIONS}
+    />
   );
 }
 
@@ -242,6 +267,31 @@ function RegisterForm() {
     registerAction,
     undefined,
   );
+  // Consent step: "Create Account" first opens the Terms / Privacy popup; ticking
+  // "I agree" there submits the form (and goes on to the e-mail code).
+  const formRef = useRef<HTMLFormElement>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [legalDocs, setLegalDocs] = useState<Partial<Record<LegalKey, LegalDoc | null>> | null>(null);
+  useEffect(() => {
+    // Loaded in the background so the popup opens with the text already there.
+    loadConsentDocs()
+      .then(setLegalDocs)
+      .catch(() => setLegalDocs({}));
+  }, []);
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    // The browser has already checked the required fields by now.
+    if (agreed) return;
+    e.preventDefault();
+    setConsentOpen(true);
+  }
+  function onAgree() {
+    flushSync(() => {
+      setAgreed(true);
+      setConsentOpen(false);
+    });
+    formRef.current?.requestSubmit();
+  }
 
   return (
     <div className="auth-wrap full-bleed">
@@ -320,7 +370,8 @@ function RegisterForm() {
 
             {state?.error && <div className="auth-error">{state.error}</div>}
 
-            <form action={formAction}>
+            <form ref={formRef} action={formAction} onSubmit={onSubmit}>
+              {agreed && <input type="hidden" name="terms" value="on" />}
               <input type="hidden" name="account_type" value={isBusiness ? "brand" : "creator"} />
               <input type="hidden" name="business_type" value={isBusiness ? role : ""} />
 
@@ -345,16 +396,7 @@ function RegisterForm() {
                       <label htmlFor="category">
                         Primary Category <Req />
                       </label>
-                      <select id="category" name="category" required defaultValue="">
-                        <option value="" disabled>
-                          Select a category
-                        </option>
-                        {CREATOR_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
+                      <CreatorCategorySelect />
                     </div>
                   </>
                 )}
@@ -409,7 +451,17 @@ function RegisterForm() {
                   <label htmlFor="country">
                     Country <Req />
                   </label>
-                  <CountrySelect id="country" name="country" required value={country} onChange={setCountry} />
+                  <CountrySelect
+                    id="country"
+                    name="country"
+                    required
+                    value={country}
+                    onChange={(code) => {
+                      setCountry(code);
+                      // A number typed for another country is cut to this country's length.
+                      setMobileLocal((m) => limitMobile(code, m));
+                    }}
+                  />
                 </div>
                 <div className="field">
                   <label htmlFor="mobile">
@@ -421,10 +473,11 @@ function RegisterForm() {
                       id="mobile"
                       name="mobile_local"
                       type="tel"
-                      placeholder="50 123 4567"
+                      inputMode="numeric"
+                      placeholder={mobilePlaceholder(country)}
                       autoComplete="tel-national"
                       value={mobileLocal}
-                      onChange={(e) => setMobileLocal(e.target.value)}
+                      onChange={(e) => setMobileLocal(limitMobile(country, e.target.value))}
                       required
                     />
                   </div>
@@ -476,12 +529,9 @@ function RegisterForm() {
 
               <ReferralField initial={searchParams.get("ref") ?? ""} />
 
-              <label className="checkbox-row reg-terms">
-                <input type="checkbox" name="terms" required />
-                <span>
-                  I agree to the <b>Terms of Service</b> and <b>Privacy Policy</b>
-                </span>
-              </label>
+              <p className="reg-terms-note">
+                By continuing you&apos;ll be asked to accept the <b>Terms of Service</b> and <b>Privacy Policy</b>.
+              </p>
 
               <button
                 className="btn btn-gold btn-block btn-lg"
@@ -494,6 +544,8 @@ function RegisterForm() {
                 {!pending && <Icon name="arrowRight" size={16} />}
               </button>
             </form>
+
+            <ConsentModal open={consentOpen} docs={legalDocs} onAgree={onAgree} onClose={() => setConsentOpen(false)} />
 
             <div className="auth-footer reg-footer">
               Already have an account? <Link href="/login">Log in</Link>

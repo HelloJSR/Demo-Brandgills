@@ -7,7 +7,8 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { FilterBar, Pagination, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getAuthInfoMap, getPhotosMap, getProfilesMap, humanize, pageFrom, sanitizeSearch } from "@/lib/admin/data";
 import { Icon } from "@/components/icons/Icon";
-import { TeamTreeChart, type TreeNode } from "@/components/admin/TeamTreeChart";
+import { TeamTreeChart, type TreeNode, type TreeSale } from "@/components/admin/TeamTreeChart";
+import { countryName } from "@/lib/geo-regions";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { SalesStatusToggle } from "@/components/admin/SalesStatusToggle";
 import { DrawerRow, DetailList, DetailSection } from "@/components/ui/DrawerRow";
@@ -55,6 +56,7 @@ interface MemberRow {
   payout_iban?: string | null;
   payout_swift?: string | null;
   payout_bank_name?: string | null;
+  country?: string | null;
 }
 
 export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: Search }) {
@@ -130,21 +132,84 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
     };
   };
 
-  // The Team Tree: every member with their photo and numbers, sponsors above their team.
-  const photos = tab === "tree" ? await getPhotosMap(memberRows.map((m) => m.id)) : new Map<string, string>();
+  // The Team Tree: every member with their photo and numbers, sponsors above their team —
+  // plus each member's own sales (customer, item, region) for the hover summary and the
+  // details panel.
+  type TreeSaleRow = { id: string; sales_id: string; customer_id: string | null; customer_name: string | null; source: string; item_label: string; sale_amount: number; status: TreeSale["status"]; created_at: string };
+  type CustomerRow = { id: string; account_type: string; business_type: string | null; country: string | null; metadata: Record<string, unknown> | null; full_name: string | null; business_name: string | null; username: string | null };
+  const [photos, treeSales] = tab === "tree"
+    ? await Promise.all([
+        getPhotosMap(memberRows.map((m) => m.id)),
+        supabase
+          .from("referral_sales")
+          .select("id, sales_id, customer_id, customer_name, source, item_label, sale_amount, status, created_at")
+          .eq("level", 0)
+          .in("status", ["pending", "approved", "paid"])
+          .order("created_at", { ascending: false })
+          .limit(5000)
+          .then((r) => (r.data ?? []) as TreeSaleRow[]),
+      ])
+    : [new Map<string, string>(), [] as TreeSaleRow[]];
+  const customerIds = Array.from(new Set(treeSales.map((t) => t.customer_id).filter((id): id is string => !!id)));
+  const customers = new Map<string, CustomerRow>();
+  for (let i = 0; i < customerIds.length; i += 300) {
+    const { data } = await supabase.from("profiles").select("id, account_type, business_type, country, metadata, full_name, business_name, username").in("id", customerIds.slice(i, i + 300));
+    for (const c of (data ?? []) as CustomerRow[]) customers.set(c.id, c);
+  }
+  const salesBySeller = treeSales.reduce<Map<string, TreeSaleRow[]>>((acc, t) => acc.set(t.sales_id, [...(acc.get(t.sales_id) ?? []), t]), new Map());
+  const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+  const shortMoney = (inr: number) => `${ADMIN_CURRENCY_CODE} ${compact.format(toAdmin(inr))}`;
+  const statsOf = (list: TreeSaleRow[]) => {
+    const paid = list.filter((t) => t.status === "paid");
+    const sum = (l: TreeSaleRow[]) => l.reduce((a, t) => a + Number(t.sale_amount), 0);
+    return { count: list.length, paidCount: paid.length, revenue: fmtAdmin(sum(list)), paidRevenue: fmtAdmin(sum(paid)) };
+  };
+  const placeOf = (country: string | null | undefined, meta: Record<string, unknown> | null | undefined) => {
+    const m = (meta ?? {}) as { city?: string; state?: string };
+    return { city: m.city || m.state || (country ? countryName(country) : null), full: [m.city || m.state, country ? countryName(country) : null].filter(Boolean).join(", ") || null };
+  };
+  const toTreeSale = (t: TreeSaleRow): TreeSale => {
+    const c = t.customer_id ? customers.get(t.customer_id) : undefined;
+    const type = !c ? (t.source === "onsite" ? "On-site" : "Customer") : c.account_type === "creator" ? "Creator" : c.business_type === "agency" ? "Agency" : "Brand";
+    return {
+      ref: saleRef(t),
+      customer: t.customer_name || (c ? displayName(c) : "Customer"),
+      customerType: type,
+      item: t.item_label,
+      amount: fmtAdmin(Number(t.sale_amount)),
+      status: t.status,
+      date: t.created_at,
+      region: c ? placeOf(c.country, c.metadata).full : null,
+      thisMonth: t.created_at >= monthStart,
+    };
+  };
   const toNode = (m: MemberRow, depth: number): TreeNode => {
     const stats = perMember(m.id);
     const target = targetBy.get(m.id) ?? 0;
-    const meta = (m.metadata ?? {}) as { state?: string; city?: string };
+    const own = salesBySeller.get(m.id) ?? [];
+    const regionCount = own.reduce<Map<string, number>>((acc, t) => {
+      const c = t.customer_id ? customers.get(t.customer_id) : undefined;
+      const city = c ? placeOf(c.country, c.metadata).city : null;
+      return city ? acc.set(city, (acc.get(city) ?? 0) + 1) : acc;
+    }, new Map());
+    const everything = saleStats.filter((r) => r.sales_id === m.id && ["pending", "approved", "paid"].includes(r.status));
     return {
       id: m.id,
       name: displayName(m),
       code: m.referral_code,
       photo: photos.get(m.id) ?? null,
-      place: [meta.city, meta.state].filter(Boolean).join(", ") || null,
+      place: placeOf(m.country, m.metadata).full,
+      joined: m.created_at,
       sales: stats.sales,
+      revenueShort: shortMoney(own.reduce((a, t) => a + Number(t.sale_amount), 0)),
+      all: statsOf(own),
+      month: statsOf(own.filter((t) => t.created_at >= monthStart)),
+      commission: fmtAdmin(sumBy(everything, "commission_amount")),
       teamEarned: stats.teamEarned > 0 ? fmtAdmin(stats.teamEarned) : "",
-      monthPct: target > 0 ? Math.min(100, Math.round((stats.monthRevenue / target) * 100)) : null,
+      target: target > 0 ? fmtAdmin(target) : null,
+      monthPct: target > 0 ? Math.round((stats.monthRevenue / target) * 100) : null,
+      salesList: own.slice(0, 50).map(toTreeSale),
+      regions: Array.from(regionCount, ([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
       children: depth < 12 ? (childrenOf.get(m.id) ?? []).map((c) => toNode(c, depth + 1)) : [],
     };
   };

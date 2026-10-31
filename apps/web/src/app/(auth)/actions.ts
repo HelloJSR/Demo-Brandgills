@@ -1,6 +1,7 @@
 "use server";
 
 import { isMobileTaken } from "@/lib/mobile";
+import { checkMobile } from "@/lib/phone";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,10 +13,11 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { notifyProfile } from "@/lib/notify";
 import { sendPasswordResetLink } from "@/lib/password-reset";
 import { welcomeNewAccount } from "@/lib/welcome";
-import { issueSignupCode, ownMailReady, resendSignupCode } from "@/lib/auth-mail";
+import { issueLoginCode, issueSignupCode, ownMailReady, resendSignupCode } from "@/lib/auth-mail";
 import { checkUsername, type UsernameCheck } from "@/lib/username";
 import { recordSignIn } from "@/lib/login-alert";
 import { headers } from "next/headers";
+import { getLegalDoc, type LegalDoc } from "@/lib/legal-docs";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -32,6 +34,46 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     await recordSignIn(signedIn.user.id, h.get("user-agent"), h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
   }
 
+  redirect("/");
+}
+
+// Login with OTP: one code per e-mail every 30 seconds from this server, so the
+// button can't be used to flood someone's inbox.
+const recentLoginCodes = new Map<string, number>();
+
+export type LoginOtpState = { error?: string; sent?: string } | undefined;
+
+/** Step 1 of Login with OTP: e-mail a 6-digit code (same answer whether or not the address has an account). */
+export async function sendLoginOtpAction(_prev: LoginOtpState, formData: FormData): Promise<LoginOtpState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Enter the email linked to your account." };
+  const last = recentLoginCodes.get(email) ?? 0;
+  if (Date.now() - last < 30_000) return { error: "A code was just sent. Wait a few seconds, then try again.", sent: email };
+  recentLoginCodes.set(email, Date.now());
+
+  if (ownMailReady()) {
+    const res = await issueLoginCode(email);
+    if (!res.ok) return { error: res.error };
+  } else {
+    // No BrandGills mailbox connected: Supabase e-mails the code (never creating an account).
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error && !/not found|signups not allowed/i.test(error.message)) return { error: friendlyAuthError(error.message) };
+  }
+  return { sent: email };
+}
+
+/** Step 2 of Login with OTP: check the code and sign in. */
+export async function verifyLoginOtpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const token = String(formData.get("token") ?? "").replace(/\D/g, "");
+  if (!email || token.length !== 6) return { error: "Enter the 6-digit code sent to your email." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error || !data.user) return { error: /expired|invalid/i.test(error?.message ?? "invalid") ? "That code is wrong or has expired. Check it, or ask for a new one." : (error?.message ?? "Couldn't sign in.") };
+  const h = await headers();
+  await recordSignIn(data.user.id, h.get("user-agent"), h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
   redirect("/");
 }
 
@@ -72,6 +114,9 @@ export async function registerAction(
   if (!isSupportedCountry(country)) {
     return { error: "Select your country." };
   }
+  // The number must fit the country (e.g. 10 digits for India, 10 for Japan).
+  const mobileCheck = checkMobile(country, mobile);
+  if (!mobileCheck.ok) return { error: mobileCheck.error };
   // One person, one account: throw-away mailboxes are how duplicates get made.
   if (isDisposableEmail(email)) {
     return { error: "Temporary or disposable email addresses can't be used. Please sign up with your own email address." };
@@ -156,6 +201,12 @@ export async function registerAction(
   }
 
   redirect(`/verify-otp?email=${encodeURIComponent(email)}`);
+}
+
+/** Terms of Service and Privacy Policy for the sign-up consent popup (read from brandgills.ai). */
+export async function loadConsentDocs(): Promise<{ terms: LegalDoc | null; privacy: LegalDoc | null }> {
+  const [terms, privacy] = await Promise.all([getLegalDoc("terms"), getLegalDoc("privacy")]);
+  return { terms, privacy };
 }
 
 export type ReferralCheck = { ok: true; code: string; agent: string; discountPct: number } | { ok: false; error: string };

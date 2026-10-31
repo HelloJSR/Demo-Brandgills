@@ -7,6 +7,7 @@ import { AuthStage } from "@/components/auth/AuthStage";
 import { Icon } from "@/components/icons/Icon";
 import { loginAction, type ActionState } from "@/app/(auth)/actions";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { OtpLogin } from "@/components/auth/OtpLogin";
 
 const COPY = {
   public: {
@@ -46,6 +47,9 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
     undefined,
   );
   const [showPassword, setShowPassword] = useState(false);
+  // "password" — the normal form; "otp" — Login with OTP (e-mail code instead of the password).
+  const [mode, setMode] = useState<"password" | "otp">("password");
+  const [email, setEmail] = useState("");
 
   return (
     <div className="auth-wrap full-bleed">
@@ -81,8 +85,12 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
               <Icon name={variant === "sales" ? "sales" : "creators"} size={24} />
             </div>
             <div className="auth-form-title center">{copy.title}</div>
-            <div className="auth-form-sub center">{copy.formSub}</div>
+            <div className="auth-form-sub center">{mode === "otp" ? "We'll e-mail you a 6-digit code — no password needed." : copy.formSub}</div>
 
+            {mode === "otp" ? (
+              <OtpLogin initialEmail={email} onBack={() => setMode("password")} />
+            ) : (
+              <>
             {state?.error && <div className="auth-error">{state.error}</div>}
 
             <form action={formAction}>
@@ -98,6 +106,8 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
                     type="email"
                     placeholder="you@company.com"
                     autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     required
                   />
                 </div>
@@ -149,6 +159,12 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
                 {!pending && <Icon name="arrowRight" size={16} />}
               </button>
             </form>
+            <button type="button" className="btn btn-secondary btn-block btn-lg otp-login-switch" onClick={() => setMode("otp")}>
+              <Icon name="mail" size={16} />
+              Login with OTP
+            </button>
+              </>
+            )}
 
             <div className="auth-divider">OR</div>
 

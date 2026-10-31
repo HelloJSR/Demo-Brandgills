@@ -3131,31 +3131,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 18px;
-  padding: 26px 32px;
+  margin-bottom: 14px;
+  padding: 14px 22px;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: linear-gradient(120deg, var(--color-gold-soft), var(--color-surface) 70%);
   overflow: hidden;
 }
 .dr-eyebrow {
   display: block;
-  margin-bottom: 6px;
-  font-size: 11.5px;
+  margin-bottom: 2px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-gold);
 }
 .dr-hero h1 {
-  margin: 0 0 8px;
-  font-size: 28px;
+  margin: 0 0 3px;
+  font-size: 21px;
   letter-spacing: -0.01em;
 }
 .dr-hero p {
   margin: 0;
-  max-width: 520px;
-  font-size: 13.5px;
+  max-width: 900px;
+  font-size: 13px;
   color: var(--color-muted);
 }
 .dr-hero-art {

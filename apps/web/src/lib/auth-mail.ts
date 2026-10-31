@@ -42,6 +42,54 @@ export async function sendVerificationCode(to: string, name: string, code: strin
   return sent.error ? { error: sent.error } : {};
 }
 
+/** The 6-digit sign-in code (Login with OTP). */
+async function sendLoginCodeEmail(to: string, name: string, code: string): Promise<{ error?: string }> {
+  const first = firstName(name);
+  const greeting = first ? `Hi ${first},` : "Hello,";
+  const html = renderEmail({
+    preheader: `Your BrandGills sign-in code is ${code}.`,
+    eyebrow: "Sign in",
+    title: "Your sign-in code",
+    hero: { status: "Enter this code on the sign-in page", amount: code },
+    body: [greeting, "Use the code above to sign in to BrandGills. It works once and expires in an hour. Never share it with anyone — BrandGills staff will never ask for it."],
+    next: { title: "Didn't try to sign in?", text: "Someone may have typed your e-mail address. Nobody can sign in without this code, but if this keeps happening, change your password." },
+    footer: { ...(await footer()), note: "You're receiving this because a sign-in code was requested for this e-mail address on BrandGills." },
+  });
+  const text = [greeting, "", `Your BrandGills sign-in code: ${code}`, "", "Enter it on the sign-in page. It works once and expires in an hour. Never share it with anyone.", "", "If you didn't try to sign in, you can ignore this e-mail."].join("\n");
+  const sent = await sendEmail(to, `${code} is your BrandGills sign-in code`, text, html, { sender: "general" });
+  return sent.error ? { error: sent.error } : {};
+}
+
+/**
+ * E-mails a sign-in code to an existing, confirmed account. Unknown addresses get
+ * the same "ok" answer (and no e-mail), so this can't be used to find out who has
+ * an account — and no account is ever created here.
+ */
+export async function issueLoginCode(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const admin = createAdminClient();
+  // Look the address up first: generating a link for an unknown address would create a user.
+  const { data: found, error: lookupError } = await admin.rpc("find_profiles_by_email", { p_emails: [email] });
+  if (lookupError) {
+    console.error(`[auth-mail] sign-in code lookup failed (run migration 0073): ${lookupError.message}`);
+    return { ok: false, error: "Login with OTP isn't available right now. Sign in with your password." };
+  }
+  if (!(found as unknown[] | null)?.length) return { ok: true };
+
+  const gen = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const user = gen.data?.user;
+  const code = gen.data?.properties?.email_otp;
+  if (gen.error || !user || !code) return { ok: false, error: "Couldn't create a sign-in code. Try again in a moment." };
+  // An address that never finished sign-up verifies on the sign-up screen instead.
+  if (!user.email_confirmed_at) return { ok: true };
+  const name = String(user.user_metadata?.business_name || user.user_metadata?.full_name || "");
+  const sent = await sendLoginCodeEmail(email, name, code);
+  if (sent.error) {
+    console.error(`[auth-mail] sign-in code to ${email} failed: ${sent.error}`);
+    return { ok: false, error: "We couldn't send the code. Please try again in a moment." };
+  }
+  return { ok: true };
+}
+
 /** "Set your password" invitation (sales team, admin team, brand workspace members). */
 export async function sendInviteEmail(to: string, name: string, link: string, opts: { as: string; by?: string }): Promise<{ error?: string }> {
   const first = firstName(name);

@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useState, type ChangeEvent,
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { STATES_BY_COUNTRY, citiesOf, regionLabelOf } from "@/lib/geo-regions";
-import { checkMobile, dialOf } from "@/lib/phone";
+import { checkMobile, dialOf, limitMobile, mobilePlaceholder } from "@/lib/phone";
 import { LanguageSelect } from "./LanguageSelect";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { addTeamAgent, type AddAgentState, type AgentField } from "@/app/sales/team/actions";
@@ -175,7 +175,7 @@ function AgentForm({
   const cityIsOther = cities.length > 0 && (otherCity || (d.city !== "" && !cities.includes(d.city)));
   const changeCountry = (code: string) => {
     const only = STATES_BY_COUNTRY[code]?.length === 1 ? STATES_BY_COUNTRY[code][0] : "";
-    setD((x) => ({ ...x, country: code, state: only, city: "" }));
+    setD((x) => ({ ...x, country: code, state: only, city: "", phone: limitMobile(code, x.phone), emergencyPhone: limitMobile(code, x.emergencyPhone) }));
     setOtherCity(false);
     setErrors((e) => ({ ...e, country: undefined, state: undefined, city: undefined, phone: undefined, emergencyPhone: undefined }));
   };
@@ -290,7 +290,14 @@ function AgentForm({
                       </label>
                       <div className="agf-phone">
                         <span className="agf-dial">{dial || "+"}</span>
-                        <input id="agf_phone" type="tel" inputMode="tel" placeholder="Number without the code" maxLength={30} {...input("phone")} />
+                        <input
+                          id="agf_phone"
+                          type="tel"
+                          inputMode="numeric"
+                          placeholder={mobilePlaceholder(d.country)}
+                          {...input("phone")}
+                          onChange={(e) => set("phone", limitMobile(d.country, e.target.value))}
+                        />
                       </div>
                       {err("phone")}
                     </div>
@@ -495,7 +502,14 @@ function AgentForm({
                     <label htmlFor="agf_ep">Phone</label>
                     <div className="agf-phone">
                       <span className="agf-dial">{dial || "+"}</span>
-                      <input id="agf_ep" type="tel" inputMode="tel" placeholder="Number without the code" maxLength={30} {...input("emergencyPhone")} />
+                      <input
+                        id="agf_ep"
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder={mobilePlaceholder(d.country)}
+                        {...input("emergencyPhone")}
+                        onChange={(e) => set("emergencyPhone", limitMobile(d.country, e.target.value))}
+                      />
                     </div>
                     {err("emergencyPhone")}
                   </div>

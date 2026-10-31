@@ -155,7 +155,8 @@ export function DatePicker({
 
   return (
     <div className="date-picker" ref={rootRef}>
-      <input type="hidden" name={name} value={value} required={required} />
+      {/* A real (invisible) input, so a required date is checked like any field — a type="hidden" one never is. */}
+      <input className="date-picker-value" name={name} value={value} required={required} tabIndex={-1} aria-hidden="true" onChange={() => {}} />
       <button
         type="button"
         id={id}
