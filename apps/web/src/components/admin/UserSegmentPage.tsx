@@ -169,7 +169,8 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
   const count = async (build: (b: ReturnType<typeof base>) => ReturnType<typeof base>) => (await build(base())).count ?? 0;
   function base() {
     const b = supabase.from("profiles").select("id", { count: "exact", head: true }).in("account_type", meta.types);
-    return geo.country ? b.eq("country", geo.country) : b;
+    const inCountry = geo.country ? b.eq("country", geo.country) : b;
+    return geo.ids ? inCountry.in("id", geo.ids) : inCountry;
   }
   // Ranking and performance filters need every matching account, so those are
   // applied in memory (capped) and paged afterwards; plain views page in the database.

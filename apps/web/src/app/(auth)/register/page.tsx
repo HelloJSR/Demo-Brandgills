@@ -249,7 +249,7 @@ function RegisterForm() {
       <div className="auth-split-card">
         <aside className="auth-brand-panel">
           <div className="auth-brand-logo">
-            <BrandLogo tone="onDark" priority />
+            <BrandLogo priority />
           </div>
           <h1 className="auth-brand-headline tight">
             Create your <em className="inline">account</em>

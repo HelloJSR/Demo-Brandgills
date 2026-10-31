@@ -11,7 +11,7 @@ const API = "https://api.stripe.com/v1";
 
 export const stripeConfigured = () => !!process.env.STRIPE_SECRET_KEY;
 /** Test keys start with sk_test_ — no real money moves. */
-export const stripeIsTest = () => (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_");
+export const stripeIsTest = () => (process.env.STRIPE_SECRET_KEY ?? "").trim().startsWith("sk_test_");
 
 /** Stripe's form encoding: nested objects and arrays as a[b][0][c]=… */
 function encode(value: unknown, prefix = "", out: string[] = []): string[] {
@@ -22,11 +22,24 @@ function encode(value: unknown, prefix = "", out: string[] = []): string[] {
   return out;
 }
 
+/** Keys, secrets and webhook secrets never appear in a message — not in logs, not on screen. */
+const hideSecrets = (text: string) => text.replace(/(?:sk|rk|pk|whsec)_(?:live|test)?_?[A-Za-z0-9]{8,}/g, "[hidden]");
+
+/** The secret key as saved, but only when it is one single, well-formed key (a pasted .env block or stray space is refused). */
+function secretKey(): string {
+  const key = (process.env.STRIPE_SECRET_KEY ?? "").trim();
+  if (!/^(?:sk|rk)_(?:live|test)_[A-Za-z0-9]+$/.test(key)) {
+    console.error("[stripe] STRIPE_SECRET_KEY is not a single valid Stripe key (it must be only sk_live_… or sk_test_…, on one line, with nothing else in it).");
+    throw new Error("Payments aren't set up correctly yet. Please contact support.");
+  }
+  return key;
+}
+
 async function call<T>(path: string, init?: { method?: "GET" | "POST"; body?: Record<string, unknown>; idempotencyKey?: string }): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method: init?.method ?? "GET",
     headers: {
-      authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      authorization: `Bearer ${secretKey()}`,
       "content-type": "application/x-www-form-urlencoded",
       ...(init?.idempotencyKey ? { "idempotency-key": init.idempotencyKey } : {}),
     },
@@ -34,7 +47,7 @@ async function call<T>(path: string, init?: { method?: "GET" | "POST"; body?: Re
     cache: "no-store",
   });
   const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } } & T;
-  if (!res.ok) throw new Error(json.error?.message ?? `Stripe returned ${res.status}`);
+  if (!res.ok) throw new Error(hideSecrets(json.error?.message ?? `Stripe returned ${res.status}`));
   return json;
 }
 

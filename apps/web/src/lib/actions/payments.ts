@@ -250,7 +250,7 @@ export async function startPayment(purpose: PaymentPurpose, reference: string, a
     }
     return { url: session.url };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Couldn't start the payment." };
+    return { error: e instanceof Error ? e.message.replace(/(?:sk|rk|pk|whsec)_(?:live|test)?_?[A-Za-z0-9]{8,}/g, "[hidden]") : "Couldn't start the payment." };
   }
 }
 

@@ -53,7 +53,7 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
       <div className="auth-split-card">
         <aside className="auth-brand-panel">
           <div className="auth-brand-logo">
-            <BrandLogo tone="onDark" priority />
+            <BrandLogo priority />
           </div>
           <h1 className="auth-brand-headline tight">
             {copy.headline}

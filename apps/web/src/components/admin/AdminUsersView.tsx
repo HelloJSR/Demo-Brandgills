@@ -117,6 +117,9 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     const f = typeFilter(type);
     let cq = supabase.from("profiles").select("id", { count: "exact", head: true }).eq("account_type", f.account);
     if (f.businessOr) cq = cq.or(f.businessOr);
+    // The stat cards follow the top-bar location, like the table below them.
+    if (geo.country) cq = cq.eq("country", geo.country);
+    if (geo.ids) cq = cq.in("id", geo.ids);
     return (await cq).count ?? 0;
   };
 

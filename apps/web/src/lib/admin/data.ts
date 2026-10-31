@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BUSINESS_TYPE_LABEL, businessTypeOf, type AccountType, type AccountStatus } from "@brandgills/shared";
 import { ROLE_LABEL } from "@/lib/nav-config";
+import { getLocationScope } from "@/lib/admin/location";
 
 // Shared read helpers for the Admin Portal. Reads go through the admin's own
 // session: every table grants admins full read via public.is_admin() in RLS,
@@ -20,11 +21,26 @@ export interface AdminPendingCounts {
 
 export const getAdminPendingCounts = cache(async (): Promise<AdminPendingCounts> => {
   const supabase = await createClient();
+  // The location picked in the top bar: only that place's people (country, and state / city when picked).
+  const geo = await getLocationScope();
+  // (Typed loosely on purpose: Supabase's query types get too deep to follow through a generic helper.)
+  type Narrow = { eq: (c: string, v: string) => unknown; in: (c: string, v: string[]) => unknown };
+  const where = <Q>(q: Q, countryCol: string, idCol: string): Q => {
+    let out = q as unknown as Narrow;
+    if (geo.country) out = out.eq(countryCol, geo.country) as Narrow;
+    if (geo.ids) out = out.in(idCol, geo.ids) as Narrow;
+    return out as unknown as Q;
+  };
+  const owned = <C extends string>(cols: C, join: string): C => (geo.country ? ((cols + ", " + join) as C) : cols);
   const [approvals, verifications, withdrawals, openTickets] = await Promise.all([
-    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending_approval"),
-    supabase.from("creator_profiles").select("profile_id", { count: "exact", head: true }).eq("verification_status", "pending"),
-    supabase.from("withdrawal_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"]).eq("last_reply_by_staff", false),
+    where(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending_approval"), "country", "id"),
+    where(supabase.from("creator_profiles").select(owned("profile_id", "profiles!inner(country)"), { count: "exact", head: true }).eq("verification_status", "pending"), "profiles.country", "profile_id"),
+    where(supabase.from("withdrawal_requests").select(owned("id", "profiles!inner(country)"), { count: "exact", head: true }).eq("status", "pending"), "profiles.country", "creator_id"),
+    where(
+      supabase.from("support_tickets").select(owned("id", "owner:profiles!profile_id!inner(country)"), { count: "exact", head: true }).in("status", ["open", "in_progress"]).eq("last_reply_by_staff", false),
+      "owner.country",
+      "profile_id",
+    ),
   ]);
   return {
     approvals: approvals.count ?? 0,

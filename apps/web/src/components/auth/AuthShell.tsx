@@ -18,7 +18,7 @@ export function AuthLogo() {
   return (
     <>
       <div className="auth-logo">
-        <BrandLogo kind="full" tone="onDark" priority />
+        <BrandLogo kind="full" priority />
       </div>
     </>
   );

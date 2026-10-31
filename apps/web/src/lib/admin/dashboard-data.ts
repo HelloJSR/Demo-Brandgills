@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { AccountStatus, AccountType } from "@brandgills/shared";
+import type { LocationScope } from "@/lib/admin/location";
 
 // Platform-wide KPIs for the Admin Dashboard (proposal §4.18: "platform
 // statistics, active users, campaigns, revenue, memberships, AI usage,
@@ -46,7 +47,7 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 const dayKey = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const mondayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
 
-export async function getAdminDashboardData(range?: { fromIso: string | null; toIso: string | null }): Promise<AdminDashboardData> {
+export async function getAdminDashboardData(range?: { fromIso: string | null; toIso: string | null }, geo?: LocationScope): Promise<AdminDashboardData> {
   const supabase = await createClient();
   const now = new Date();
   const fromIso = range?.fromIso ?? null;
@@ -74,12 +75,34 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     return out;
   };
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
+
+  // The location picked in the top bar narrows every number here: people by their own country
+  // (and state / city), everything else by the person it belongs to: a campaign or deal by its
+  // brand, money and AI use by their account, agreements and deliverables by the deal's brand.
+  // (Typed loosely on purpose: Supabase's query types get too deep to follow through a generic helper.)
+  type Narrowable = { eq: (c: string, v: string) => unknown; in: (c: string, v: string[]) => unknown };
+  const narrow = <Q>(q: Q, filters: { eqCol?: string; eqVal?: string | null; inCol?: string; inVals?: string[] | null }): Q => {
+    let out = q as unknown as Narrowable;
+    if (filters.eqCol && filters.eqVal) out = out.eq(filters.eqCol, filters.eqVal) as Narrowable;
+    if (filters.inCol && filters.inVals) out = out.in(filters.inCol, filters.inVals) as Narrowable;
+    return out as unknown as Q;
+  };
+  const people = <Q>(q: Q): Q => narrow(q, { eqCol: "country", eqVal: geo?.country, inCol: "id", inVals: geo?.ids });
+  /** The columns plus the join that lets a table be filtered by its owner's country. */
+  const owned = <C extends string>(cols: C, join: string): C => (geo?.country ? ((cols + ", " + join) as C) : cols);
+  const byOwner = <Q>(q: Q, countryCol: string, idCol: string): Q => narrow(q, { eqCol: countryCol, eqVal: geo?.country, inCol: idCol, inVals: geo?.ids });
   const profilesIn = (type?: string) => {
     let q = supabase.from("profiles").select("id", { count: "exact", head: true });
     if (type) q = q.eq("account_type", type);
-    return inRange(q);
+    return inRange(people(q));
   };
-  const campaignsIn = () => inRange(supabase.from("campaigns").select("id", { count: "exact", head: true }));
+  const profilesAll = () => people(supabase.from("profiles").select("id", { count: "exact", head: true }));
+  const campaignsBase = () => byOwner(supabase.from("campaigns").select(owned("id", "profiles!inner(country)"), { count: "exact", head: true }), "profiles.country", "brand_id");
+  const collabsCount = () => byOwner(supabase.from("collaborations").select(owned("id", "brand:profiles!brand_id!inner(country)"), { count: "exact", head: true }), "brand.country", "brand_id");
+  const collabsRows = <C extends string>(cols: C) => byOwner(supabase.from("collaborations").select(owned(cols, "brand:profiles!brand_id!inner(country)")), "brand.country", "brand_id");
+  const txBase = <C extends string>(cols: C) => byOwner(supabase.from("wallet_transactions").select(owned(cols, "profiles!inner(country)")), "profiles.country", "profile_id");
+  const dealJoin = "collaborations!inner(brand_id, brand:profiles!brand_id!inner(country))";
+  const campaignsIn = () => inRange(campaignsBase());
   const since30 = new Date(now.getTime() - 30 * 86_400_000).toISOString();
 
   const [
@@ -111,7 +134,7 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     count(profilesIn()),
     count(profilesIn().eq("status", "active")),
     // "New" = joined in the chosen range, or in the last 30 days when there is none.
-    count(ranged ? profilesIn() : supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since30)),
+    count(ranged ? profilesIn() : profilesAll().gte("created_at", since30)),
     count(profilesIn("creator")),
     count(profilesIn("brand")),
     count(profilesIn("agency")),
@@ -120,23 +143,26 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     count(campaignsIn()),
     count(campaignsIn().in("status", LIVE_CAMPAIGN_STATUSES)),
     count(campaignsIn().eq("status", "completed")),
-    count(inRange(supabase.from("collaborations").select("id", { count: "exact", head: true })).not("stage", "in", `(${CLOSED_STAGES.join(",")})`)),
-    inRange(supabase.from("collaborations").select("amount").in("stage", DONE_STAGES)).limit(5000),
-    inRange(supabase.from("wallet_transactions").select("amount, platform_fee").eq("type", "collaboration_payout")).limit(5000),
-    inRange(supabase.from("wallet_transactions").select("amount").eq("type", "escrow_deposit")).limit(5000),
-    inRange(supabase.from("withdrawal_requests").select("amount, platform_fee").eq("status", "paid"), "processed_at").limit(5000),
+    count(inRange(collabsCount()).not("stage", "in", `(${CLOSED_STAGES.join(",")})`)),
+    inRange(collabsRows("amount").in("stage", DONE_STAGES)).limit(5000),
+    inRange(txBase("amount, platform_fee").eq("type", "collaboration_payout")).limit(5000),
+    inRange(txBase("amount").eq("type", "escrow_deposit")).limit(5000),
+    inRange(byOwner(supabase.from("withdrawal_requests").select(owned("amount, platform_fee", "profiles!inner(country)")), "profiles.country", "creator_id").eq("status", "paid"), "processed_at").limit(5000),
     ranged
-      ? count(inRange(supabase.from("membership_subscriptions").select("id", { count: "exact", head: true })))
-      : count(supabase.from("profiles").select("id", { count: "exact", head: true }).gt("membership_expires_at", now.toISOString())),
-    (ranged ? inRange(supabase.from("ai_usage_logs").select("credits_used")) : supabase.from("ai_usage_logs").select("credits_used").gte("created_at", since30)).limit(10000),
-    count(supabase.from("agreements").select("id", { count: "exact", head: true }).eq("status", "pending_signature")),
-    count(supabase.from("deliverables").select("id", { count: "exact", head: true }).lt("due_date", today).in("status", ["pending", "revision_requested"])),
-    count(supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("status", "draft")),
-    inRange(supabase.from("profiles").select("id, account_type, status, full_name, business_name, username, created_at"))
+      ? count(inRange(byOwner(supabase.from("membership_subscriptions").select(owned("id", "profiles!inner(country)"), { count: "exact", head: true }), "profiles.country", "profile_id")))
+      : count(profilesAll().gt("membership_expires_at", now.toISOString())),
+    (ranged
+      ? inRange(byOwner(supabase.from("ai_usage_logs").select(owned("credits_used", "profiles!inner(country)")), "profiles.country", "profile_id"))
+      : byOwner(supabase.from("ai_usage_logs").select(owned("credits_used", "profiles!inner(country)")), "profiles.country", "profile_id").gte("created_at", since30)
+    ).limit(10000),
+    count(byOwner(supabase.from("agreements").select(owned("id", dealJoin), { count: "exact", head: true }), "collaborations.brand.country", "collaborations.brand_id").eq("status", "pending_signature")),
+    count(byOwner(supabase.from("deliverables").select(owned("id", dealJoin), { count: "exact", head: true }), "collaborations.brand.country", "collaborations.brand_id").lt("due_date", today).in("status", ["pending", "revision_requested"])),
+    count(campaignsBase().eq("status", "draft")),
+    inRange(people(supabase.from("profiles").select("id, account_type, status, full_name, business_name, username, created_at")))
       .order("created_at", { ascending: false })
       .limit(8),
-    supabase.from("profiles").select("created_at").gte("created_at", periodStart.toISOString()).lte("created_at", periodEnd.toISOString()).limit(20000),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", prevStart.toISOString()).lte("created_at", prevEnd.toISOString())),
+    people(supabase.from("profiles").select("created_at")).gte("created_at", periodStart.toISOString()).lte("created_at", periodEnd.toISOString()).limit(20000),
+    count(profilesAll().gte("created_at", prevStart.toISOString()).lte("created_at", prevEnd.toISOString())),
   ]);
 
   // ---- sign-up chart: one point per day / week / month of the window ----
@@ -167,7 +193,7 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
   if (other > 0) byRole.other = other;
 
   // Fees charged to brands (net of those returned on cancelled deals) count as platform revenue too.
-  const { data: brandFeeRows } = await inRange(supabase.from("wallet_transactions").select("amount, type").in("type", ["brand_platform_fee", "brand_fee_refund"])).limit(5000);
+  const { data: brandFeeRows } = await inRange(txBase("amount, type").in("type", ["brand_platform_fee", "brand_fee_refund"])).limit(5000);
   const brandFeeNet = ((brandFeeRows ?? []) as { amount: number; type: string }[]).reduce((s, r) => s + (r.type === "brand_platform_fee" ? Number(r.amount) : -Number(r.amount)), 0);
 
   return {

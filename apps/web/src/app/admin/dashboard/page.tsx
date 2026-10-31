@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminDashboardData } from "@/lib/admin/dashboard-data";
+import { getLocationScope } from "@/lib/admin/location";
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, dateRange, displayName, getAdminPendingCounts, getProfilesMap, humanize } from "@/lib/admin/data";
 import { DateRangeFilter } from "@/components/admin/DateRangeFilter";
 import { getIntegrations, integrationSummary } from "@/lib/admin/integrations";
@@ -31,11 +32,17 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const { fromIso, toIso } = dateRange(from, to);
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const [data, pending, { data: auditRows }] = await Promise.all([
-    getAdminDashboardData({ fromIso, toIso }),
-    getAdminPendingCounts(),
-    supabase.from("admin_audit_log").select("id, admin_id, action, target_user_id, created_at").order("created_at", { ascending: false }).limit(6),
-  ]);
+  const geo = await getLocationScope();
+  // Recent activity: only actions on people from the picked location.
+  let auditQuery = supabase.from("admin_audit_log").select("id, admin_id, action, target_user_id, created_at").order("created_at", { ascending: false }).limit(6);
+  if (geo.country || geo.ids) {
+    let inPlace = supabase.from("profiles").select("id").limit(1000);
+    if (geo.country) inPlace = inPlace.eq("country", geo.country);
+    if (geo.ids) inPlace = inPlace.in("id", geo.ids);
+    const ids = ((await inPlace).data ?? []).map((r) => r.id as string);
+    auditQuery = auditQuery.in("target_user_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  }
+  const [data, pending, { data: auditRows }] = await Promise.all([getAdminDashboardData({ fromIso, toIso }, geo), getAdminPendingCounts(), auditQuery]);
   const audit = (auditRows ?? []) as { id: string; admin_id: string; action: string; target_user_id: string | null; created_at: string }[];
   const people = await getProfilesMap(audit.flatMap((a) => [a.admin_id, a.target_user_id]));
   const integrations = getIntegrations();
