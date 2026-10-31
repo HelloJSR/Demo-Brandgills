@@ -34,20 +34,20 @@
 
 /* ---- 2. Standard stat cards (admin) -------------------------------------- */
 /* Rows of cards fill the width in equal columns, whatever the screen: 6, 5, 4, 3, 2 or 1 across. */
-#app.shell-admin :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
-#app.shell-admin :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
+#app.shell-console :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
+#app.shell-console :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 12px;
   align-items: stretch;
 }
 /* Same height, padding and corners as the All Users cards. */
-#app.shell-admin :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
+#app.shell-console :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
   min-height: 104px;
   padding: 14px 16px;
   border-radius: 12px;
 }
-#app.shell-admin :is(.adm-kpi, .adm-person, .metric-card) :is(.adm-kpi-value, .m-value, .adm-person-value) {
+#app.shell-console :is(.adm-kpi, .adm-person, .metric-card) :is(.adm-kpi-value, .m-value, .adm-person-value) {
   font-size: 26px;
 }
 
@@ -129,39 +129,39 @@
     width: 96vw;
     max-width: 96vw;
   }
-  #app.shell-admin :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
+  #app.shell-console :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
     min-height: 92px;
   }
-  #app.shell-admin :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
-  #app.shell-admin :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
+  #app.shell-console :is(.grid-3, .grid-4, .grid-5):has(> .metric-card),
+  #app.shell-console :is(.adm-kpis, .sm-kpis, .dr-kpis, .sa-kpis, .ta-kpis, .rp-kpis, .aus-kpis, .adm-summary-grid) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
 @media (max-width: 460px) {
   /* Two compact cards per row on phones, so a page is not one long scroll. */
-  #app.shell-admin :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
+  #app.shell-console :is(.metric-card, .adm-kpi, .sa-kpi, .ta-kpi, .dr-kpi, .rp-kpi, .aus-kpi, .adm-person, .adm-summary) {
     min-height: 0;
     padding: 12px;
   }
-  #app.shell-admin .adm-kpi-top {
+  #app.shell-console .adm-kpi-top {
     margin-bottom: 8px;
     gap: 8px;
   }
-  #app.shell-admin .adm-kpi-icon {
+  #app.shell-console .adm-kpi-icon {
     width: 26px;
     height: 26px;
   }
-  #app.shell-admin :is(.adm-kpi-label, .m-label) {
+  #app.shell-console :is(.adm-kpi-label, .m-label) {
     white-space: normal;
     font-size: 12px;
     line-height: 1.25;
   }
-  #app.shell-admin .adm-kpi-foot {
+  #app.shell-console .adm-kpi-foot {
     min-height: 0;
     margin-top: 6px;
   }
-  #app.shell-admin :is(.adm-kpi, .adm-person, .metric-card) :is(.adm-kpi-value, .m-value, .adm-person-value) {
+  #app.shell-console :is(.adm-kpi, .adm-person, .metric-card) :is(.adm-kpi-value, .m-value, .adm-person-value) {
     font-size: 20px;
   }
   #app.shell-console :is(.tt-controls, .tt-views) {
@@ -186,5 +186,179 @@
     max-width: 440px;
     width: 100%;
     margin-inline: auto;
+  }
+}
+
+/* ---- Log Out in the sidebar / menu drawer --------------------------------- */
+.sidebar .sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+}
+.sidebar .sidebar-logout {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.sidebar .sidebar-logout button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--sidebar-border, var(--color-border));
+  background: transparent;
+  color: var(--sidebar-text-mid, var(--color-text-secondary));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sidebar .sidebar-logout button:hover {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.sidebar.collapsed .sidebar-logout span,
+.sidebar.collapsed .sidebar-theme {
+  display: none;
+}
+.sidebar .sidebar-theme {
+  display: none;
+}
+
+/* ---- Phones: top bar must fit bell + profile on screen -------------------- */
+@media (max-width: 560px) {
+  .sidebar .sidebar-theme {
+    display: inline-flex;
+  }
+  .topbar-actions .theme-switch {
+    display: none;
+  }
+  #app.shell-console .topbar,
+  #app .topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .topbar .topbar-actions {
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .topbar .admin-crumbs {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .topbar .topbar-title {
+    min-width: 0;
+  }
+  .topbar .admin-loc,
+  .topbar .admin-loc .custom-select {
+    min-width: 0;
+    width: 110px;
+  }
+  .topbar .admin-loc .custom-select-trigger {
+    min-width: 0;
+    width: 100%;
+    padding: 0 10px;
+  }
+  .topbar .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar .topbar-profile {
+    padding: 0;
+    gap: 2px;
+  }
+  .topbar .topbar-profile > svg {
+    display: none;
+  }
+  /* Plan / summary cards: one per row, buttons wrap instead of running off the card. */
+  #app.shell-console div.adm-summary-grid.adm-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app.shell-console .adm-summary-foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #app.shell-console .adm-summary-foot > span:last-child {
+    flex-wrap: wrap;
+  }
+  #app.shell-console .adm-summary-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #app.shell-console .adm-price {
+    font-size: 24px;
+  }
+}
+
+/* ---- Phone / tablet menu drawer: closable, fully scrollable --------------- */
+.sidebar-backdrop,
+.sidebar-close {
+  display: none;
+}
+@media (max-width: 980px) {
+  .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(86vw, 300px);
+    min-width: 0;
+    overflow: hidden;
+  }
+  #app.shell-console .sidebar {
+    --sidebar-w: min(86vw, 300px);
+  }
+  .sidebar .sidebar-nav {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .sidebar-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--sidebar-border, var(--color-border));
+    background: transparent;
+    color: var(--sidebar-text-mid, var(--color-text-secondary));
+    cursor: pointer;
+  }
+  .sidebar .admin-sidebar-user,
+  .sidebar .sidebar-foot {
+    flex: none;
+  }
+  .sidebar .sidebar-foot {
+    margin-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Tables inside flush cards (no .table-wrap) scroll sideways instead of being clipped. */
+@media (max-width: 980px) {
+  #app .card.admin-card-flush {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #app .card.admin-card-flush > table,
+  #app .card.admin-card-flush > .table-wrap > table {
+    min-width: 600px;
   }
 }

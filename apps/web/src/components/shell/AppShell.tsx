@@ -301,6 +301,17 @@ function AppShellInner({
     document.querySelector(".sidebar .nav-subitem.active, .sidebar .nav-item.active")?.scrollIntoView({ block: "nearest" });
   }, [pathname]);
 
+  // The phone menu closes on any page change and on Escape.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   useEffect(() => {
     if (isAdmin || focusMode) return;
     try {
@@ -332,7 +343,13 @@ function AppShellInner({
       style={{ display: "flex" }}
     >
       {agency && <AgencyLinks />}
-      <aside className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
+      {/* Phones: tap outside the menu to close it. */}
+      {mobileOpen && <div className="sidebar-backdrop" onClick={() => setMobileOpen(false)} aria-hidden />}
+      {/* A folded desktop sidebar must not carry over to the phone menu, which always shows full labels. */}
+      <aside className={`sidebar${collapsed && !mobileOpen ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}>
+        <button type="button" className="sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+          <Icon name="close" size={18} />
+        </button>
         <div className="sidebar-brand">
           {branding?.logoUrl ? (
             <div className="mark has-logo" style={{ backgroundImage: `url('${branding.logoUrl}')` }} aria-hidden />
@@ -515,6 +532,19 @@ function AppShellInner({
             </div>
           </div>
         )}
+        {/* Always reachable from the menu, so phones don't depend on the top-bar profile menu. */}
+        <div className="sidebar-foot">
+          <form action={logoutAction} className="sidebar-logout">
+            <button type="submit" title="Log Out">
+              <Icon name="logout" size={16} />
+              <span>Log Out</span>
+            </button>
+          </form>
+          {/* Phones: the light/dark switch lives here so the top bar has room for the title. */}
+          <span className="sidebar-theme">
+            <ThemeToggle />
+          </span>
+        </div>
         <button
           className="sidebar-collapse-btn"
           onClick={() => setCollapsed((v) => !v)}
