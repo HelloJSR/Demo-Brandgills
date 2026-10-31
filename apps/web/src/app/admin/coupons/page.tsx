@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { PersonCell } from "@/components/ui/cells";
-import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
-import { displayName, getProfilesMap } from "@/lib/admin/data";
+import { SectionCard, StatusBadge, FilterBar } from "@/components/admin/AdminUi";
+import { displayName, getProfilesMap, dateRange } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { fmtAdmin, fmtDate, nowMs } from "@/lib/format";
@@ -41,14 +42,18 @@ function statusOf(c: Coupon, now: number): { tone: string; label: string } {
 
 // Admin → Membership Coupons: create discount codes for creators, brands and
 // agencies; they enter the code when buying a membership.
-export default async function AdminCouponsPage() {
+type Search = { from?: string; to?: string; range?: string };
+
+export default async function AdminCouponsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
   const geo = await getLocationScope();
   const [{ data: coupons }, { data: plans }, { data: redemptions }] = await Promise.all([
     supabase.from("membership_coupons").select("*").order("created_at", { ascending: false }),
     supabase.from("membership_plans").select("id, name"),
     geoWhere(
-      supabase.from("membership_coupon_redemptions").select(geoCols("id, coupon_id, profile_id, plan_name, discount_inr, paid_inr, created_at", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(200),
+      supabase.from("membership_coupon_redemptions").select(geoCols("id, coupon_id, profile_id, plan_name, discount_inr, paid_inr, created_at", OWNER_JOIN, geo)).gte("created_at", fromIso ?? "1970-01-01T00:00:00.000Z").lte("created_at", toIso ?? "2100-01-01T00:00:00.000Z").order("created_at", { ascending: false }).limit(200),
       geo,
       "profiles.country",
       "profile_id",
@@ -128,6 +133,18 @@ export default async function AdminCouponsPage() {
 
       <div style={{ height: 16 }} />
       <SectionCard title="Recent uses" flush>
+        <FilterBar
+          basePath="/admin/coupons"
+          values={params}
+          dates
+          right={
+            <ExportCsvButton
+              filename="brandgills-coupon-uses.csv"
+              headers={["Date", "Code", "Member", "Plan", "Discount", "Paid"]}
+              rows={used.map((r) => [r.created_at.slice(0, 10), codeOf.get(r.coupon_id) ?? "", displayName(people.get(r.profile_id)), r.plan_name ?? "", Number(r.discount_inr), Number(r.paid_inr)])}
+            />
+          }
+        />
         <DataTable
           rows={used.slice(0, 25)}
           emptyTitle="No coupon has been used yet"

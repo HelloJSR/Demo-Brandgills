@@ -7,14 +7,14 @@ import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
-import { PAGE_SIZE, humanize, pageFrom } from "@/lib/admin/data";
+import { PAGE_SIZE, humanize, pageFrom, dateRange } from "@/lib/admin/data";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
 import { getSalesPayoutOverview } from "@/lib/sales-payouts";
 import { SalesPayoutRequestCard } from "@/components/sales/SalesPayoutRequestCard";
 
-type Search = { status?: string; kind?: string; source?: string; page?: string };
+type Search = { status?: string; kind?: string; source?: string; from?: string; to?: string; range?: string; page?: string };
 const TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
 
 // Sales, referral, transaction and commission history (§4.22).
@@ -32,6 +32,9 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
 
   let list = ctx.sales;
   if (params.status && (REFERRAL_STATUSES as readonly string[]).includes(params.status)) list = list.filter((r) => r.status === params.status);
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  if (fromIso) list = list.filter((r) => r.created_at >= fromIso);
+  if (toIso) list = list.filter((r) => r.created_at <= toIso);
   if (params.kind === "direct") list = list.filter((r) => r.level === 0);
   if (params.kind === "team") list = list.filter((r) => r.level > 0);
   if (params.source === "platform" || params.source === "onsite") list = list.filter((r) => r.source === params.source);
@@ -77,6 +80,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
         <FilterBar
           basePath="/sales/commissions"
           values={params}
+          dates
           selects={[
             { name: "status", label: "Status", options: REFERRAL_STATUSES.filter((x) => x !== "rejected").map((x) => ({ value: x, label: commissionStatusLabel(x) })) },
             {

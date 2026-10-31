@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
@@ -93,6 +94,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
                 ],
               },
             ]}
+            right={<ExportCsvButton filename="brandgills-reviews.csv" headers={["Date", "Reviewer", "Reviewed", "Rating", "Comment"]} rows={rows.map((r) => [r.created_at.slice(0, 10), displayName(people.get(r.reviewer_id)), displayName(people.get(r.reviewee_id)), Number(r.rating), r.comment ?? ""])} />}
           />
           <DataTable<ReviewRow>
             rows={rows}

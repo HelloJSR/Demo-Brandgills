@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
@@ -32,7 +33,7 @@ export default async function AdminGoogleReviewsPage({ searchParams }: { searchP
 
   const filtered = params.status === "set" ? withLink : params.status === "missing" ? all.filter((r) => !r.google_review_url) : all;
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const people = await getProfilesMap(rows.map((r) => r.profile_id));
+  const people = await getProfilesMap(filtered.map((r) => r.profile_id));
 
   return (
     <div>
@@ -59,6 +60,7 @@ export default async function AdminGoogleReviewsPage({ searchParams }: { searchP
               ],
             },
           ]}
+          right={<ExportCsvButton filename="brandgills-google-reviews.csv" headers={["Brand", "Review link set up", "Review link"]} rows={filtered.map((r) => [displayName(people.get(r.profile_id)), r.google_review_url ? "Yes" : "No", r.google_review_url ?? ""])} />}
         />
         <DataTable<Row>
           rows={rows}

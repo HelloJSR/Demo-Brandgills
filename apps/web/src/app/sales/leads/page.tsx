@@ -9,12 +9,12 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { Icon } from "@/components/icons/Icon";
-import { PAGE_SIZE, pageFrom } from "@/lib/admin/data";
+import { PAGE_SIZE, pageFrom, dateRange } from "@/lib/admin/data";
 import { fmtDate } from "@/lib/format";
 import { countryName } from "@/lib/geo-regions";
 import "../../sales-leads.css";
 
-type Search = { q?: string; status?: string; page?: string };
+type Search = { q?: string; status?: string; from?: string; to?: string; range?: string; page?: string };
 
 // The people and businesses the member is still talking to: their details, what
 // they need and where it stands. A lead that matches a client who bought turns
@@ -27,9 +27,12 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
 
   const q = (params.q ?? "").trim().toLowerCase();
   const status = (LEAD_STATUSES as readonly string[]).includes(params.status ?? "") ? params.status : "";
+  const { fromIso, toIso } = dateRange(params.from, params.to);
   const list = leads.filter(
     (l) =>
       (!status || l.status === status) &&
+      (!fromIso || l.created_at >= fromIso) &&
+      (!toIso || l.created_at <= toIso) &&
       (!q || [l.business_name, l.contact_name, l.phone, l.email ?? "", l.requirements ?? ""].some((v) => v.toLowerCase().includes(q))),
   );
   const page = pageFrom(params.page);
@@ -60,6 +63,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
         <FilterBar
           basePath="/sales/leads"
           values={params}
+          dates
           search={{ placeholder: "Business, contact, number or e-mail" }}
           selects={[{ name: "status", label: "Status", options: LEAD_STATUSES.map((s) => ({ value: s, label: LEAD_STATUS_META[s].label })) }]}
           right={

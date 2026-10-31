@@ -1,4 +1,6 @@
 import { requireRole } from "@/lib/auth/require-role";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { dateRange } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,7 +11,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { StatusBadge } from "@/components/admin/AdminUi";
+import { StatusBadge, FilterBar } from "@/components/admin/AdminUi";
 import { BankDetails } from "@/components/billing/BankDetails";
 import { fmtAdmin, fmtDate } from "@/lib/format";
 import { bankAccountOf } from "@/lib/bank-account";
@@ -35,13 +37,21 @@ const LABEL: Record<Row["status"], string> = { pending: "To check", approved: "C
 // Admin → Finance → Bank transfers: brands that paid into BrandGills' bank
 // account and told us. Check the statement, then approve (the wallet is
 // credited once) or reject with a reason the brand sees.
-export default async function AdminBankTransfersPage() {
+type Search = { status?: string; from?: string; to?: string; range?: string };
+
+export default async function AdminBankTransfersPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireRole("admin");
+  const params = await searchParams;
   const db = createAdminClient();
   const geo = await getLocationScope();
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  let bankQuery = db.from("bank_topups").select(geoCols("*", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(300);
+  if (params.status && ["pending", "approved", "rejected"].includes(params.status)) bankQuery = bankQuery.eq("status", params.status);
+  if (fromIso) bankQuery = bankQuery.gte("created_at", fromIso);
+  if (toIso) bankQuery = bankQuery.lte("created_at", toIso);
   const [settings, { data, error }] = await Promise.all([
     getPlatformSettings(),
-    geoWhere(db.from("bank_topups").select(geoCols("*", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(300), geo, "profiles.country", "profile_id"),
+    geoWhere(bankQuery, geo, "profiles.country", "profile_id"),
   ]);
   const rows = (data ?? []) as Row[];
   const people = await getPublicProfilesByIds([...new Set(rows.map((r) => r.profile_id))]);
@@ -66,6 +76,19 @@ export default async function AdminBankTransfersPage() {
       </div>
 
       <div className="table-wrap">
+        <FilterBar
+          basePath="/admin/bank-transfers"
+          values={params}
+          dates
+          selects={[{ name: "status", label: "Status", options: (["pending", "approved", "rejected"] as const).map((s) => ({ value: s, label: LABEL[s] })) }]}
+          right={
+            <ExportCsvButton
+              filename="brandgills-bank-transfers.csv"
+              headers={["Date", "Brand", "Amount paid", "Amount credited", "Status"]}
+              rows={sorted.map((r) => [r.created_at.slice(0, 10), nameOf(r.profile_id), local(r), Number(r.amount_inr), LABEL[r.status]])}
+            />
+          }
+        />
         <DataTable<Row>
           rows={sorted}
           emptyTitle="No bank transfers yet"

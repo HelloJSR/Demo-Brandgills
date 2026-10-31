@@ -11,13 +11,13 @@ import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { Icon } from "@/components/icons/Icon";
 import type { ReactNode } from "react";
-import { PAGE_SIZE, pageFrom } from "@/lib/admin/data";
+import { PAGE_SIZE, pageFrom, dateRange } from "@/lib/admin/data";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate, initialsOf } from "@/lib/format";
 import "../../sales-customers.css";
 
 type View = "all" | "direct" | "network";
-type Search = { q?: string; type?: string; stage?: string; payment?: string; page?: string; view?: string };
+type Search = { q?: string; type?: string; stage?: string; payment?: string; from?: string; to?: string; range?: string; page?: string; view?: string };
 
 const VIEWS: { key: View; label: string; sub: string }[] = [
   { key: "all", label: "All accounts", sub: "Direct and network" },
@@ -65,7 +65,8 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
   const network = ctx.networkCustomers;
   const all = [...direct, ...network].sort((a, b) => (a.joinedAt < b.joinedAt ? 1 : -1));
   const inView = view === "direct" ? direct : view === "network" ? network : all;
-  const list = inView.filter(matches);
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  const list = inView.filter(matches).filter((c) => (!fromIso || c.joinedAt >= fromIso) && (!toIso || c.joinedAt <= toIso));
   const rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const earned = (l: ReferredCustomer[]) => l.reduce((s, c) => s + c.earned, 0);
@@ -97,6 +98,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
         <FilterBar
           basePath="/sales/customers"
           values={params}
+          dates
           hidden={view === "all" ? {} : { view }}
           search={{ placeholder: view === "direct" ? "Account name" : "Account or agent name" }}
           selects={[

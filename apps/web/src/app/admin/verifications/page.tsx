@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { dateRange } from "@/lib/admin/data";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -27,7 +29,7 @@ interface Row {
 
 const DOC_TONE: Record<UploadedDoc["status"], string> = { submitted: "info", approved: "success", rejected: "danger" };
 
-export default async function AdminVerificationsPage({ searchParams }: { searchParams: Promise<{ q?: string; country?: string; docs?: string }> }) {
+export default async function AdminVerificationsPage({ searchParams }: { searchParams: Promise<{ q?: string; country?: string; docs?: string; from?: string; to?: string; range?: string }> }) {
   const params = await searchParams;
   const geo = await getLocationScope();
   const countryFilter = geo.country ?? params.country;
@@ -70,11 +72,14 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
       };
     }),
   );
+  const { fromIso, toIso } = dateRange(params.from, params.to);
   const needle = (params.q ?? "").trim().toLowerCase();
   const rows = allRows.filter(
     (r) =>
       (!needle || r.name.toLowerCase().includes(needle)) &&
       (!countryFilter || r.country === countryFilter) &&
+      (!fromIso || r.submittedAt >= fromIso) &&
+      (!toIso || r.submittedAt <= toIso) &&
       (!geo.ids || geo.ids.includes(r.profileId)) &&
       (params.docs !== "complete" || r.missing.length === 0) &&
       (params.docs !== "missing" || r.missing.length > 0),
@@ -96,6 +101,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
         <FilterBar
           basePath="/admin/verifications"
           values={params}
+          dates
           search={{ placeholder: "Creator name" }}
           selects={[
             ...(geo.country ? [] : [{ name: "country", label: "Country", options: COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label })) }]),
@@ -108,6 +114,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
               ],
             },
           ]}
+          right={<ExportCsvButton filename="brandgills-creator-verifications.csv" headers={["Creator", "Country", "Submitted", "Documents", "Missing"]} rows={rows.map((r) => [r.name, countryName(r.country), r.submittedAt.slice(0, 10), r.docs.length, r.missing.join("; ")])} />}
         />
       </div>
       <div className="card">

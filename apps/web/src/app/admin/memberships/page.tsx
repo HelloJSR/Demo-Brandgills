@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import { PersonCell } from "@/components/ui/cells";
-import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
-import { displayName, getProfilesMap, humanize } from "@/lib/admin/data";
+import { SectionCard, StatusBadge, FilterBar } from "@/components/admin/AdminUi";
+import { displayName, getProfilesMap, humanize, dateRange } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { fmtDate, fmtAdmin, nowMs } from "@/lib/format";
@@ -14,14 +15,18 @@ import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
 import { AUDIENCE_LABEL } from "./fields";
 
-export default async function AdminMembershipsPage() {
+type Search = { from?: string; to?: string; range?: string };
+
+export default async function AdminMembershipsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
   const geo = await getLocationScope();
   const nowIso = new Date().toISOString();
   const [{ data: plans }, { data: subs }, { data: activeMembers }] = await Promise.all([
     supabase.from("membership_plans").select("*").order("sort_order"),
     geoWhere(
-      supabase.from("membership_subscriptions").select(geoCols("id, profile_id, plan_name, price_inr, source, starts_at, expires_at, created_at", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(25),
+      supabase.from("membership_subscriptions").select(geoCols("id, profile_id, plan_name, price_inr, source, starts_at, expires_at, created_at", OWNER_JOIN, geo)).gte("created_at", fromIso ?? "1970-01-01T00:00:00.000Z").lte("created_at", toIso ?? "2100-01-01T00:00:00.000Z").order("created_at", { ascending: false }).limit(fromIso || toIso ? 300 : 25),
       geo,
       "profiles.country",
       "profile_id",
@@ -120,6 +125,18 @@ export default async function AdminMembershipsPage() {
       )}
 
       <SectionCard title="Recent Activations" flush>
+        <FilterBar
+          basePath="/admin/memberships"
+          values={params}
+          dates
+          right={
+            <ExportCsvButton
+              filename="brandgills-membership-activations.csv"
+              headers={["Member", "Plan", "Price", "Source", "Starts", "Expires"]}
+              rows={subRows.map((s) => [displayName(people.get(s.profile_id)), s.plan_name, Number(s.price_inr), s.source, s.starts_at.slice(0, 10), s.expires_at.slice(0, 10)])}
+            />
+          }
+        />
         <DataTable
           rows={subRows}
           emptyTitle="No memberships activated yet"

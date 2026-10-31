@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -109,6 +110,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
               ],
             },
           ]}
+          right={<ExportCsvButton filename="brandgills-payout-requests.csv" headers={["Requested", "Creator", "Method", `Amount (${ADMIN_CURRENCY_CODE})`, "Status", "Processed"]} rows={rows.map((r) => [r.requested_at.slice(0, 10), profileById.get(r.creator_id)?.full_name ?? profileById.get(r.creator_id)?.username ?? "Creator", r.payout_method ?? "", Number(r.amount), r.status, r.processed_at ? r.processed_at.slice(0, 10) : ""])} />}
         />
       </div>
 
