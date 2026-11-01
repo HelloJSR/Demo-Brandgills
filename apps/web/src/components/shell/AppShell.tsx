@@ -14,7 +14,7 @@ import { SearchProvider } from "./SearchContext";
 import { SearchPalette } from "./SearchPalette";
 import { AnnouncementBar, type ShellBanner } from "./AnnouncementBar";
 import { IdleLogout } from "./IdleLogout";
-import { MobileTabBar } from "./MobileTabBar";
+import { MobileTabBar, hasMobileTabs, tabsFor } from "./MobileTabBar";
 import { LAST_PORTAL_PATH_KEY } from "@/components/chat/ChatFocusBar";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import type { NavSection } from "@/lib/nav-config";
@@ -296,6 +296,11 @@ function AppShellInner({
   // Chat and the AI Studio open full screen (Teams / WhatsApp style): no portal sidebar or
   // topbar; their own bar has a Back button to the last portal page.
   const focusMode = !isAdmin && /^\/(creator\/chat|brand\/chat|brand\/ai-studio)(\/|$)/.test(pathname);
+  // Phones: a bottom tab bar in every portal (the rest of the menu sits behind "More").
+  const tabs = hasMobileTabs(role)
+    ? tabsFor(role, (href) => navLocks[href] !== "off" && (role !== "admin" || adminCanAccess(adminRole, href)))
+    : [];
+  const showTabBar = tabs.length > 0 && !focusMode;
 
   // Keep the highlighted item in view when the sidebar is taller than the screen.
   useEffect(() => {
@@ -340,7 +345,7 @@ function AppShellInner({
       id="app"
       // Every portal wears the console skin (admin-console.css); shell-admin
       // keeps admin-only pages (e.g. Access Control) scoped to admins.
-      className={["shell-console", isAdmin ? "shell-admin" : "", role === "creator" ? "portal-creator" : role === "brand" ? "portal-brand" : "", focusMode ? "app-focus" : ""].filter(Boolean).join(" ")}
+      className={["shell-console", isAdmin ? "shell-admin" : "", role === "creator" ? "portal-creator" : role === "brand" ? "portal-brand" : "", focusMode ? "app-focus" : "", showTabBar ? "has-tabbar" : ""].filter(Boolean).join(" ")}
       style={{ display: "flex" }}
     >
       {agency && <AgencyLinks />}
@@ -797,8 +802,8 @@ function AppShellInner({
           </Suspense>
           {children}
         </main>
-        {(role === "creator" || role === "brand") && !focusMode && (
-          <MobileTabBar role={role} pathname={pathname} resolve={pub} badges={navBadges} onMore={() => setMobileOpen((v) => !v)} moreOpen={mobileOpen} />
+        {showTabBar && (
+          <MobileTabBar tabs={tabs} pathname={pathname} resolve={pub} badges={navBadges} onMore={() => setMobileOpen((v) => !v)} moreOpen={mobileOpen} />
         )}
         {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}
         {verificationGate && <VerificationGate status={verificationGate} name={name} portal={role === "brand" ? "brand" : "creator"} />}

@@ -362,3 +362,39 @@
     min-width: 600px;
   }
 }
+
+/* ============================================================================
+   PHONES — use the whole width. One rule for every portal (admin, creator, brand,
+   agency, sales): small side gutters and snug cards, so pages read like an app
+   instead of a shrunken desktop page. Chat / AI Studio manage their own padding.
+   ========================================================================== */
+@media (max-width: 680px) {
+  /* the scroll area's own 16px gutter goes; the page wrapper below keeps a slim one */
+  #app:not(.app-focus) .content {
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+  }
+  #app:not(.app-focus) .content > * {
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 12px;
+  }
+  #app:not(.app-focus) .content .card {
+    padding: 14px;
+  }
+  #app:not(.app-focus) .content :is(.grid, .card-grid-auto) {
+    gap: 12px;
+  }
+  #app:not(.app-focus) .content .card-header {
+    margin-bottom: 12px;
+  }
+  /* creator / brand profile header */
+  #app:not(.app-focus) .creator-profile-main {
+    padding: 0 14px 16px;
+  }
+  #app:not(.app-focus) .creator-profile-shell {
+    margin-bottom: 12px;
+    border-radius: 14px;
+  }
+}
