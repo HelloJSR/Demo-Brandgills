@@ -111,6 +111,8 @@ export default async function AdminSocialPage({ searchParams }: { searchParams: 
     { name: "YouTube Data API", ok: !!process.env.YOUTUBE_API_KEY },
     { name: "Meta (Facebook Login)", ok: !!process.env.META_APP_ID && !!process.env.META_APP_SECRET },
     { name: "Instagram Login", ok: !!process.env.INSTAGRAM_APP_ID && !!process.env.INSTAGRAM_APP_SECRET },
+    { name: "TikTok Login", ok: !!process.env.TIKTOK_CLIENT_KEY && !!process.env.TIKTOK_CLIENT_SECRET },
+    { name: "X Login", ok: !!process.env.X_CLIENT_ID && !!process.env.X_CLIENT_SECRET },
     { name: "Scheduled sync (cron)", ok: !!process.env.CRON_SECRET },
   ];
   const counts = all.reduce<Record<Health, number>>((acc, r) => ({ ...acc, [healthOf(r, now)]: acc[healthOf(r, now)] + 1 }), { ok: 0, stale: 0, expired: 0, manual: 0 });

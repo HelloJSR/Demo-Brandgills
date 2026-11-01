@@ -2,10 +2,17 @@
 
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { LIVE_PLATFORMS } from "@/components/creator/SocialPlatformCard";
 import { upsertSocialAccount, connectYoutubeChannel, updateVerifiedStats, type ActionState } from "./actions";
 
 const YOUTUBE = "YouTube";
 const SNAPCHAT = "Snapchat";
+const TIKTOK = "TikTok";
+// Platforms with a login that proves ownership and pulls the numbers in, plus the self-reported fallback.
+const LOGIN_PLATFORMS: Record<string, { href: string }> = {
+  [TIKTOK]: { href: "/api/auth/tiktok/connect" },
+  X: { href: "/api/auth/x/connect" },
+};
 const OAUTH_PLATFORMS = new Set(["Instagram", "Facebook"]);
 
 /** Connect flow for one platform (the platform card it was opened from). */
@@ -17,6 +24,7 @@ export function SocialForm({ platform, code, verified = false, onDone }: { platf
 
   const isYoutube = platform === YOUTUBE;
   const isSnapchat = platform === SNAPCHAT;
+  const login = LIVE_PLATFORMS.includes(platform) ? LOGIN_PLATFORMS[platform] : undefined;
   const isOauth = OAUTH_PLATFORMS.has(platform);
   // Snapchat verified by login: only its numbers are edited here.
   const snapStats = isSnapchat && verified;
@@ -75,6 +83,21 @@ export function SocialForm({ platform, code, verified = false, onDone }: { platf
             </>
           )}
         </div>
+      ) : login && verified ? (
+        <div className="idn-panel">
+          <div className="idn-panel-head">
+            <span className="idn-ic sm">
+              <Icon name="shield" size={16} />
+            </span>
+            <div>
+              <b>Verified with {platform} login</b>
+              <small>Your handle and follower count come straight from {platform}. Log in again to refresh them.</small>
+            </div>
+          </div>
+          <a href={login.href} className="btn btn-secondary">
+            <Icon name="refresh" size={14} /> Refresh from {platform}
+          </a>
+        </div>
       ) : snapStats ? (
         <form action={statsAction}>
           {state?.error && <div className="auth-error">{state.error}</div>}
@@ -120,6 +143,25 @@ export function SocialForm({ platform, code, verified = false, onDone }: { platf
               </div>
               <a href="/api/auth/snapchat/connect" className="btn btn-gold">
                 <Icon name="shield" size={14} /> Verify &amp; connect Snapchat
+              </a>
+              <p className="text-xs text-muted" style={{ margin: "10px 0 0" }}>
+                Or add it below as self-reported.
+              </p>
+            </div>
+          )}
+          {login && (
+            <div className="idn-panel mb-16">
+              <div className="idn-panel-head">
+                <span className="idn-ic sm">
+                  <Icon name="shield" size={16} />
+                </span>
+                <div>
+                  <b>Verify with {platform} login</b>
+                  <small>Log in with {platform} to prove the account is yours — your handle and followers are pulled in automatically, and it can&apos;t be linked to a second BrandGills profile.</small>
+                </div>
+              </div>
+              <a href={login.href} className="btn btn-gold">
+                <Icon name="shield" size={14} /> Verify &amp; connect {platform}
               </a>
               <p className="text-xs text-muted" style={{ margin: "10px 0 0" }}>
                 Or add it below as self-reported.

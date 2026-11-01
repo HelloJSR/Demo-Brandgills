@@ -6,11 +6,17 @@ import { fmtDate, fmtNumber } from "@/lib/format";
 export const SOCIAL_PLATFORMS = ["Instagram", "Facebook", "YouTube", "TikTok", "LinkedIn", "X", "Pinterest", "Snapchat", "Website"] as const;
 export const AUTO_SYNCED_PLATFORMS = new Set<string>(["YouTube", "Instagram", "Facebook"]);
 
+/** Platforms with a working verified connect. Add TikTok / X here once their developer apps are approved. */
+export const LIVE_PLATFORMS: readonly string[] = ["Instagram", "Facebook", "YouTube", "Snapchat"];
+
 /** How a platform gets connected — shown on cards that aren't connected yet. */
 const CONNECT_HINT: Record<string, string> = {
   Instagram: "Verified login",
   Facebook: "Verified login",
   YouTube: "Ownership check",
+  Snapchat: "Verified login",
+  TikTok: "Verified login",
+  X: "Verified login",
 };
 
 export interface SocialAccountView {
@@ -59,9 +65,10 @@ export function SocialPlatformCard({
 }) {
   const connected = !!account;
   const autoSynced = AUTO_SYNCED_PLATFORMS.has(platform);
+  const live = LIVE_PLATFORMS.includes(platform);
 
   return (
-    <div className={`social-account-card social-platform-card ${connected ? "is-connected" : "is-empty"}`} style={{ animationDelay: `${index * 45}ms` }}>
+    <div className={`social-account-card social-platform-card ${connected ? "is-connected" : "is-empty"} ${live ? "is-live" : "is-soon"}`} style={{ animationDelay: `${index * 45}ms` }}>
       <div className="social-account-top">
         <PlatformLogo platform={platform} />
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -94,7 +101,7 @@ export function SocialPlatformCard({
             )}
           </>
         ) : (
-          <span className="social-hint">{CONNECT_HINT[platform] ?? "Self-reported"}</span>
+          <span className="social-hint">{live ? (CONNECT_HINT[platform] ?? "Self-reported") : "Self-reported · live login soon"}</span>
         )}
       </div>
 

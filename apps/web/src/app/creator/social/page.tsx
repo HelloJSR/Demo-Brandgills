@@ -2,12 +2,41 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
-import { SocialPlatformCard, SOCIAL_PLATFORMS } from "@/components/creator/SocialPlatformCard";
+import { SocialPlatformCard, SOCIAL_PLATFORMS, LIVE_PLATFORMS } from "@/components/creator/SocialPlatformCard";
 import { ConnectPlatform } from "./ConnectPlatform";
 import { refreshYoutubeChannel, refreshMetaAccount } from "./actions";
 import { findStaleAccounts } from "@/lib/social-health";
 import { ReconnectBanner } from "@/components/creator/ReconnectBanner";
 import { ownershipCode } from "@/lib/identity";
+
+type AccountRow = { id: string; handle: string; followers: number; engagement: number; last_synced_at: string | null; ownership_verified: boolean };
+
+function SocialGroup({ title, sub, platforms, accounts, profileId, startIndex }: { title: string; sub: string; platforms: string[]; accounts: Map<string, AccountRow>; profileId: string; startIndex: number }) {
+  const code = ownershipCode(profileId);
+  return (
+    <section className="social-group">
+      <div className="social-group-head">
+        <b>{title}</b>
+        <span>{sub}</span>
+      </div>
+      <div className="social-accounts-grid mb-16">
+        {platforms.map((platform, i) => {
+          const a = accounts.get(platform);
+          return (
+            <SocialPlatformCard
+              key={platform}
+              platform={platform}
+              account={a}
+              index={startIndex + i}
+              refreshAction={a ? (platform === "YouTube" ? refreshYoutubeChannel.bind(null, a.id, a.handle) : refreshMetaAccount.bind(null, a.id)) : undefined}
+              connectSlot={<ConnectPlatform platform={platform} code={code} connected={!!a} verified={!!a?.ownership_verified} />}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export default async function CreatorSocialPage({
   searchParams,
@@ -27,7 +56,9 @@ export default async function CreatorSocialPage({
     ? ((await supabase.from("social_accounts").select("id, platform, handle, followers, engagement, last_synced_at").eq("creator_id", profile.id).order("followers", { ascending: false })).data ?? []).map((a) => ({ ...a, ownership_verified: false }))
     : (full.data ?? []);
 
-  const byPlatform = new Map(accounts.map((a) => [a.platform, a]));
+  const byPlatform = new Map<string, AccountRow>(accounts.map((a) => [a.platform, a]));
+  const livePlatforms = SOCIAL_PLATFORMS.filter((p) => LIVE_PLATFORMS.includes(p));
+  const soonPlatforms = SOCIAL_PLATFORMS.filter((p) => !LIVE_PLATFORMS.includes(p));
 
   return (
     <div>
@@ -70,22 +101,8 @@ export default async function CreatorSocialPage({
           {byPlatform.size} of {SOCIAL_PLATFORMS.length} connected
         </span>
       </div>
-      <div className="social-accounts-grid mb-16">
-        {SOCIAL_PLATFORMS.map((platform, i) => {
-          const a = byPlatform.get(platform);
-          const code = ownershipCode(profile.id);
-          return (
-            <SocialPlatformCard
-              key={platform}
-              platform={platform}
-              account={a}
-              index={i}
-              refreshAction={a ? (platform === "YouTube" ? refreshYoutubeChannel.bind(null, a.id, a.handle) : refreshMetaAccount.bind(null, a.id)) : undefined}
-              connectSlot={<ConnectPlatform platform={platform} code={code} connected={!!a} verified={!!a?.ownership_verified} />}
-            />
-          );
-        })}
-      </div>
+      <SocialGroup title="Connect now" sub="Verified login — these channels are confirmed as yours." platforms={livePlatforms} accounts={byPlatform} profileId={profile.id} startIndex={0} />
+      <SocialGroup title="More platforms" sub="Live login is on its way. For now you can add them yourself — they show as self-reported." platforms={soonPlatforms} accounts={byPlatform} profileId={profile.id} startIndex={livePlatforms.length} />
     </div>
   );
 }

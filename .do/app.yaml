@@ -50,6 +50,24 @@ services:
       - key: INSTAGRAM_REDIRECT_URI
         scope: RUN_AND_BUILD_TIME
         type: SECRET
+      - key: TIKTOK_CLIENT_KEY
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: TIKTOK_CLIENT_SECRET
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: TIKTOK_REDIRECT_URI
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: X_CLIENT_ID
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: X_CLIENT_SECRET
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
+      - key: X_REDIRECT_URI
+        scope: RUN_AND_BUILD_TIME
+        type: SECRET
       - key: META_TUNNEL_BASE_URL
         scope: RUN_AND_BUILD_TIME
         type: SECRET

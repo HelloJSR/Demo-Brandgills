@@ -14,6 +14,7 @@ import { SearchProvider } from "./SearchContext";
 import { SearchPalette } from "./SearchPalette";
 import { AnnouncementBar, type ShellBanner } from "./AnnouncementBar";
 import { IdleLogout } from "./IdleLogout";
+import { MobileTabBar } from "./MobileTabBar";
 import { LAST_PORTAL_PATH_KEY } from "@/components/chat/ChatFocusBar";
 import { NAV_CONFIG, ROLE_LABEL } from "@/lib/nav-config";
 import type { NavSection } from "@/lib/nav-config";
@@ -796,6 +797,9 @@ function AppShellInner({
           </Suspense>
           {children}
         </main>
+        {(role === "creator" || role === "brand") && !focusMode && (
+          <MobileTabBar role={role} pathname={pathname} resolve={pub} badges={navBadges} onMore={() => setMobileOpen((v) => !v)} moreOpen={mobileOpen} />
+        )}
         {idleTimeoutMinutes ? <IdleLogout minutes={idleTimeoutMinutes} /> : null}
         {verificationGate && <VerificationGate status={verificationGate} name={name} portal={role === "brand" ? "brand" : "creator"} />}
         {!verificationGate && membershipGate && <VerificationGate kind="membership" status="unverified" name={name} portal={role === "creator" ? "creator" : "brand"} />}

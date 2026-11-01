@@ -880,12 +880,74 @@
   .db-tiles {
     grid-template-columns: 1fr 1fr;
   }
-  .db-orbit {
-    transform: scale(0.8);
-  }
-  .db-float.f2,
-  .db-float.f3 {
+  .db-float {
     display: none;
+  }
+}
+/* Phones: feel like an app — tighter spacing, a compact hero and thumb-sized buttons. */
+@media (max-width: 680px) {
+  .db {
+    gap: 16px;
+  }
+  .db-hero {
+    gap: 8px;
+    padding: 20px 16px 14px;
+    border-radius: 16px;
+  }
+  .db-hero h1 {
+    margin: 10px 0 6px;
+    font-size: 27px;
+  }
+  .db-role {
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+  .db-lead {
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .db-cta {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .db-cta .db-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 13px;
+  }
+  .db-hero-visual {
+    min-height: 0;
+    padding: 4px 0 0;
+  }
+  .db-orbit {
+    width: 190px;
+    height: 190px;
+    transform: none;
+  }
+  .db-ring.r2 {
+    inset: 16px;
+  }
+  .db-photo {
+    width: 130px;
+    height: 130px;
+  }
+  .db-card,
+  .db-section {
+    border-radius: 14px;
+  }
+  .db-head {
+    margin-bottom: 10px;
+  }
+  .db-head h2 {
+    font-size: 21px;
+  }
+  .db-btn {
+    min-height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
