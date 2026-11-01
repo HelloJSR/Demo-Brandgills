@@ -4,7 +4,7 @@ import { Fragment, useEffect, useOptimistic, useRef, useState, type ReactNode } 
 import Link from "next/link";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot } from "@/lib/actions/collaboration";
 import { createClient } from "@/lib/supabase/client";
 import { StageBadge } from "@/components/collaboration/StageBadge";
@@ -101,6 +101,10 @@ export function ChatThreadView({
   const isClosed = CLOSED_STAGES.has(thread.stage);
   const router = useRouter();
   const [panelOpen, setPanelOpen] = useState(true);
+  // Phones: the profile / progress panel is a full-screen sheet opened from the header.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const pathname = usePathname();
+  const listHref = pathname.replace(/\/chat\/.*$/, "/chat");
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
   const [showSendAgreement, setShowSendAgreement] = useState(false);
   const [messages, addOptimisticMessage] = useOptimistic<OptimisticChatMessageRow[], OptimisticChatMessageRow>(
@@ -142,17 +146,28 @@ export function ChatThreadView({
     <>
       <div className="chat-thread">
         <div className="chat-thread-header">
-          <div className="chat-thread-header-main">
+          <Link href={listHref} className="chat-thread-back" aria-label="Back to chats">
+            <Icon name="chevronLeft" size={22} />
+          </Link>
+          <button
+            type="button"
+            className="chat-thread-header-main"
+            onClick={() => {
+              setPanelOpen(true);
+              setSheetOpen(true);
+            }}
+            aria-label={`${thread.otherPartyName} — deal details`}
+          >
             <div className="avatar sz-36">
               {thread.otherPartyAvatarUrl ? <Image src={thread.otherPartyAvatarUrl} alt={thread.otherPartyName} fill sizes="36px" /> : <Icon name="creators" size={16} />}
             </div>
             <div>
               <div className="chat-thread-title">{thread.otherPartyName}</div>
               <div className="chat-online-status">
-                <span className="chat-online-dot" /> Online
+                <span className="chat-online-dot" /> {thread.campaignTitle ? thread.campaignTitle : "Online"}
               </div>
             </div>
-          </div>
+          </button>
           <div className="chat-thread-header-actions">
             <button type="button" className="icon-btn" title="More">
               <Icon name="moreHoriz" size={15} />
@@ -573,11 +588,14 @@ export function ChatThreadView({
       )}
 
       {panelOpen ? (
-      <div className="chat-context-panel">
+      <div className={`chat-context-panel${sheetOpen ? " is-sheet" : ""}`}>
         <button
           type="button"
           className="chat-context-collapse-btn"
-          onClick={() => setPanelOpen(false)}
+          onClick={() => {
+            setPanelOpen(false);
+            setSheetOpen(false);
+          }}
           title="Minimize profile panel"
           aria-label="Minimize profile panel"
         >

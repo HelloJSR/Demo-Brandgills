@@ -9,6 +9,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { fmtRelativeTime } from "@/lib/format";
 import { isAgencyPath, toAgencyPath, toBrandPath } from "@/lib/portal-path";
+import { COLLAB_STAGE_LABEL } from "@brandgills/shared";
 import type { ChatConversation, ChatStats } from "@/lib/chat-data";
 
 const TERMINAL_STAGES = new Set(["declined", "cancelled", "completion", "rating"]);
@@ -118,6 +119,12 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
                     {c.lastMessageAt && <span className="chat-conv-time">{fmtRelativeTime(c.lastMessageAt)}</span>}
                   </div>
                   <div className="chat-conv-preview">{c.lastMessage || "No messages yet"}</div>
+                  {(c.campaignTitle || c.stage) && (
+                    <div className="chat-conv-deal">
+                      <span className="chat-conv-campaign">{c.campaignTitle ?? "Collaboration"}</span>
+                      <span className="chat-conv-stage">{COLLAB_STAGE_LABEL[c.stage] ?? c.stage}</span>
+                    </div>
+                  )}
                 </div>
                 {c.unread && <span className="chat-conv-unread-dot" aria-label="Unread" />}
               </Link>
