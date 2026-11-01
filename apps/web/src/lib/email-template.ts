@@ -60,14 +60,19 @@ const paragraphs = (body: string[]) =>
 
 /**
  * The address e-mail links point to: EMAIL_LINK_BASE, else the app's public
- * address (NEXT_PUBLIC_SITE_URL / NEXT_PUBLIC_APP_URL). Never localhost, plain
- * http or a bare IP — mail apps treat links like that as phishing — so a local
- * server falls back to https://brandgills.ai.
+ * address (NEXT_PUBLIC_SITE_URL / NEXT_PUBLIC_APP_URL), else the app itself at
+ * https://app.brandgills.ai. Never localhost, plain http or a bare IP — mail apps
+ * treat links like that as phishing — and never the marketing site
+ * (brandgills.ai / www.brandgills.ai, WordPress), which has none of the app's
+ * pages: a "View your profile" button there lands on its 404.
  */
+export const APP_URL = "https://app.brandgills.ai";
 export function siteUrl(): string {
   const candidates = [process.env.EMAIL_LINK_BASE, process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_APP_URL];
-  const usable = candidates.find((u) => !!u && /^https:\/\//.test(u) && !/localhost|127\.0\.0\.1|\/\/\d+\.\d+\.\d+\.\d+/.test(u));
-  return (usable ?? "https://brandgills.ai").replace(/\/$/, "");
+  const usable = candidates.find(
+    (u) => !!u && /^https:\/\//.test(u) && !/localhost|127\.0\.0\.1|\/\/\d+\.\d+\.\d+\.\d+/.test(u) && !/^https:\/\/(www\.)?brandgills\.ai\/?$/i.test(u.trim()),
+  );
+  return (usable ?? APP_URL).replace(/\/$/, "");
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
