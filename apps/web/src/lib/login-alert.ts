@@ -20,7 +20,8 @@ export async function recordSignIn(profileId: string, userAgent: string | null, 
     const { data } = await db.from("profiles").select("metadata").eq("id", profileId).maybeSingle();
     const metadata = (data?.metadata ?? {}) as Record<string, unknown>;
     const previous = typeof metadata.last_login_device === "string" ? metadata.last_login_device : null;
-    if (previous !== device) await db.from("profiles").update({ metadata: { ...metadata, last_login_device: device } }).eq("id", profileId);
+    // last_login_at feeds the trial "likely to buy" score (lib/trial.ts).
+    await db.from("profiles").update({ metadata: { ...metadata, last_login_device: device, last_login_at: new Date().toISOString() } }).eq("id", profileId);
     if (!previous || previous === device) return;
     await notifyProfile(profileId, {
       category: "account",

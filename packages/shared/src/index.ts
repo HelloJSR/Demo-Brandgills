@@ -88,10 +88,10 @@ export const ADMIN_ROLE_META: Record<AdminRole, { label: string; desc: string }>
 };
 const ADMIN_ALWAYS = ["/admin/dashboard", "/admin/notifications"];
 const ADMIN_ROLE_PATHS: Record<Exclude<AdminRole, "super">, string[]> = {
-  operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements"],
-  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/bank-transfers", "/admin/invoices", "/admin/memberships", "/admin/coupons", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/exports", "/admin/collaborations"],
-  support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/campaigns"],
-  content: ["/admin/announcements", "/admin/content", "/admin/support"],
+  operations: ["/admin/users", "/admin/approvals", "/admin/verifications", "/admin/reviews", "/admin/campaigns", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/social", "/admin/google-reviews", "/admin/support", "/admin/announcements", "/admin/tutorials"],
+  finance: ["/admin/users", "/admin/transactions", "/admin/withdrawals", "/admin/bank-transfers", "/admin/invoices", "/admin/memberships", "/admin/coupons", "/admin/trial", "/admin/pricing", "/admin/sales", "/admin/reports", "/admin/exports", "/admin/collaborations", "/admin/tutorials"],
+  support: ["/admin/users", "/admin/support", "/admin/collaborations", "/admin/chats", "/admin/agreements", "/admin/deliverables", "/admin/campaigns", "/admin/tutorials"],
+  content: ["/admin/announcements", "/admin/content", "/admin/support", "/admin/tutorials"],
 };
 export function adminCanAccess(role: AdminRole | null | undefined, pathname: string): boolean {
   if (!role || role === "super") return true;

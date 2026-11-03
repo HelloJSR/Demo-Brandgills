@@ -20,9 +20,21 @@ export function parsePlanLimits(raw: unknown): PlanLimits {
   return out;
 }
 
+/** How a cap counts: over the whole membership (default), or per day / per week (Admin → Trial Version). */
+export type LimitPeriod = "total" | "day" | "week";
+export function parseLimitPeriods(raw: unknown): Record<string, LimitPeriod> {
+  const out: Record<string, LimitPeriod> = {};
+  const per = raw && typeof raw === "object" ? (raw as Record<string, unknown>).limit_per : null;
+  if (!per || typeof per !== "object") return out;
+  for (const [key, v] of Object.entries(per as Record<string, unknown>)) if (key in PLAN_LIMITS && (v === "day" || v === "week")) out[key] = v;
+  return out;
+}
+const PERIOD_TEXT: Record<LimitPeriod, string> = { total: "per membership period", day: "per day", week: "per week" };
+
 export interface ActivePlan {
   name: string;
   limits: PlanLimits;
+  periods: Record<string, LimitPeriod>;
   /** Start of the current membership period. */
   since: Date;
   expiresAt: Date;
@@ -46,8 +58,16 @@ export const activePlan = cache(async (profileId: string): Promise<ActivePlan | 
     .limit(1)
     .maybeSingle();
   const since = sub ? new Date(sub.starts_at) : new Date(expiresAt.getTime() - (plan?.duration_days ?? 30) * 86_400_000);
-  return { name: profile.membership_plan, limits: parsePlanLimits(plan?.access), since, expiresAt };
+  return { name: profile.membership_plan, limits: parsePlanLimits(plan?.access), periods: parseLimitPeriods(plan?.access), since, expiresAt };
 });
+
+/** Where counting starts for a cap: the membership start, or the last day / week of it. */
+function countFrom(plan: ActivePlan, key: string): Date {
+  const per = plan.periods[key];
+  if (!per) return plan.since;
+  const back = new Date(Date.now() - (per === "day" ? 1 : 7) * 86_400_000);
+  return back > plan.since ? back : plan.since;
+}
 
 async function countUsage(key: string, profileId: string, since: Date): Promise<number> {
   const admin = createAdminClient();
@@ -94,7 +114,7 @@ async function countUsage(key: string, profileId: string, since: Date): Promise<
 export async function limitUsage(profileId: string, key: string): Promise<{ used: number; limit: number | null }> {
   const plan = await activePlan(profileId);
   const now = new Date();
-  const since = plan?.since ?? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const since = plan ? countFrom(plan, key) : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   return { used: await countUsage(key, profileId, since), limit: plan?.limits[key] ?? null };
 }
 
@@ -106,11 +126,12 @@ export async function checkPlanLimit(profileId: string, key: string, adding = 1)
   const plan = await activePlan(profileId);
   const limit = plan?.limits[key];
   if (!plan || !limit) return { ok: true };
-  const used = await countUsage(key, profileId, plan.since);
+  const used = await countUsage(key, profileId, countFrom(plan, key));
   if (used + adding <= limit) return { ok: true };
+  const per = PERIOD_TEXT[plan.periods[key] ?? "total"];
   return {
     ok: false,
-    error: `Your ${plan.name} plan includes up to ${limit.toLocaleString("en-IN")} ${PLAN_LIMITS[key].noun} per membership period and you've used ${used.toLocaleString("en-IN")}. Renew or upgrade your plan to add more.`,
+    error: `Your ${plan.name} plan includes up to ${limit.toLocaleString("en-IN")} ${PLAN_LIMITS[key].noun} ${per} and you've used ${used.toLocaleString("en-IN")}. ${plan.periods[key] ? "Try again later, or upgrade your plan to add more." : "Renew or upgrade your plan to add more."}`,
   };
 }
 
@@ -127,7 +148,7 @@ export async function planUsage(profileId: string): Promise<PlanUsageRow[]> {
   if (!plan) return [];
   const rows: PlanUsageRow[] = [];
   for (const [key, limit] of Object.entries(plan.limits)) {
-    rows.push({ key, noun: PLAN_LIMITS[key].noun, used: await countUsage(key, profileId, plan.since), limit });
+    rows.push({ key, noun: PLAN_LIMITS[key].noun, used: await countUsage(key, profileId, countFrom(plan, key)), limit });
   }
   return rows;
 }

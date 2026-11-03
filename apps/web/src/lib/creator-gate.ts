@@ -18,9 +18,9 @@ export function creatorGateApplies(createdAt: string | null | undefined): boolea
   return Number.isFinite(created) && Number.isFinite(from) && created >= from;
 }
 
-/** The one creator section a not-yet-verified creator can open. */
+/** What a not-yet-verified creator can open: Verification, and the Learn tutorials. */
 export function isGateAllowedPath(pathname: string): boolean {
-  return pathname === VERIFICATION_PATH || pathname.startsWith(`${VERIFICATION_PATH}/`);
+  return [VERIFICATION_PATH, "/creator/learn"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 export type GateStatus = "unverified" | "pending" | "rejected";
@@ -30,8 +30,9 @@ export type GateStatus = "unverified" | "pending" | "rejected";
 // section of the brand portal; every other panel stays locked.
 export const BRAND_VERIFICATION_PATH = "/brand/verification";
 
+/** Verification, and the Learn tutorials, stay open while a brand waits for approval. */
 export function isBrandGateAllowedPath(pathname: string): boolean {
-  return pathname === BRAND_VERIFICATION_PATH || pathname.startsWith(`${BRAND_VERIFICATION_PATH}/`);
+  return [BRAND_VERIFICATION_PATH, "/brand/learn"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /** The one section a not-yet-verified creator / brand can open. */

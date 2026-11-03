@@ -23,7 +23,7 @@ import { inferCountryFromMobile } from "@/lib/currency";
 // Accounts created before the signup country existed fall back to their mobile prefix.
 const withCountry = (p: Profile): Profile => (p.country ? p : { ...p, country: inferCountryFromMobile(p.mobile) });
 
-const fetchCurrentProfile = cache(async (): Promise<Profile | null> => {
+export const fetchCurrentProfile = cache(async (): Promise<Profile | null> => {
   const headerList = await headers();
   const fromMiddleware = headerList.get(PROFILE_HEADER);
   if (fromMiddleware) {

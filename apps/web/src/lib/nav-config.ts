@@ -76,6 +76,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "",
       items: [
         { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
+        { id: "learn", label: "Learn", icon: "video", href: "/creator/learn" },
         { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
       ],
     },
@@ -133,6 +134,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "team", label: "Team", icon: "users", href: "/brand/team" },
         { id: "clients", label: "Client Brands", icon: "building", href: "/brand/clients" },
         { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
+        { id: "learn", label: "Learn", icon: "video", href: "/brand/learn" },
         { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
       ],
     },
@@ -200,6 +202,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "memberships", label: "Membership Plans", icon: "loyalty", href: "/admin/memberships" },
         { id: "coupons", label: "Membership Coupons", icon: "star", href: "/admin/coupons" },
+        { id: "trial", label: "Trial Version", icon: "clock", href: "/admin/trial" },
         { id: "pricing", label: "Credits & Commission", icon: "target", href: "/admin/pricing" },
         { id: "access", label: "Access Control", icon: "lock", href: "/admin/access" },
       ],
@@ -214,6 +217,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Content & Support",
       items: [
         { id: "announcements", label: "Announcements", icon: "marketing", href: "/admin/announcements" },
+        { id: "tutorials", label: "Tutorials", icon: "video", href: "/admin/tutorials" },
         { id: "support", label: "Support Desk", icon: "chat", href: "/admin/support" },
       ],
     },
@@ -259,6 +263,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Account",
       items: [
         { id: "notifications", label: "Notifications", icon: "bell", href: "/sales/notifications" },
+        { id: "learn", label: "Learn", icon: "video", href: "/sales/learn" },
         { id: "support", label: "Help & Support", icon: "chat", href: "/sales/support" },
         { id: "profile", label: "Profile & Payouts", icon: "settings", href: "/sales/profile" },
       ],

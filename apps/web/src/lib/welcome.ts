@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyProfile } from "@/lib/notify";
+import { startTrial } from "@/lib/trial";
 
 /**
  * A new account has just confirmed its e-mail: welcome the user (or tell them
@@ -46,6 +47,8 @@ export async function welcomeNewAccount(profileId: string): Promise<void> {
       emailSubject: "Welcome to BrandGills",
       emailBody: `Hi ${name},\n\nWelcome to BrandGills — your account is ready. Complete your profile so ${role === "creator" ? "brands can find you" : "creators can see who you are"}, then explore what's waiting for you.`,
     });
+    // Admin → Trial Version: a free trial at sign-up, when it is switched on.
+    await startTrial(profileId, "signup");
   } catch {
     // A welcome e-mail failing must never block sign-up.
   }

@@ -169,6 +169,8 @@ export function AppShell(props: {
   systemStatus?: { connected: number; total: number };
   /** Extra control shown in the top bar, before the status pill (admin location picker). */
   topbarExtra?: ReactNode;
+  /** Tutorials: the floating "Watch how" button for the current page. */
+  help?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -203,6 +205,7 @@ function AppShellInner({
   navLabels,
   systemStatus,
   topbarExtra,
+  help,
   children,
 }: {
   workspace?: { currentId: string; options: SwitcherOption[]; canAddClient: boolean };
@@ -236,6 +239,8 @@ function AppShellInner({
   navLabels?: Record<string, string>;
   systemStatus?: { connected: number; total: number };
   topbarExtra?: ReactNode;
+  /** Tutorials: the floating "Watch how" button for the current page. */
+  help?: ReactNode;
   children: ReactNode;
 }) {
   const rawPathname = usePathname();
@@ -802,6 +807,7 @@ function AppShellInner({
           </Suspense>
           {children}
         </main>
+        {help}
         {showTabBar && (
           <MobileTabBar tabs={tabs} pathname={pathname} resolve={pub} badges={navBadges} onMore={() => setMobileOpen((v) => !v)} moreOpen={mobileOpen} />
         )}

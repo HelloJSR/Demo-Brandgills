@@ -5,6 +5,8 @@ import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
 import { getShellExtras } from "@/lib/shell-extras";
 import { getSalesLocation, SALES_LOCATION_COOKIE } from "@/lib/admin/location";
 import { AdminLocationFilter } from "@/components/admin/AdminLocationFilter";
+import { WatchHowMount } from "@/components/learn/LearnServer";
+import { getTutorialSettings } from "@/lib/tutorials";
 
 // Sales portal (§4.22) — same console chrome as the Admin Portal.
 export default async function SalesLayout({ children }: { children: ReactNode }) {
@@ -35,6 +37,8 @@ export default async function SalesLayout({ children }: { children: ReactNode })
       country={profile.country}
       notifications={notifications}
       navBadges={{ commissions: pendingCommissions ?? 0 }}
+      navLocks={(await getTutorialSettings()).panels.sales.learn ? undefined : { "/sales/learn": "off" }}
+      help={<WatchHowMount profile={profile} />}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}

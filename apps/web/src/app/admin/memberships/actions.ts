@@ -98,6 +98,12 @@ export async function savePlanAccess(planId: string, _prev: AdminActionState, fo
 
   const { data: before } = await createAdminClient().from("membership_plans").select("name, access").eq("id", planId).maybeSingle();
   if (!before) return { error: "Plan not found." };
+  // A trial plan (Admin → Trial Version) keeps its trial settings next to the access rules.
+  const prev = (before.access ?? {}) as Record<string, unknown>;
+  if (prev.trial) toSave.trial = prev.trial;
+  if (prev.standard) toSave.standard = prev.standard;
+  if (prev.days) toSave.days = prev.days;
+  if (prev.limit_per) toSave.limit_per = prev.limit_per;
   const { error } = await createAdminClient().from("membership_plans").update({ access: toSave }).eq("id", planId);
   if (error) {
     return { error: /access/.test(error.message) ? "Plan access isn't ready yet (run migration 0059)." : error.message };
@@ -105,6 +111,7 @@ export async function savePlanAccess(planId: string, _prev: AdminActionState, fo
 
   await logAdminAction(admin.id, "membership_plan.access", { entityType: "membership_plan", entityId: planId, metadata: { plan: before.name, before: before.access, after: toSave } });
   revalidatePath("/admin/memberships");
+  revalidatePath("/admin/trial");
   revalidatePath(`/admin/memberships/${planId}/access`);
   revalidatePath("/creator", "layout");
   revalidatePath("/brand", "layout");

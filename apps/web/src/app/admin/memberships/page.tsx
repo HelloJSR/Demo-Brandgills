@@ -14,6 +14,7 @@ import { fmtDate, fmtAdmin, nowMs } from "@/lib/format";
 import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
 import { AUDIENCE_LABEL } from "./fields";
+import { isTrialPlanName } from "@/lib/trial";
 
 type Search = { from?: string; to?: string; range?: string };
 
@@ -33,7 +34,8 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
     ),
     geoPeople(supabase.from("profiles").select("membership_plan, membership_expires_at").gt("membership_expires_at", nowIso).limit(10000), geo),
   ]);
-  const planRows = (plans ?? []) as MembershipPlan[];
+  // Free-trial plans are managed on Admin → Trial Version.
+  const planRows = ((plans ?? []) as MembershipPlan[]).filter((p) => !isTrialPlanName(p.name));
   const subRows = (subs ?? []) as { id: string; profile_id: string; plan_name: string; price_inr: number; source: string; starts_at: string; expires_at: string; created_at: string }[];
   const people = await getProfilesMap(subRows.map((s) => s.profile_id));
   const members = (activeMembers ?? []) as { membership_plan: string | null; membership_expires_at: string }[];

@@ -41,13 +41,41 @@ export function parsePlanAccess(raw: unknown): PlanAccess {
   return out;
 }
 
+/**
+ * "Only for the first N days" (Admin → Trial Version): function → days from the
+ * start of the membership. Stored in membership_plans.access under "days".
+ */
+export function parsePlanDays(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  const days = raw && typeof raw === "object" ? (raw as Record<string, unknown>).days : null;
+  if (!days || typeof days !== "object") return out;
+  for (const [key, v] of Object.entries(days as Record<string, unknown>)) {
+    const n = Math.round(Number(v));
+    if ((FEATURE_KEYS.includes(key) || RULE_KEYS.has(key)) && Number.isFinite(n) && n >= 1 && n <= 365) out[key] = n;
+  }
+  return out;
+}
+
 /** The overrides of the plan this user is on right now ({} with no active plan). One lookup per request. */
 export const activePlanAccess = cache(async (profileId: string): Promise<PlanAccess> => {
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("membership_plan, membership_expires_at").eq("id", profileId).maybeSingle();
   if (!profile?.membership_plan || !profile.membership_expires_at || new Date(profile.membership_expires_at).getTime() <= Date.now()) return {};
-  const { data: plan } = await admin.from("membership_plans").select("access").eq("name", profile.membership_plan).limit(1).maybeSingle();
-  return parsePlanAccess(plan?.access);
+  const { data: plan } = await admin.from("membership_plans").select("access, duration_days").eq("name", profile.membership_plan).limit(1).maybeSingle();
+  const access = parsePlanAccess(plan?.access);
+  const days = parsePlanDays(plan?.access);
+  if (!Object.keys(days).length) return access;
+  // Functions that only last the first few days close once those days are over.
+  const { data: sub } = await admin.from("membership_subscriptions").select("starts_at").eq("profile_id", profileId).lte("starts_at", new Date().toISOString()).gt("expires_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(1).maybeSingle();
+  const start = sub ? new Date(sub.starts_at).getTime() : new Date(profile.membership_expires_at).getTime() - (plan?.duration_days ?? 30) * 86_400_000;
+  const dayNow = (Date.now() - start) / 86_400_000;
+  for (const [key, n] of Object.entries(days)) {
+    if (dayNow < n) continue;
+    // A lock point goes back to its normal price; a screen or action is switched off.
+    if (RULE_KEYS.has(key)) delete access[key];
+    else access[key] = { mode: "off", credits: 0 };
+  }
+  return access;
 });
 
 /**

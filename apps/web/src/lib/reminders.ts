@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyProfile, type NotifyInput } from "@/lib/notify";
+import { getTrialPlans, isTrialPlanName, runTrialJobs } from "@/lib/trial";
 
 // The daily reminders (run by /api/cron/reminders). Each one is recorded in
 // email_reminders (migration 0075) before it goes out, so a person never gets
@@ -26,8 +27,10 @@ async function remind(db: Db, profileId: string, key: string, n: NotifyInput): P
 
 async function memberships(db: Db, now: Date): Promise<number> {
   let sent = 0;
+  const trialPlans = await getTrialPlans();
   const windows: { from: number; to: number; tag: string }[] = [
     { from: 6 * DAY, to: 7 * DAY, tag: "7d" },
+    { from: 2 * DAY, to: 3 * DAY, tag: "3d" },
     { from: 0, to: DAY, tag: "1d" },
     { from: -DAY, to: 0, tag: "ended" },
   ];
@@ -42,6 +45,39 @@ async function memberships(db: Db, now: Date): Promise<number> {
     for (const p of (data ?? []) as { id: string; account_type: string; membership_plan: string; membership_expires_at: string }[]) {
       const ends = nice(p.membership_expires_at);
       const link = `/${portal(p.account_type)}/${p.account_type === "creator" ? "wallet" : "membership"}`;
+      // Free trials (Admin → Trial Version): 3 days before, the last day and when it ends — with the plans.
+      const trial = isTrialPlanName(p.membership_plan);
+      if (trial ? w.tag === "7d" : w.tag === "3d") continue;
+      if (trial) {
+        // Each trial reminder can be switched off on Admin → Trial Version.
+        const rem = Object.values(trialPlans).find((t) => t?.name === p.membership_plan)?.config.remind;
+        if (rem && ((w.tag === "3d" && !rem.d3) || (w.tag === "1d" && !rem.last) || (w.tag === "ended" && !rem.end))) continue;
+        const t: NotifyInput =
+          w.tag === "ended"
+            ? {
+                category: "payment",
+                title: "Your free trial has ended",
+                sub: "Pick a plan to keep everything you were using.",
+                link,
+                eyebrow: "Free trial",
+                emailSubject: "Your BrandGills free trial has ended",
+                emailBody: `Your free trial ended on ${ends}. Your account and everything you created are still here — choose a plan to keep using the features that came with the trial.`,
+                ctaLabel: "See plans",
+              }
+            : {
+                category: "payment",
+                title: `Your free trial ends ${w.tag === "1d" ? "tomorrow" : "in 3 days"}`,
+                sub: `It ends on ${ends}. Pick a plan to keep going without a break.`,
+                link,
+                eyebrow: "Free trial",
+                emailSubject: `Your BrandGills free trial ends ${w.tag === "1d" ? "tomorrow" : "in 3 days"}`,
+                emailBody: `Your free trial ends on ${ends}. Choose a plan before then to keep the features you've been using, without a break.`,
+                details: [{ label: "Ends on", value: ends }],
+                ctaLabel: "See plans",
+              };
+        if (await remind(db, p.id, `trial-${w.tag}:${p.membership_expires_at.slice(0, 10)}`, t)) sent++;
+        continue;
+      }
       const n: NotifyInput =
         w.tag === "ended"
           ? {
@@ -272,6 +308,7 @@ export async function runDailyReminders(): Promise<Record<string, number | strin
     ["deliverables", deliverables],
     ["campaignDeadlines", campaignDeadlines],
     ["unfinishedProfiles", unfinishedProfiles],
+    ["trials", (d) => runTrialJobs(d)],
   ];
   for (const [name, job] of jobs) {
     try {

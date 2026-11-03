@@ -9,6 +9,8 @@ import { getShellExtras } from "@/lib/shell-extras";
 import { navFeatureLocks } from "@/lib/features";
 import { creatorGateApplies, type GateStatus } from "@/lib/creator-gate";
 import { creatorNeedsMembership } from "@/lib/brand-membership";
+import { WatchHowMount } from "@/components/learn/LearnServer";
+import { getTutorialSettings } from "@/lib/tutorials";
 
 export default async function CreatorLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("creator");
@@ -68,12 +70,13 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}
-      navLocks={navLocks}
+      navLocks={(await getTutorialSettings()).panels.creator.learn ? navLocks : { ...navLocks, "/creator/learn": "off" }}
       verificationGate={verificationGate}
       membershipGate={creatorNeedsMembership(profile)}
       banners={extras.banners}
       idleTimeoutMinutes={extras.idleTimeoutMinutes}
       branding={extras.branding}
+      help={<WatchHowMount profile={profile} />}
     >
       {children}
     </AppShell>

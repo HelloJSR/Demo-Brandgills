@@ -10,6 +10,7 @@ import { dashboardPathFor, type AccountStatus, type AccountType, type Profile } 
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
 import { sendPasswordResetLinkTo, setTemporaryPassword } from "@/lib/password-reset";
+import { startTrial } from "@/lib/trial";
 
 // Every status change an admin can make, and which statuses it's valid from
 // (proposal §4.1: approve, reject, suspend, request info, deactivate).
@@ -70,6 +71,9 @@ export async function changeAccountStatus(userId: string, transition: string, _p
     notes: reason || null,
     metadata: { from: target.status, to: rule.to },
   });
+
+  // Admin → Trial Version: approved accounts get their free trial now (if it starts at sign-up or approval).
+  if (transition === "approve") await startTrial(userId, "approval");
 
   const msg = USER_MESSAGES[transition];
   await notifyUser(userId, {

@@ -14,6 +14,8 @@ import { missingRequired, requirementsFor, uploadedDocs } from "@/lib/verificati
 import type { GateStatus } from "@/lib/creator-gate";
 import { brandNeedsMembership } from "@/lib/brand-membership";
 import { isAgencyPortal, orgLabel } from "@/lib/portal";
+import { WatchHowMount } from "@/components/learn/LearnServer";
+import { getTutorialSettings, panelOf } from "@/lib/tutorials";
 
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("brand");
@@ -46,6 +48,9 @@ export default async function BrandLayout({ children }: { children: ReactNode })
   // Client brands are run from the agency's own workspace.
   const agencyHome = !actor && canManageClients(profile);
   if (!agencyHome) locks["/brand/clients"] = "off";
+  // Admin → Tutorials → Settings can switch the Learn page off for brands or agencies.
+  const tutorials = await getTutorialSettings();
+  if (!tutorials.panels[panelOf(profile) ?? "brand"].learn) locks["/brand/learn"] = "off";
 
   const notifications: ShellNotification[] = (notifRows ?? []).map((n) => ({
     id: n.id,
@@ -103,6 +108,7 @@ export default async function BrandLayout({ children }: { children: ReactNode })
       workspace={{ currentId: profile.id, options: workspaces, canAddClient: agencyHome }}
       pathBase={agencyPortal ? "agency" : undefined}
       navLabels={org === "Agency" ? { brandProfile: "Agency Profile" } : undefined}
+      help={<WatchHowMount profile={profile} />}
     >
       {children}
     </AppShell>
