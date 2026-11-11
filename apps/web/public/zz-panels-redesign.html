@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070708;--panel:#111113;--panel-grad:linear-gradient(160deg,#201d1a,#111113 75%);--field:#101012;--line:#26262b;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b7b2;--muted:#8e8f89;--gold:#b99a5e;--gold2:#d9b87a;--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-shadow:none;--ok:#3fb27f;--ok-bg:rgba(63,178,127,.14);--warn:#e8b45a;--warn-bg:rgba(232,180,90,.14);--err:#e2685c;--err-bg:rgba(226,104,92,.14);--info:#6ea8fe;--info-bg:rgba(110,168,254,.14);--grid:#232327;--s1:#d9b87a;--s2:#6ea8fe;--s3:#3fb27f;--s4:#c084fc;--s5:#e2685c;--s6:#8e8f89}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel-grad:#fff;--field:#fff;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#8f6a1a;--gold2:#8f6a1a;--on-bg:linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--on-line:transparent;--on-shadow:0 8px 18px -8px rgba(34,34,36,.45),inset 0 -2px 0 #d9a856;--ok:#1d7a46;--ok-bg:#e8f6ee;--warn:#8f6a1a;--warn-bg:#f7efdc;--err:#c0392b;--err-bg:#fbe9e7;--info:#2563eb;--info-bg:#e8f0fe;--grid:#ececef;--s1:#a07a2c;--s2:#2563eb;--s3:#1d7a46;--s4:#7c3aed;--s5:#c0392b;--s6:#a1a1aa}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+.note{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 14px;margin:14px 16px 0;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.note .sp{flex:1}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold);cursor:pointer;white-space:nowrap}
+.seg{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--on-bg);color:#fff;box-shadow:var(--on-shadow)}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 60px);margin-top:14px;border-top:1px solid var(--line)}
+/* sidebar */
+.side{padding:14px 10px 30px;border-right:1px solid var(--line);background:var(--panel)}
+.who{display:flex;gap:10px;align-items:center;padding:10px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--gold);color:var(--gold);font-weight:700;flex:none}
+.who b{display:block;font-size:13px}.who small{font-size:11.5px;color:var(--muted)}
+.sec{margin:14px 8px 6px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;margin:1px 0;border:0;border-radius:8px;background:none;text-align:left;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer}
+.item:hover{background:var(--field);color:var(--text)}
+.item.on{background:var(--on-bg);color:#fff;box-shadow:var(--on-shadow)}
+.item .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55;flex:none}
+.item .tag{margin-left:auto;padding:1px 7px;border:1px solid var(--on-line);border-radius:999px;font-size:10px;font-weight:700;color:var(--gold)}
+.item .new{margin-left:auto;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:var(--info-bg);color:var(--info)}
+.item.solo{margin-top:6px}
+/* main */
+.main{min-width:0;padding:20px 24px 60px}
+h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:4px 0 16px;font-size:13px;color:var(--muted);max-width:760px}
+.card{background:var(--panel-grad);border:1px solid var(--line);border-radius:12px;min-width:0}
+.pad{padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;margin-bottom:14px}
+.bar input[type=search],.bar input[type=text]{flex:1 1 220px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:9px;background:var(--field);outline:0}
+.bar select,.bar input[type=date],.bar input[type=number]{height:38px;padding:0 9px;border:1px solid var(--line2);border-radius:9px;background:var(--field);outline:0;max-width:100%}
+.bar input[type=number]{width:110px}
+.bar label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--on-line);border-radius:999px;font-size:12px;color:var(--gold);background:none;cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:999px;background:var(--field);font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer}
+.tab span{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--line);font-size:11px;display:grid;place-items:center}
+.tab.on{background:var(--on-bg);border-color:var(--on-line);color:#fff;box-shadow:var(--on-shadow)}
+.tab.on span{background:rgba(255,255,255,.2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{padding:14px}
+.kpi span{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.kpi b{display:block;margin-top:4px;font-size:21px;font-weight:700}
+.kpi small{font-size:12px;color:var(--muted)}
+.kpi small.up{color:var(--ok)}.kpi small.down{color:var(--err)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+.ch{padding:14px 16px}
+.ch h3{margin:0;font-size:14px;font-weight:700}
+.ch p{margin:2px 0 10px;font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:-4px 0 8px;font-size:12px;color:var(--text2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:10px;font-family:inherit}
+.hb{display:grid;gap:8px}
+.hb div{display:grid;grid-template-columns:110px minmax(0,1fr) 80px;gap:10px;align-items:center;font-size:12.5px}
+.hb .tr{height:9px;border-radius:5px;background:var(--grid);overflow:hidden}
+.hb .tr i{display:block;height:100%;border-radius:5px;background:var(--s1)}
+.hb b{text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{padding:9px 10px;text-align:left;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tw{overflow-x:auto}
+.pill{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.err{background:var(--err-bg);color:var(--err)}.pill.info{background:var(--info-bg);color:var(--info)}.pill.off{background:var(--grid);color:var(--muted)}
+.best{color:var(--gold);font-weight:700}
+.ai{display:grid;gap:10px}
+.ai div{display:flex;gap:10px;padding:10px 12px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.ai b{color:var(--text)}
+.agr{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ac{padding:14px}
+.ac .top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+.ac h4{margin:8px 0 2px;font-size:14px}
+.ac .meta{font-size:12px;color:var(--muted)}
+.ac .nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;padding:10px;border-radius:9px;background:var(--field)}
+.ac .nums span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ac .nums b{font-size:13.5px}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.ph{display:grid;place-items:center;gap:6px;min-height:280px;text-align:center;color:var(--muted)}
+.ph b{color:var(--text);font-size:16px}
+.ftable td:first-child{font-weight:600;white-space:nowrap}
+.ftable td.now{color:var(--muted)}
+.ftable td.add{color:var(--gold)}
+@media (max-width:1100px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:1px solid var(--line);max-height:none}.main{padding:16px 12px 50px}}
+</style>
+</head>
+<body>
+<div class="note">
+  <span><b>Prototype.</b> New menu order, filters and reports for the Brand and Creator panels. Sample data only; nothing is saved.</span>
+  <span class="sp"></span>
+  <div class="seg" id="role"><button type="button" data-role="brand" class="on">Brand panel</button><button type="button" data-role="creator">Creator panel</button></div>
+  <button class="link" id="theme" type="button">Switch theme</button>
+</div>
+<div class="app">
+  <nav class="side" id="side"></nav>
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => "AED " + Math.round(n).toLocaleString("en-US");
+const num = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(Math.round(n)));
+const DAY = 86400000;
+const TODAY = new Date(2026, 10, 6);
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const nice = (s) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+
+/* ---------------- Menus (the order the owner asked for) ---------------- */
+const MENUS = {
+  brand: [
+    { items: [["overview", "Overview"]] },
+    { sec: "Campaigns", items: [["campaigns", "Create Campaign"], ["find", "Find Creators"], ["applications", "Creators Applications"]] },
+    { sec: "Collaborations", items: [["collabs", "Collaborations"], ["chat", "Chat & Negotiation"], ["agreements", "Agreements"], ["deliverables", "Deliverables"]] },
+    { items: [["events", "Events"]] },
+    { sec: "Plans", items: [["subscription", "My Subscription", "renamed"], ["credits", "My Credits", "new"]] },
+    { sec: "Finance", items: [["wallet", "Wallet"], ["payments", "Payments"], ["billing", "Billing"], ["reports", "Reports", "new"]] },
+    { items: [["aimkt", "AI Marketing", "soon"]] },
+    { sec: "Profile", items: [["profile", "Brand Profile"], ["verification", "Verification"], ["team", "Team"]] },
+    { items: [["notifications", "Notifications"], ["howto", "How to use", "renamed"], ["support", "Help & Support"]] },
+  ],
+  creator: [
+    { items: [["overview", "Overview"]] },
+    { sec: "Opportunities", items: [["find", "Find Collaborations"], ["collabs", "My Collaborations"], ["chat", "Chat & Negotiation"], ["agreements", "Agreements"], ["deliverables", "Deliverables"]] },
+    { items: [["events", "Events"]] },
+    { sec: "Plans", items: [["subscription", "My Subscription", "renamed"], ["credits", "My Credits", "new"]] },
+    { sec: "Finance", items: [["wallet", "Wallet"], ["earnings", "My Earnings", "new"], ["billing", "Billing"], ["reports", "Reports", "new"]] },
+    { items: [["aimkt", "AI Marketing", "soon"]] },
+    { sec: "Profile", items: [["profile", "My Profile"], ["portfolio", "Portfolio"], ["mediakit", "Media Kit"], ["verification", "Verification"], ["social", "Social Accounts"]] },
+    { items: [["notifications", "Notifications"], ["howto", "How to use", "renamed"], ["support", "Help & Support"]] },
+  ],
+};
+
+/* ---------------- Sample data ---------------- */
+const NICHES = ["Hospitality & Food", "Beauty & Personal Care", "Fashion & Apparel", "Travel", "Health & Fitness", "Tech & Gadgets"];
+const CITIES = ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Ras Al Khaimah"];
+const TIERS = ["Nano", "Micro", "Mid", "Macro"];
+const PLATFORMS = ["Instagram", "TikTok", "YouTube", "Snapchat"];
+const CAMPAIGNS = [
+  { name: "Barter Food Collab", type: "Barter", niche: "Hospitality & Food" },
+  { name: "Diwali Reels", type: "Paid", niche: "Fashion & Apparel" },
+  { name: "Winter Glow Launch", type: "Paid", niche: "Beauty & Personal Care" },
+  { name: "Weekend Staycation", type: "Barter", niche: "Travel" },
+  { name: "New Year Fitness", type: "Paid", niche: "Health & Fitness" },
+];
+const CREATORS = ["Deepika", "Aisha", "Rahul", "Sara", "Omar", "Meera", "Zayed", "Priya", "Lina", "Karan"];
+const tierFollowers = { Nano: 6000, Micro: 45000, Mid: 280000, Macro: 1200000 };
+const tierCost = { Nano: 350, Micro: 1400, Mid: 5200, Macro: 16000 };
+
+const DEALS = [];
+for (let i = 0; i < 64; i++) {
+  const c = pick(CAMPAIGNS);
+  const tier = pick(TIERS);
+  const date = new Date(TODAY.getTime() - Math.floor(rnd() * 120) * DAY);
+  const reach = Math.round(tierFollowers[tier] * (0.25 + rnd() * 0.6));
+  const er = (tier === "Nano" ? 6 : tier === "Micro" ? 4.4 : tier === "Mid" ? 2.9 : 1.8) * (0.7 + rnd() * 0.6);
+  const engagements = Math.round(reach * er / 100);
+  const spend = c.type === "Barter" ? 0 : Math.round(tierCost[tier] * (0.8 + rnd() * 0.5));
+  const productValue = c.type === "Barter" ? Math.round(tierCost[tier] * 0.6 * (0.8 + rnd() * 0.4)) : 0;
+  DEALS.push({ id: i, date: iso(date), campaign: c.name, type: c.type, niche: c.niche, city: pick(CITIES), tier, platform: pick(PLATFORMS), creator: pick(CREATORS), reach, engagements, er, spend, productValue, visits: Math.round(reach * (0.01 + rnd() * 0.03)), clicks: Math.round(reach * (0.004 + rnd() * 0.01)) });
+}
+const AGREEMENTS = [];
+const AGR_STATUS = ["Draft", "Awaiting signature", "Active", "Completed", "Declined"];
+for (let i = 0; i < 18; i++) {
+  const d = DEALS[i];
+  const status = pick(AGR_STATUS);
+  AGREEMENTS.push({ ref: `BG-2026-${(950 + i).toString(16).toUpperCase()}`, creator: d.creator, brand: pick(["btown restro", "Glow Lab", "FitZone", "Urban Threads"]), campaign: d.campaign, type: d.type, amount: d.spend, date: d.date, deadline: iso(new Date(new Date(d.date).getTime() + 20 * DAY)), status, mine: status === "Awaiting signature" ? pick(["you", "them"]) : null, platform: d.platform });
+}
+const EARNINGS = DEALS.slice(0, 30).map((d, i) => {
+  const gross = d.type === "Barter" ? 0 : d.spend;
+  const status = i < 4 ? "In escrow" : i < 7 ? "Available" : i < 9 ? "Withdrawal pending" : "Paid out";
+  return { date: d.date, brand: pick(["btown restro", "Glow Lab", "FitZone", "Urban Threads", "Bake House"]), campaign: d.campaign, type: d.type, gross, fee: Math.round(gross * 0.1), net: Math.round(gross * 0.9), barter: d.type === "Barter" ? pick(["Dinner for two", "Spa day", "Gift hamper", "Hotel night"]) : "", status, platform: d.platform };
+});
+
+/* ---------------- State ---------------- */
+const state = { theme: "dark", role: "brand", page: "reports", f: {}, agr: { tab: "All", q: "", type: "", sign: "", from: "", to: "", min: "", max: "", sort: "new" }, earn: { status: "", type: "", q: "", range: "90" } };
+const defaults = () => ({ range: "90", campaign: "", type: "", platform: "", niche: "", city: "", tier: "", creator: "" });
+state.f = defaults();
+
+/* ---------------- Charts (plain SVG) ---------------- */
+function lineChart(series, labels, { h = 190 } = {}) {
+  const w = 640, pl = 34, pb = 22, pt = 8;
+  const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const x = (i) => pl + (i * (w - pl - 6)) / Math.max(1, labels.length - 1);
+  const y = (v) => pt + (h - pt - pb) * (1 - v / max);
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const yy = pt + ((h - pt - pb) * i) / 4;
+    g += `<line x1="${pl}" x2="${w}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${pl - 6}" y="${yy + 3}" text-anchor="end">${num(max * (1 - i / 4))}</text>`;
+  }
+  const step = Math.ceil(labels.length / 7);
+  labels.forEach((l, i) => { if (i % step === 0) g += `<text x="${x(i)}" y="${h - 6}" text-anchor="middle">${esc(l)}</text>`; });
+  series.forEach((s) => {
+    const pts = s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (s.fill) g += `<polygon points="${x(0)},${y(0)} ${pts} ${x(s.values.length - 1)},${y(0)}" fill="${s.color}" opacity=".10"/>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" role="img">${g}</svg>`;
+}
+function barChart(values, labels, { h = 170, w = 640, color = "var(--s1)", highlight = -1 } = {}) {
+  const pl = 34, pb = 22, pt = 8;
+  const max = Math.max(1, ...values);
+  const bw = (w - pl) / values.length;
+  let g = "";
+  for (let i = 0; i <= 3; i++) {
+    const yy = pt + ((h - pt - pb) * i) / 3;
+    g += `<line x1="${pl}" x2="${w}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${pl - 6}" y="${yy + 3}" text-anchor="end">${num(max * (1 - i / 3))}</text>`;
+  }
+  values.forEach((v, i) => {
+    const bh = ((h - pt - pb) * v) / max;
+    g += `<rect x="${pl + i * bw + bw * 0.18}" y="${h - pb - bh}" width="${bw * 0.64}" height="${Math.max(1, bh)}" rx="3" fill="${i === highlight ? "var(--s2)" : color}"/><text x="${pl + i * bw + bw / 2}" y="${h - 6}" text-anchor="middle">${esc(labels[i])}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" role="img">${g}</svg>`;
+}
+function donut(parts) {
+  const total = parts.reduce((s, p) => s + p.v, 0) || 1;
+  let a = -Math.PI / 2, g = "";
+  const colors = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
+  parts.forEach((p, i) => {
+    const b = a + (p.v / total) * Math.PI * 2;
+    const large = b - a > Math.PI ? 1 : 0;
+    const r = 60, r2 = 38, cx = 70, cy = 70;
+    const P = (ang, rr) => `${cx + rr * Math.cos(ang)},${cy + rr * Math.sin(ang)}`;
+    if (p.v > 0) g += `<path d="M${P(a, r)} A${r},${r} 0 ${large} 1 ${P(b, r)} L${P(b, r2)} A${r2},${r2} 0 ${large} 0 ${P(a, r2)} Z" fill="${colors[i % colors.length]}"/>`;
+    a = b;
+  });
+  const legend = parts.map((p, i) => `<div style="display:flex;gap:8px;align-items:center;font-size:12.5px"><i style="width:10px;height:10px;border-radius:3px;background:${colors[i % colors.length]}"></i><span style="flex:1">${esc(p.l)}</span><b>${Math.round((p.v / total) * 100)}%</b></div>`).join("");
+  return `<div style="display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:center"><svg viewBox="0 0 140 140" style="max-width:140px">${g}</svg><div style="display:grid;gap:6px">${legend}</div></div>`;
+}
+const hbars = (rows, money = true) => {
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  return `<div class="hb">${rows.map((r) => `<div><span>${esc(r.l)}</span><span class="tr"><i style="width:${(r.v / max) * 100}%"></i></span><b>${money ? fmt(r.v) : num(r.v)}</b></div>`).join("")}</div>`;
+};
+const groupBy = (rows, key, val) => {
+  const m = new Map();
+  rows.forEach((r) => m.set(r[key], (m.get(r[key]) ?? 0) + val(r)));
+  return [...m.entries()].map(([l, v]) => ({ l, v })).sort((a, b) => b.v - a.v);
+};
+
+/* ---------------- Shared filter bar ---------------- */
+const opt = (list, val, all) => `<option value="">${all}</option>` + list.map((v) => `<option${v === val ? " selected" : ""}>${esc(v)}</option>`).join("");
+function rangeFilter(rows, range, from, to) {
+  if (range === "custom") return rows.filter((r) => (!from || r.date >= from) && (!to || r.date <= to));
+  const since = iso(new Date(TODAY.getTime() - Number(range) * DAY));
+  return rows.filter((r) => r.date >= since);
+}
+
+/* ---------------- Pages ---------------- */
+function brandReports() {
+  const f = state.f;
+  const rows = rangeFilter(DEALS, f.range, f.from, f.to).filter((d) => (!f.campaign || d.campaign === f.campaign) && (!f.type || d.type === f.type) && (!f.platform || d.platform === f.platform) && (!f.niche || d.niche === f.niche) && (!f.city || d.city === f.city) && (!f.tier || d.tier === f.tier) && (!f.creator || d.creator === f.creator));
+  const spend = rows.reduce((s, r) => s + r.spend, 0);
+  const product = rows.reduce((s, r) => s + r.productValue, 0);
+  const reach = rows.reduce((s, r) => s + r.reach, 0);
+  const eng = rows.reduce((s, r) => s + r.engagements, 0);
+  const visits = rows.reduce((s, r) => s + r.visits, 0);
+  const er = reach ? (eng / reach) * 100 : 0;
+  const cpe = eng ? (spend + product) / eng : 0;
+  const days = Number(f.range === "custom" ? 90 : f.range);
+  const labels = [], sp = [], en = [];
+  const buckets = days <= 30 ? days : Math.ceil(days / 7);
+  const size = days <= 30 ? 1 : 7;
+  for (let i = buckets - 1; i >= 0; i--) {
+    const end = new Date(TODAY.getTime() - i * size * DAY), start = new Date(end.getTime() - size * DAY);
+    const inB = rows.filter((r) => r.date > iso(start) && r.date <= iso(end));
+    labels.push(nice(end)); sp.push(inB.reduce((s, r) => s + r.spend + r.productValue, 0)); en.push(inB.reduce((s, r) => s + r.engagements, 0));
+  }
+  const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const visitsByDay = wd.map((_, i) => rows.filter((r) => new Date(r.date).getDay() === i).reduce((s, r) => s + r.visits, 0));
+  const bestDay = visitsByDay.indexOf(Math.max(...visitsByDay));
+  const tierRows = TIERS.map((t) => { const x = rows.filter((r) => r.tier === t); const e = x.reduce((s, r) => s + r.engagements, 0), c = x.reduce((s, r) => s + r.spend + r.productValue, 0), rc = x.reduce((s, r) => s + r.reach, 0); return { t, n: x.length, er: rc ? (e / rc) * 100 : 0, cpe: e ? c / e : 0, cost: c }; });
+  const camp = CAMPAIGNS.map((c) => { const x = rows.filter((r) => r.campaign === c.name); const e = x.reduce((s, r) => s + r.engagements, 0), cost = x.reduce((s, r) => s + r.spend + r.productValue, 0), rc = x.reduce((s, r) => s + r.reach, 0); return { ...c, n: x.length, reach: rc, eng: e, cost, er: rc ? (e / rc) * 100 : 0, cpe: e ? cost / e : 0 }; }).filter((c) => c.n);
+  const bestCamp = camp.slice().sort((a, b) => (a.cpe || 1e9) - (b.cpe || 1e9))[0];
+  const creators = CREATORS.map((n) => { const x = rows.filter((r) => r.creator === n); const e = x.reduce((s, r) => s + r.engagements, 0), cost = x.reduce((s, r) => s + r.spend + r.productValue, 0), rc = x.reduce((s, r) => s + r.reach, 0); return { n, deals: x.length, reach: rc, eng: e, cost, er: rc ? (e / rc) * 100 : 0 }; }).filter((c) => c.deals).sort((a, b) => b.er - a.er);
+
+  const active = Object.entries(f).filter(([k, v]) => v && k !== "range" && k !== "from" && k !== "to");
+  return `
+  <h1>Reports</h1>
+  <p class="sub">How your campaigns perform: spend, reach, engagement and return, by date, niche, location and creator size. Every filter changes every chart.</p>
+  <div class="card bar">
+    <select data-f="range"><option value="7"${f.range === "7" ? " selected" : ""}>Last 7 days</option><option value="30"${f.range === "30" ? " selected" : ""}>Last 30 days</option><option value="90"${f.range === "90" ? " selected" : ""}>Last 90 days</option><option value="120"${f.range === "120" ? " selected" : ""}>Last 120 days</option><option value="custom"${f.range === "custom" ? " selected" : ""}>Custom dates</option></select>
+    ${f.range === "custom" ? `<input type="date" data-f="from" value="${f.from ?? ""}"><input type="date" data-f="to" value="${f.to ?? ""}">` : ""}
+    <select data-f="campaign">${opt(CAMPAIGNS.map((c) => c.name), f.campaign, "All campaigns")}</select>
+    <select data-f="type">${opt(["Paid", "Barter"], f.type, "Paid & Barter")}</select>
+    <select data-f="platform">${opt(PLATFORMS, f.platform, "All platforms")}</select>
+    <select data-f="niche">${opt(NICHES, f.niche, "All niches")}</select>
+    <select data-f="city">${opt(CITIES, f.city, "All locations")}</select>
+    <select data-f="tier">${opt(TIERS, f.tier, "All creator sizes")}</select>
+    <select data-f="creator">${opt(CREATORS, f.creator, "All creators")}</select>
+  </div>
+  ${active.length ? `<div class="chips">${active.map(([k, v]) => `<button type="button" class="chip" data-clear="${k}">${esc(v)} ✕</button>`).join("")}<button type="button" class="link" data-clear="all">Clear all</button></div>` : ""}
+  <div class="kpis">
+    <div class="card kpi"><span>Money spent</span><b>${fmt(spend)}</b><small>Paid campaigns</small></div>
+    <div class="card kpi"><span>Barter value given</span><b>${fmt(product)}</b><small>Products & services</small></div>
+    <div class="card kpi"><span>Reach</span><b>${num(reach)}</b><small class="up">▲ 12% vs last period</small></div>
+    <div class="card kpi"><span>Engagements</span><b>${num(eng)}</b><small>Likes, comments, shares, saves</small></div>
+    <div class="card kpi"><span>Engagement rate</span><b>${er.toFixed(2)}%</b><small>${er >= 3 ? "Above" : "Below"} the 3% benchmark</small></div>
+    <div class="card kpi"><span>Cost per engagement</span><b>${cpe ? "AED " + cpe.toFixed(2) : "—"}</b><small>Your ROI on engagement</small></div>
+    <div class="card kpi"><span>Profile & link visits</span><b>${num(visits)}</b><small>${rows.length} collaborations</small></div>
+  </div>
+  ${rows.length === 0 ? `<div class="card empty">No collaborations match these filters.</div>` : `
+  <div class="grid3">
+    <div class="card ch"><h3>Trend over time</h3><p>${size === 1 ? "Day by day" : "Week by week"}, like Google Trends.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Spend + barter value</span><span><i style="background:var(--s2)"></i>Engagements</span></div>
+      ${lineChart([{ values: sp.map((v) => v), color: "var(--s1)", fill: true }, { values: en.map((v) => (v * Math.max(...sp, 1)) / Math.max(...en, 1)), color: "var(--s2)" }], labels)}</div>
+    <div class="card ch"><h3>Busiest visit days</h3><p>Most visits on <b style="color:var(--text)">${wd[bestDay]}</b>. Post on this day.</p>${barChart(visitsByDay, wd, { highlight: bestDay, w: 300, h: 220 })}</div>
+  </div>
+  <div class="grid2">
+    <div class="card ch"><h3>Spend by niche</h3><p>Where your budget went.</p>${donut(groupBy(rows, "niche", (r) => r.spend + r.productValue).slice(0, 6))}</div>
+    <div class="card ch"><h3>Spend by location</h3><p>Cities your creators reach.</p>${hbars(groupBy(rows, "city", (r) => r.spend + r.productValue))}</div>
+  </div>
+  <div class="grid2">
+    <div class="card ch"><h3>Creator size: nano, micro, mid, macro</h3><p>Smaller creators usually engage more for less.</p>
+      <div class="tw"><table><thead><tr><th>Size</th><th class="n">Deals</th><th class="n">Eng. rate</th><th class="n">Cost / eng.</th><th class="n">Spent</th></tr></thead><tbody>
+      ${tierRows.map((t) => `<tr><td>${t.t}</td><td class="n">${t.n}</td><td class="n">${t.n ? t.er.toFixed(2) + "%" : "—"}</td><td class="n">${t.cpe ? "AED " + t.cpe.toFixed(2) : "—"}</td><td class="n">${fmt(t.cost)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card ch"><h3>Reach by platform</h3><p>Which app brings the most eyes.</p>${hbars(groupBy(rows, "platform", (r) => r.reach), false)}</div>
+  </div>
+  <div class="card ch" style="margin-bottom:14px"><h3>Campaign performance</h3><p>${bestCamp ? `Best value: <span class="best">${esc(bestCamp.name)}</span>, lowest cost per engagement.` : ""}</p>
+    <div class="tw"><table><thead><tr><th>Campaign</th><th>Type</th><th class="n">Creators</th><th class="n">Reach</th><th class="n">Engagements</th><th class="n">Eng. rate</th><th class="n">Cost</th><th class="n">Cost / eng.</th></tr></thead><tbody>
+    ${camp.map((c) => `<tr><td>${c === bestCamp ? "★ " : ""}${esc(c.name)}</td><td><span class="pill ${c.type === "Paid" ? "info" : "warn"}">${c.type}</span></td><td class="n">${c.n}</td><td class="n">${num(c.reach)}</td><td class="n">${num(c.eng)}</td><td class="n">${c.er.toFixed(2)}%</td><td class="n">${fmt(c.cost)}</td><td class="n">${c.cpe ? "AED " + c.cpe.toFixed(2) : "—"}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="grid3">
+    <div class="card ch"><h3>Top creators</h3><p>Ranked by engagement rate.</p>
+      <div class="tw"><table><thead><tr><th>Creator</th><th class="n">Deals</th><th class="n">Reach</th><th class="n">Eng. rate</th><th class="n">Cost</th></tr></thead><tbody>
+      ${creators.slice(0, 6).map((c, i) => `<tr><td>${i === 0 ? "★ " : ""}${esc(c.n)}</td><td class="n">${c.deals}</td><td class="n">${num(c.reach)}</td><td class="n">${c.er.toFixed(2)}%</td><td class="n">${fmt(c.cost)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card ch"><h3>AI suggestions <span class="pill off" style="margin-left:6px">Coming soon</span></h3><p>Later, AI reads these numbers and tells you what to do next.</p>
+      <div class="ai">
+        <div>💡 <span><b>${esc(creators[0]?.n ?? "Your best creator")}</b> gets the highest engagement. Invite them to your next campaign.</span></div>
+        <div>📅 <span>Your audience visits most on <b>${wd[bestDay]}</b>. Schedule posts for that day.</span></div>
+        <div>🎯 <span><b>${esc((tierRows.filter((t) => t.n).sort((a, b) => (a.cpe || 1e9) - (b.cpe || 1e9))[0] ?? {}).t ?? "Micro")}</b> creators give you the cheapest engagement. Shift more budget there.</span></div>
+      </div></div>
+  </div>`}`;
+}
+
+function creatorReports() {
+  const f = state.f;
+  const rows = rangeFilter(EARNINGS.map((e, i) => ({ ...e, reach: DEALS[i].reach, eng: DEALS[i].engagements, visits: DEALS[i].visits })), f.range).filter((r) => (!f.platform || r.platform === f.platform) && (!f.type || r.type === f.type) && (!f.creator || r.brand === f.creator));
+  const earned = rows.reduce((s, r) => s + r.net, 0);
+  const reach = rows.reduce((s, r) => s + r.reach, 0), eng = rows.reduce((s, r) => s + r.eng, 0), visits = rows.reduce((s, r) => s + r.visits, 0);
+  const months = ["Jul", "Aug", "Sep", "Oct", "Nov"];
+  const byMonth = months.map((m, i) => rows.filter((r) => new Date(r.date).getMonth() === 6 + i).reduce((s, r) => s + r.net, 0));
+  const brands = [...new Set(EARNINGS.map((e) => e.brand))];
+  return `
+  <h1>Reports</h1>
+  <p class="sub">Your growth on BrandGills: what you earn, how your content performs and which brands come back.</p>
+  <div class="card bar">
+    <select data-f="range"><option value="30"${f.range === "30" ? " selected" : ""}>Last 30 days</option><option value="90"${f.range === "90" ? " selected" : ""}>Last 90 days</option><option value="120"${f.range === "120" ? " selected" : ""}>Last 120 days</option></select>
+    <select data-f="type">${opt(["Paid", "Barter"], f.type, "Paid & Barter")}</select>
+    <select data-f="platform">${opt(PLATFORMS, f.platform, "All platforms")}</select>
+    <select data-f="creator">${opt(brands, f.creator, "All brands")}</select>
+  </div>
+  <div class="kpis">
+    <div class="card kpi"><span>Earned</span><b>${fmt(earned)}</b><small>After the platform fee</small></div>
+    <div class="card kpi"><span>Collaborations</span><b>${rows.length}</b><small>${rows.filter((r) => r.type === "Barter").length} barter</small></div>
+    <div class="card kpi"><span>Reach</span><b>${num(reach)}</b><small class="up">▲ 8% vs last period</small></div>
+    <div class="card kpi"><span>Engagement rate</span><b>${reach ? ((eng / reach) * 100).toFixed(2) : "0.00"}%</b><small>Across your deals</small></div>
+    <div class="card kpi"><span>Profile visits</span><b>${num(visits)}</b><small>From brands and fans</small></div>
+    <div class="card kpi"><span>Repeat brands</span><b>${brands.filter((b) => rows.filter((r) => r.brand === b).length > 1).length}</b><small>Worked with you again</small></div>
+  </div>
+  <div class="grid2">
+    <div class="card ch"><h3>Earnings by month</h3><p>Net, after the platform fee.</p>${barChart(byMonth, months)}</div>
+    <div class="card ch"><h3>Earnings by platform</h3><p>Where your income comes from.</p>${donut(groupBy(rows, "platform", (r) => r.net))}</div>
+  </div>
+  <div class="card ch"><h3>Top brands</h3><p>Who you earned most with.</p>${hbars(groupBy(rows, "brand", (r) => r.net).slice(0, 6))}</div>`;
+}
+
+function earnings() {
+  const e = state.earn;
+  const rows = rangeFilter(EARNINGS, e.range).filter((r) => (!e.status || r.status === e.status) && (!e.type || r.type === e.type) && (!e.q || `${r.brand} ${r.campaign}`.toLowerCase().includes(e.q.toLowerCase())));
+  const sum = (st) => EARNINGS.filter((r) => r.status === st).reduce((s, r) => s + r.net, 0);
+  const tone = { "In escrow": "warn", Available: "ok", "Withdrawal pending": "info", "Paid out": "off" };
+  return `
+  <h1>My Earnings</h1>
+  <p class="sub">Every payment from every collaboration: what is held for you, what you can withdraw and what is already paid out. Barter rewards are listed too.</p>
+  <div class="kpis">
+    <div class="card kpi"><span>Total earned</span><b>${fmt(EARNINGS.reduce((s, r) => s + r.net, 0))}</b><small>All time, after fees</small></div>
+    <div class="card kpi"><span>Held in escrow</span><b>${fmt(sum("In escrow"))}</b><small>Released when content is approved</small></div>
+    <div class="card kpi"><span>Available</span><b>${fmt(sum("Available"))}</b><small>Ready to withdraw</small></div>
+    <div class="card kpi"><span>Paid out</span><b>${fmt(sum("Paid out") + sum("Withdrawal pending"))}</b><small>${fmt(sum("Withdrawal pending"))} on its way</small></div>
+  </div>
+  <div class="card bar">
+    <input type="search" data-e="q" value="${esc(e.q)}" placeholder="Search brand or campaign">
+    <select data-e="range"><option value="30"${e.range === "30" ? " selected" : ""}>Last 30 days</option><option value="90"${e.range === "90" ? " selected" : ""}>Last 90 days</option><option value="120"${e.range === "120" ? " selected" : ""}>Last 120 days</option></select>
+    <select data-e="status">${opt(["In escrow", "Available", "Withdrawal pending", "Paid out"], e.status, "Any status")}</select>
+    <select data-e="type">${opt(["Paid", "Barter"], e.type, "Paid & Barter")}</select>
+  </div>
+  <div class="card"><div class="tw"><table><thead><tr><th>Date</th><th>Brand</th><th>Campaign</th><th>Type</th><th class="n">Amount</th><th class="n">Fee</th><th class="n">You get</th><th>Status</th></tr></thead><tbody>
+  ${rows.length ? rows.sort((a, b) => b.date.localeCompare(a.date)).map((r) => `<tr><td>${nice(r.date)}</td><td>${esc(r.brand)}</td><td>${esc(r.campaign)}</td><td><span class="pill ${r.type === "Paid" ? "info" : "warn"}">${r.type}</span></td><td class="n">${r.type === "Barter" ? esc(r.barter) : fmt(r.gross)}</td><td class="n">${r.type === "Barter" ? "—" : fmt(r.fee)}</td><td class="n"><b>${r.type === "Barter" ? "Reward" : fmt(r.net)}</b></td><td><span class="pill ${tone[r.status]}">${r.status}</span></td></tr>`).join("") : `<tr><td colspan="8" class="empty">No earnings match these filters.</td></tr>`}
+  </tbody></table></div></div>`;
+}
+
+function agreements() {
+  const a = state.agr;
+  const role = state.role;
+  let rows = AGREEMENTS.filter((r) => (a.tab === "All" || r.status === a.tab) && (!a.q || `${r.ref} ${r.creator} ${r.brand} ${r.campaign}`.toLowerCase().includes(a.q.toLowerCase())) && (!a.type || r.type === a.type) && (!a.sign || r.mine === a.sign) && (!a.from || r.date >= a.from) && (!a.to || r.date <= a.to) && (!a.min || r.amount >= Number(a.min)) && (!a.max || r.amount <= Number(a.max)));
+  rows = rows.sort((x, y) => (a.sort === "new" ? y.date.localeCompare(x.date) : a.sort === "old" ? x.date.localeCompare(y.date) : a.sort === "high" ? y.amount - x.amount : x.deadline.localeCompare(y.deadline)));
+  const count = (t) => AGREEMENTS.filter((r) => t === "All" || r.status === t).length;
+  const tone = { Draft: "off", "Awaiting signature": "warn", Active: "info", Completed: "ok", Declined: "err" };
+  return `
+  <h1>Agreements</h1>
+  <p class="sub">Find any contract fast: by status, who still has to sign, type, dates and amount.</p>
+  <div class="tabs">${["All", ...AGR_STATUS].map((t) => `<button type="button" class="tab${a.tab === t ? " on" : ""}" data-agtab="${t}">${t}<span>${count(t)}</span></button>`).join("")}</div>
+  <div class="card bar">
+    <input type="search" data-a="q" value="${esc(a.q)}" placeholder="Search by ${role === "brand" ? "creator" : "brand"}, campaign or contract no.">
+    <select data-a="sign"><option value="">Anyone to sign</option><option value="you"${a.sign === "you" ? " selected" : ""}>Waiting for me</option><option value="them"${a.sign === "them" ? " selected" : ""}>Waiting for them</option></select>
+    <select data-a="type">${opt(["Paid", "Barter"], a.type, "Paid & Barter")}</select>
+    <label>From <input type="date" data-a="from" value="${a.from}"></label>
+    <label>To <input type="date" data-a="to" value="${a.to}"></label>
+    <input type="number" data-a="min" value="${a.min}" placeholder="Min AED">
+    <input type="number" data-a="max" value="${a.max}" placeholder="Max AED">
+    <select data-a="sort"><option value="new"${a.sort === "new" ? " selected" : ""}>Newest first</option><option value="old"${a.sort === "old" ? " selected" : ""}>Oldest first</option><option value="high"${a.sort === "high" ? " selected" : ""}>Highest amount</option><option value="due"${a.sort === "due" ? " selected" : ""}>Deadline soonest</option></select>
+  </div>
+  ${rows.length ? `<div class="agr">${rows.map((r) => `<div class="card ac"><div class="top"><span>${r.ref}</span><span class="pill ${tone[r.status]}">${r.status}${r.mine ? (r.mine === "you" ? " · you" : " · them") : ""}</span></div><h4>${esc(role === "brand" ? r.creator : r.brand)}</h4><div class="meta">${esc(r.campaign)} · ${r.platform}</div><div class="nums"><div><span>Amount</span><b>${r.type === "Barter" ? "Barter" : fmt(r.amount)}</b></div><div><span>Deadline</span><b>${nice(r.deadline)}</b></div></div><div class="meta">Created ${nice(r.date)}</div></div>`).join("")}</div>` : `<div class="card empty">No agreements match these filters.</div>`}`;
+}
+
+const FILTER_PLAN = {
+  brand: [
+    ["Create Campaign (list)", "Search, status, archived", "Type (Paid / Barter), niche, platform, location, dates, budget range"],
+    ["Find Creators", "Search, sort, platform, size", "Niche, location, language, engagement, rating, price range, verified, available"],
+    ["Creators Applications", "Campaign, status", "Niche, location, creator size, applied date, quote range"],
+    ["Collaborations", "Tabs, search", "Stage, campaign, type, platform, dates, amount range"],
+    ["Chat & Negotiation", "All / Open / Closed", "Unread, needs reply, campaign"],
+    ["Agreements", "All / Active", "Status tabs, who has to sign, type, dates, amount range, sort"],
+    ["Deliverables", "Status board", "Campaign, creator, platform, due date, overdue"],
+    ["Events", "—", "Upcoming / past, city, month"],
+    ["My Credits", "—", "Credit history: type, date range"],
+    ["Wallet / Payments / Billing", "Some", "Type, status, date range, amount range, search invoice no."],
+    ["Reports", "—", "Date range, campaign, type, platform, niche, location, creator size, creator"],
+    ["Notifications", "Category, unread", "Date range"],
+  ],
+  creator: [
+    ["Find Collaborations", "Requests / Applied / Rejected / Saved, platform, niche, location", "Type (Paid / Barter), payout range, deadline"],
+    ["My Collaborations", "Tabs, platform, location, niche", "Brand, type, dates, amount range"],
+    ["Chat & Negotiation", "All / Open / Closed", "Unread, needs reply"],
+    ["Agreements", "All / Active", "Status tabs, waiting for me, type, dates, amount range, sort"],
+    ["Deliverables", "Status board", "Brand, due date, overdue, platform"],
+    ["My Earnings", "New page", "Status, type, date range, brand search"],
+    ["Wallet / Billing", "Some", "Type, status, date range"],
+    ["Reports", "—", "Date range, type, platform, brand"],
+    ["Notifications", "Category, unread", "Date range"],
+  ],
+};
+function filterPlan() {
+  const rows = FILTER_PLAN[state.role];
+  return `<h1>Filters on every page</h1><p class="sub">The same filter bar everywhere: search first, then dropdowns, then date and amount, with removable chips for what's on.</p>
+  <div class="card"><div class="tw"><table class="ftable"><thead><tr><th>Page</th><th>Today</th><th>Added</th></tr></thead><tbody>${rows.map(([p, now, add]) => `<tr><td>${esc(p)}</td><td class="now">${esc(now)}</td><td class="add">${esc(add)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+function placeholder(label) {
+  return `<h1>${esc(label)}</h1><div class="card ph"><div><b>Same page as today</b><p>Only its place in the menu changes. Open Reports, Agreements${state.role === "creator" ? ", My Earnings" : ""} or "Filters on every page" to see what's new.</p></div></div>`;
+}
+
+/* ---------------- Render ---------------- */
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  const menu = MENUS[state.role];
+  const labelOf = (id) => menu.flatMap((s) => s.items).find((i) => i[0] === id)?.[1] ?? "";
+  $("#side").innerHTML = `<div class="who"><span class="av">${state.role === "brand" ? "b" : "D"}</span><div><b>${state.role === "brand" ? "btown restro" : "Deepika"}</b><small>${state.role === "brand" ? "Your workspace" : "View profile"}</small></div></div>` +
+    menu.map((s) => `${s.sec ? `<div class="sec">${s.sec}</div>` : ""}${s.items.map(([id, label, flag]) => `<button type="button" class="item${s.sec ? "" : " solo"}${state.page === id ? " on" : ""}" data-page="${id}"><span class="dot"></span>${esc(label)}${flag === "soon" ? '<span class="tag">Launching soon</span>' : flag === "new" ? '<span class="new">New</span>' : flag === "renamed" ? '<span class="new">Renamed</span>' : ""}</button>`).join("")}`).join("") +
+    `<div class="sec">Prototype</div><button type="button" class="item${state.page === "filters" ? " on" : ""}" data-page="filters"><span class="dot"></span>Filters on every page</button>`;
+  const p = state.page;
+  $("#main").innerHTML =
+    p === "reports" ? (state.role === "brand" ? brandReports() : creatorReports()) :
+    p === "agreements" ? agreements() :
+    p === "earnings" ? earnings() :
+    p === "filters" ? filterPlan() :
+    p === "aimkt" ? `<h1>AI Marketing</h1><div class="card ph"><div><b>Launching soon</b><p>Stays hidden for now, as today.</p></div></div>` :
+    placeholder(labelOf(p));
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "theme") state.theme = state.theme === "dark" ? "light" : "dark";
+  else if (b.dataset.role) { state.role = b.dataset.role; state.f = defaults(); document.querySelectorAll("#role button").forEach((x) => x.classList.toggle("on", x === b)); }
+  else if (b.dataset.page) state.page = b.dataset.page;
+  else if (b.dataset.agtab) state.agr.tab = b.dataset.agtab;
+  else if (b.dataset.clear) { if (b.dataset.clear === "all") state.f = defaults(); else state.f[b.dataset.clear] = ""; }
+  else return;
+  render();
+});
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.f) state.f[el.dataset.f] = el.value;
+  else if (el.dataset.a) state.agr[el.dataset.a] = el.value;
+  else if (el.dataset.e) state.earn[el.dataset.e] = el.value;
+  else return;
+  render();
+});
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.type !== "search") return;
+  const store = el.dataset.a ? state.agr : el.dataset.e ? state.earn : null;
+  if (!store) return;
+  store[el.dataset.a || el.dataset.e] = el.value;
+  const pos = el.selectionStart;
+  render();
+  const again = document.querySelector(`[data-${el.dataset.a ? "a" : "e"}="q"]`);
+  again?.focus();
+  again?.setSelectionRange(pos, pos);
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Franchise Partners</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--rail:#f4f4f1;--side:#fafaf8;--card:#fff;--border:#e9e9e4;--border2:#dcdcd5;--text:#15171c;--text2:#43464d;--muted:#73767d;--faint:#a3a6ab;--gold:#d9a856;--gold-ink:#9a7431;--gold-soft:#fbf3e2;--ink:#1d1b33;--teal:#2f6f73;--coral:#d4573b;--blue:#3d6fe0;--ok:#2f8a5f;--bad:#c2452f;--warn:#b8631a;--t1:#ecf6f2;--t2:#ecedf9;--t3:#fcefec;--t4:#f4f7e5;--hatch:#d6d6cf;--field:#fff;--pop:#fff;--shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px -18px rgba(0,0,0,.18);color-scheme:light}
+:root[data-theme="dark"]{--bg:#0b0b0d;--rail:#060607;--side:#0e0e10;--card:#121214;--border:#232327;--border2:#303036;--text:#f1f1ee;--text2:#c4c5c0;--muted:#94958f;--faint:#65665f;--gold-ink:#e6bd72;--gold-soft:rgba(217,168,86,.13);--ink:#e9e6ff;--teal:#5fb3b6;--coral:#ec7a5f;--blue:#7ea2ff;--ok:#4cc38a;--bad:#ef7a65;--warn:#e8b23d;--t1:rgba(95,179,182,.12);--t2:rgba(126,162,255,.12);--t3:rgba(236,122,95,.12);--t4:rgba(187,205,96,.12);--hatch:#34343a;--field:#101012;--pop:#16161a;--shadow:0 12px 30px -16px rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+
+.app{display:grid;grid-template-columns:76px 236px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 0;position:sticky;top:0;height:100vh}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--gold);color:#111;display:grid;place-items:center;font-weight:800;font-size:17px;margin-bottom:18px}
+.rbtn{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--muted);border:0;background:none;cursor:pointer}
+.rbtn:hover{color:var(--text);background:rgba(127,127,127,.08)}
+.rbtn.on{background:var(--gold);color:#111;box-shadow:0 8px 18px -8px rgba(217,168,86,.8)}
+.side{background:var(--side);border-right:1px solid var(--border);padding:22px 0;position:sticky;top:0;height:100vh;overflow:auto}
+.sgrp{padding:0 22px;margin:4px 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.sitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 22px;border:0;background:none;color:var(--text2);font-size:14.5px;cursor:pointer;text-align:left;position:relative}
+.sitem:hover{color:var(--text)}
+.sitem.on{color:var(--text);font-weight:700}
+.sitem.on::after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:3px;border-radius:3px 0 0 3px;background:var(--gold)}
+.sitem .new{margin-left:auto;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;background:var(--gold);color:#111}
+.sitem small{margin-left:auto;font-size:11.5px;color:var(--faint);white-space:nowrap}
+.sitem .dot{width:8px;height:8px;border-radius:50%;background:var(--hatch);flex:none}
+.sitem .dot.on{background:var(--gold)}
+.sdiv{height:1px;background:var(--border);margin:14px 22px}
+
+main{padding:22px 32px 110px;min-width:0;overflow-x:clip}
+.head{display:flex;align-items:flex-start;gap:16px;margin-bottom:24px}
+.head h1{margin:0;font-size:30px;letter-spacing:-.02em;font-weight:700}
+.hi{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--text2)}
+.hi b{color:var(--text)}
+.sp{flex:1}
+.hicons{display:flex;align-items:center;gap:6px;margin-top:6px}
+.hicons button{width:42px;height:42px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--text2);cursor:pointer}
+.hicons button:hover{background:rgba(127,127,127,.08)}
+.hicons i{width:1px;height:22px;background:var(--border2);margin:0 6px}
+.addbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--gold);background:var(--gold);color:#111;box-shadow:var(--shadow);font-weight:600;cursor:pointer;margin-top:4px;white-space:nowrap}
+
+.grid{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:30px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;min-width:0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
+.card.lift{box-shadow:var(--shadow)}
+.ch{display:flex;align-items:flex-start;gap:12px}
+.ch h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.ch p{margin:6px 0 0;font-size:13.5px;color:var(--text2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ch p .sep{width:4px;height:4px;border-radius:50%;background:var(--faint)}
+.more{border:0;background:none;color:var(--text2);cursor:pointer;font-size:20px;letter-spacing:2px;line-height:1;padding:4px}
+.x{border:0;background:none;cursor:pointer;color:var(--text);padding:4px}
+
+.gross{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-top:22px}
+.gross>small{grid-column:1/-1;font-size:13.5px;color:var(--text2);margin-bottom:-6px}
+.spin{width:62px;height:62px}
+.gross b{font-size:24px;letter-spacing:-.01em}
+.trend{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);margin-top:4px}
+.trend svg{width:14px;height:14px}
+.right{text-align:right}
+.hr{height:1px;background:var(--border);margin:22px 0}
+.big{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text2);font-size:13.5px;margin-top:4px}
+.seg{display:flex;gap:4px;height:26px;margin-top:16px}
+.seg span{border-radius:4px}
+.seg .a{background:var(--ink)}.seg .b{background:var(--gold)}
+.seg .c{background:repeating-linear-gradient(90deg,var(--hatch) 0 2px,transparent 2px 5px)}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.tile{padding:18px;border-radius:14px;min-width:0}
+.tile b{display:block;font-size:22px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--text2);flex-wrap:wrap}
+.tile em{font-style:normal;font-size:11.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.7);color:var(--text2)}
+:root[data-theme="dark"] .tile em{background:rgba(255,255,255,.06)}
+.tile.t1{background:var(--t1)}.tile.t2{background:var(--t2)}.tile.t3{background:var(--t3)}.tile.t4{background:var(--t4)}
+.tile em.up{color:var(--ok)}.tile em.wait{color:var(--warn)}
+
+.promo{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--gold-soft),var(--card) 70%)}
+.promo .acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.promo ol{margin:16px 0 0;padding-left:20px;display:grid;gap:6px;font-size:13.5px;color:var(--text2)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{padding:6px 22px 4px;border-left:1px solid var(--border);min-width:0}
+.stat:first-child{border-left:0;padding-left:0}
+.stat .lab{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2);white-space:nowrap}
+.stat .lab i{width:14px;height:14px;border-radius:50%;flex:none}
+.stat b{display:block;font-size:24px;margin:12px 0 6px;letter-spacing:-.01em;white-space:nowrap}
+.stat .tr{display:flex;align-items:center;gap:6px;font-size:13px}
+.stat .tr svg{width:14px;height:14px}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.mini{position:relative;height:10px;border-radius:3px;margin-top:14px}
+.mini::after{content:"";position:absolute;top:-4px;bottom:-4px;width:2px;left:var(--at);background:var(--text);border-radius:2px}
+
+.chartwrap{position:relative;margin-top:22px}
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart .grid line{stroke:var(--border)}
+.chart .ylab{fill:var(--muted);font-size:12px}
+.chart .line{fill:none;stroke:var(--teal);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.chart .line.future{stroke:var(--faint);stroke-width:1.6}
+.chart .avg{stroke:var(--border2);stroke-dasharray:5 5}
+.chart .area{fill:url(#fade)}
+.chart .hoverline{stroke:var(--border2)}
+.chart .dotp{fill:var(--teal);stroke:var(--card);stroke-width:3}
+.tip{position:absolute;pointer-events:none;transform:translate(-50%,-100%);margin-top:-16px;padding:12px 16px;border-radius:12px;background:var(--card);box-shadow:0 14px 34px -10px rgba(0,0,0,.28);border:1px solid var(--border);text-align:center;white-space:nowrap}
+.tip b{display:block;font-size:20px}
+.tip span{display:inline-block;margin-top:6px;font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--t1);color:var(--ok);font-weight:600}
+.tip small{display:block;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.timeline{position:relative;height:10px;margin:14px 0 0 54px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--hatch) 0 2px,transparent 2px 5px)}
+.timeline i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--teal)}
+.months{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0 0 54px;font-size:13.5px;color:var(--text2)}
+.months b{color:var(--text)}
+.dd{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 6px 0 10px;border-radius:10px;border:0;background:none;color:var(--text);font-weight:500;cursor:pointer}
+.dd select{border:0;background:transparent;font-weight:500;outline:none;cursor:pointer;color:var(--text)}
+
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.search{position:relative;flex:1;min-width:200px;max-width:320px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);width:16px;height:16px}
+.search input{width:100%;height:40px;border:1px solid var(--border2);border-radius:11px;padding:0 12px 0 36px;background:var(--field);outline:none}
+.search input:focus,.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.pick{display:inline-flex;padding:3px;border-radius:11px;background:var(--rail);border:1px solid var(--border);gap:2px;flex-wrap:wrap}
+.pick button{border:0;background:none;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.pick button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;margin-top:16px}
+th{font-size:12.5px;font-weight:500;color:var(--muted);text-align:left;padding:12px 16px;background:var(--rail);white-space:nowrap}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:14px 16px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13.5px;white-space:nowrap}
+.who{display:flex;align-items:center;gap:12px}
+.av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--t2);color:var(--ink);font-weight:700;font-size:13px;flex:none}
+:root[data-theme="dark"] .av{color:var(--text)}
+.who b{display:block;font-weight:600}.who small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.pct{display:inline-flex;padding:4px 10px;border-radius:8px;background:var(--gold-soft);color:var(--gold-ink);font-weight:700}
+.gold{color:var(--gold-ink)}
+.tgt{display:flex;align-items:center;gap:10px;min-width:170px}
+.tgt img{width:46px;height:30px;border-radius:7px;object-fit:cover;border:1px solid var(--border);flex:none}
+.tgt .bar{height:6px;border-radius:99px;background:var(--rail);overflow:hidden;margin-top:6px}
+.tgt .bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.tgt small{font-size:12px;color:var(--muted)}
+.acts2{display:flex;gap:4px;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--border2);background:var(--card);font-weight:600;font-size:13px;cursor:pointer;color:var(--text);white-space:nowrap}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn.ghost{border-color:transparent;background:none}
+.btn.icon{width:36px;padding:0}
+.btn.bad{color:var(--bad)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;gap:8px}
+
+/* drawer */
+.veil{position:fixed;inset:0;background:rgba(10,10,14,.45);z-index:55}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100vw);background:var(--card);border-left:1px solid var(--border);z-index:60;display:flex;flex-direction:column;animation:slide .25s ease;box-shadow:-30px 0 60px -30px rgba(0,0,0,.4)}
+.drawer.still{animation:none}
+.dh{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--border)}
+.dh b{flex:1;font-size:17px}
+.eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--gold-ink);text-transform:uppercase}
+.db{flex:1;overflow:auto;padding:20px 22px;display:grid;gap:16px;align-content:start}
+.df{display:flex;gap:8px;align-items:center;padding:14px 22px;border-top:1px solid var(--border)}
+.sect{display:grid;gap:12px;padding:18px;border:1px solid var(--border);border-radius:14px}
+.sect.g{border-color:rgba(217,168,86,.45);background:var(--gold-soft)}
+.sect h5{margin:0;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.f{display:grid;gap:6px}
+.f>label,.f>.lbl{font-size:12.5px;font-weight:600}
+.f small{font-size:12px;color:var(--muted)}
+.inp{width:100%;height:40px;border:1px solid var(--border2);border-radius:10px;padding:0 12px;background:var(--field);outline:none}
+textarea.inp{height:auto;min-height:84px;padding:10px 12px;resize:vertical;line-height:1.5}
+.inp.err{border-color:var(--bad)}
+.errmsg{font-size:12px;color:var(--bad);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.role{display:grid;gap:4px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border2);background:var(--card);cursor:pointer;text-align:left}
+.role b{font-size:13.5px}.role small{font-size:12px;color:var(--muted)}
+.role.on{border-color:var(--gold);background:var(--card);box-shadow:0 0 0 3px var(--gold-soft)}
+.preview{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--card);border:1px solid rgba(217,168,86,.45)}
+.preview .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--gold);color:#111;flex:none}
+.preview b{display:block;font-size:14px}
+.preview small{display:block;margin-top:4px;color:var(--text2);font-size:12.5px;line-height:1.5}
+.warnbox{display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--t3);color:var(--bad);font-size:12.5px;font-weight:600;align-items:flex-start}
+.drop{display:grid;place-items:center;gap:6px;padding:22px;border:1.5px dashed var(--border2);border-radius:12px;background:var(--field);cursor:pointer;text-align:center;color:var(--muted);font-size:12.5px;width:100%}
+.drop:hover{border-color:var(--gold);color:var(--text)}
+.drop b{color:var(--text)}
+.rimg{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.rimg img{display:block;width:100%;max-height:190px;object-fit:cover}
+.rimg .ra{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.rimg .ra .btn{background:rgba(0,0,0,.65);border-color:transparent;color:#fff;height:30px;font-size:12px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);opacity:0;padding:11px 16px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:600;transition:all .25s;z-index:90;pointer-events:none;max-width:calc(100vw - 24px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,10,14,.45);padding:16px}
+.modal>div{width:min(440px,100%);padding:22px;border-radius:16px;background:var(--card);border:1px solid var(--border);display:grid;gap:12px;box-shadow:var(--shadow)}
+.modal h3{margin:0;font-size:17px}.modal p{margin:0;color:var(--text2);font-size:13.5px;line-height:1.5}
+.modal .ma{display:flex;justify-content:flex-end;gap:8px}
+@media (max-width:1280px){.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr);row-gap:22px}.stat:nth-child(3){border-left:0;padding-left:0}}
+@media (max-width:900px){.app{grid-template-columns:1fr}.rail{display:none}.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:2px;padding:10px}.sgrp,.sdiv,.side .area-item{display:none}.sitem{width:auto;padding:8px 12px;font-size:13.5px}.sitem.on::after{display:none}.sitem.on{background:var(--gold-soft);border-radius:9px}main{padding:16px 16px 110px}.head{flex-wrap:wrap}.tiles,.two,.roles{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.stat{border-left:0;padding-left:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path d="M9 3v16M15 5v16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h13l-3 4 3 4H5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upr" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-dnr" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+</svg>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let tT; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); };
+const aed = (n) => `AED ${Math.round(n).toLocaleString("en-US")}`;
+const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+const gift = (label, bg) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="${bg}"/><text x="160" y="96" font-size="58" text-anchor="middle">🎁</text><text x="160" y="148" font-family="Arial" font-weight="700" font-size="21" fill="#111" text-anchor="middle">${label}</text></svg>`);
+
+/* sample data — money in the admin currency (AED) */
+const COUNTRY = { IN: { name: "India", states: ["Maharashtra", "Delhi", "Karnataka", "Gujarat", "Rajasthan", "Tamil Nadu"] }, AE: { name: "UAE", states: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"] } };
+let MEMBERS = [
+  ["m1", "Rahul Sharma", "IN", "Maharashtra", 10, 8100], ["m2", "Priya Patel", "IN", "Maharashtra", 8, 5570], ["m3", "Amit Joshi", "IN", "Maharashtra", 8, 4330],
+  ["m4", "Neha Gupta", "IN", "Delhi", 10, 6700], ["m5", "Vikram Singh", "IN", "Delhi", 8, 3850], ["m6", "Sneha Rao", "IN", "Karnataka", 9, 6310],
+  ["m7", "Karan Mehta", "IN", "Gujarat", 8, 2950], ["m8", "Anjali Verma", "IN", "Rajasthan", 7, 1810], ["m9", "Arjun Nair", "IN", "Tamil Nadu", 8, 3190],
+  ["m10", "Omar Khalid", "AE", "Dubai", 10, 4850], ["m11", "Fatima Ali", "AE", "Dubai", 9, 3620], ["m12", "Yusuf Rahman", "AE", "Abu Dhabi", 8, 2980], ["m13", "Sara Haddad", "AE", "Sharjah", 8, 1740],
+].map(([id, name, country, state, pct, sales]) => ({ id, name, country, state, pct, sales }));
+let PARTNERS = [
+  { id: "p1", member: "m1", kind: "state", country: "IN", state: "Maharashtra", pct: 2, all: 612, pending: 198 },
+  { id: "p2", member: "m4", kind: "state", country: "IN", state: "Delhi", pct: 2, all: 154, pending: 77 },
+  { id: "p3", member: "m10", kind: "state", country: "AE", state: "Dubai", pct: 1.5, all: 81, pending: 54 },
+  { id: "p4", member: "m6", kind: "country", country: "IN", state: null, pct: 1, all: 1240, pending: 386 },
+  { id: "p5", member: "m11", kind: "country", country: "AE", state: null, pct: 0.75, all: 102, pending: 44 },
+];
+const TARGETS = {
+  m1: { amount: 20000, img: gift("Goa trip for 2", "#D9A856"), notes: "Reach AED 20k sales in Maharashtra this month and win a Goa trip for two." },
+  m6: { amount: 45000, img: gift("iPhone", "#e6bd72"), notes: "AED 45k across India → a new iPhone." },
+  m10: { amount: 12000, img: null, notes: "Grow Dubai to AED 12k this month." },
+};
+const MONTHS = ["June", "July", "August", "September", "October", "November", "December"];
+const TODAY = new Date(2026, 10, 3);
+
+const S = { kind: "state", theme: "light", q: "", country: "all", metric: "commission", hover: null, promo: true, drawer: null };
+const mem = (id) => MEMBERS.find((m) => m.id === id);
+const list = () => PARTNERS.filter((p) => p.kind === S.kind);
+const areaName = (p) => (p.kind === "state" ? `${p.state}, ${COUNTRY[p.country].name}` : COUNTRY[p.country].name);
+const covered = (p) => MEMBERS.filter((m) => m.id !== p.member && m.country === p.country && (p.kind === "country" || m.state === p.state));
+const areaSales = (p) => covered(p).reduce((a, m) => a + m.sales, 0);
+const earn = (p) => (areaSales(p) * p.pct) / 100;
+const T = () => (S.kind === "state" ? "State" : "Country");
+const word = () => (S.kind === "state" ? "state" : "country");
+const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+const seriesFor = () => { const base = sum(list(), earn) / 4.3 || 4; return Array.from({ length: 26 }, (_, i) => Math.max(1, +(base * (0.55 + i * 0.018) + Math.sin(i / 2 + (S.kind === "state" ? 0 : 1.7)) * base * 0.16 + Math.cos(i * 1.7) * base * 0.07).toFixed(0))); };
+
+function spinner(ratio) {
+  const n = 14;
+  return `<svg class="spin" viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return `<line x1="${(32 + Math.cos(a) * 17).toFixed(1)}" y1="${(32 + Math.sin(a) * 17).toFixed(1)}" x2="${(32 + Math.cos(a) * 28).toFixed(1)}" y2="${(32 + Math.sin(a) * 28).toFixed(1)}" stroke="${i / n < ratio ? "var(--teal)" : "var(--hatch)"}" stroke-width="5" stroke-linecap="round"/>`; }).join("")}</svg>`;
+}
+/* areas: all states (or countries), which have a partner, which have members */
+function areas() {
+  return S.kind === "state"
+    ? Object.entries(COUNTRY).flatMap(([c, C]) => C.states.map((s) => ({ c, s, key: `${c}:${s}`, label: s, sub: C.name, members: MEMBERS.filter((m) => m.country === c && m.state === s).length, partner: PARTNERS.find((p) => p.kind === "state" && p.country === c && p.state === s) })))
+    : Object.entries(COUNTRY).map(([c, C]) => ({ c, s: null, key: c, label: C.name, sub: `${C.states.length} states`, members: MEMBERS.filter((m) => m.country === c).length, partner: PARTNERS.find((p) => p.kind === "country" && p.country === c) }));
+}
+
+function overview() {
+  const ps = list(), ar = areas();
+  const withP = ar.filter((a) => a.partner).length, open = ar.filter((a) => !a.partner && a.members).length, none = ar.length - withP - open;
+  const six = sum(ps, earn) * 5.2, months = sum(ps, areaSales) * 5.6;
+  const avg = ps.length ? sum(ps, (p) => p.pct) / ps.length : 0;
+  return `<section class="card lift">
+    <div class="ch"><div style="flex:1"><h2>${T()} partners overview</h2><p><span>${ps.length} partner${ps.length === 1 ? "" : "s"}</span><span class="sep"></span><span>${new Set(ps.map((p) => p.country)).size} countr${new Set(ps.map((p) => p.country)).size === 1 ? "y" : "ies"}</span><span class="sep"></span><span>last 6 months</span></p></div><button class="more" title="More">•••</button></div>
+    <div class="gross"><small>Area sales they covered in the last 6 months</small>${spinner(ar.length ? withP / ar.length : 0)}
+      <div><b class="num">${aed(months)}</b><div class="trend">${ic("upr")}Increased 14%</div></div>
+      <div class="right"><b class="num">${avg.toFixed(2)} %</b><div class="trend" style="justify-content:flex-end">Avg. franchise %</div></div></div>
+    <div class="hr"></div>
+    <div class="big num">${withP} of ${ar.length} ${S.kind === "state" ? "states" : "countries"}</div>
+    <div class="row"><span>Have a ${T()} Franchise Partner</span><span class="num">${ar.length ? Math.round((withP / ar.length) * 100) : 0} %</span></div>
+    <div class="seg">${withP ? `<span class="a" style="flex:${withP}"></span>` : ""}${open ? `<span class="b" style="flex:${open}"></span>` : ""}${none ? `<span class="c" style="flex:${none}"></span>` : ""}</div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>With a partner ${withP}</span><span><i style="background:var(--gold)"></i>Sales members, no partner ${open}</span><span><i style="background:var(--hatch)"></i>No sales members ${none}</span></div>
+    <div class="tiles">
+      <div class="tile t1"><b class="num">${sum(ps, (p) => covered(p).length)}</b><span>Members covered <em class="up">+3 this month</em></span></div>
+      <div class="tile t2"><b class="num">${aed(sum(ps, earn))}</b><span>Commission this month</span></div>
+      <div class="tile t3"><b class="num">${aed(sum(ps, (p) => p.pending))}</b><span>Waiting approval <em class="wait">to approve</em></span></div>
+      <div class="tile t4"><b class="num">${aed(six)}</b><span>Earned in 6 months <em class="up">+11.02%</em></span></div>
+    </div>
+  </section>`;
+}
+function promo() {
+  if (!S.promo) return "";
+  return `<section class="card promo">
+    <div class="ch"><div style="flex:1"><h2>Add a ${T()} Franchise Partner</h2><p>Give a sales member a ${word()} — they earn a % on every sale there</p></div><button class="x" data-act="promo" aria-label="Hide">${ic("x")}</button></div>
+    <ol><li>Pick an existing sales member, or add a new person.</li><li>Choose the ${word()} and the franchise %.</li><li>Optional: a monthly target with a reward image and notes.</li></ol>
+    <div class="acts"><button class="btn gold" data-act="add">${ic("plus")} Pick a sales member</button><button class="btn" data-act="addnew">${ic("user")} Add a new person</button></div>
+  </section>`;
+}
+function stats() {
+  const ps = list();
+  const items = [
+    ["var(--teal)", `${T()} partners`, String(ps.length), 25, "var(--t1)", 62],
+    ["var(--coral)", "Area sales · month", aed(sum(ps, areaSales)), 14.01, "var(--t3)", 70],
+    ["var(--gold)", "Commission · month", aed(sum(ps, earn)), 9.4, "var(--gold-soft)", 55],
+    ["var(--blue)", "Avg. franchise %", `${ps.length ? (sum(ps, (p) => p.pct) / ps.length).toFixed(2) : "0.00"} %`, -2.1, "var(--t2)", 40],
+  ];
+  return `<section class="stats">${items.map(([c, l, v, t, bg, at]) => `<div class="stat"><div class="lab"><i style="background:${c}"></i>${l}</div><b class="num">${v}</b><span class="tr ${t >= 0 ? "up" : "down"}">${ic(t >= 0 ? "upr" : "dnr")}${t >= 0 ? "+" : ""}${t.toFixed(2)} %</span><div class="mini" style="background:${bg};--at:${at}%"></div></div>`).join("")}</section>`;
+}
+
+/* chart */
+const CW = 820, CH = 280, PADL = 54, PADT = 18, SLOTS = 30;
+const vals = () => { const s = seriesFor(); return S.metric === "commission" ? s : s.map((v) => Math.round((v * 100) / Math.max(0.5, list().length ? sum(list(), (p) => p.pct) / list().length : 1))); };
+const xAt = (i) => PADL + (i / (SLOTS - 1)) * (CW - PADL - 6);
+function chart() {
+  const v = vals(), max = Math.max(...v) * 1.25, n = v.length - 1;
+  const y = (x) => PADT + (1 - x / max) * (CH - PADT - 26);
+  const pts = v.map((x, i) => [xAt(i), y(x)]);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const fut = Array.from({ length: 5 }, (_, k) => [xAt(n + k), y(Math.max(0, v[n] * (1 + k * 0.03) + Math.sin(k * 1.4) * max * 0.06))]);
+  const avg = v.reduce((a, b) => a + b, 0) / v.length;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(max * t));
+  const h = S.hover ?? n;
+  return `<div class="chartwrap" id="cwrap"><svg class="chart" viewBox="0 0 ${CW} ${CH}" id="chart" role="img" aria-label="${S.metric === "commission" ? "Franchise commission" : "Area sales"} per week, last 6 months">
+    <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".16"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs>
+    <g class="grid">${MONTHS.slice(1).map((_, m) => { const mx = xAt(((m + 1) * (SLOTS - 1)) / 7); return `<line x1="${mx}" x2="${mx}" y1="${PADT - 10}" y2="${CH - 22}"/>`; }).join("")}</g>
+    ${ticks.map((t) => `<text class="ylab" x="0" y="${y(t) + 4}">${t >= 1000 ? `${(t / 1000).toFixed(1)}k` : t}</text>`).join("")}
+    <line class="avg" x1="${PADL}" x2="${CW}" y1="${y(avg)}" y2="${y(avg)}"/>
+    <path class="area" d="${path} L${pts[n][0]} ${CH - 22} L${pts[0][0]} ${CH - 22} Z"/><path class="line" d="${path}"/>
+    <path class="line future" stroke-dasharray="4 4" d="${fut.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")}"/>
+    <line class="hoverline" id="hl" x1="${pts[h][0]}" x2="${pts[h][0]}" y1="${PADT - 10}" y2="${CH - 22}"/><circle class="dotp" id="hd" cx="${pts[h][0]}" cy="${pts[h][1]}" r="6"/>
+    <rect x="${PADL}" y="0" width="${CW - PADL}" height="${CH}" fill="transparent" id="hit"/></svg>
+    <div class="tip" id="tip"></div>
+    <div class="timeline"><i style="width:${(n / (SLOTS - 1)) * 100}%"></i></div>
+    <div class="months">${MONTHS.map((m, i) => (i === 5 ? `<b>${m}</b>` : `<span>${m}</span>`)).join("")}</div></div>`;
+}
+function placeTip(i) {
+  const v = vals(), svg = $("#chart"), wrap = $("#cwrap"); if (!svg) return;
+  const max = Math.max(...v) * 1.25, x = xAt(i), yv = PADT + (1 - v[i] / max) * (CH - PADT - 26), sc = svg.getBoundingClientRect().width / CW;
+  const prev = v[i - 1] ?? v[i], ch = prev ? ((v[i] - prev) / prev) * 100 : 0;
+  const wk = new Date(TODAY.getTime() - (v.length - 1 - i) * 7 * 86400000);
+  const tip = $("#tip");
+  tip.innerHTML = `<b class="num">${aed(v[i])}</b><span style="${ch < 0 ? "color:var(--bad);background:var(--t3)" : ""}">${ch >= 0 ? "+" : ""}${ch.toFixed(1)}%</span><small>Week of ${wk.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small>`;
+  const half = tip.offsetWidth / 2, w = wrap.clientWidth;
+  tip.style.left = `${Math.min(w - half, Math.max(half, x * sc))}px`; tip.style.top = `${yv * sc}px`;
+  // Near the top it would cover the heading — show it under the point instead.
+  const below = yv * sc < tip.offsetHeight + 24;
+  tip.style.transform = below ? "translate(-50%, 0)" : "translate(-50%, -100%)"; tip.style.marginTop = below ? "18px" : "-16px";
+  $("#hl").setAttribute("x1", x); $("#hl").setAttribute("x2", x); $("#hd").setAttribute("cx", x); $("#hd").setAttribute("cy", yv);
+}
+
+/* partners table */
+function table() {
+  const q = S.q.trim().toLowerCase();
+  const rows = list().filter((p) => (S.country === "all" || p.country === S.country) && (!q || `${mem(p.member).name} ${areaName(p)}`.toLowerCase().includes(q)));
+  const target = (p) => { const t = TARGETS[p.member]; if (!t?.amount) return '<small style="color:var(--faint)">No target</small>'; const done = mem(p.member).sales + areaSales(p); const pc = Math.min(100, Math.round((done / t.amount) * 100)); return `<div class="tgt">${t.img ? `<img src="${t.img}" alt="Reward">` : ""}<div style="flex:1"><small class="num">${pc}% of ${aed(t.amount)}</small><div class="bar"><i style="width:${pc}%"></i></div></div></div>`; };
+  return `<section>
+    <div class="ch"><div style="flex:1"><h2>${T()} Franchise Partners</h2><p>Who earns where — their % is on top of their own commission</p></div>
+      <button class="btn" data-act="addnew">${ic("user")} Add a new person</button><button class="btn gold" data-act="add">${ic("plus")} Add partner</button></div>
+    <div class="tools"><label class="search">${ic("search")}<input id="q" value="${esc(S.q)}" placeholder="Search partner or ${word()}" aria-label="Search"></label>
+      <div class="pick">${[["all", "All countries"], ...Object.entries(COUNTRY).map(([c, C]) => [c, C.name])].map(([k, n]) => `<button class="${S.country === k ? "on" : ""}" data-act="country" data-v="${k}">${n}</button>`).join("")}</div></div>
+    <div class="tbl">${rows.length ? `<table><thead><tr><th>Partner</th><th>${T()}</th><th>Franchise %</th><th>Members</th><th>Area sales · month</th><th>Commission</th><th>Target &amp; reward</th><th></th></tr></thead><tbody>
+      ${rows.map((p) => { const m = mem(p.member); return `<tr><td><div class="who"><span class="av">${initials(m.name)}</span><div><b>${esc(m.name)}</b><small>Own commission ${m.pct}%</small></div></div></td>
+        <td><div class="who" style="gap:0"><div><b style="font-weight:500">${esc(p.kind === "state" ? p.state : COUNTRY[p.country].name)}</b>${p.kind === "state" ? `<small>${COUNTRY[p.country].name}</small>` : ""}</div></div></td>
+        <td><span class="pct num">${p.pct}%</span></td><td class="num">${covered(p).length}</td><td class="num">${aed(areaSales(p))}</td>
+        <td><div class="who" style="gap:0"><div><b class="gold num">${aed(earn(p))}</b><small class="num">${aed(p.all)} all time</small></div></div></td>
+        <td>${target(p)}</td>
+        <td><div class="acts2"><button class="btn icon ghost" data-act="edit" data-id="${p.id}" title="Edit">${ic("edit")}</button><button class="btn icon ghost bad" data-act="remove" data-id="${p.id}" title="Remove">${ic("trash")}</button></div></td></tr>`; }).join("")}
+    </tbody></table>` : `<div class="empty"><b>${list().length ? "No one matches" : `No ${T()} Franchise Partners yet`}</b>${list().length ? "Try another search." : `Give a sales member a ${word()} — they earn a % on every sale there.`}</div>`}</div>
+    <div class="foot"><span>${rows.length} of ${list().length} partner${list().length === 1 ? "" : "s"}</span><span>Commission goes through Sales Payouts: pending → approved → paid</span></div>
+  </section>`;
+}
+
+/* add / edit drawer */
+function drawer() {
+  const d = S.drawer, D = d.d, errs = d.errs || {};
+  const m = D.mode === "pick" && D.member ? mem(D.member) : null;
+  const first = (m ? m.name : D.name || "This person").split(" ")[0];
+  const ready = D.country && (D.kind === "country" || D.state);
+  const tmp = { kind: D.kind, country: D.country, state: D.state, member: D.member || "_" };
+  const cov = ready ? covered(tmp) : [];
+  const clash = ready && PARTNERS.find((p) => p.id !== d.id && p.kind === D.kind && p.country === D.country && (D.kind === "country" || p.state === D.state));
+  return `<div class="veil" data-act="close"></div><aside class="drawer${d.shown ? " still" : ""}" role="dialog" aria-modal="true" aria-label="Franchise partner">
+    <div class="dh"><span class="eyebrow">${d.id ? "Edit" : "Add"}</span><b>${d.id ? esc(m.name) : `${D.kind === "state" ? "State" : "Country"} Franchise Partner`}</b><button class="btn icon ghost" data-act="close" aria-label="Close">${ic("x")}</button></div>
+    <div class="db">
+      <div class="sect"><h5>Person</h5>
+        ${d.id ? "" : `<div class="pick">${[["pick", "Existing sales member"], ["new", "New person"]].map(([k, n]) => `<button class="${D.mode === k ? "on" : ""}" data-act="mode" data-v="${k}">${n}</button>`).join("")}</div>`}
+        ${D.mode === "pick" ? `<div class="f"><label for="f-m">Sales member</label><select class="inp${errs.member ? " err" : ""}" id="f-m" ${d.id ? "disabled" : ""}><option value="">Choose…</option>${MEMBERS.map((x) => { const r = PARTNERS.find((p) => p.member === x.id); return `<option value="${x.id}" ${D.member === x.id ? "selected" : ""}>${esc(x.name)} · ${x.state}, ${COUNTRY[x.country].name}${r && r.id !== d.id ? ` · now ${r.kind} partner` : ""}</option>`; }).join("")}</select>${errs.member ? '<span class="errmsg">Choose a sales member.</span>' : m ? `<small>Own commission ${m.pct}% — stays as it is.</small>` : ""}</div>`
+        : `<div class="f"><label for="f-name">Full name</label><input class="inp${errs.name ? " err" : ""}" id="f-name" value="${esc(D.name)}" placeholder="e.g. Rohan Kapoor">${errs.name ? '<span class="errmsg">Enter the full name.</span>' : ""}</div>
+          <div class="two"><div class="f"><label for="f-email">E-mail</label><input class="inp${errs.email ? " err" : ""}" id="f-email" type="email" value="${esc(D.email)}" placeholder="name@company.com">${errs.email ? '<span class="errmsg">Enter a valid e-mail.</span>' : "<small>They get an invite to set a password.</small>"}</div>
+          <div class="f"><label for="f-own">Own commission %</label><input class="inp num" id="f-own" value="${esc(D.own)}" inputmode="decimal"></div></div>`}
+      </div>
+      <div class="sect g"><h5>Role</h5>
+        <div class="roles">${[["state", "State Franchise Partner", "A % on all sales in one state"], ["country", "Country Franchise Partner", "A % on all sales in one country"]].map(([k, t, s]) => `<button class="role${D.kind === k ? " on" : ""}" data-act="kind" data-v="${k}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>
+        <div class="two"><div class="f"><label for="f-c">Country</label><select class="inp${errs.area ? " err" : ""}" id="f-c"><option value="">Choose…</option>${Object.entries(COUNTRY).map(([c, C]) => `<option value="${c}" ${D.country === c ? "selected" : ""}>${C.name}</option>`).join("")}</select></div>
+          ${D.kind === "state" ? `<div class="f"><label for="f-s">State</label><select class="inp${errs.area ? " err" : ""}" id="f-s" ${D.country ? "" : "disabled"}><option value="">${D.country ? "Choose…" : "Pick a country first"}</option>${D.country ? COUNTRY[D.country].states.map((s) => `<option ${D.state === s ? "selected" : ""}>${s}</option>`).join("") : ""}</select></div>` : "<div></div>"}</div>
+        ${errs.area ? `<span class="errmsg">Choose the ${D.kind === "state" ? "country and state" : "country"}.</span>` : ""}
+        <div class="f" style="max-width:220px"><label for="f-p">Franchise commission %</label><input class="inp num${errs.pct ? " err" : ""}" id="f-p" value="${esc(D.pct)}" inputmode="decimal" placeholder="e.g. ${D.kind === "state" ? 2 : 1}">${errs.pct ? '<span class="errmsg">0.01 – 100, up to 2 decimals.</span>' : "<small>Change it any time.</small>"}</div>
+        ${ready ? `<div class="preview"><span class="ic">${ic(D.kind === "state" ? "flag" : "globe")}</span><div><b>${esc(first)} earns ${Number(D.pct) || "—"}% on every sale by the ${cov.length} other sales member${cov.length === 1 ? "" : "s"} in ${esc(D.kind === "state" ? `${D.state}, ${COUNTRY[D.country].name}` : COUNTRY[D.country].name)}</b><small>This month that's ${aed((cov.reduce((a, x) => a + x.sales, 0) * (Number(D.pct) || 0)) / 100)} — on top of their own commission.</small></div></div>` : ""}
+        ${clash ? `<div class="warnbox">${ic("warn")}<span>${esc(areaName(clash))} already has a partner — ${esc(mem(clash.member).name)} (${clash.pct}%). Saving moves the role to ${esc(first)}; ${esc(mem(clash.member).name.split(" ")[0])} stays a sales member.</span></div>` : ""}
+      </div>
+      <div class="sect"><h5>Monthly target</h5>
+        <div class="f" style="max-width:240px"><label for="f-t">Target (AED) — sales in their area</label><input class="inp num" id="f-t" value="${esc(D.target)}" inputmode="numeric" placeholder="Optional"></div>
+        <div class="f"><span class="lbl">Reward image — what they win</span>
+          ${D.img ? `<div class="rimg"><img src="${D.img}" alt="Reward"><div class="ra"><button class="btn" data-act="pickimg">${ic("image")} Change</button><button class="btn" data-act="rmimg">${ic("trash")} Remove</button></div></div>` : `<button class="drop" data-act="pickimg">${ic("image")}<b>Upload the reward image</b><span>PNG, JPG or WebP · under 3 MB</span></button>`}
+          ${errs.img ? `<span class="errmsg">${errs.img}</span>` : ""}<input type="file" accept="image/png,image/jpeg,image/webp" id="f-file" hidden></div>
+        <div class="f"><label for="f-n">Notes</label><textarea class="inp" id="f-n" maxlength="600" placeholder="e.g. Reach AED 20k this month and win a Goa trip for two.">${esc(D.notes)}</textarea><small>${D.notes.length}/600 · shown next to their target.</small></div>
+      </div>
+    </div>
+    <div class="df">${d.id ? `<button class="btn bad" data-act="remove" data-id="${d.id}">${ic("trash")} Remove role</button>` : ""}<span class="sp"></span><button class="btn" data-act="close">Cancel</button><button class="btn gold" data-act="save">${d.id ? "Save changes" : "Make partner"}</button></div>
+  </aside>`;
+}
+function openDrawer(p, mode = "pick") {
+  const t = p ? TARGETS[p.member] : null;
+  S.drawer = { id: p?.id ?? null, d: { mode, member: p?.member ?? "", name: "", email: "", own: "8", kind: p?.kind ?? S.kind, country: p?.country ?? "", state: p?.state ?? "", pct: p ? String(p.pct) : "", target: t?.amount ? String(t.amount) : "", img: t?.img ?? null, notes: t?.notes ?? "" } };
+}
+
+/* render */
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const a = document.activeElement, fid = a?.id, sel = a && "selectionStart" in a ? a.selectionStart : null, scroll = $(".db")?.scrollTop;
+  const nav = (k, label, icon) => `<button class="sitem${S.kind === k ? " on" : ""}" data-act="kindview" data-v="${k}">${label}<span class="new">NEW</span></button>`;
+  $("#root").innerHTML = `<div class="app">
+    <nav class="rail" aria-label="Admin"><span class="mark">B</span>${["users", "gift", "wallet", "list", "cal", "book"].map((n, i) => `<button class="rbtn${i === 0 ? " on" : ""}" title="${["Users", "Memberships", "Finance", "Reports", "Calendar", "Tutorials"][i]}">${ic(n)}</button>`).join("")}</nav>
+    <aside class="side"><div class="sgrp">User Management</div>
+      <button class="sitem">All Users</button><button class="sitem">Brands / Agencies</button><button class="sitem">Creators</button><button class="sitem">Sales</button>
+      ${nav("state", "State Partners")}${nav("country", "Country Partners")}
+      <div class="sdiv"></div><div class="sgrp">${S.kind === "state" ? "States" : "Countries"}</div>
+      ${areas().map((ar) => `<button class="sitem area-item" data-act="${ar.partner ? "edit" : "addarea"}" data-id="${ar.partner?.id ?? ""}" data-c="${ar.c}" data-s="${esc(ar.s ?? "")}" title="${ar.partner ? `${esc(mem(ar.partner.member).name)} · ${ar.partner.pct}%` : "No partner — add one"}"><span class="dot${ar.partner ? " on" : ""}"></span>${esc(ar.label)}<small>${ar.partner ? `${ar.partner.pct}%` : `${ar.members} member${ar.members === 1 ? "" : "s"}`}</small></button>`).join("")}
+    </aside>
+    <main>
+      <div class="head"><div><h1>${T()} Franchise Partners</h1><div class="hi">${ic("refresh")}<span><b>Hi Admin,</b> today ${TODAY.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span></div></div><span class="sp"></span>
+        <div class="hicons"><button title="Sales team">${ic("users")}</button><i></i><button title="Sales Payouts">${ic("wallet")}</button><i></i><button data-act="theme" title="Light / dark">${ic(S.theme === "dark" ? "sun" : "moon")}</button></div>
+        <button class="addbtn" data-act="add">Add ${T()} Partner ${ic("plus")}</button></div>
+      <div class="grid">
+        <div class="col">${overview()}${promo()}</div>
+        <div class="col">${stats()}
+          <section><div class="ch"><div style="flex:1"><h2>Evaluation</h2><p>${S.metric === "commission" ? "Franchise commission" : "Area sales"} each week, last 6 months</p></div>
+            <label class="dd">${ic("cal")}<select id="metric" aria-label="Chart">${[["commission", "Commission"], ["sales", "Area sales"]].map(([k, n]) => `<option value="${k}" ${S.metric === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>${chart()}</section>
+          ${table()}
+        </div>
+      </div>
+    </main></div>${S.drawer ? drawer() : ""}`;
+  if (S.drawer) S.drawer.shown = true;
+  if (scroll != null && $(".db")) $(".db").scrollTop = scroll;
+  placeTip(S.hover ?? vals().length - 1);
+  if (fid) { const n = document.getElementById(fid); if (n && !n.disabled) { n.focus(); if (sel != null) try { n.setSelectionRange(sel, sel); } catch {} } }
+  const hit = $("#hit");
+  hit.onmousemove = (e) => { const r = $("#chart").getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * CW; const i = Math.max(0, Math.min(vals().length - 1, Math.round(((vx - PADL) / (CW - PADL - 6)) * (SLOTS - 1)))); if (i !== S.hover) { S.hover = i; placeTip(i); } };
+  hit.onmouseleave = () => { S.hover = null; placeTip(vals().length - 1); };
+}
+function confirmBox(title, text, ok) {
+  return new Promise((res) => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div><h3>${title}</h3><p>${text}</p><div class="ma"><button class="btn" data-n>Cancel</button><button class="btn gold" data-y>${ok}</button></div></div>`;
+    document.body.appendChild(m);
+    $("[data-n]", m).onclick = () => { m.remove(); res(false); };
+    $("[data-y]", m).onclick = () => { m.remove(); res(true); };
+  });
+}
+const dec2 = (v) => /^\d+(\.\d{1,2})?$/.test(String(v).trim()) && Number(v) > 0 && Number(v) <= 100;
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
+  const a = b.dataset.act, D = S.drawer?.d;
+  if (a === "kindview") { S.kind = b.dataset.v; S.q = ""; S.country = "all"; S.hover = null; S.drawer = null; }
+  else if (a === "theme") S.theme = S.theme === "dark" ? "light" : "dark";
+  else if (a === "promo") S.promo = false;
+  else if (a === "country") S.country = b.dataset.v;
+  else if (a === "add") openDrawer(null, "pick");
+  else if (a === "addnew") openDrawer(null, "new");
+  else if (a === "addarea") { openDrawer(null, "pick"); S.drawer.d.country = b.dataset.c; S.drawer.d.state = b.dataset.s || ""; }
+  else if (a === "edit") openDrawer(PARTNERS.find((p) => p.id === b.dataset.id));
+  else if (a === "close") S.drawer = null;
+  else if (a === "mode") { D.mode = b.dataset.v; D.member = ""; S.drawer.errs = {}; }
+  else if (a === "kind") { D.kind = b.dataset.v; if (D.kind === "country") D.state = ""; }
+  else if (a === "pickimg") { $("#f-file").click(); return; }
+  else if (a === "rmimg") D.img = null;
+  else if (a === "remove") {
+    const p = PARTNERS.find((x) => x.id === b.dataset.id), n = mem(p.member).name;
+    if (!(await confirmBox("Remove franchise role?", `${esc(n)} stops earning the ${p.pct}% on sales in ${esc(areaName(p))}. They stay a sales member with their own commission; what they've earned stays theirs.`, "Remove role"))) return;
+    PARTNERS = PARTNERS.filter((x) => x !== p); S.drawer = null; render(); toast(`${n} is a sales member only now`); return;
+  } else if (a === "save") {
+    const errs = D.mode === "pick" ? { member: !D.member } : { name: !D.name.trim(), email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(D.email.trim()) };
+    errs.area = !D.country || (D.kind === "state" && !D.state); errs.pct = !dec2(D.pct);
+    if (Object.values(errs).some(Boolean)) { S.drawer.errs = errs; render(); $(".err")?.scrollIntoView({ block: "center" }); return; }
+    let mid = D.member;
+    if (D.mode === "new") { mid = `m${Date.now()}`; MEMBERS.push({ id: mid, name: D.name.trim(), country: D.country, state: D.kind === "state" ? D.state : COUNTRY[D.country].states[0], pct: Number(D.own) || 8, sales: 0 }); }
+    const keep = S.drawer.id ? PARTNERS.find((p) => p.id === S.drawer.id) : null;
+    const clash = PARTNERS.find((p) => p !== keep && p.kind === D.kind && p.country === D.country && (D.kind === "country" || p.state === D.state));
+    PARTNERS = PARTNERS.filter((p) => p !== clash && (p === keep || p.member !== mid));
+    const row = { member: mid, kind: D.kind, country: D.country, state: D.kind === "state" ? D.state : null, pct: Number(D.pct) };
+    if (keep) Object.assign(keep, row); else PARTNERS.push({ id: `p${Date.now()}`, all: 0, pending: 0, ...row });
+    if (D.target || D.img || D.notes.trim()) TARGETS[mid] = { amount: Number(D.target) || 0, img: D.img, notes: D.notes.trim() }; else delete TARGETS[mid];
+    S.kind = D.kind; S.drawer = null; render();
+    toast(`${mem(mid).name} is the ${D.kind === "state" ? "State" : "Country"} Franchise Partner for ${D.kind === "state" ? D.state : COUNTRY[D.country].name}${clash ? ` (replacing ${mem(clash.member).name})` : ""}`);
+    return;
+  }
+  render();
+});
+document.addEventListener("input", (e) => {
+  const t = e.target, D = S.drawer?.d;
+  if (t.id === "q") { S.q = t.value; render(); return; }
+  if (!D) return;
+  const map = { "f-name": "name", "f-email": "email", "f-own": "own", "f-p": "pct", "f-n": "notes", "f-t": "target" };
+  if (map[t.id]) { D[map[t.id]] = t.id === "f-t" ? t.value.replace(/\D/g, "") : t.value; if (["f-p", "f-n", "f-name", "f-t"].includes(t.id)) render(); }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target, D = S.drawer?.d;
+  if (t.id === "metric") { S.metric = t.value; S.hover = null; render(); return; }
+  if (!D) return;
+  if (t.id === "f-m") { D.member = t.value; const m = mem(t.value); if (m && !D.country) { D.country = m.country; if (D.kind === "state") D.state = m.state; } const tg = TARGETS[t.value]; if (tg) { D.target = String(tg.amount || ""); D.img = tg.img; D.notes = tg.notes; } render(); }
+  else if (t.id === "f-c") { D.country = t.value; D.state = ""; render(); }
+  else if (t.id === "f-s") { D.state = t.value; render(); }
+  else if (t.id === "f-file") {
+    const f = t.files[0]; if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { S.drawer.errs = { ...(S.drawer.errs || {}), img: "Use a PNG, JPG or WebP image." }; render(); return; }
+    if (f.size > 3 * 1024 * 1024) { S.drawer.errs = { ...(S.drawer.errs || {}), img: "That image is over 3 MB." }; render(); return; }
+    const r = new FileReader(); r.onload = () => { D.img = r.result; S.drawer.errs = { ...(S.drawer.errs || {}), img: false }; render(); }; r.readAsDataURL(f);
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.drawer && !$(".modal")) { S.drawer = null; render(); } });
+addEventListener("resize", () => placeTip(S.hover ?? vals().length - 1));
+render();
+</script>
+</body>
+</html>

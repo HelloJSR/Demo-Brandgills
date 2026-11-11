@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Country Pricing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070708;--panel:#111113;--panel-grad:linear-gradient(160deg,#201d1a,#111113 75%);--field:#101012;--line:#26262b;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b7b2;--muted:#8e8f89;--gold:#b99a5e;--tile:rgba(185,154,94,.18);--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-fg:#fff;--on-ic:#d9b87a;--on-shadow:none;--ok:#4ade80;--ok-bg:rgba(34,197,94,.14);--warn:#e8b45a;--warn-bg:rgba(217,168,86,.14);--hide:#a1a1aa;--hide-bg:rgba(255,255,255,.07)}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel-grad:#fff;--field:#fff;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#8f6a1a;--tile:linear-gradient(145deg,#303035,#18181b 52%,#060607);--on-bg:radial-gradient(rgba(255,255,255,.07) .8px,transparent 1px) 0 0/4px 4px,linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--on-line:transparent;--on-fg:#fff;--on-ic:#f4c15d;--on-shadow:0 8px 18px -8px rgba(34,34,36,.45),inset 0 -2px 0 #d9a856;--ok:#15803d;--ok-bg:#dcfce7;--warn:#8f6a1a;--warn-bg:#fbf1dc;--hide:#52525b;--hide-bg:#ececee}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 28px 110px}
+.note{display:flex;gap:10px;align-items:center;padding:9px 14px;margin-bottom:20px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.top p{margin:6px 0 0;font-size:13.5px;color:var(--muted);max-width:620px}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:var(--field);font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn.pri{background:var(--on-bg);border-color:var(--on-line);color:var(--on-fg);box-shadow:var(--on-shadow)}
+.btn.pri svg{color:var(--on-ic)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:30px;padding:0 10px;font-size:12px;border-radius:8px}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:16px;max-width:100%}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--text2);cursor:pointer}
+.seg button.on{background:var(--on-bg);color:var(--on-fg);box-shadow:var(--on-shadow)}
+.card{background:var(--panel-grad);border:1px solid var(--line);border-radius:12px;min-width:0}
+.countries{display:flex;gap:10px;align-items:stretch;overflow-x:auto;padding:2px 2px 12px;margin-bottom:6px}
+.cty{flex:none;display:grid;gap:2px;min-width:158px;padding:11px 14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel-grad);cursor:pointer}
+.cty b{font-size:13.5px}
+.cty small{font-size:11.5px;color:var(--muted)}
+.cty:hover{border-color:var(--gold)}
+.cty.on{background:var(--on-bg);border-color:var(--on-line);color:var(--on-fg);box-shadow:var(--on-shadow)}
+.cty.on small{color:rgba(255,255,255,.75)}
+.add{flex:none;display:grid;align-content:center;gap:4px;min-width:190px;padding:9px 12px;border:1px dashed var(--line2);border-radius:12px}
+.add label{font-size:11.5px;color:var(--muted);font-weight:600}
+.add select{width:100%;height:30px;padding:0 8px;border:1px solid var(--line2);border-radius:8px;background:var(--field)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tile{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--tile);color:var(--gold);flex:none}
+:root[data-theme="light"] .tile{color:#d9a856}
+.head h2{margin:0;font-size:15px;font-weight:700}
+.head p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) 112px 190px 104px;gap:14px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.th{padding-block:9px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.row.off{opacity:.6}
+.nm b{display:block;font-size:13.5px}
+.nm small{font-size:11.5px;color:var(--muted)}
+.base{font-size:13px;color:var(--text2)}
+.base small{display:block;font-size:11px;color:var(--muted)}
+.lbl{display:none;font-size:11px;font-weight:600;color:var(--muted)}
+.field{display:flex;align-items:center;height:38px;border:1px solid var(--line2);border-radius:9px;background:var(--field);overflow:hidden}
+.field:focus-within{border-color:var(--gold)}
+.field span{padding:0 9px;font-size:12px;font-weight:600;color:var(--muted);border-right:1px solid var(--line);height:100%;display:grid;place-items:center}
+.field input{flex:1;min-width:0;width:100%;height:100%;padding:0 10px;border:0;background:none;outline:0;font-variant-numeric:tabular-nums}
+.field input::placeholder{color:var(--muted)}
+.hint{margin-top:4px;font-size:11px;color:var(--muted);min-height:15px}
+.hint.warn{color:var(--warn)}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.pill.custom{background:var(--ok-bg);color:var(--ok)}
+.pill.auto{background:var(--warn-bg);color:var(--warn)}
+.pill.hidden{background:var(--hide-bg);color:var(--hide)}
+.acts{display:grid;gap:5px;justify-items:start}
+.link{border:0;background:none;padding:0;font-size:11.5px;font-weight:600;color:var(--gold);cursor:pointer}
+.link:hover{text-decoration:underline}
+.preview{position:sticky;top:16px;padding:16px}
+.preview h3{margin:0;font-size:14px}
+.preview>p{margin:2px 0 12px;font-size:12px;color:var(--muted)}
+.pc{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
+.pc b{display:block;font-size:13px}
+.pc .p{font-size:19px;font-weight:700;margin-top:2px}
+.pc small{font-size:11.5px;color:var(--muted)}
+.charge{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--tile);font-size:12.5px;margin-top:4px}
+:root[data-theme="light"] .charge{background:#f4f4f5}
+.empty{padding:14px;text-align:center;font-size:12.5px;color:var(--muted)}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.how div{padding:14px 16px}
+.how b{display:block;font-size:13px;margin-bottom:3px}
+.how p{margin:0;font-size:12.5px;color:var(--muted)}
+.save{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 28px;background:var(--panel);border-top:1px solid var(--line);z-index:5}
+.save .msg{flex:1;min-width:0;font-size:13px;color:var(--text2)}
+@media (max-width:1040px){.layout{grid-template-columns:minmax(0,1fr)}.preview{position:static}}
+@media (max-width:720px){
+.wrap{padding:16px 12px 130px}.top h1{font-size:22px}
+.row.th{display:none}
+.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;padding:14px}
+.nm{grid-column:1/-1}.fieldcell{grid-column:1/-1}.lbl{display:block;margin-bottom:3px}
+.how{grid-template-columns:minmax(0,1fr)}
+.save{padding:10px 12px;flex-wrap:wrap}.save .msg{flex-basis:100%}.save .btn{flex:1}
+.seg{display:flex}.seg button{flex:1;padding-inline:8px}
+}
+</style>
+</head>
+<body>
+<svg style="display:none"><symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol><symbol id="tag" viewBox="0 0 24 24"><path d="M20 13l-7 7-9-9V4h7z"/><circle cx="8.5" cy="8.5" r="1.3"/></symbol><symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol></svg>
+<div class="wrap">
+  <div class="note"><svg class="i"><use href="#tag"/></svg><span><b>Prototype.</b> Plan names and UAE prices are your real ones. The India and Australia prices are samples, and nothing here is saved.</span></div>
+  <div class="top">
+    <div><h1>Country Pricing</h1><p>Set a different price for each country. A country without its own price uses the UAE price, converted to its currency.</p></div>
+    <div class="sp"></div>
+    <button class="btn" id="theme" type="button"><svg class="i"><use href="#sun"/></svg>Switch theme</button>
+  </div>
+  <div class="seg" role="tablist" aria-label="What to price">
+    <button type="button" data-kind="plans" class="on" role="tab">Membership Plans</button>
+    <button type="button" data-kind="packs" role="tab">Credit Packs</button>
+  </div>
+  <div class="countries" id="countries"></div>
+  <div class="layout">
+    <div class="card">
+      <div class="head"><span class="tile"><svg class="i"><use href="#globe"/></svg></span><div><h2 id="tTitle"></h2><p id="tSub"></p></div></div>
+      <div class="row th"><span id="thName"></span><span>UAE price</span><span id="thPrice"></span><span>Status</span></div>
+      <div id="rows"></div>
+    </div>
+    <aside class="card preview"><h3 id="pTitle"></h3><p id="pSub"></p><div id="pList"></div><div id="pCharge"></div></aside>
+  </div>
+  <div class="how">
+    <div class="card"><b>Customers see their own price</b><p>Their account country decides the price and currency on the Wallet, Membership and checkout pages.</p></div>
+    <div class="card"><b>They pay exactly that amount</b><p>Stripe charges the price you typed, in that currency. Reports convert it so totals still add up.</p></div>
+    <div class="card"><b>Old purchases stay the same</b><p>A new price applies to new purchases only. Plans someone already bought do not change.</p></div>
+  </div>
+</div>
+<div class="save"><div class="msg" id="msg"></div><button class="btn" id="discard" type="button">Discard</button><button class="btn pri" id="saveBtn" type="button">Save prices</button></div>
+<script>
+// Rates and currencies copied from lib/currency.ts; INR is the stored currency.
+const COUNTRIES={AE:{n:"United Arab Emirates",code:"AED",sym:"AED ",r:.044,d:2},IN:{n:"India",code:"INR",sym:"₹",r:1,d:0},AU:{n:"Australia",code:"AUD",sym:"$",r:.0184,d:2},US:{n:"United States",code:"USD",sym:"$",r:.012,d:2},GB:{n:"United Kingdom",code:"GBP",sym:"£",r:.0094,d:2},CA:{n:"Canada",code:"CAD",sym:"$",r:.0165,d:2},SG:{n:"Singapore",code:"SGD",sym:"$",r:.0163,d:2}};
+const ITEMS={
+  plans:[{id:"micro",name:"Micro",sub:"Creators · 365 days · 1,000 credits",inr:2250},{id:"startup",name:"Startup",sub:"Brands · 30 days · 1,000 credits",inr:3386.36},{id:"dds",name:"dds",sub:"Brands · 30 days · 10 credits",inr:227.27},{id:"test",name:"Test Plan",sub:"Everyone · 30 days · 100,000 credits",inr:22704.55}],
+  packs:[{id:"starter",name:"Starter Pack",sub:"50 credits",inr:499},{id:"growth",name:"Growth Pack",sub:"120 credits",inr:999},{id:"pro",name:"Pro Pack",sub:"300 credits",inr:2199},{id:"agency",name:"Agency Pack",sub:"600 credits",inr:3999}]
+};
+const START={IN:{micro:1499,startup:2499,starter:399,growth:799},AU:{micro:39}};
+const MIN_INR=60; // Stripe's minimum, as in lib/actions/payments.ts
+let added=["AE","IN","AU"],kind="plans",cty="IN";
+let saved=JSON.parse(JSON.stringify(START)),draft=JSON.parse(JSON.stringify(START)),hiddenSaved={},hidden={};
+const $=s=>document.querySelector(s);
+const fmt=(v,c)=>c.sym+Number(v).toLocaleString(c.code==="INR"?"en-IN":"en-US",{minimumFractionDigits:c.d,maximumFractionDigits:c.d});
+// A changed UAE price moves every automatic price with it.
+const baseInr=it=>{const v=draft.AE&&draft.AE[it.id];return v!==undefined&&v!==""?Number(v)/COUNTRIES.AE.r:it.inr};
+const auto=(it,c)=>{const v=baseInr(it)*c.r;return c.d?Math.round(v*100)/100:Math.round(v)};
+const baseAED=it=>Math.round(baseInr(it)*COUNTRIES.AE.r*100)/100;
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+function custom(code,id){const v=draft[code]&&draft[code][id];return v===undefined||v===""?null:Number(v)}
+function isHidden(code,id){return !!(hidden[code]&&hidden[code][id])}
+function changes(){let n=0;for(const code of added){for(const it of [...ITEMS.plans,...ITEMS.packs]){const a=draft[code]?.[it.id],b=saved[code]?.[it.id];if(String(a??"")!==String(b??""))n++;if(!!hidden[code]?.[it.id]!==!!hiddenSaved[code]?.[it.id])n++}}return n}
+function renderCountries(){
+  const all=[...ITEMS.plans,...ITEMS.packs];
+  let h=added.map(code=>{const c=COUNTRIES[code];const n=code==="AE"?"Base price":all.filter(i=>custom(code,i.id)!==null).length+" of "+all.length+" custom";return `<button type="button" class="cty${code===cty?" on":""}" data-c="${code}"><b>${esc(c.n)}</b><small>${c.code} · ${n}</small></button>`}).join("");
+  const rest=Object.keys(COUNTRIES).filter(c=>!added.includes(c));
+  if(rest.length)h+=`<div class="add"><label for="addC">Add a country</label><select id="addC"><option value="">Choose…</option>${rest.map(c=>`<option value="${c}">${esc(COUNTRIES[c].n)}</option>`).join("")}</select></div>`;
+  $("#countries").innerHTML=h;
+  document.querySelectorAll(".cty").forEach(b=>b.onclick=()=>{cty=b.dataset.c;render()});
+  const s=$("#addC");if(s)s.onchange=()=>{if(!s.value)return;added.push(s.value);cty=s.value;render()};
+}
+function renderTable(){
+  const c=COUNTRIES[cty],base=cty==="AE";
+  $("#tTitle").textContent=(kind==="plans"?"Membership prices in ":"Credit pack prices in ")+c.n;
+  $("#tSub").textContent=base?"This is the base price. Countries with no price of their own use it, converted.":"Leave a price empty to use the UAE price, converted to "+c.code+".";
+  $("#thName").textContent=kind==="plans"?"Plan":"Credit pack";
+  $("#thPrice").textContent="Price in "+c.code;
+  $("#rows").innerHTML=ITEMS[kind].map(it=>{
+    const a=auto(it,c),v=custom(cty,it.id),off=isHidden(cty,it.id);
+    const pill=off?'<span class="pill hidden">Hidden</span>':base?'<span class="pill custom">Base price</span>':v!==null?'<span class="pill custom">Own price</span>':'<span class="pill auto">Automatic</span>';
+    const val=base?(v!==null?v:a):(v!==null?v:"");
+    const act=base?"":off?`<button type="button" class="link" data-show="${it.id}">Show here</button>`:`${v!==null?`<button type="button" class="link" data-clear="${it.id}">Use automatic</button>`:""}<button type="button" class="link" data-hide="${it.id}">Hide here</button>`;
+    return `<div class="row${off?" off":""}"><div class="nm"><b>${esc(it.name)}</b><small>${esc(it.sub)}</small></div><div class="base num"><span class="lbl">UAE price</span>AED ${baseAED(it).toLocaleString("en-US",{minimumFractionDigits:2})}</div><div class="fieldcell"><label class="lbl" for="in-${it.id}">Price in ${c.code}</label><div class="field"><span>${c.code}</span><input id="in-${it.id}" inputmode="decimal" data-id="${it.id}" value="${val}" placeholder="${a}" aria-label="${esc(it.name)} price in ${c.code}"${off?" disabled":""}></div><div class="hint" id="h-${it.id}"></div></div><div class="acts">${pill}${act}</div></div>`}).join("");
+  document.querySelectorAll("#rows input").forEach(i=>{i.oninput=()=>{const clean=i.value.replace(/[^0-9.]/g,"");if(clean!==i.value)i.value=clean;(draft[cty]=draft[cty]||{})[i.dataset.id]=clean;if(clean==="")delete draft[cty][i.dataset.id];hint(i.dataset.id);renderSide();renderCountries();renderSave()};hint(i.dataset.id)});
+  document.querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>{delete draft[cty][b.dataset.clear];render()});
+  document.querySelectorAll("[data-hide]").forEach(b=>b.onclick=()=>{(hidden[cty]=hidden[cty]||{})[b.dataset.hide]=true;render()});
+  document.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>{delete hidden[cty][b.dataset.show];render()});
+}
+function hint(id){
+  const c=COUNTRIES[cty],it=ITEMS[kind].find(x=>x.id===id),el=$("#h-"+id);if(!el)return;
+  const v=custom(cty,id);el.className="hint";
+  if(cty==="AE"||isHidden(cty,id)){el.textContent="";return}
+  if(v===null){el.textContent="Automatic: "+fmt(auto(it,c),c);return}
+  if(v===0){el.className="hint warn";el.textContent="Free for customers in this country";return}
+  if(v/c.r<MIN_INR){el.className="hint warn";el.textContent="Too low for card payment: minimum "+fmt(Math.ceil(MIN_INR*c.r*100)/100,c);return}
+  const pct=Math.round((v-auto(it,c))/auto(it,c)*100);
+  el.textContent=pct===0?"Same as automatic":Math.abs(pct)+"% "+(pct<0?"below":"above")+" automatic";
+}
+function renderSide(){
+  const c=COUNTRIES[cty];
+  $("#pTitle").textContent="What a customer in "+c.n+" sees";
+  $("#pSub").textContent=kind==="plans"?"Membership page":"Wallet, credit packs";
+  const list=ITEMS[kind].filter(i=>!isHidden(cty,i.id));
+  const priceOf=it=>{const v=custom(cty,it.id);return v!==null?v:auto(it,c)};
+  $("#pList").innerHTML=list.length?list.map(it=>`<div class="pc"><b>${esc(it.name)}</b><div class="p num">${priceOf(it)===0?"Free":fmt(priceOf(it),c)}</div><small>${esc(it.sub)}</small></div>`).join(""):'<div class="empty">Nothing is on sale in this country.</div>';
+  const first=list.find(i=>priceOf(i)>0);
+  $("#pCharge").innerHTML=first?`<div class="charge"><span>Card charged for ${esc(first.name)}</span><b class="num">${fmt(priceOf(first),c)}</b></div>`:"";
+}
+function renderSave(){
+  const n=changes();
+  $("#msg").textContent=n?n+" unsaved "+(n===1?"change":"changes"):"All prices saved";
+  $("#saveBtn").disabled=!n;$("#discard").disabled=!n;
+}
+function render(){renderCountries();renderTable();renderSide();renderSave()}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("#saveBtn").onclick=()=>{saved=JSON.parse(JSON.stringify(draft));hiddenSaved=JSON.parse(JSON.stringify(hidden));render();$("#msg").textContent="Saved in this prototype only"};
+$("#discard").onclick=()=>{draft=JSON.parse(JSON.stringify(saved));hidden=JSON.parse(JSON.stringify(hiddenSaved));render()};
+$("#theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+render();
+</script>
+</body>
+</html>

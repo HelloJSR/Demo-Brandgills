@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Franchise Partners</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--side:#fafaf8;--card:#fff;--alt:#f4f4f1;--border:#e9e9e4;--border2:#dcdcd5;--text:#15171c;--text2:#43464d;--muted:#73767d;--faint:#a3a6ab;--gold:#d9a856;--gold-ink:#9a7431;--gold-soft:#fbf3e2;--gold-line:#ecd6a8;--ok:#2f8a5f;--ok-bg:#e8f4ee;--bad:#c2452f;--bad-bg:#fcefec;--field:#fff;--shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px -18px rgba(0,0,0,.18);color-scheme:light}
+:root[data-theme="dark"]{--bg:#0b0b0d;--side:#0e0e10;--card:#121214;--alt:#18181b;--border:#232327;--border2:#303036;--text:#f1f1ee;--text2:#c4c5c0;--muted:#94958f;--faint:#65665f;--gold-ink:#e6bd72;--gold-soft:rgba(217,168,86,.13);--gold-line:rgba(217,168,86,.35);--ok:#4cc38a;--ok-bg:rgba(76,195,138,.12);--bad:#ef7a65;--bad-bg:rgba(239,122,101,.12);--field:#101012;--shadow:0 12px 30px -16px rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.i{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--border);padding:22px 0;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;padding:0 22px 20px;font-weight:700}
+.logo i{width:32px;height:32px;border-radius:10px;background:var(--gold);color:#111;display:grid;place-items:center;font-style:normal;font-weight:800}
+.sgrp{padding:0 22px;margin:6px 0;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.sitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 22px;border:0;background:none;color:var(--text2);font-size:14.5px;cursor:pointer;text-align:left;position:relative}
+.sitem:hover{color:var(--text)}
+.sitem.on{color:var(--text);font-weight:700}
+.sitem.on::after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:3px;border-radius:3px 0 0 3px;background:var(--gold)}
+.sitem small{margin-left:auto;font-size:11.5px;color:var(--faint)}
+
+main{padding:24px 32px 80px;min-width:0}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.head h1{margin:0;font-size:28px;letter-spacing:-.02em}
+.head p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 15px;border-radius:10px;border:1px solid var(--border2);background:var(--card);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn.ghost{border-color:transparent;background:none}
+.btn.sm{height:32px;padding:0 11px;font-size:12.5px}
+.btn.bad{color:var(--bad)}
+.icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;min-width:0}
+.card h2{margin:0;font-size:18px}
+.card .sub{margin:4px 0 0;font-size:13px;color:var(--muted)}
+
+/* 1 · the numbers, each once */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border);border-radius:16px;background:var(--card);box-shadow:var(--shadow);margin-bottom:22px}
+.stat{padding:18px 22px;border-left:1px solid var(--border);min-width:0}
+.stat:first-child{border-left:0}
+.stat .lab{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text2);white-space:nowrap}
+.stat .lab i{width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.stat .lab i.soft{background:var(--gold-line)}
+.stat b{display:block;font-size:24px;margin:10px 0 5px;letter-spacing:-.01em;white-space:nowrap}
+.stat small{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted)}
+.stat small.up{color:var(--ok)}
+.stat small svg{width:13px;height:13px}
+.stat a{color:var(--gold-ink);font-weight:600;text-decoration:none}
+
+/* 2 · chart + coverage */
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;margin-bottom:22px;align-items:start}
+.chartwrap{position:relative;margin-top:16px}
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart .gl{stroke:var(--border)}
+.chart .yl{fill:var(--muted);font-size:12px}
+.chart .avg{stroke:var(--border2);stroke-dasharray:5 5}
+.chart .line{fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.chart .hl{stroke:var(--border2)}
+.chart .dot{fill:var(--gold);stroke:var(--card);stroke-width:3}
+.tip{position:absolute;pointer-events:none;padding:10px 14px;border-radius:11px;background:var(--card);border:1px solid var(--border);box-shadow:0 14px 34px -10px rgba(0,0,0,.25);text-align:center;white-space:nowrap}
+.tip b{display:block;font-size:17px}
+.tip span{display:inline-block;margin-top:5px;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--ok-bg);color:var(--ok);font-weight:600}
+.tip span.down{background:var(--bad-bg);color:var(--bad)}
+.tip small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+.months{position:relative;height:18px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.months span{position:absolute;white-space:nowrap}
+.months span.now{color:var(--text);font-weight:700}
+.cov{display:grid;gap:2px;margin-top:14px;max-height:262px;overflow:auto;padding-right:4px}
+.covrow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.covrow:last-child{border-bottom:0}
+.covrow i{width:8px;height:8px;border-radius:50%;background:var(--border2);flex:none}
+.covrow.has i{background:var(--gold)}
+.covrow div{flex:1;min-width:0}
+.covrow b{display:block;font-size:13.5px;font-weight:600}
+.covrow small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.covrow em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.covrow.has em{color:var(--gold-ink);font-weight:700}
+.covbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--alt);margin-top:14px}
+.covbar i{background:var(--gold)}
+
+/* 3 · partners table */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.search{position:relative;width:260px;max-width:100%}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);width:15px;height:15px}
+.search input{width:100%;height:38px;border:1px solid var(--border2);border-radius:10px;padding:0 12px 0 34px;background:var(--field);outline:none}
+.search input:focus,.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.sel{height:38px;border:1px solid var(--border2);border-radius:10px;padding:0 10px;background:var(--field)}
+.thead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.tbl{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{font-size:12.5px;font-weight:500;color:var(--muted);text-align:left;padding:11px 14px;background:var(--alt);white-space:nowrap}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:13px 14px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13.5px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td b{font-weight:600}
+td small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.pct{display:inline-flex;padding:3px 9px;border-radius:7px;background:var(--gold-soft);color:var(--gold-ink);font-weight:700}
+.gold{color:var(--gold-ink)}
+.tgt{display:flex;align-items:center;gap:10px;min-width:150px}
+.tgt img{width:42px;height:28px;border-radius:6px;object-fit:cover;border:1px solid var(--border)}
+.tgt .bar{height:5px;border-radius:99px;background:var(--alt);overflow:hidden;margin-top:5px}
+.tgt .bar i{display:block;height:100%;background:var(--gold)}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);margin-bottom:4px}
+
+/* drawer */
+.veil{position:fixed;inset:0;background:rgba(10,10,14,.45);z-index:55}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--card);border-left:1px solid var(--border);z-index:60;display:flex;flex-direction:column;animation:slide .22s ease}
+.drawer.still{animation:none}
+.dh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.dh b{flex:1;font-size:16px}
+.db{flex:1;overflow:auto;padding:18px 20px;display:grid;gap:14px;align-content:start}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--border)}
+.sect{display:grid;gap:12px;padding:16px;border:1px solid var(--border);border-radius:12px}
+.sect h5{margin:0;font-size:11px;font-weight:800;letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
+.f{display:grid;gap:6px}
+.f>label,.f>.lbl{font-size:12.5px;font-weight:600}
+.f small{font-size:12px;color:var(--muted)}
+.inp{width:100%;height:40px;border:1px solid var(--border2);border-radius:10px;padding:0 12px;background:var(--field);outline:none}
+textarea.inp{height:auto;min-height:80px;padding:10px 12px;resize:vertical;line-height:1.5}
+.inp.err{border-color:var(--bad)}
+.errmsg{font-size:12px;color:var(--bad);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{display:inline-flex;padding:3px;border-radius:10px;background:var(--alt);border:1px solid var(--border);gap:2px}
+.pick button{border:0;background:none;padding:7px 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.pick button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.preview{padding:12px 14px;border-radius:11px;background:var(--gold-soft);border:1px solid var(--gold-line);font-size:13px;line-height:1.5}
+.preview b{display:block;font-size:13.5px}
+.warnbox{padding:11px 13px;border-radius:11px;background:var(--bad-bg);color:var(--bad);font-size:12.5px;font-weight:600}
+.drop{display:grid;place-items:center;gap:4px;padding:18px;border:1.5px dashed var(--border2);border-radius:11px;background:var(--field);cursor:pointer;text-align:center;color:var(--muted);font-size:12.5px;width:100%}
+.drop:hover{border-color:var(--gold)}
+.drop b{color:var(--text)}
+.rimg{position:relative;border-radius:11px;overflow:hidden;border:1px solid var(--border)}
+.rimg img{display:block;width:100%;max-height:170px;object-fit:cover}
+.rimg .ra{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.rimg .ra .btn{background:rgba(0,0,0,.65);border-color:transparent;color:#fff;height:30px;font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);opacity:0;padding:11px 16px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:600;transition:all .25s;z-index:90;pointer-events:none;max-width:calc(100vw - 24px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,10,14,.45);padding:16px}
+.modal>div{width:min(420px,100%);padding:22px;border-radius:16px;background:var(--card);border:1px solid var(--border);display:grid;gap:12px}
+.modal h3{margin:0;font-size:17px}.modal p{margin:0;color:var(--text2);font-size:13.5px;line-height:1.5}
+.modal .ma{display:flex;justify-content:flex-end;gap:8px}
+@media (max-width:1180px){.row2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--border)}}
+@media (max-width:820px){.app{grid-template-columns:1fr}.side{position:static;height:auto;display:flex;flex-wrap:wrap;padding:10px}.logo,.sgrp{display:none}.sitem{width:auto;padding:8px 12px}.sitem.on::after{display:none}.sitem.on{background:var(--gold-soft);border-radius:9px}main{padding:16px 16px 80px}.stats,.two{grid-template-columns:1fr}.stat{border-left:0!important}.stat+.stat{border-top:1px solid var(--border)}.tools{margin-left:0;width:100%}.search{width:100%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upr" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-dnr" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+</svg>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let tT; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); };
+const aed = (n) => `AED ${Math.round(n).toLocaleString("en-US")}`;
+const gift = (label) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#D9A856"/><text x="160" y="96" font-size="58" text-anchor="middle">🎁</text><text x="160" y="148" font-family="Arial" font-weight="700" font-size="21" fill="#111" text-anchor="middle">${label}</text></svg>`);
+
+/* sample data — money in the admin currency (AED) */
+const COUNTRY = { IN: { name: "India", states: ["Maharashtra", "Delhi", "Karnataka", "Gujarat", "Rajasthan", "Tamil Nadu"] }, AE: { name: "UAE", states: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"] } };
+let MEMBERS = [
+  ["m1", "Rahul Sharma", "IN", "Maharashtra", 10, 8100], ["m2", "Priya Patel", "IN", "Maharashtra", 8, 5570], ["m3", "Amit Joshi", "IN", "Maharashtra", 8, 4330],
+  ["m4", "Neha Gupta", "IN", "Delhi", 10, 6700], ["m5", "Vikram Singh", "IN", "Delhi", 8, 3850], ["m6", "Sneha Rao", "IN", "Karnataka", 9, 6310],
+  ["m7", "Karan Mehta", "IN", "Gujarat", 8, 2950], ["m8", "Anjali Verma", "IN", "Rajasthan", 7, 1810], ["m9", "Arjun Nair", "IN", "Tamil Nadu", 8, 3190],
+  ["m10", "Omar Khalid", "AE", "Dubai", 10, 4850], ["m11", "Fatima Ali", "AE", "Dubai", 9, 3620], ["m12", "Yusuf Rahman", "AE", "Abu Dhabi", 8, 2980], ["m13", "Sara Haddad", "AE", "Sharjah", 8, 1740],
+].map(([id, name, country, state, pct, sales]) => ({ id, name, country, state, pct, sales }));
+let PARTNERS = [
+  { id: "p1", member: "m1", kind: "state", country: "IN", state: "Maharashtra", pct: 2, pending: 198 },
+  { id: "p2", member: "m4", kind: "state", country: "IN", state: "Delhi", pct: 2, pending: 77 },
+  { id: "p3", member: "m10", kind: "state", country: "AE", state: "Dubai", pct: 1.5, pending: 54 },
+  { id: "p4", member: "m6", kind: "country", country: "IN", state: null, pct: 1, pending: 386 },
+  { id: "p5", member: "m11", kind: "country", country: "AE", state: null, pct: 0.75, pending: 44 },
+];
+const TARGETS = {
+  m1: { amount: 20000, img: gift("Goa trip for 2"), notes: "Reach AED 20k sales in Maharashtra this month and win a Goa trip for two." },
+  m6: { amount: 45000, img: gift("iPhone"), notes: "AED 45k across India → a new iPhone." },
+};
+const TODAY = new Date(2026, 10, 3);
+
+const S = { kind: "state", theme: "light", q: "", country: "all", hover: null, drawer: null };
+const mem = (id) => MEMBERS.find((m) => m.id === id);
+const list = () => PARTNERS.filter((p) => p.kind === S.kind);
+const areaName = (p) => (p.kind === "state" ? `${p.state}, ${COUNTRY[p.country].name}` : COUNTRY[p.country].name);
+const covered = (p) => MEMBERS.filter((m) => m.id !== p.member && m.country === p.country && (p.kind === "country" || m.state === p.state));
+const areaSales = (p) => covered(p).reduce((a, m) => a + m.sales, 0);
+const earn = (p) => (areaSales(p) * p.pct) / 100;
+const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+const T = () => (S.kind === "state" ? "State" : "Country");
+const word = () => (S.kind === "state" ? "state" : "country");
+/** States (or countries) where sales members work, with their partner if any. */
+const areas = () => (S.kind === "state"
+  ? Object.entries(COUNTRY).flatMap(([c, C]) => C.states.map((s) => ({ c, s, label: s, sub: C.name, n: MEMBERS.filter((m) => m.country === c && m.state === s).length, p: PARTNERS.find((x) => x.kind === "state" && x.country === c && x.state === s) })))
+  : Object.entries(COUNTRY).map(([c, C]) => ({ c, s: null, label: C.name, sub: `${C.states.length} states`, n: MEMBERS.filter((m) => m.country === c).length, p: PARTNERS.find((x) => x.kind === "country" && x.country === c) }))
+).filter((a) => a.n > 0 || a.p).sort((a, b) => Number(!!b.p) - Number(!!a.p) || b.n - a.n);
+const weekly = () => { const base = sum(list(), earn) / 4.3 || 4; return Array.from({ length: 26 }, (_, i) => Math.max(1, Math.round(base * (0.55 + i * 0.018) + Math.sin(i / 2 + (S.kind === "state" ? 0 : 1.7)) * base * 0.16 + Math.cos(i * 1.7) * base * 0.07))); };
+
+/* 1 · numbers (each once) */
+function stats() {
+  const ps = list();
+  return `<section class="stats">
+    <div class="stat"><div class="lab"><i></i>${T()} partners</div><b class="num">${ps.length}</b><small>${new Set(ps.map((p) => p.country)).size} countr${new Set(ps.map((p) => p.country)).size === 1 ? "y" : "ies"} · avg. ${ps.length ? (sum(ps, (p) => p.pct) / ps.length).toFixed(2) : "0"}%</small></div>
+    <div class="stat"><div class="lab"><i class="soft"></i>Area sales · this month</div><b class="num">${aed(sum(ps, areaSales))}</b><small class="up">${ic("upr")} +14.0% vs last month</small></div>
+    <div class="stat"><div class="lab"><i></i>Franchise commission · this month</div><b class="num">${aed(sum(ps, earn))}</b><small class="up">${ic("upr")} +9.4% vs last month</small></div>
+    <div class="stat"><div class="lab"><i class="soft"></i>Waiting approval</div><b class="num">${aed(sum(ps, (p) => p.pending))}</b><small><a href="#" onclick="return false">Open Referral Sales →</a></small></div>
+  </section>`;
+}
+/* 2a · chart */
+const CW = 760, CH = 240, PADL = 50, PADT = 16;
+function chart() {
+  const v = weekly(), n = v.length, max = Math.max(...v) * 1.25;
+  const x = (i) => PADL + (i / (n - 1)) * (CW - PADL - 6), y = (t) => PADT + (1 - t / max) * (CH - PADT - 24);
+  const pts = v.map((t, i) => [x(i), y(t)]), path = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const avg = v.reduce((a, b) => a + b, 0) / n, h = S.hover ?? n - 1;
+  const months = ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"].map((m, k) => ({ m, i: Math.min(n - 1, Math.round(k * 4.3)) }));
+  const prev = v[h - 1], ch = prev ? ((v[h] - prev) / prev) * 100 : 0;
+  const tx = pts[h][0] / CW, ty = pts[h][1] / CH;
+  const wk = new Date(TODAY.getTime() - (n - 1 - h) * 7 * 86400000);
+  return `<section class="card"><h2>Commission each week</h2><p class="sub">Franchise commission earned by ${T().toLowerCase()} partners, last 6 months</p>
+    <div class="chartwrap"><svg class="chart" viewBox="0 0 ${CW} ${CH}" id="chart" role="img" aria-label="Franchise commission per week">
+      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a856" stop-opacity=".2"/><stop offset="1" stop-color="#d9a856" stop-opacity="0"/></linearGradient></defs>
+      ${months.slice(1).map((m) => `<line class="gl" x1="${x(m.i)}" x2="${x(m.i)}" y1="${PADT - 8}" y2="${CH - 22}"/>`).join("")}
+      ${[0, 0.5, 1].map((t) => `<text class="yl" x="0" y="${y(max * t) + 4}">${Math.round(max * t)}</text>`).join("")}
+      <line class="avg" x1="${PADL}" x2="${CW}" y1="${y(avg)}" y2="${y(avg)}"/>
+      <path d="${path} L${pts[n - 1][0]} ${CH - 22} L${pts[0][0]} ${CH - 22} Z" fill="url(#fade)"/><path class="line" d="${path}"/>
+      <line class="hl" x1="${pts[h][0]}" x2="${pts[h][0]}" y1="${PADT - 8}" y2="${CH - 22}"/><circle class="dot" cx="${pts[h][0]}" cy="${pts[h][1]}" r="5"/>
+      <rect x="${PADL}" y="0" width="${CW - PADL}" height="${CH}" fill="transparent" id="hit"/></svg>
+      <div class="tip" style="left:${(tx * 100).toFixed(1)}%;top:${(ty * 100).toFixed(1)}%;transform:translate(${tx > 0.85 ? "-100%" : tx < 0.15 ? "0" : "-50%"},${ty < 0.35 ? "16px" : "calc(-100% - 14px)"})"><b class="num">${aed(v[h])}</b>${h ? `<span class="${ch < 0 ? "down" : ""}">${ch >= 0 ? "+" : ""}${ch.toFixed(1)}% vs week before</span>` : ""}<small>Week of ${wk.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div>
+      <div class="months">${months.map((m, k) => `<span class="${k === months.length - 1 ? "now" : ""}" style="left:${((x(m.i) / CW) * 100).toFixed(1)}%;${x(m.i) / CW > 0.85 ? "transform:translateX(-100%)" : ""}">${m.m}</span>`).join("")}</div></div></section>`;
+}
+/* 2b · coverage (read-only: who covers where) */
+function coverage() {
+  const ar = areas(), withP = ar.filter((a) => a.p).length;
+  return `<section class="card"><h2>Coverage</h2><p class="sub">${withP} of ${ar.length} ${S.kind === "state" ? "states" : "countries"} with sales members have a partner</p>
+    <div class="covbar"><i style="width:${ar.length ? (withP / ar.length) * 100 : 0}%"></i></div>
+    <div class="cov">${ar.map((a) => `<div class="covrow${a.p ? " has" : ""}"><i></i><div><b>${esc(a.label)}</b><small>${a.p ? esc(mem(a.p.member).name) : `No partner · ${a.sub}`}</small></div><em>${a.p ? `${a.p.pct}%` : `${a.n} member${a.n === 1 ? "" : "s"}`}</em></div>`).join("")}</div></section>`;
+}
+/* 3 · partners table (the only place to edit / remove) */
+function table() {
+  const q = S.q.trim().toLowerCase();
+  const rows = list().filter((p) => (S.country === "all" || p.country === S.country) && (!q || `${mem(p.member).name} ${areaName(p)}`.toLowerCase().includes(q)));
+  const tgt = (p) => { const t = TARGETS[p.member]; if (!t?.amount) return '<small>No target</small>'; const pc = Math.min(100, Math.round(((mem(p.member).sales + areaSales(p)) / t.amount) * 100)); return `<div class="tgt">${t.img ? `<img src="${t.img}" alt="Reward">` : ""}<div style="flex:1"><small class="num">${pc}% of ${aed(t.amount)}</small><div class="bar"><i style="width:${pc}%"></i></div></div></div>`; };
+  const countries = [...new Set(list().map((p) => p.country))];
+  return `<section class="card">
+    <div class="thead"><div><h2>Partners</h2><p class="sub">Their % is on top of their own commission</p></div>
+      <div class="tools"><label class="search">${ic("search")}<input id="q" value="${esc(S.q)}" placeholder="Search partner or ${word()}" aria-label="Search"></label>
+      ${countries.length > 1 ? `<select class="sel" id="country" aria-label="Country"><option value="all">All countries</option>${countries.map((c) => `<option value="${c}" ${S.country === c ? "selected" : ""}>${COUNTRY[c].name}</option>`).join("")}</select>` : ""}</div></div>
+    <div class="tbl">${rows.length ? `<table><thead><tr><th>Partner</th><th>${T()}</th><th>Franchise %</th><th>Members</th><th>Area sales</th><th>Commission</th><th>Target &amp; reward</th><th></th></tr></thead><tbody>
+      ${rows.map((p) => { const m = mem(p.member); return `<tr><td><b>${esc(m.name)}</b><small>Own commission ${m.pct}%</small></td>
+        <td>${esc(p.kind === "state" ? p.state : COUNTRY[p.country].name)}${p.kind === "state" ? `<small>${COUNTRY[p.country].name}</small>` : ""}</td>
+        <td><span class="pct num">${p.pct}%</span></td><td class="num">${covered(p).length}</td><td class="num">${aed(areaSales(p))}</td><td class="num"><b class="gold">${aed(earn(p))}</b></td><td>${tgt(p)}</td>
+        <td><div class="acts"><button class="btn sm" data-act="edit" data-id="${p.id}">${ic("edit")} Edit</button><button class="btn sm ghost bad" data-act="remove" data-id="${p.id}" aria-label="Remove ${esc(m.name)}">${ic("trash")}</button></div></td></tr>`; }).join("")}
+    </tbody></table>` : `<div class="empty"><b>${list().length ? "No one matches" : `No ${T()} Franchise Partners yet`}</b>${list().length ? "Try another search." : `Use “Add partner” at the top.`}</div>`}</div></section>`;
+}
+/* drawer: add or edit — the only form */
+function drawer() {
+  const d = S.drawer, D = d.d, errs = d.errs || {};
+  const m = D.mode === "pick" && D.member ? mem(D.member) : null;
+  const first = (m ? m.name : D.name || "This person").split(" ")[0];
+  const ready = D.country && (S.kind === "country" || D.state);
+  const cov = ready ? covered({ kind: S.kind, country: D.country, state: D.state, member: D.member || "_" }) : [];
+  const clash = ready && PARTNERS.find((p) => p.id !== d.id && p.kind === S.kind && p.country === D.country && (S.kind === "country" || p.state === D.state));
+  return `<div class="veil" data-act="close"></div><aside class="drawer${d.shown ? " still" : ""}" role="dialog" aria-modal="true" aria-label="${d.id ? "Edit" : "Add"} partner">
+    <div class="dh"><b>${d.id ? `Edit ${esc(m.name)}` : `Add ${T()} Franchise Partner`}</b><button class="icon-btn" data-act="close" aria-label="Close">${ic("x")}</button></div>
+    <div class="db">
+      <div class="sect"><h5>Person</h5>
+        ${d.id ? `<div><b>${esc(m.name)}</b><div style="font-size:12.5px;color:var(--muted)">Own commission ${m.pct}% — stays as it is.</div></div>` : `<div class="pick">${[["pick", "Existing sales member"], ["new", "New person"]].map(([k, n]) => `<button class="${D.mode === k ? "on" : ""}" data-act="mode" data-v="${k}">${n}</button>`).join("")}</div>
+        ${D.mode === "pick" ? `<div class="f"><label for="f-m">Sales member</label><select class="inp${errs.member ? " err" : ""}" id="f-m"><option value="">Choose…</option>${MEMBERS.map((x) => { const r = PARTNERS.find((p) => p.member === x.id); return `<option value="${x.id}" ${D.member === x.id ? "selected" : ""}>${esc(x.name)} · ${x.state}, ${COUNTRY[x.country].name}${r ? ` · now ${r.kind} partner` : ""}</option>`; }).join("")}</select>${errs.member ? '<span class="errmsg">Choose a sales member.</span>' : ""}</div>`
+        : `<div class="two"><div class="f"><label for="f-name">Full name</label><input class="inp${errs.name ? " err" : ""}" id="f-name" value="${esc(D.name)}">${errs.name ? '<span class="errmsg">Enter the name.</span>' : ""}</div>
+          <div class="f"><label for="f-email">E-mail</label><input class="inp${errs.email ? " err" : ""}" id="f-email" type="email" value="${esc(D.email)}">${errs.email ? '<span class="errmsg">Enter a valid e-mail.</span>' : "<small>They get an invite.</small>"}</div></div>`}`}
+      </div>
+      <div class="sect"><h5>${T()} and %</h5>
+        <div class="two"><div class="f"><label for="f-c">Country</label><select class="inp${errs.area ? " err" : ""}" id="f-c"><option value="">Choose…</option>${Object.entries(COUNTRY).map(([c, C]) => `<option value="${c}" ${D.country === c ? "selected" : ""}>${C.name}</option>`).join("")}</select></div>
+          ${S.kind === "state" ? `<div class="f"><label for="f-s">State</label><select class="inp${errs.area ? " err" : ""}" id="f-s" ${D.country ? "" : "disabled"}><option value="">${D.country ? "Choose…" : "Pick a country first"}</option>${D.country ? COUNTRY[D.country].states.map((s) => `<option ${D.state === s ? "selected" : ""}>${s}</option>`).join("") : ""}</select></div>` : `<div class="f"><label for="f-p">Franchise %</label><input class="inp num${errs.pct ? " err" : ""}" id="f-p" value="${esc(D.pct)}" inputmode="decimal" placeholder="e.g. 1"></div>`}</div>
+        ${S.kind === "state" ? `<div class="f" style="max-width:200px"><label for="f-p">Franchise %</label><input class="inp num${errs.pct ? " err" : ""}" id="f-p" value="${esc(D.pct)}" inputmode="decimal" placeholder="e.g. 2"></div>` : ""}
+        ${errs.area ? `<span class="errmsg">Choose the ${S.kind === "state" ? "country and state" : "country"}.</span>` : ""}${errs.pct ? '<span class="errmsg">Franchise % must be 0.01 – 100.</span>' : ""}
+        ${ready ? `<div class="preview"><b>${esc(first)} earns ${Number(D.pct) || "—"}% on every sale by the ${cov.length} other sales member${cov.length === 1 ? "" : "s"} in ${esc(S.kind === "state" ? `${D.state}, ${COUNTRY[D.country].name}` : COUNTRY[D.country].name)}</b>About ${aed((cov.reduce((a, x) => a + x.sales, 0) * (Number(D.pct) || 0)) / 100)} a month, on top of their own commission.</div>` : ""}
+        ${clash ? `<div class="warnbox">${esc(areaName(clash))} already has ${esc(mem(clash.member).name)} (${clash.pct}%). Saving moves the role here; they stay a sales member.</div>` : ""}
+      </div>
+      <div class="sect"><h5>Monthly target (optional)</h5>
+        <div class="f" style="max-width:220px"><label for="f-t">Target (AED)</label><input class="inp num" id="f-t" value="${esc(D.target)}" inputmode="numeric"></div>
+        <div class="f"><span class="lbl">Reward image</span>${D.img ? `<div class="rimg"><img src="${D.img}" alt="Reward"><div class="ra"><button class="btn" data-act="pickimg">${ic("image")} Change</button><button class="btn" data-act="rmimg">${ic("trash")} Remove</button></div></div>` : `<button class="drop" data-act="pickimg">${ic("image")}<b>Upload the reward image</b><span>PNG, JPG or WebP · under 3 MB</span></button>`}${errs.img ? `<span class="errmsg">${errs.img}</span>` : ""}<input type="file" accept="image/png,image/jpeg,image/webp" id="f-file" hidden></div>
+        <div class="f"><label for="f-n">Notes</label><textarea class="inp" id="f-n" maxlength="600">${esc(D.notes)}</textarea></div>
+      </div>
+    </div>
+    <div class="df"><button class="btn" data-act="close">Cancel</button><button class="btn gold" data-act="save">${d.id ? "Save changes" : "Add partner"}</button></div>
+  </aside>`;
+}
+function openDrawer(p) {
+  const t = p ? TARGETS[p.member] : null;
+  S.drawer = { id: p?.id ?? null, d: { mode: "pick", member: p?.member ?? "", name: "", email: "", country: p?.country ?? "", state: p?.state ?? "", pct: p ? String(p.pct) : "", target: t?.amount ? String(t.amount) : "", img: t?.img ?? null, notes: t?.notes ?? "" } };
+}
+
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const a = document.activeElement, fid = a?.id, sel = a && "selectionStart" in a ? a.selectionStart : null, scroll = $(".db")?.scrollTop;
+  const nav = (k) => `<button class="sitem${S.kind === k ? " on" : ""}" data-act="kind" data-v="${k}">${k === "state" ? "State" : "Country"} Franchise Partners<small>${PARTNERS.filter((p) => p.kind === k).length}</small></button>`;
+  $("#root").innerHTML = `<div class="app">
+    <aside class="side"><div class="logo"><i>B</i>BrandGills Admin</div><div class="sgrp">User Management</div>
+      <button class="sitem">All Users</button><button class="sitem">Sales</button>${nav("state")}${nav("country")}</aside>
+    <main>
+      <div class="head"><div><h1>${T()} Franchise Partners</h1><p>A partner earns an extra % on every sale by the other sales members in their ${word()} — their own commission stays the same.</p></div><span class="sp"></span>
+        <button class="icon-btn" data-act="theme" title="Light / dark" aria-label="Light / dark">${ic(S.theme === "dark" ? "sun" : "moon")}</button>
+        <button class="btn gold" data-act="add">${ic("plus")} Add partner</button></div>
+      ${stats()}
+      <div class="row2">${chart()}${coverage()}</div>
+      ${table()}
+    </main></div>${S.drawer ? drawer() : ""}`;
+  if (S.drawer) S.drawer.shown = true;
+  if (scroll != null && $(".db")) $(".db").scrollTop = scroll;
+  if (fid) { const el = document.getElementById(fid); if (el && !el.disabled) { el.focus(); if (sel != null) try { el.setSelectionRange(sel, sel); } catch {} } }
+  const hit = $("#hit");
+  hit.onmousemove = (e) => { const r = $("#chart").getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * CW; const n = 26; const i = Math.max(0, Math.min(n - 1, Math.round(((vx - PADL) / (CW - PADL - 6)) * (n - 1)))); if (i !== S.hover) { S.hover = i; render(); } };
+  hit.onmouseleave = () => { S.hover = null; render(); };
+}
+function confirmBox(title, text, ok) {
+  return new Promise((res) => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div><h3>${title}</h3><p>${text}</p><div class="ma"><button class="btn" data-n>Cancel</button><button class="btn gold" data-y>${ok}</button></div></div>`;
+    document.body.appendChild(m);
+    $("[data-n]", m).onclick = () => { m.remove(); res(false); };
+    $("[data-y]", m).onclick = () => { m.remove(); res(true); };
+  });
+}
+const pctOk = (v) => /^\d+(\.\d{1,2})?$/.test(String(v).trim()) && Number(v) > 0 && Number(v) <= 100;
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, D = S.drawer?.d;
+  if (a === "kind") { S.kind = b.dataset.v; S.q = ""; S.country = "all"; S.hover = null; }
+  else if (a === "theme") S.theme = S.theme === "dark" ? "light" : "dark";
+  else if (a === "add") openDrawer(null);
+  else if (a === "edit") openDrawer(PARTNERS.find((p) => p.id === b.dataset.id));
+  else if (a === "close") S.drawer = null;
+  else if (a === "mode") { D.mode = b.dataset.v; D.member = ""; S.drawer.errs = {}; }
+  else if (a === "pickimg") { $("#f-file").click(); return; }
+  else if (a === "rmimg") D.img = null;
+  else if (a === "remove") {
+    const p = PARTNERS.find((x) => x.id === b.dataset.id), n = mem(p.member).name;
+    if (!(await confirmBox("Remove franchise role?", `${esc(n)} stops earning ${p.pct}% on sales in ${esc(areaName(p))}. They stay a sales member with their own commission.`, "Remove"))) return;
+    PARTNERS = PARTNERS.filter((x) => x !== p); render(); toast(`${n} is a sales member only now`); return;
+  } else if (a === "save") {
+    const errs = D.mode === "pick" ? { member: !D.member } : { name: !D.name.trim(), email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(D.email.trim()) };
+    errs.area = !D.country || (S.kind === "state" && !D.state); errs.pct = !pctOk(D.pct);
+    if (Object.values(errs).some(Boolean)) { S.drawer.errs = errs; render(); $(".err")?.scrollIntoView({ block: "center" }); return; }
+    let mid = D.member;
+    if (D.mode === "new") { mid = `m${Date.now()}`; MEMBERS.push({ id: mid, name: D.name.trim(), country: D.country, state: S.kind === "state" ? D.state : COUNTRY[D.country].states[0], pct: 8, sales: 0 }); }
+    const keep = S.drawer.id ? PARTNERS.find((p) => p.id === S.drawer.id) : null;
+    const clash = PARTNERS.find((p) => p !== keep && p.kind === S.kind && p.country === D.country && (S.kind === "country" || p.state === D.state));
+    PARTNERS = PARTNERS.filter((p) => p !== clash && (p === keep || p.member !== mid));
+    const row = { member: mid, kind: S.kind, country: D.country, state: S.kind === "state" ? D.state : null, pct: Number(D.pct) };
+    if (keep) Object.assign(keep, row); else PARTNERS.push({ id: `p${Date.now()}`, pending: 0, ...row });
+    if (D.target || D.img || D.notes.trim()) TARGETS[mid] = { amount: Number(D.target) || 0, img: D.img, notes: D.notes.trim() }; else delete TARGETS[mid];
+    S.drawer = null; render();
+    toast(`${mem(mid).name} is the ${T()} Franchise Partner for ${S.kind === "state" ? D.state : COUNTRY[D.country].name}${clash ? ` (replacing ${mem(clash.member).name})` : ""}`);
+    return;
+  }
+  render();
+});
+document.addEventListener("input", (e) => {
+  const t = e.target, D = S.drawer?.d;
+  if (t.id === "q") { S.q = t.value; render(); return; }
+  if (!D) return;
+  const map = { "f-name": "name", "f-email": "email", "f-p": "pct", "f-n": "notes", "f-t": "target" };
+  if (map[t.id]) { D[map[t.id]] = t.id === "f-t" ? t.value.replace(/\D/g, "") : t.value; if (t.id === "f-p" || t.id === "f-name") render(); }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target, D = S.drawer?.d;
+  if (t.id === "country") { S.country = t.value; render(); return; }
+  if (!D) return;
+  if (t.id === "f-m") { D.member = t.value; const m = mem(t.value); if (m && !D.country) { D.country = m.country; if (S.kind === "state") D.state = m.state; } render(); }
+  else if (t.id === "f-c") { D.country = t.value; D.state = ""; render(); }
+  else if (t.id === "f-s") { D.state = t.value; render(); }
+  else if (t.id === "f-file") {
+    const f = t.files[0]; if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { S.drawer.errs = { ...(S.drawer.errs || {}), img: "Use a PNG, JPG or WebP image." }; render(); return; }
+    if (f.size > 3 * 1024 * 1024) { S.drawer.errs = { ...(S.drawer.errs || {}), img: "That image is over 3 MB." }; render(); return; }
+    const r = new FileReader(); r.onload = () => { D.img = r.result; S.drawer.errs = { ...(S.drawer.errs || {}), img: false }; render(); }; r.readAsDataURL(f);
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.drawer && !$(".modal")) { S.drawer = null; render(); } });
+render();
+</script>
+</body>
+</html>

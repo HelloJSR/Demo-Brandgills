@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoice Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070708;--panel:#111113;--panel-grad:linear-gradient(160deg,#201d1a,#111113 75%);--field:#101012;--line:#26262b;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b7b2;--muted:#8e8f89;--gold:#b99a5e;--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-shadow:none;--warn:#e8b45a}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel-grad:#fff;--field:#fff;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#8f6a1a;--on-bg:radial-gradient(rgba(255,255,255,.07) .8px,transparent 1px) 0 0/4px 4px,linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--on-line:transparent;--on-shadow:0 8px 18px -8px rgba(34,34,36,.45),inset 0 -2px 0 #d9a856;--warn:#8f6a1a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 28px 90px}
+.note{display:flex;gap:10px;align-items:center;padding:9px 14px;margin-bottom:20px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.note .sp{flex:1}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold);cursor:pointer;white-space:nowrap}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.sub{margin:6px 0 18px;font-size:13.5px;color:var(--muted);max-width:640px}
+.countries{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:6px}
+.cty{flex:none;display:grid;gap:2px;min-width:150px;padding:10px 14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel-grad);cursor:pointer}
+.cty b{font-size:13.5px}.cty small{font-size:11.5px;color:var(--muted)}
+.cty.on{background:var(--on-bg);border-color:var(--on-line);color:#fff;box-shadow:var(--on-shadow)}
+.cty.on small{color:rgba(255,255,255,.75)}
+.addc{flex:none;display:grid;align-content:center;gap:4px;min-width:180px;padding:8px 12px;border:1px dashed var(--line2);border-radius:12px}
+.addc label{font-size:11.5px;font-weight:600;color:var(--muted)}
+.addc select{height:30px;padding:0 8px;border:1px solid var(--line2);border-radius:8px;background:var(--field)}
+.layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--panel-grad);border:1px solid var(--line);border-radius:12px;min-width:0}
+.sec{padding:16px 18px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h2{margin:0 0 12px;font-size:14px;font-weight:700}
+.same{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--text2)}
+.field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+.field label{display:block;margin-bottom:5px;font-size:12.5px;font-weight:600}
+.field input,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--field);outline:0;resize:vertical}
+.field input:focus,.field textarea:focus{border-color:var(--gold)}
+.field small{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.field small.warn{color:var(--warn)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px}
+.tog{display:flex;align-items:flex-start;gap:10px;padding:7px 0;cursor:pointer}
+.tog input{margin:2px 0 0;width:16px;height:16px;accent-color:#b99a5e;flex:none}
+.tog b{display:block;font-size:13px;font-weight:600}.tog small{font-size:11.5px;color:var(--muted)}
+.paper-scroll{overflow-x:auto;border-radius:12px}
+.paper{width:720px;min-height:820px;margin:0 auto;padding:40px 44px;background:#fff;color:#1b1b1f;border-radius:6px;position:relative}
+.paper .band{position:absolute;left:0;right:0;top:0;height:6px;background:#1b1b1f;border-radius:6px 6px 0 0}
+.top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+.top img{display:block;height:38px;width:auto;margin-bottom:12px}
+.seller b{display:block;font-size:14.5px}
+.seller div{font-size:12px;color:#55555c;white-space:pre-line}
+.seller .missing{color:#b4531a;font-weight:600}
+.ttl{text-align:right}
+.ttl h3{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase}
+.ttl div{margin-top:4px;font-size:12px;color:#8b6a23;font-weight:600}
+.paidtag{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:#e8f6ee;color:#1d7a46;font-size:11px;font-weight:700}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:22px 0;border:1px solid #e6e6ea;border-radius:10px}
+.meta div{padding:10px 14px;border-right:1px solid #e6e6ea}.meta div:last-child{border-right:0}
+.lab{display:block;margin-bottom:3px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#85858c}
+.meta b{font-size:12.5px}
+.bill{margin-bottom:20px;font-size:12.5px;color:#55555c}.bill b{display:block;font-size:14px;color:#1b1b1f}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:9px 12px;background:#f5f3ee;text-align:left;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#6d5a2e}
+th.n,td.n{text-align:right}
+td{padding:12px;border-bottom:1px solid #eeeef1;vertical-align:top}
+td small{display:block;margin-top:2px;font-size:11.5px;color:#85858c}
+.totals{width:300px;margin:16px 0 0 auto;font-size:13px}
+.totals div{display:flex;justify-content:space-between;gap:12px;padding:6px 12px}
+.totals .minus span:last-child{color:#1d7a46}
+.totals .grand{margin-top:6px;padding:11px 12px;background:#f5f3ee;border-radius:8px;font-size:15px;font-weight:700}
+.words{margin-top:16px;font-size:12px;color:#55555c}
+.status{margin-top:18px;padding:10px 12px;border:1px solid #e6e6ea;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.foot{margin-top:14px;font-size:11.5px;color:#85858c}
+.save{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 28px;background:var(--panel);border-top:1px solid var(--line);z-index:5}
+.save span{flex:1;font-size:13px;color:var(--text2)}
+.btn{min-height:38px;padding:0 16px;border:1px solid var(--on-line);border-radius:10px;background:var(--on-bg);color:#fff;font-weight:600;font-size:13px;box-shadow:var(--on-shadow);cursor:pointer}
+.xf{padding:11px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.xf .field{margin-bottom:8px}
+.xf select{width:100%;height:36px;padding:0 8px;border:1px solid var(--line2);border-radius:9px;background:var(--field)}
+.xf-foot{display:flex;justify-content:flex-end;margin-top:8px}
+.link.danger{color:#e2685c}
+.btn.ghost{width:100%;background:var(--field);border:1px dashed var(--line2);color:var(--text);box-shadow:none}
+.btn.ghost:hover{border-color:var(--gold)}
+.xnone{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.xdetails{display:grid;grid-template-columns:repeat(3,1fr);margin:-10px 0 22px;border:1px solid #e6e6ea;border-radius:10px}
+.xdetails div{padding:10px 14px;border-right:1px solid #e6e6ea}
+.xdetails b{font-size:12.5px}
+.xbottom{margin-top:14px;font-size:12px;color:#55555c}
+.xbottom b{color:#1b1b1f}
+@media (max-width:1040px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.wrap{padding:16px 12px 90px}h1{font-size:22px}.note{flex-wrap:wrap}.save{padding:10px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><span><b>Prototype.</b> Sample invoice with the dds plan from your screenshot. Nothing here is saved.</span><span class="sp"></span><button class="link" id="theme" type="button">Switch theme</button></div>
+  <h1>Invoice Settings</h1>
+  <p class="sub">Choose what every invoice shows. Set one default, then change anything for a single country when its rules are different.</p>
+  <div class="countries" id="countries"></div>
+  <div class="layout">
+    <div class="card" id="form"></div>
+    <div class="paper-scroll"><article class="paper" id="paper"></article></div>
+  </div>
+</div>
+<div class="save"><span id="msg">All changes saved</span><button class="btn" id="save" type="button">Save settings</button></div>
+<script>
+const CUR={default:{sym:"AED ",r:1,d:2,name:"United Arab Emirates Dirham"},AE:{sym:"AED ",r:1,d:2,name:"United Arab Emirates Dirham"},IN:{sym:"₹",r:22.727,d:0,name:"Indian Rupee"},SA:{sym:"SAR ",r:1.02,d:2,name:"Saudi Riyal"},GB:{sym:"£",r:.2136,d:2,name:"British Pound"},US:{sym:"$",r:.2727,d:2,name:"US Dollar"},AU:{sym:"$",r:.418,d:2,name:"Australian Dollar"}};
+const NAMES={default:"All countries",AE:"United Arab Emirates",IN:"India",SA:"Saudi Arabia",GB:"United Kingdom",US:"United States",AU:"Australia"};
+const STATUS="VAT STATUS: NOT VAT REGISTERED - VAT NOT CHARGED";
+const base={title:"Invoice",company:"Brandgills ventures - F.Z.E",address:"",email:"invoice@brandgills.ai",logo:true,taxOn:false,taxName:"VAT",taxPct:5,taxNo:"",status:STATUS,discount:true,fee:true,footer:"Thank you for choosing BrandGills.",extras:[]};
+const FIELDS=Object.keys(base).filter(k=>k!=="extras");
+const PLACES={company:"Under company details",details:"With invoice details",bottom:"Above the footer note"};
+let nextX=1;
+let cfg={default:{...base,extras:[]}},added=["default"],cty="default",dirty=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const own=c=>c!=="default"&&cfg[c]&&Object.keys(cfg[c]).length>0;
+const val=()=>({...cfg.default,...(cty==="default"?{}:cfg[cty]||{})});
+function set(k,v){if(cty==="default")cfg.default[k]=v;else{cfg[cty]=cfg[cty]||{};if(JSON.stringify(v)===JSON.stringify(cfg.default[k]))delete cfg[cty][k];else cfg[cty][k]=v}dirty=true;renderPaper();renderCountries();renderSame();$("#msg").textContent="Unsaved changes"}
+function renderCountries(){
+  const rest=Object.keys(NAMES).filter(c=>!added.includes(c));
+  $("#countries").innerHTML=added.map(c=>`<button class="cty${c===cty?" on":""}" type="button" data-c="${c}"><b>${esc(NAMES[c])}</b><small>${c==="default"?"Used unless a country changes it":own(c)?Object.keys(cfg[c]).length+" change"+(Object.keys(cfg[c]).length===1?"":"s"):"Same as all countries"}</small></button>`).join("")+(rest.length?`<div class="addc"><label for="addC">Add a country</label><select id="addC"><option value="">Choose…</option>${rest.map(c=>`<option value="${c}">${esc(NAMES[c])}</option>`).join("")}</select></div>`:"");
+  document.querySelectorAll(".cty").forEach(b=>b.onclick=()=>{cty=b.dataset.c;render()});
+  const s=$("#addC");if(s)s.onchange=()=>{if(s.value){added.push(s.value);cty=s.value;render()}};
+}
+function renderSame(){const e=$("#same");if(!e)return;const n=own(cty)?Object.keys(cfg[cty]).length:0;e.querySelector("span").textContent=n?`${n} setting${n===1?"":"s"} changed for ${NAMES[cty]}.`:`${NAMES[cty]} uses the same settings as all countries.`;e.querySelector("button").hidden=!n}
+function renderForm(){
+  const v=val();
+  $("#form").innerHTML=`${cty==="default"?"":`<div class="same" id="same"><span></span><button class="link" type="button" id="reset">Use default</button></div>`}
+  <div class="sec"><h2>Your company</h2>
+    <div class="field"><label for="f-company">Registered company name</label><input id="f-company" value="${esc(v.company)}"><small class="warn">Taken from your bank details. Please confirm it is the exact registered name.</small></div>
+    <div class="field"><label for="f-address">Registered address</label><textarea id="f-address" rows="3" placeholder="Building, street, city, country">${esc(v.address)}</textarea><small class="warn">Not added yet. It is empty in your settings.</small></div>
+    <div class="field"><label for="f-email">Invoice e-mail</label><input id="f-email" value="${esc(v.email)}"></div>
+    <label class="tog"><input type="checkbox" id="f-logo" ${v.logo?"checked":""}><span><b>Show our logo</b><small>The BrandGills AI logo at the top of the invoice.</small></span></label>
+  </div>
+  <div class="sec"><h2>Tax</h2>
+    <label class="tog"><input type="checkbox" id="f-taxOn" ${v.taxOn?"checked":""}><span><b>Charge tax</b><small>Off: no tax lines, and the status line below is printed.</small></span></label>
+    ${v.taxOn?`<div class="two"><div class="field"><label for="f-taxName">Tax name</label><input id="f-taxName" value="${esc(v.taxName)}"></div><div class="field"><label for="f-taxPct">Rate %</label><input id="f-taxPct" inputmode="decimal" value="${esc(v.taxPct)}"></div></div><div class="field"><label for="f-taxNo">Tax registration no.</label><input id="f-taxNo" value="${esc(v.taxNo)}"></div>`:`<div class="field"><label for="f-status">Status line on the invoice</label><input id="f-status" value="${esc(v.status)}"></div>`}
+  </div>
+  <div class="sec"><h2>Invoice format</h2>
+    <div class="field"><label for="f-title">Document title</label><input id="f-title" value="${esc(v.title)}"><small>"Tax Invoice" should only be used where you are tax registered.</small></div>
+    <label class="tog"><input type="checkbox" id="f-discount" ${v.discount?"checked":""}><span><b>Show discount line</b></span></label>
+    <label class="tog"><input type="checkbox" id="f-fee" ${v.fee?"checked":""}><span><b>Show platform fee line</b></span></label>
+    <div class="field" style="margin-top:8px"><label for="f-footer">Footer note</label><input id="f-footer" value="${esc(v.footer)}"></div>
+  </div>
+  <div class="sec"><h2>Extra fields</h2>
+    ${v.extras.length?"":'<p class="xnone">Add anything else the invoice needs, like a trade licence number or a legal line for one country.</p>'}
+    ${v.extras.map(x=>`<div class="xf" data-x="${x.id}"><div class="field"><label for="x-l-${x.id}">Field name</label><input id="x-l-${x.id}" data-k="label" value="${esc(x.label)}" placeholder="e.g. Trade licence no."></div><div class="field"><label for="x-v-${x.id}">Value</label><input id="x-v-${x.id}" data-k="value" value="${esc(x.value)}" placeholder="What the invoice should say"></div><div class="field"><label for="x-p-${x.id}">Show it</label><select id="x-p-${x.id}" data-k="place">${Object.entries(PLACES).map(([k,t])=>`<option value="${k}"${x.place===k?" selected":""}>${t}</option>`).join("")}</select></div><div class="xf-foot"><button class="link danger" type="button" data-rm="${x.id}">Remove field</button></div></div>`).join("")}
+    <button class="btn ghost" type="button" id="addField">+ Add a field</button>
+  </div>`;
+  const extrasNow=()=>val().extras.map(x=>({...x}));
+  $("#addField").onclick=()=>{const list=extrasNow();const id=nextX++;list.push({id,label:"",value:"",place:"company"});set("extras",list);renderForm();$("#x-l-"+id).focus()};
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{set("extras",extrasNow().filter(x=>x.id!=b.dataset.rm));renderForm()});
+  document.querySelectorAll(".xf [data-k]").forEach(e=>{const go=()=>{const id=+e.closest(".xf").dataset.x;set("extras",extrasNow().map(x=>x.id===id?{...x,[e.dataset.k]:e.value}:x))};e.oninput=go;e.onchange=go});
+  for(const k of FIELDS){const e=$("#f-"+k);if(!e)continue;if(e.type==="checkbox")e.onchange=()=>{set(k,e.checked);if(k==="taxOn")renderForm()};else e.oninput=()=>set(k,e.value)}
+  const r=$("#reset");if(r)r.onclick=()=>{cfg[cty]={};dirty=true;render();$("#msg").textContent="Unsaved changes"};
+  renderSame();
+}
+function renderPaper(){
+  const v=val(),c=CUR[cty],fmt=a=>c.sym+a.toLocaleString(c.d?"en-US":"en-IN",{minimumFractionDigits:c.d,maximumFractionDigits:c.d});
+  const price=c.d?Math.round(10*c.r*100)/100:Math.round(10*c.r),disc=c.d?Math.round(.98*c.r*100)/100:Math.round(.98*c.r),fee=0,total=(price-disc+fee);
+  const xs=place=>v.extras.filter(x=>x.place===place&&x.label.trim()&&x.value.trim());
+  const pct=Number(v.taxPct)||0,tax=v.taxOn&&pct>0?total-total/(1+pct/100):0;
+  $("#paper").innerHTML=`<div class="band"></div><div class="top"><div class="seller">${v.logo?'<img src="/brand/logo-dark-text.png" alt="BrandGills AI">':""}<b>${esc(v.company||"Company name")}</b>${v.address?`<div>${esc(v.address)}</div>`:'<div class="missing">Registered address needed</div>'}<div>${esc(v.email)}</div>${v.taxOn&&v.taxNo?`<div>${esc(v.taxName)} no. ${esc(v.taxNo)}</div>`:""}${xs("company").map(x=>`<div>${esc(x.label)}: ${esc(x.value)}</div>`).join("")}</div><div class="ttl"><h3>${esc(v.title||"Invoice")}</h3><div># BG-MS-202611-FD0AA1</div><span class="paidtag">PAID</span></div></div>
+  <div class="meta"><div><span class="lab">Invoice date</span><b>03 Nov 2026</b></div><div><span class="lab">Payment method</span><b>Paid online</b></div><div><span class="lab">Currency</span><b>${esc(c.name)}</b></div></div>
+  ${xs("details").length?`<div class="xdetails">${xs("details").map(x=>`<div><span class="lab">${esc(x.label)}</span><b>${esc(x.value)}</b></div>`).join("")}</div>`:""}
+  <div class="bill"><span class="lab">Billed to</span><b>btown restro</b>Account BG-2E4879CE<br>${esc(cty==="default"?"United Arab Emirates":NAMES[cty])}</div>
+  <table><thead><tr><th>Item &amp; description</th><th class="n">Amount</th></tr></thead><tbody><tr><td><b>dds membership</b><small>Valid until 3 Dec 2026</small></td><td class="n">${fmt(price)}</td></tr></tbody></table>
+  <div class="totals"><div><span>Membership price</span><span>${fmt(price)}</span></div>${v.discount?`<div class="minus"><span>Discount (coupon CREATORNEW)</span><span>−${fmt(disc)}</span></div>`:""}${v.fee?`<div><span>Platform fee</span><span>${fmt(fee)}</span></div>`:""}${tax?`<div><span>Includes ${esc(v.taxName)} (${pct}%)</span><span>${fmt(c.d?Math.round(tax*100)/100:Math.round(tax))}</span></div>`:""}<div class="grand"><span>Total paid</span><span>${fmt(total)}</span></div></div>
+  ${v.taxOn?"":`<div class="status">${esc(v.status)}</div>`}${xs("bottom").map(x=>`<div class="xbottom"><b>${esc(x.label)}:</b> ${esc(x.value)}</div>`).join("")}<div class="foot">${esc(v.footer)}</div>`;
+}
+function render(){renderCountries();renderForm();renderPaper()}
+$("#save").onclick=()=>{dirty=false;$("#msg").textContent="Saved in this prototype only"};
+$("#theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+render();
+</script>
+</body>
+</html>

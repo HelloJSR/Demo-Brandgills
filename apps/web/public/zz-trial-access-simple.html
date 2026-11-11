@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trial Access</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#070708;--card:linear-gradient(150deg,#1c1c1f 0%,#111113 58%,#0d0d0f 100%);--card-plain:#0f0f11;--border:#26262b;--border-soft:#1c1c20;--border-strong:#3a3a3f;--text:#f2f2ef;--text2:#b7b8b2;--muted:#93948e;--faint:#6a6b66;--alt:#161619;--field:#101012;--field-border:#2a2a2f;--gold:#D9A856;--gold-soft:rgba(217,168,86,.14);--gold-ink:#e6bd72;--primary:linear-gradient(135deg,#7c6538 0%,#b69858 46%,#85693a 100%);--primary-fg:#fff;--ok:#34c98b;--ok-bg:rgba(52,201,139,.14);--warn:#e8b23d;--warn-bg:rgba(232,178,61,.14);--bad:#e2685c;--bad-bg:rgba(226,104,92,.14);--sidebar:#000;--side-text:#c9c9c4;--side-dim:#77786f;--nav-active:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--nav-active-border:rgba(201,167,106,.32);--icon-bg:linear-gradient(145deg,#34343a,#1c1c20);--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 12px 30px rgba(0,0,0,.35);--pop:#141417;--off-row:#0c0c0e;--act:#D9A856;--act-ink:#e6bd72;--act-bg:rgba(217,168,86,.12);--act-line:rgba(217,168,86,.35)}
+:root[data-theme="light"]{--page:#f4f4f5;--card:#fff;--card-plain:#fff;--border:#e4e4e7;--border-soft:#efeff1;--border-strong:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#7c7c85;--faint:#a1a1aa;--alt:#f4f4f5;--field:#fff;--field-border:#dcdce0;--gold:#2a2a2d;--gold-soft:rgba(30,30,34,.07);--gold-ink:#2a2a2d;--primary:linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--ok:#15803d;--ok-bg:#dcfce7;--warn:#b8631a;--warn-bg:rgba(184,99,26,.12);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.1);--sidebar:#fff;--side-text:#3f3f46;--side-dim:#8c8c94;--nav-active:linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--nav-active-border:transparent;--icon-bg:#ececee;--shadow:0 1px 3px rgba(0,0,0,.07),0 8px 20px -12px rgba(0,0,0,.12);--pop:#fff;--off-row:#fafafa;--act:#D9A856;--act-ink:#9a7431;--act-bg:#fbf3e2;--act-line:#ecd6a8}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--page);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+
+/* admin shell */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--sidebar);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow:auto;padding:14px 10px 20px}
+.brand{display:flex;flex-direction:column;padding:4px 8px 14px}.brand img{height:22px;width:auto;align-self:flex-start}.brand .l{display:none}
+:root[data-theme="light"] .brand .d{display:none}:root[data-theme="light"] .brand .l{display:block}
+.brand small{font-size:8.5px;letter-spacing:.3em;color:#D9A856;font-weight:700;margin-top:4px}
+.nsec{margin:14px 10px 6px;font-size:10px;letter-spacing:.14em;font-weight:700;color:var(--side-dim);text-transform:uppercase}
+.nitem{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 8px;min-height:38px;border-radius:10px;border:1px solid transparent;color:var(--side-text);font-size:13.5px;margin-bottom:1px}
+.nitem .tile{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--icon-bg);flex:none}.nitem .tile svg{width:14px;height:14px}
+.nitem.active{background:var(--nav-active);border-color:var(--nav-active-border);color:#fff;font-weight:600}.nitem.active .tile{background:rgba(255,255,255,.14)}
+.topbar{position:sticky;top:0;z-index:30;height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-soft)}
+.crumb{font-size:13px;color:var(--muted);white-space:nowrap}.crumb b{color:var(--text);font-weight:600}
+.sp{flex:1}
+.tbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--field);display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.demo{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px dashed #D9A856;border-radius:10px;background:var(--gold-soft)}
+.demo span{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--gold-ink);padding:5px 8px}
+.demo button{border:0;background:none;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:600;color:var(--gold-ink);cursor:pointer}
+.demo button.on{background:var(--field);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.page{padding:22px 26px 120px;max-width:1360px;display:grid;gap:18px}
+
+/* page */
+.ph h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.ph p{margin:6px 0 0;font-size:14.5px;color:var(--text2);max-width:760px;line-height:1.55}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:0;overflow:hidden}
+.how>div{display:flex;gap:12px;align-items:flex-start;padding:14px 18px}
+.how>div+div{border-left:1px solid var(--border)}
+.how b{display:block;font-size:14px;margin-bottom:2px}
+.how span{font-size:12.5px;color:var(--muted);line-height:1.45}
+.how span.num{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px;background:#D9A856;color:#111}
+
+/* who */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.whob{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;text-align:left;transition:all .15s}
+.whob:hover{border-color:var(--border-strong)}
+.whob.on{border-color:#D9A856;box-shadow:0 0 0 3px var(--gold-soft)}
+:root[data-theme="light"] .whob.on{border-color:#2a2a2d}
+.whob .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--icon-bg)}
+.whob.on .ic{background:#D9A856;color:#111}
+.whob .ic svg{width:20px;height:20px}
+.whob b{display:block;font-size:16px}
+.whob small{font-size:12.5px;color:var(--muted)}
+.whob .tick{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--border-strong);display:grid;place-items:center}
+.whob.on .tick{border-color:#D9A856;background:#D9A856;color:#111}
+.whob.on .tick svg{width:13px;height:13px;stroke-width:3}
+
+/* trial length */
+.len{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px}
+.len .t{font-size:15px;font-weight:600}
+.len .t small{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--field-border);border-radius:12px;background:var(--field);overflow:hidden}
+.stepper button{width:40px;height:42px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--text2)}
+.stepper button:hover{background:var(--alt);color:var(--text)}
+.stepper input{width:58px;height:42px;border:0;border-left:1px solid var(--field-border);border-right:1px solid var(--field-border);background:none;text-align:center;font-size:17px;font-weight:700;outline:none}
+.stepper .u{padding:0 12px;font-size:13px;color:var(--muted)}
+.stepper.sm button{width:32px;height:34px;font-size:16px}
+.stepper.sm input{width:50px;height:34px;font-size:14.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 12px;border-radius:99px;border:1px solid var(--field-border);background:var(--field);font-size:12.5px;font-weight:600;cursor:pointer}
+.chip.on{border-color:#D9A856;background:var(--gold-soft)}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:220px;max-width:380px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{width:100%;height:42px;border:1px solid var(--field-border);border-radius:12px;background:var(--field);padding:0 14px 0 38px;font-size:14px;outline:none}
+.search input:focus{border-color:#D9A856}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--border-strong);background:var(--field);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}
+.btn.primary{background:var(--primary);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.22) inset}
+.btn.big{height:46px;padding:0 22px;font-size:15px}
+.count{font-size:13px;color:var(--muted)}
+.count b{color:var(--text)}
+
+/* module */
+.mod{overflow:hidden}
+.mod-h{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.mod-h .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--icon-bg)}
+.mod-h b{font-size:15.5px}
+.mod-h small{display:block;font-size:12px;color:var(--muted)}
+.mod-h .all{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--gold-ink);background:none;border:0;cursor:pointer}
+.row{padding:16px 18px;border-top:1px solid var(--border-soft);transition:background .2s}
+.row:first-of-type{border-top:0}
+.row.off{background:var(--off-row)}
+.rtop{display:flex;align-items:center;gap:14px}
+.rtop .nm{flex:1;min-width:0}
+.rtop .nm b{display:block;font-size:15px;font-weight:600}
+.rtop .nm span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.row.off .nm b{color:var(--text2)}
+
+/* control: switch */
+.sw{display:inline-flex;align-items:center;gap:10px;flex:none;border:0;background:none;padding:0;cursor:pointer}
+.sw .track{position:relative;width:52px;height:30px;border-radius:99px;background:var(--border-strong);transition:background .2s}
+.sw .track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .2s}
+.sw.on .track{background:var(--act)}
+.sw.on .track::after{transform:translateX(22px)}
+.sw .lbl{width:68px;font-size:13.5px;font-weight:700;color:var(--muted);text-align:left}
+.sw.on .lbl{color:var(--act-ink)}
+/* control: radio */
+.radio{display:inline-flex;gap:6px;flex:none}
+.radio button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:11px;border:1.5px solid var(--field-border);background:var(--field);font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.radio button i{width:16px;height:16px;border-radius:50%;border:2px solid var(--border-strong);display:grid;place-items:center}
+.radio button.on.yes{border-color:var(--act);background:var(--act-bg);color:var(--act-ink)}
+.radio button.on.yes i{border-color:var(--act)}
+.radio button.on.yes i::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--act)}
+.radio button.on.no{border-color:var(--border-strong);background:var(--alt);color:var(--text)}
+.radio button.on.no i{border-color:var(--text2)}
+.radio button.on.no i::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--text2)}
+
+/* when active */
+.rule{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--act-bg);border:1px solid var(--act-line);animation:up .2s ease}
+.rule .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.rule .grp>span:first-child{font-weight:600}
+.rule select{height:34px;border:1px solid var(--act-line);border-radius:10px;background:var(--field);padding:0 10px;font-size:13.5px;font-weight:600;outline:none}
+.rule .unl{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:var(--text2)}
+.rule .unl input{width:16px;height:16px;accent-color:var(--act)}
+.rule .unit{font-weight:600}
+.offnote{margin-top:8px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.always{padding:14px 18px}
+.always summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:10px}
+.always summary::-webkit-details-marker{display:none}
+.always ul{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.always li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.always li svg{color:var(--ok)}
+
+/* summary */
+.sum{position:sticky;top:72px;padding:18px}
+.sum h3{margin:0;font-size:15px}
+.sum>small{display:block;font-size:12.5px;color:var(--muted);margin:3px 0 14px}
+.sum ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.sum li{display:flex;gap:9px;font-size:13px;line-height:1.45}
+.sum li svg{flex:none;margin-top:2px}
+.sum li.y svg{color:var(--act)}
+.sum li.n{color:var(--muted)}
+.sum li.n svg{color:var(--faint)}
+.sum .sec{margin:14px 0 8px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.sum .bar{height:8px;border-radius:99px;background:var(--border);overflow:hidden;margin-bottom:6px}
+.sum .bar i{display:block;height:100%;background:var(--act);border-radius:99px;transition:width .3s}
+
+.savebar{position:fixed;left:calc(50% + 124px);bottom:22px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-radius:16px;background:var(--pop);border:1px solid #D9A856;box-shadow:0 20px 40px -12px rgba(0,0,0,.6);animation:up .25s ease;font-size:14px}
+.savebar .dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:12px;background:var(--text);color:var(--page);font-size:14px;font-weight:600;z-index:100;transition:all .3s;display:flex;gap:8px;align-items:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+
+@media (max-width:1150px){.grid{grid-template-columns:1fr}.sum{position:static}.how{grid-template-columns:1fr}.how>div+div{border-left:0;border-top:1px solid var(--border)}}
+@media (max-width:860px){.app{grid-template-columns:1fr}.side{display:none}.page{padding:16px 16px 120px}.who{grid-template-columns:1fr}.topbar{padding:0 16px}.rtop{flex-wrap:wrap}.savebar{left:50%;width:calc(100vw - 32px);flex-wrap:wrap}.always ul{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-brand" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+  <symbol id="i-creator" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 12 0v1"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+</svg>
+
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let tT; const toast = (m) => { const t = $("#toast"); t.innerHTML = ic("check") + m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2800); };
+
+/* Features in plain words. unit = something you can count → "How many?" shows. */
+// [key, name, what it does, unit (or ""), default on, default count]
+const BRAND = [
+  ["find", "Find creators", "find", [
+    ["brand.discovery", "Search creators", "Look for creators by city, category and followers.", "", true],
+    ["rule.creator_profile", "Open a creator's full profile", "See the creator's name, contact and full stats.", "profiles", true, 10],
+    ["brand.discovery_compare", "Compare creators", "Put up to 4 creators side by side.", "", true],
+    ["brand.discovery_shortlist", "Shortlist creators", "Save creators to a list for later.", "", true],
+  ]],
+  ["campaigns", "Campaigns", "mega", [
+    ["brand.campaign_create", "Post a campaign", "Publish a campaign so creators can apply.", "campaigns", true, 1],
+    ["brand.invite", "Invite a creator", "Send a creator a direct invitation.", "invites", true, 5],
+    ["brand.campaign_duplicate", "Copy a campaign", "Start a new campaign from an old one.", "", false],
+    ["brand.campaign_report", "Campaign report", "See results of each campaign.", "", false],
+  ]],
+  ["deals", "Chat & deals", "chat", [
+    ["brand.chat_offer", "Send a price offer in chat", "Offer a price to a creator.", "offers", true, 5],
+    ["brand.chat_file", "Send files in chat", "Share images and documents.", "", true],
+    ["brand.agreement_send", "Send an agreement", "Send the creator a contract to sign.", "agreements", true, 1],
+    ["brand.rate_collab", "Rate a creator", "Give stars after the work is done.", "", true],
+  ]],
+  ["ai", "AI & marketing", "spark", [
+    ["brand.ai_studio", "AI Content Studio", "Make posts and images with AI.", "AI posts", true, 5],
+    ["brand.marketing", "Marketing Automation", "Automatic messages to customers.", "", false],
+    ["brand.marketing_whatsapp", "Send WhatsApp messages", "Bulk WhatsApp to customers.", "messages", false, 50],
+    ["brand.marketing_email", "Send marketing e-mails", "Bulk e-mails to customers.", "e-mails", false, 100],
+    ["brand.google_business", "Google Business & reviews", "Manage the Google listing and reviews.", "", false],
+    ["brand.ai_ads", "AI Ads Manager", "Make and run ads with AI.", "ads", false, 1],
+  ]],
+  ["more", "Other pages", "grid", [
+    ["brand.calendar", "Events", "See and join BrandGills events.", "", true],
+    ["brand.reports", "Reports", "Spend and results in one place.", "", false],
+    ["brand.team", "Team members", "Give teammates their own login.", "team members", false, 1],
+  ]],
+];
+const AGENCY_EXTRA = ["more", ["brand.clients", "Client brands", "Run campaigns for client brands from one login.", "client brands", true, 2]];
+const CREATOR = [
+  ["find", "Find work", "find", [
+    ["creator.campaigns", "Search campaigns", "Browse campaigns from brands.", "", true],
+    ["creator.campaign_details", "Open campaign details", "Read the full brief.", "", true],
+    ["rule.campaign_apply", "Apply to a campaign", "Send an application to a brand.", "applications", true, 5],
+    ["rule.brand_identity_paid", "See the brand's name (paid campaigns)", "Show who is behind a paid campaign.", "", true],
+    ["rule.brand_identity_barter", "See the brand's name (barter campaigns)", "Show who is behind a barter campaign.", "", true],
+  ]],
+  ["deals", "Chat & deals", "chat", [
+    ["creator.chat_offer", "Send a price offer in chat", "Offer your price to a brand.", "offers", true, 5],
+    ["creator.chat_file", "Send files in chat", "Share images and documents.", "", true],
+    ["creator.close_deal", "Close a deal", "Mark a deal as agreed.", "", true],
+    ["creator.rate_collab", "Rate a brand", "Give stars after the work is done.", "", true],
+  ]],
+  ["profile", "Profile & media kit", "user", [
+    ["creator.portfolio_add", "Add portfolio items", "Show your best work.", "items", true, 6],
+    ["creator.media_kit", "Media kit", "A ready page to share with brands.", "", true],
+    ["creator.media_kit_pdf", "Download media kit PDF", "Save the media kit as a PDF.", "downloads", false, 1],
+    ["creator.certifications", "Add certificates", "Show courses and awards.", "", false],
+    ["creator.social", "Connect social accounts", "Link Instagram and other accounts.", "", true],
+  ]],
+  ["tools", "Tools", "spark", [
+    ["creator.ai_studio", "AI Content Studio", "Make posts and captions with AI.", "AI posts", false, 3],
+    ["creator.event_join", "Join events", "Register for BrandGills events.", "events", true, 1],
+    ["creator.reports", "Reports", "Earnings and results.", "", false],
+    ["creator.withdraw", "Withdraw earnings", "Send money to your bank.", "", true],
+  ]],
+];
+const ALWAYS = {
+  brand: ["Dashboard", "Brand profile", "See applications", "Agreements & approvals", "Wallet & payments", "Notifications", "Billing", "Help & support"],
+  creator: ["Dashboard", "My collaborations", "Agreements", "Upload deliverables", "Edit profile & prices", "Wallet", "Notifications", "Help & support"],
+};
+const WHO = {
+  brand: { label: "Brand", icon: "brand", sub: "Businesses that post campaigns", data: () => BRAND },
+  agency: { label: "Agency", icon: "building", sub: "Run campaigns for many brands", data: () => BRAND.map(([id, t, i, items]) => [id, t, i, id === AGENCY_EXTRA[0] ? [AGENCY_EXTRA[1], ...items] : items]) },
+  creator: { label: "Creator", icon: "creator", sub: "Influencers who apply to campaigns", data: () => CREATOR },
+};
+const PER = { total: "in the whole trial", day: "per day", week: "per week" };
+
+/* state per portal */
+const S = { who: "brand", style: "switch", q: "", saved: {}, draft: {} };
+function fresh(who) {
+  const out = { days: who === "creator" ? 7 : 14, f: {} };
+  for (const [, , , items] of WHO[who].data()) for (const [k, , , unit, on, n] of items) out.f[k] = { on, days: "all", custom: 3, n: n ?? 1, per: "total", unlimited: !unit };
+  return out;
+}
+for (const w of Object.keys(WHO)) { S.saved[w] = fresh(w); S.draft[w] = JSON.parse(JSON.stringify(S.saved[w])); }
+const D = () => S.draft[S.who];
+const dirty = () => JSON.stringify(S.draft[S.who]) !== JSON.stringify(S.saved[S.who]);
+const dayText = (f) => f.days === "all" ? "for the whole trial" : `for the first ${f.days === "custom" ? f.custom : f.days} day${(f.days === "custom" ? f.custom : +f.days) === 1 ? "" : "s"}`;
+const one = (unit, n) => (n === 1 ? unit.replace(/s$/, "") : unit);
+const countText = (f, unit) => (!unit || f.unlimited) ? (unit ? `no limit on ${unit}` : "") : `up to ${f.n} ${one(unit, f.n)} ${PER[f.per]}`;
+
+/* render */
+function control(k, on) {
+  if (S.style === "radio") return `<div class="radio" role="radiogroup" aria-label="Active or inactive"><button class="yes${on ? " on" : ""}" data-set="${k}" data-v="1" role="radio" aria-checked="${on}"><i></i>Active</button><button class="no${!on ? " on" : ""}" data-set="${k}" data-v="0" role="radio" aria-checked="${!on}"><i></i>Inactive</button></div>`;
+  return `<button class="sw${on ? " on" : ""}" data-toggle="${k}" aria-pressed="${on}" aria-label="Active or inactive"><span class="track"></span><span class="lbl">${on ? "Active" : "Inactive"}</span></button>`;
+}
+function rowHTML([k, name, desc, unit], total) {
+  const f = D().f[k], on = f.on;
+  return `<div class="row${on ? "" : " off"}" data-row="${k}">
+    <div class="rtop"><div class="nm"><b>${esc(name)}</b><span>${esc(desc)}</span></div>${control(k, on)}</div>
+    ${on ? `<div class="rule">
+        <div class="grp"><span>${ic("clock")} For how long?</span>
+          <select data-days="${k}" aria-label="For how long">
+            <option value="all" ${f.days === "all" ? "selected" : ""}>Whole trial (${total} days)</option>
+            ${[1, 3, 7].filter((d) => d < total).map((d) => `<option value="${d}" ${String(f.days) === String(d) ? "selected" : ""}>First ${d} day${d > 1 ? "s" : ""}</option>`).join("")}
+            <option value="custom" ${f.days === "custom" ? "selected" : ""}>Choose days…</option>
+          </select>
+          ${f.days === "custom" ? `<span class="stepper sm"><button data-cd="${k}" data-d="-1" aria-label="Fewer days">−</button><input data-cdi="${k}" value="${f.custom}" inputmode="numeric" aria-label="Days"><button data-cd="${k}" data-d="1" aria-label="More days">+</button></span> days` : ""}
+        </div>
+        ${unit ? `<div class="grp"><span>How many?</span>
+          ${f.unlimited ? `<span class="unit" style="color:var(--act-ink)">No limit</span>` : `<span class="stepper sm"><button data-n="${k}" data-d="-1" aria-label="Less">−</button><input data-ni="${k}" value="${f.n}" inputmode="numeric" aria-label="How many ${esc(unit)}"><button data-n="${k}" data-d="1" aria-label="More">+</button></span><span class="unit">${esc(one(unit, f.n))}</span>
+          <select data-per="${k}" aria-label="Count per">${Object.entries(PER).map(([v, t]) => `<option value="${v}" ${f.per === v ? "selected" : ""}>${t}</option>`).join("")}</select>`}
+          <label class="unl"><input type="checkbox" data-unl="${k}" ${f.unlimited ? "checked" : ""}> No limit</label>
+        </div>` : ""}
+      </div>` : `<div class="offnote">${ic("lock")} Not in the free trial — they see “Buy a plan to use this”.</div>`}
+  </div>`;
+}
+function render() {
+  const who = S.who, W = WHO[who], d = D(), mods = W.data(), q = S.q.trim().toLowerCase();
+  const items = mods.flatMap((m) => m[3]);
+  const onCount = items.filter((i) => d.f[i[0]].on).length;
+  const filtered = mods.map(([id, t, i, its]) => [id, t, i, its.filter((x) => !q || (x[1] + " " + x[2]).toLowerCase().includes(q))]).filter((m) => m[3].length);
+  const always = ALWAYS[who === "creator" ? "creator" : "brand"];
+  $("#root").innerHTML = `<div class="app">
+    <aside class="side"><div class="brand"><img class="d" src="/brand/logo-light-text.png" alt="BrandGills AI"><img class="l" src="/brand/logo-dark-text.png" alt="BrandGills AI"><small>ADMIN CONSOLE</small></div>
+      <div class="nsec">Memberships</div>
+      <div class="nitem"><span class="tile">${ic("star")}</span>Membership Plans</div>
+      <div class="nitem"><span class="tile">${ic("star")}</span>Membership Coupons</div>
+      <div class="nitem active"><span class="tile">${ic("clock")}</span>Trial Version</div>
+      <div class="nitem"><span class="tile">${ic("chart")}</span>Credits &amp; Commission</div>
+      <div class="nitem"><span class="tile">${ic("lock")}</span>Access Control</div>
+    </aside>
+    <div class="main">
+      <div class="topbar"><span class="crumb">Admin › Trial Version › <b>What's in the free trial</b></span><span class="sp"></span>
+        <div class="demo"><span>DEMO · BUTTON STYLE</span><button data-style="switch" class="${S.style === "switch" ? "on" : ""}">Switch</button><button data-style="radio" class="${S.style === "radio" ? "on" : ""}">Radio buttons</button></div>
+        <button class="tbtn" data-theme-t title="Light / dark">${ic(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button></div>
+      <div class="page">
+        <div class="ph"><h1>What's in the free trial?</h1><p>Choose which features new accounts can use for free, for how many days, and how many times. Everything you switch <b>Inactive</b> stays locked until they buy a plan.</p></div>
+
+        <div class="card how">
+          <div><span class="num">1</span><div><b>Pick who</b><span>Brand, Agency or Creator.</span></div></div>
+          <div><span class="num">2</span><div><b>Switch features Active or Inactive</b><span>Active = free during the trial.</span></div></div>
+          <div><span class="num">3</span><div><b>Set days and how many — then Save</b><span>e.g. “Post up to 1 campaign”.</span></div></div>
+        </div>
+
+        <div class="who">${Object.entries(WHO).map(([k, w]) => `<button class="whob${who === k ? " on" : ""}" data-who="${k}"><span class="ic">${ic(w.icon)}</span><div><b>${w.label}</b><small>${w.sub}</small></div><span class="tick">${who === k ? ic("check") : ""}</span></button>`).join("")}</div>
+
+        <div class="card len"><div class="t">${ic("calendar")} How long is the ${W.label} free trial?<small>Every feature below can last the whole trial or fewer days.</small></div><span class="sp"></span>
+          <span class="stepper"><button data-len="-1" aria-label="Fewer days">−</button><input data-leni value="${d.days}" inputmode="numeric" aria-label="Trial days"><button data-len="1" aria-label="More days">+</button><span class="u">days</span></span>
+          <div class="chips">${[7, 14, 30].map((n) => `<button class="chip${d.days === n ? " on" : ""}" data-lenset="${n}">${n} days</button>`).join("")}</div></div>
+
+        <div class="grid">
+          <div style="display:grid;gap:14px">
+            <div class="tools"><label class="search">${ic("search")}<input data-q value="${esc(S.q)}" placeholder="Find a feature, e.g. campaign" aria-label="Find a feature"></label>
+              <span class="count"><b>${onCount}</b> of ${items.length} features active</span><span class="sp"></span>
+              <button class="btn" data-allon>All active</button><button class="btn" data-alloff>All inactive</button></div>
+            ${filtered.length ? filtered.map(([id, t, i, its]) => `<div class="card mod"><div class="mod-h"><span class="ic">${ic(i)}</span><div><b>${esc(t)}</b><small>${its.filter((x) => d.f[x[0]].on).length} of ${its.length} active</small></div>
+                <button class="all" data-modall="${id}">${its.every((x) => d.f[x[0]].on) ? "Make all inactive" : "Make all active"}</button></div>
+                ${its.map((x) => rowHTML(x, d.days)).join("")}</div>`).join("") : `<div class="card empty">No feature called “${esc(S.q)}”.</div>`}
+            <div class="card always"><details><summary>${ic("check")} Always included (${always.length}) — every account gets these, trial or not</summary><ul>${always.map((a) => `<li>${ic("check")}${a}</li>`).join("")}</ul></details></div>
+          </div>
+          <aside class="card sum">
+            <h3>What a ${W.label} gets in the free trial</h3><small>In simple words — this is exactly what they'll see.</small>
+            <div class="bar"><i style="width:${Math.round((onCount / items.length) * 100)}%"></i></div>
+            <small style="margin:0 0 10px">${onCount} of ${items.length} features · ${d.days}-day trial</small>
+            <div class="sec">INCLUDED</div>
+            <ul>${items.filter((i) => d.f[i[0]].on).map(([k, name, , unit]) => { const f = d.f[k]; const c = countText(f, unit); return `<li class="y">${ic("check")}<span><b>${esc(name)}</b>${c ? ` — ${c}` : ""}, ${dayText(f, d.days)}</span></li>`; }).join("") || '<li class="n">Nothing yet — switch a feature Active.</li>'}</ul>
+            <div class="sec">NOT INCLUDED</div>
+            <ul>${items.filter((i) => !d.f[i[0]].on).map(([, name]) => `<li class="n">${ic("x")}<span>${esc(name)}</span></li>`).join("") || '<li class="n">—</li>'}</ul>
+          </aside>
+        </div>
+      </div>
+      ${dirty() ? `<div class="savebar"><span class="dot"></span><span>You changed the ${W.label} trial</span><button class="btn" data-undo>Undo</button><button class="btn primary big" data-save>Save changes</button></div>` : ""}
+    </div></div>`;
+  bind();
+}
+
+/* events */
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(n) || lo)));
+function rerender(keepFocus) {
+  const a = document.activeElement, sel = a && (a.dataset.ni ? `[data-ni="${a.dataset.ni}"]` : a.dataset.cdi ? `[data-cdi="${a.dataset.cdi}"]` : a.dataset.q !== undefined ? "[data-q]" : a.dataset.leni !== undefined ? "[data-leni]" : null), pos = a?.selectionStart;
+  const y = scrollY; render(); scrollTo(0, y);
+  if (keepFocus && sel) { const n = $(sel); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
+}
+function bind() {
+  const d = D();
+  $$("[data-who]").forEach((b) => (b.onclick = () => { S.who = b.dataset.who; S.q = ""; rerender(); }));
+  $$("[data-style]").forEach((b) => (b.onclick = () => { S.style = b.dataset.style; rerender(); }));
+  $("[data-theme-t]").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; rerender(); };
+  $$("[data-toggle]").forEach((b) => (b.onclick = () => { const f = d.f[b.dataset.toggle]; f.on = !f.on; rerender(); }));
+  $$("[data-set]").forEach((b) => (b.onclick = () => { d.f[b.dataset.set].on = b.dataset.v === "1"; rerender(); }));
+  $$("[data-days]").forEach((s) => (s.onchange = () => { d.f[s.dataset.days].days = s.value; rerender(); }));
+  $$("[data-cd]").forEach((b) => (b.onclick = () => { const f = d.f[b.dataset.cd]; f.custom = clamp(f.custom + +b.dataset.d, 1, d.days); rerender(); }));
+  $$("[data-cdi]").forEach((x) => (x.oninput = () => { const f = d.f[x.dataset.cdi]; if (x.value === "") return; f.custom = clamp(x.value, 1, d.days); rerender(true); }));
+  $$("[data-n]").forEach((b) => (b.onclick = () => { const f = d.f[b.dataset.n]; f.n = clamp(f.n + +b.dataset.d, 1, 9999); rerender(); }));
+  $$("[data-ni]").forEach((x) => (x.oninput = () => { if (x.value === "") return; d.f[x.dataset.ni].n = clamp(x.value, 1, 9999); rerender(true); }));
+  $$("[data-per]").forEach((s) => (s.onchange = () => { d.f[s.dataset.per].per = s.value; rerender(); }));
+  $$("[data-unl]").forEach((c) => (c.onchange = () => { d.f[c.dataset.unl].unlimited = c.checked; rerender(); }));
+  $$("[data-len]").forEach((b) => (b.onclick = () => { d.days = clamp(d.days + +b.dataset.len, 1, 90); fitDays(); rerender(); }));
+  const li = $("[data-leni]"); if (li) li.oninput = () => { if (li.value === "") return; d.days = clamp(li.value, 1, 90); fitDays(); rerender(true); };
+  $$("[data-lenset]").forEach((b) => (b.onclick = () => { d.days = +b.dataset.lenset; fitDays(); rerender(); }));
+  const q = $("[data-q]"); if (q) q.oninput = () => { S.q = q.value; rerender(true); };
+  const all = (v, pred) => { for (const k of Object.keys(d.f)) if (!pred || pred(k)) d.f[k].on = v; rerender(); };
+  $("[data-allon]").onclick = () => all(true);
+  $("[data-alloff]").onclick = () => all(false);
+  $$("[data-modall]").forEach((b) => (b.onclick = () => { const m = WHO[S.who].data().find((x) => x[0] === b.dataset.modall); const keys = m[3].map((x) => x[0]); const v = !keys.every((k) => d.f[k].on); all(v, (k) => keys.includes(k)); }));
+  const sv = $("[data-save]"); if (sv) sv.onclick = () => { S.saved[S.who] = JSON.parse(JSON.stringify(d)); rerender(); toast(`Saved — new ${WHO[S.who].label.toLowerCase()} trials get this from now on`); };
+  const un = $("[data-undo]"); if (un) un.onclick = () => { S.draft[S.who] = JSON.parse(JSON.stringify(S.saved[S.who])); rerender(); };
+}
+/* A feature can't last longer than the trial itself. */
+function fitDays() { const d = D(); for (const f of Object.values(d.f)) { if (f.days !== "all" && f.days !== "custom" && +f.days >= d.days) f.days = "all"; if (f.custom > d.days) f.custom = d.days; } }
+render();
+</script>
+</body>
+</html>

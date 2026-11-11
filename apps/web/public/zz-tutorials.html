@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrandGills Learn</title>
+<style>
+:root{--bg:#f5f4f1;--surface:#fff;--alt:#faf9f6;--border:#ebe8e2;--border-2:#dcd8d0;--text:#16161a;--muted:#6e6a63;--faint:#a19c93;--gold:#c9a24b;--gold-soft:#f8f1e1;--gold-ink:#8a6d2f;--ok:#1f8a5b;--ok-soft:#e5f4ec;--warn:#b07a12;--warn-soft:#fbf1dc;--bad:#c2410c;--bad-soft:#fdece4;--nav-on:#16161a;--nav-on-text:#fff;--shadow:0 1px 2px rgba(20,20,22,.04),0 12px 30px -22px rgba(20,20,22,.35);--screen:#121214}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0e10;--surface:#17171a;--alt:#1d1d21;--border:#2a2a30;--border-2:#38383f;--text:#f1ece2;--muted:#a29c90;--faint:#77726a;--gold:#d9a856;--gold-soft:rgba(217,168,86,.13);--gold-ink:#e2bd76;--ok:#3ccf8e;--ok-soft:rgba(60,207,142,.13);--warn:#e0a53a;--warn-soft:rgba(224,165,58,.13);--bad:#f07a4a;--bad-soft:rgba(240,122,74,.13);--nav-on:#f1ece2;--nav-on-text:#111;--shadow:0 12px 30px -20px rgba(0,0,0,.8);--screen:#0b0b0d}}
+:root[data-theme="dark"]{--bg:#0e0e10;--surface:#17171a;--alt:#1d1d21;--border:#2a2a30;--border-2:#38383f;--text:#f1ece2;--muted:#a29c90;--faint:#77726a;--gold:#d9a856;--gold-soft:rgba(217,168,86,.13);--gold-ink:#e2bd76;--ok:#3ccf8e;--ok-soft:rgba(60,207,142,.13);--warn:#e0a53a;--warn-soft:rgba(224,165,58,.13);--bad:#f07a4a;--bad-soft:rgba(240,122,74,.13);--nav-on:#f1ece2;--nav-on-text:#111;--shadow:0 12px 30px -20px rgba(0,0,0,.8);--screen:#0b0b0d}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+
+/* shell */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{height:22px;margin:4px 8px;display:block}
+.logo.d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo.l{display:none}:root:not([data-theme="light"]) .logo.d{display:block}}
+:root[data-theme="dark"] .logo.l{display:none}:root[data-theme="dark"] .logo.d{display:block}
+.side .sub{font-size:8.5px;letter-spacing:.3em;color:var(--gold);margin:3px 8px 16px;font-weight:700}
+.grp{margin:16px 10px 6px;font-size:10.5px;letter-spacing:.14em;font-weight:700;color:var(--faint)}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;color:var(--muted);font-size:13.5px;margin-bottom:2px;cursor:default}
+.nav a.on{background:var(--nav-on);color:var(--nav-on-text);font-weight:600;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+.nav a .new{margin-left:auto;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 6px;border-radius:99px;background:var(--gold);color:#111}
+.top{min-height:58px;display:flex;align-items:center;gap:10px;padding:8px 24px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crumb b{color:var(--text)}
+.sp{flex:1}
+.demo{display:inline-flex;align-items:center;padding:3px;border:1px dashed var(--gold);border-radius:10px;background:var(--gold-soft);gap:2px;flex:none;flex-wrap:wrap}
+.demo span{font-size:10.5px;font-weight:800;color:var(--gold-ink);padding:6px 8px;letter-spacing:.06em}
+.demo button{border:0;background:none;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:600;color:var(--gold-ink);cursor:pointer;white-space:nowrap}
+.demo button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.page{padding:22px 24px 70px;max-width:1360px;display:grid;gap:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.head h1{margin:0;font-size:24px;letter-spacing:-.02em}.head p{margin:4px 0 0;color:var(--muted);font-size:13.5px;max-width:680px;line-height:1.5}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);border-radius:9px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .12s,box-shadow .12s}
+.btn:hover{box-shadow:0 4px 12px -6px rgba(0,0,0,.25)}
+.btn:active{transform:translateY(1px)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn.dark{background:var(--text);border-color:var(--text);color:var(--surface)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn.icon{padding:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:var(--alt);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.chip svg{width:11px;height:11px}
+.chip.gold{background:var(--gold-soft);border-color:transparent;color:var(--gold-ink)}
+.chip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--gold)}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}}
+
+/* 1. start here */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 300px;gap:22px;padding:22px;overflow:hidden;background:linear-gradient(115deg,var(--gold-soft),var(--surface) 46%)}
+.hero h2{margin:8px 0 6px;font-size:23px;letter-spacing:-.02em;line-height:1.2}
+.hero p{margin:0 0 16px;color:var(--muted);font-size:13.5px;line-height:1.55;max-width:420px}
+.hero .row{display:flex;gap:8px;flex-wrap:wrap}
+.hero-thumb{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;min-height:170px;box-shadow:var(--shadow)}
+.hero-thumb:hover .play-dot{transform:translate(-50%,-50%) scale(1.08)}
+.prog-card{display:grid;gap:12px;align-content:start}
+.ring-row{display:flex;align-items:center;gap:14px}
+.ring{--p:0%;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) 0 var(--p),var(--border) var(--p) 100%);flex:none}
+.ring b{width:56px;height:56px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:16px}
+.ring-row strong{display:block;font-size:15px}.ring-row span{font-size:12.5px;color:var(--muted)}
+.cont{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer;transition:border-color .15s}
+.cont:hover{border-color:var(--gold)}
+.cont small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.cont b{display:block;margin:3px 0 8px;font-size:13.5px}
+.bar{height:6px;border-radius:99px;background:var(--border);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--gold);transition:width .4s}
+.cont .meta{display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.thumb{position:absolute;inset:0;background:radial-gradient(120% 90% at 85% 10%,rgba(217,168,86,.35),transparent 55%),linear-gradient(140deg,#1d1d22,#0f0f12);color:#f2eee6;padding:16px;display:flex;flex-direction:column;justify-content:flex-end}
+.thumb .tt{font-size:15px;font-weight:700;max-width:70%;line-height:1.25}
+.thumb .tk{font-size:9.5px;letter-spacing:.2em;font-weight:800;color:#d9a856;margin-bottom:6px}
+.thumb .win{position:absolute;right:-14px;top:18px;width:46%;height:62%;border-radius:8px;background:#26262c;border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 40px -20px #000;overflow:hidden}
+.thumb .win::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22%;background:#1b1b20}
+.thumb .win::after{content:"";position:absolute;left:30%;right:10%;top:16%;height:10px;border-radius:4px;background:rgba(217,168,86,.6);box-shadow:0 22px 0 rgba(255,255,255,.12),0 40px 0 rgba(255,255,255,.08),0 58px 0 rgba(255,255,255,.08)}
+.play-dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.7);transition:transform .2s}
+.play-dot svg{width:20px;height:20px;fill:#111;stroke:none;margin-left:3px}
+.dur{position:absolute;right:10px;bottom:10px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.65);font-size:11px;font-weight:700;color:#fff}
+
+/* 2. courses */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sec-h h3{margin:0;font-size:16px}.sec-h span{font-size:12.5px;color:var(--muted)}
+.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.course{padding:16px;cursor:pointer;display:grid;gap:10px;transition:transform .15s,border-color .15s,box-shadow .15s;text-align:left}
+.course:hover{transform:translateY(-2px);border-color:var(--border-2);box-shadow:var(--shadow)}
+.course .ci{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink)}
+.course .ci svg{width:19px;height:19px}
+.course .ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.course b{font-size:15px}.course p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;min-height:37px}
+.course .foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.course.done .ci{background:var(--ok-soft);color:var(--ok)}
+.course.done .bar i{background:var(--ok)}
+
+/* lesson */
+.back{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;border:0;background:none;padding:0;justify-self:start}
+.back:hover{color:var(--text)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.lhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:18px 20px}
+.lhead h2{margin:6px 0 4px;font-size:20px;letter-spacing:-.01em}.lhead .m{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lbody{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border-top:1px solid var(--border)}
+.lbody>div{padding:18px 20px;min-width:0}.lbody>div+div{border-left:1px solid var(--border)}
+.lbody h4,.mini h4{margin:0 0 10px;font-size:13.5px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:flex;gap:11px;font-size:13px;line-height:1.5;counter-increment:s}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink);font-weight:800;font-size:12px}
+.steps li b{display:block;font-size:13px}
+.steps li span{color:var(--muted)}
+.outline{padding:16px}
+.outline h4{margin:0 0 4px;font-size:14px}.outline [data-olcount]{display:block;color:var(--muted);font-size:12px;margin-bottom:12px}
+.ol-item{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;cursor:pointer;font-size:13px}
+.ol-item:hover{background:var(--alt)}
+.ol-item.on{background:var(--gold-soft)}
+.ol-item .st{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid var(--border-2);color:var(--faint);font-size:11px;font-weight:700}
+.ol-item .st svg{width:12px;height:12px;stroke-width:3}
+.ol-item.done .st{background:var(--ok);border-color:var(--ok);color:#fff}
+.ol-item.on .st{border-color:var(--gold);color:var(--gold-ink)}
+.ol-item .nm{flex:1;line-height:1.35}
+.ol-item small{color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums}
+.upnext{margin-top:12px;padding:12px;border-radius:12px;background:var(--alt);border:1px solid var(--border);font-size:12.5px}
+.upnext small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--faint);margin-bottom:4px}
+
+/* 6. player */
+.player{border-radius:14px;overflow:hidden;background:var(--screen);color:#f2eee6;position:relative}
+.screen{position:relative;aspect-ratio:16/9;overflow:hidden;cursor:pointer;background:radial-gradient(110% 80% at 90% 0%,rgba(217,168,86,.22),transparent 55%),linear-gradient(140deg,#1c1c21,#0e0e11)}
+.slide{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:4%;align-items:center;padding:6% 6% 13%}
+.slide .txt small{font-size:11px;letter-spacing:.18em;font-weight:800;color:#d9a856}
+.slide .txt h3{margin:8px 0 8px;font-size:clamp(16px,2.4vw,26px);line-height:1.2;letter-spacing:-.01em}
+.slide .txt p{margin:0;font-size:clamp(12px,1.3vw,14px);line-height:1.5;color:rgba(242,238,230,.72)}
+.slide .txt{animation:fadeup .45s ease}
+.mock{position:relative;height:78%;border-radius:10px;background:#25252b;border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 60px -30px #000;overflow:hidden}
+.mock .mt{height:12%;border-bottom:1px solid rgba(255,255,255,.06);display:flex;gap:5px;align-items:center;padding:0 4%}
+.mock .mt i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18)}
+.mock .ms{position:absolute;left:0;top:12%;bottom:0;width:22%;background:#1c1c21;padding:6% 4%;display:grid;gap:7px;align-content:start}
+.mock .ms i{height:7px;border-radius:3px;background:rgba(255,255,255,.1)}
+.mock .mb{position:absolute;left:27%;right:5%;top:19%;bottom:6%;display:grid;gap:7%;grid-template-rows:repeat(4,1fr)}
+.mock .mb i{border-radius:6px;background:rgba(255,255,255,.07);transition:all .4s}
+.mock .mb i.hl{background:rgba(217,168,86,.28);box-shadow:0 0 0 2px #d9a856}
+.cursor{position:absolute;width:16px;height:16px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.cursor svg{width:16px;height:16px;fill:#fff;stroke:#111;stroke-width:1}
+.cursor::after{content:"";position:absolute;left:-6px;top:-6px;width:28px;height:28px;border-radius:50%;border:2px solid #d9a856;opacity:0;animation:clickp 1.6s 1s infinite}
+@keyframes clickp{0%{opacity:.9;transform:scale(.4)}60%{opacity:0;transform:scale(1.2)}100%{opacity:0}}
+.titlecard{position:absolute;inset:0;display:flex;align-items:flex-end;padding:6% 6% 9%}
+.titlecard>div{max-width:68%}
+.titlecard h3{margin:10px 0 6px;font-size:clamp(18px,2.8vw,30px);letter-spacing:-.02em}
+.titlecard p{margin:0;font-size:13px;color:rgba(242,238,230,.65)}
+.cap{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);max-width:84%;padding:5px 11px;border-radius:6px;background:rgba(0,0,0,.75);font-size:clamp(11px,1.25vw,14px);text-align:center;line-height:1.45}
+.big-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:0;background:rgba(255,255,255,.95);cursor:pointer;display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(0,0,0,.8);transition:transform .2s}
+.big-play:hover{transform:translate(-50%,-50%) scale(1.07)}
+.big-play svg{width:24px;height:24px;fill:#111;stroke:none;margin-left:4px}
+.prov{position:absolute;left:12px;top:12px;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.55);font-size:10.5px;font-weight:700;letter-spacing:.04em}
+.prov i{width:7px;height:7px;border-radius:2px}
+.resume{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:99px;background:rgba(0,0,0,.72);font-size:12.5px;white-space:nowrap}
+.resume button{border:0;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+.resume button.go{background:#d9a856;color:#111}
+.endcard{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(10,10,12,.82)}
+.endcard .ok{width:56px;height:56px;border-radius:50%;background:#1f8a5b;display:grid;place-items:center;margin:0 auto 10px}
+.endcard .ok svg{width:28px;height:28px;stroke:#fff;stroke-width:3}
+.endcard b{font-size:17px;display:block}
+.endcard p{margin:4px 0 14px;font-size:13px;color:rgba(242,238,230,.7)}
+.endcard .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ctrl{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#141417;border-top:1px solid rgba(255,255,255,.06)}
+.ctrl button{border:0;background:none;color:#f2eee6;cursor:pointer;display:grid;place-items:center;padding:4px;border-radius:6px;font-size:12px;font-weight:700}
+.ctrl button:hover{background:rgba(255,255,255,.08)}
+.ctrl .pp svg{width:16px;height:16px;fill:#f2eee6;stroke:none}
+.ctrl .time{font-size:12px;font-variant-numeric:tabular-nums;color:rgba(242,238,230,.8);white-space:nowrap}
+.track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;cursor:pointer}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#d9a856}
+.track .knob{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.track .tick{position:absolute;top:-2px;bottom:-2px;width:3px;background:#141417}
+.ctrl .spd{min-width:38px;border:1px solid rgba(255,255,255,.16)!important}
+.ctrl .cc{border:1px solid rgba(255,255,255,.16)!important;opacity:.55}
+.ctrl .cc.on{opacity:1;background:rgba(217,168,86,.22)}
+.player.theater{position:fixed;inset:4vh 6vw;z-index:90;display:flex;flex-direction:column}
+.player.theater .screen{flex:1;aspect-ratio:auto}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:89}
+
+/* 7. transcript */
+.tpanel{display:grid;gap:10px;min-width:0}
+.tp-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--alt);border:1px solid var(--border);gap:2px}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg.sm button{padding:5px 10px;font-size:12px}
+.tbox{position:relative;max-height:290px;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:6px;background:var(--alt);scroll-behavior:smooth}
+.tl{display:flex;gap:10px;width:100%;text-align:start;border:0;background:none;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px;line-height:1.5;color:var(--muted);transition:background .2s,color .2s}
+.tl:hover{background:var(--surface);color:var(--text)}
+.tl .t{flex:none;width:36px;font-size:11.5px;font-weight:700;color:var(--gold-ink);font-variant-numeric:tabular-nums;padding-top:2px;direction:ltr}
+.tl.on{background:var(--gold-soft);color:var(--text);font-weight:600}
+.tp-f{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.follow{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.follow input{accent-color:var(--gold);margin:0}
+.nolang{padding:12px;font-size:12.5px;color:var(--muted)}
+
+/* 17. helpful */
+.helpful{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--border);font-size:13px}
+.helpful>span{font-weight:600}
+.rate{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);cursor:pointer;font-size:12.5px;font-weight:600;transition:all .15s}
+.rate:hover{border-color:var(--gold)}
+.rate.on.down{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.why{width:100%;display:grid;gap:10px;padding:12px;border-radius:12px;background:var(--alt);border:1px solid var(--border);animation:fadeup .3s ease}
+.why .opts{display:flex;gap:6px;flex-wrap:wrap}
+.why .opts button{padding:6px 11px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);cursor:pointer;font-size:12px}
+.why .opts button.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink);font-weight:600}
+.why textarea{width:100%;min-height:60px;border:1px solid var(--border-2);border-radius:10px;padding:9px 11px;background:var(--surface);resize:vertical}
+.thanks{display:inline-flex;align-items:center;gap:7px;color:var(--ok);font-weight:600}
+
+/* 19. feature page + Watch how */
+.fp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fp-head h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.watch-wrap{position:relative;display:inline-flex}
+.watch{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);cursor:pointer;font-size:12.5px;font-weight:600;transition:all .15s}
+.watch:hover{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.watch .pi{width:24px;height:24px;border-radius:50%;background:var(--gold);display:grid;place-items:center}
+.watch .pi svg{width:10px;height:10px;fill:#111;stroke:none;margin-left:2px}
+.watch small{color:var(--muted);font-weight:500}
+.tipbub{position:absolute;left:0;top:calc(100% + 10px);width:250px;padding:12px 14px;border-radius:12px;background:var(--text);color:var(--surface);font-size:12.5px;line-height:1.45;box-shadow:var(--shadow);z-index:5;animation:fadeup .4s ease}
+.tipbub::before{content:"";position:absolute;left:22px;top:-6px;width:12px;height:12px;background:var(--text);transform:rotate(45deg)}
+.tipbub b{display:block;margin-bottom:2px}
+.tipbub .x{margin-top:8px;display:flex;gap:8px}
+.tipbub .x button{border:0;border-radius:7px;padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer;background:rgba(127,127,127,.25);color:inherit}
+.tipbub .x button.go{background:var(--gold);color:#111}
+.form-sk{padding:20px;display:grid;gap:16px}
+.fld label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px}
+.fld .in{height:40px;border:1px solid var(--border-2);border-radius:10px;background:var(--alt)}
+.fld .in.tall{height:96px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.types div{padding:14px;border:1px solid var(--border);border-radius:12px;font-size:12.5px;color:var(--muted)}
+.types div b{display:block;color:var(--text);font-size:13.5px;margin-bottom:3px}
+.types div.on{border-color:var(--gold);background:var(--gold-soft)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,100vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:-30px 0 60px -30px rgba(0,0,0,.45);z-index:60;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:none}
+.drawer.wide{width:min(680px,100vw)}
+.dr-h{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.dr-h b{font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-b{flex:1;overflow:auto;padding:18px;display:grid;gap:16px;align-content:start}
+.dr-f{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.veil{position:fixed;inset:0;background:rgba(10,10,12,.4);z-index:55;opacity:0;pointer-events:none;transition:opacity .25s}
+.veil.on{opacity:1;pointer-events:auto}
+.mini{padding:14px 16px}
+.drawer .slide{grid-template-columns:1fr .8fr;padding:7% 6% 15%}
+.drawer .slide .txt h3{font-size:18px}
+.drawer .slide .txt p{font-size:12px}
+.drawer .titlecard h3{font-size:19px}
+.drawer .cap{font-size:11.5px}
+.drawer .helpful{padding:4px 0 0;border-top:0}
+.drawer .tbox{max-height:200px}
+
+/* 26–28, 30, 34. admin */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{padding:14px 16px}
+.kpi small{display:block;font-size:12px;color:var(--muted)}
+.kpi b{display:block;font-size:24px;letter-spacing:-.02em;margin:3px 0 2px}
+.kpi em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.kpi em.up{color:var(--ok);font-weight:700}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);overflow:auto}
+.tabs button{display:flex;align-items:center;gap:7px;padding:10px 14px;border:0;border-bottom:2px solid transparent;background:none;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--text);border-bottom-color:var(--gold)}
+.tabs button small{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--alt);border:1px solid var(--border)}
+.cgroup{overflow:hidden}
+.cg-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--alt)}
+.cg-h .ci{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink)}
+.cg-h b{font-size:14px}.cg-h small{display:block;color:var(--muted);font-size:12px}
+.lrow{display:grid;grid-template-columns:22px minmax(240px,2.4fr) minmax(130px,1.1fr) 100px 70px 120px 70px 84px;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--border);font-size:13px;background:var(--surface);transition:background .15s}
+.lrow:first-child{border-top:0}
+.lrow:hover{background:var(--alt)}
+.lrow.drag{opacity:.4}
+.lrow.over{box-shadow:inset 0 2px 0 var(--gold)}
+.lrow.head{background:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding-top:8px;padding-bottom:8px}
+.grip{cursor:grab;color:var(--faint);display:grid;place-items:center}
+.lt{display:flex;align-items:center;gap:11px;min-width:0}
+.mthumb{position:relative;width:64px;height:38px;border-radius:7px;overflow:hidden;flex:none;background:linear-gradient(140deg,#24242a,#111);display:grid;place-items:center}
+.mthumb svg{width:12px;height:12px;fill:#fff;stroke:none}
+.mthumb .d{position:absolute;right:3px;bottom:3px;font-size:9px;font-weight:700;padding:0 4px;border-radius:3px;background:rgba(0,0,0,.7);color:#fff}
+.lt>div{min-width:0}
+.lt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt small{color:var(--muted);font-size:11.5px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.cc-tag{font-size:10px;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:4px;border:1px solid var(--border-2);color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px}
+.pill.pub{background:var(--ok-soft);color:var(--ok)}
+.pill.draft{background:var(--alt);color:var(--muted);border:1px solid var(--border)}
+.pill.sched{background:var(--warn-soft);color:var(--warn)}
+.num{font-variant-numeric:tabular-nums}
+.minibar{display:flex;align-items:center;gap:8px;font-size:12px}
+.minibar .bar{flex:1}
+.hp{font-weight:700;font-size:12.5px}
+.hp.low{color:var(--bad)}
+.hp small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.wh{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;min-width:0}
+.wh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f{display:grid;gap:6px}
+.f>label,.f>.lbl{font-size:12.5px;font-weight:700}
+.f>small{font-size:11.5px;color:var(--muted)}
+.inp{width:100%;height:40px;border:1px solid var(--border-2);border-radius:10px;padding:0 12px;background:var(--surface);outline:none;transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+textarea.inp{height:auto;min-height:44px;padding:9px 12px;resize:vertical;line-height:1.45}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.inp.sm{height:32px;font-size:12.5px;width:auto;padding:0 28px 0 10px;background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px}
+.inp.err{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.errmsg{font-size:12px;color:var(--bad);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.three .f>label{font-size:11.5px;color:var(--muted);font-weight:600}
+.pick{display:flex;gap:8px;flex-wrap:wrap}
+.pick button{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-2);background:var(--surface);cursor:pointer;font-size:13px;font-weight:600}
+.pick button .bx{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--border-2);display:grid;place-items:center}
+.pick button.on{border-color:var(--gold);background:var(--gold-soft)}
+.pick button.on .bx{background:var(--gold);border-color:var(--gold)}
+.pick button.on .bx svg{width:11px;height:11px;stroke:#111;stroke-width:3}
+.pick.small button{padding:6px 10px;font-size:12px;font-weight:500}
+.vprev{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--alt);animation:fadeup .3s ease}
+.vprev .mthumb{width:112px;height:64px}
+.vprev b{display:block;font-size:13px}
+.vprev small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.vprev .okk{color:var(--ok);font-weight:600}
+.vprev .wrn{color:var(--warn);font-weight:600}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--border-2);border-top-color:var(--gold);animation:sp .7s linear infinite;display:inline-block;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.or{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--faint)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
+.upl{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px dashed var(--border-2);border-radius:12px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.upl:hover{border-color:var(--gold);color:var(--text)}
+.list-ed{display:grid;gap:8px}
+.lr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start}
+.lr .n{width:26px;height:40px;display:grid;place-items:center;font-weight:800;font-size:12px;color:var(--gold-ink)}
+.lr .ctl{display:flex;gap:2px;padding-top:4px}
+.lr .ctl button{border:0;background:none;color:var(--faint);cursor:pointer;padding:5px;border-radius:6px}
+.lr .ctl button:hover{background:var(--alt);color:var(--text)}
+.lr .ctl svg{width:14px;height:14px}
+.lr .pair{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px}
+.capbox{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.cap-tabs{display:flex;align-items:center;gap:4px;padding:8px;border-bottom:1px solid var(--border);background:var(--alt);flex-wrap:wrap}
+.cap-tabs button.lt2{border:1px solid transparent;background:none;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.cap-tabs button.lt2.on{background:var(--surface);border-color:var(--border);color:var(--text)}
+.cap-tabs button.lt2 i{font-style:normal;font-size:10.5px;color:var(--faint);font-weight:500}
+.cap-rows{max-height:250px;overflow:auto;padding:8px;display:grid;gap:6px}
+.crow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:6px;align-items:center}
+.crow .inp{height:34px;font-size:12.5px}
+.crow .tm{text-align:center;font-variant-numeric:tabular-nums;padding:0 6px}
+.crow button{border:0;background:none;color:var(--faint);cursor:pointer;padding:5px;border-radius:6px}
+.crow button:hover{background:var(--alt);color:var(--text)}
+.crow button svg{width:14px;height:14px}
+.cap-f{display:flex;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--border);flex-wrap:wrap}
+.addl{justify-self:start;border:0;background:none;color:var(--gold-ink);font-weight:700;font-size:12.5px;cursor:pointer;padding:4px 0;display:inline-flex;gap:5px;align-items:center}
+.fbbox{padding:12px;border-radius:12px;border:1px solid var(--border);display:grid;gap:8px}
+.fbbox .top2{display:flex;justify-content:space-between;font-size:12.5px;gap:8px;flex-wrap:wrap}
+.fbi{display:flex;gap:9px;font-size:12.5px;padding-top:8px;border-top:1px solid var(--border)}
+.fbi i{font-style:normal;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--bad-soft);color:var(--bad);flex:none}
+.fbi i svg{width:12px;height:12px}
+.fbi small{display:block;color:var(--faint);font-size:11px}
+.secl{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--faint);padding-top:4px}
+
+/* 38. preview */
+.pv{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;animation:fadeup .25s ease}
+.pv-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:var(--gold);color:#111;font-size:13px}
+.pv-bar b{font-weight:800}
+.pv-bar .seg{background:rgba(255,255,255,.35);border-color:transparent}
+.pv-bar .seg button{color:#3a2f15}
+.pv-bar .seg button.on{background:#fff;color:#111}
+.pv-bar .btn{background:#111;color:#fff;border-color:#111}
+.pv-body{flex:1;overflow:auto}
+.pv-note{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:11px 16px;border-radius:12px;background:var(--text);color:var(--surface);font-size:13px;font-weight:600;z-index:100;transition:all .3s;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);max-width:calc(100vw - 32px);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast svg{stroke:var(--ok)}
+
+@media (max-width:1180px){.hero{grid-template-columns:1fr 1fr}.prog-card{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center}.lesson{grid-template-columns:1fr}.lrow{grid-template-columns:22px minmax(200px,2fr) 100px 70px 84px}.lrow .c-wh,.lrow .c-comp,.lrow .c-hp{display:none}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){.app{grid-template-columns:1fr}.side{display:none}.top{padding:8px 16px}.page{padding:16px 16px 60px}.hero{grid-template-columns:1fr}.prog-card{grid-template-columns:1fr}.lbody{grid-template-columns:1fr}.lbody>div+div{border-left:0;border-top:1px solid var(--border)}.types,.two,.three{grid-template-columns:1fr}.lr .pair{grid-template-columns:1fr}.lrow{grid-template-columns:minmax(0,1fr) 80px 84px}.lrow .grip,.lrow .c-views{display:none}.slide{grid-template-columns:1fr}.mock{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.4 22H7V10l4-8a3 3 0 0 1 4 3.9z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.6 2H17v12l-4 8a3 3 0 0 1-4-3.9z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chevup" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-chevdown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M4 3l16 7-7 2-2 7z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/></symbol>
+</svg>
+
+<div id="root"></div>
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const fill = (n) => `<svg><use href="#i-${n}"/></svg>`;
+const secs = (d) => { const p = String(d).trim().split(":").map(Number); return p.length > 1 ? p[0] * 60 + p[1] : p[0] || 0; };
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+let toastT;
+function toast(msg) { const t = $("#toast"); t.innerHTML = `${ic("check")}${msg}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2800); }
+
+/* ---------- data ---------- */
+const AUD_LABEL = { brand: "Brand", agency: "Agency", creator: "Creator", sales: "Sales" };
+const PLURAL = { brand: "Brands", agency: "Agencies", creator: "Creators", sales: "Sales team" };
+const LANG = { en: "English", hi: "हिन्दी · Hindi", ar: "العربية · Arabic", ur: "اردو · Urdu", ml: "മലയാളം · Malayalam" };
+const RTL = ["ar", "ur"];
+const FILTERS = {
+  plan: { label: "Plan", opts: { all: "Every plan", free: "Free plan only", paid: "Paid plans only", trial: "On a free trial" } },
+  users: { label: "Users", opts: { all: "Everyone", new: "New users (first 30 days)", unverified: "Not verified yet" } },
+  country: { label: "Country", opts: { all: "All countries", ae: "UAE", in: "India" } },
+};
+const ROLE = {
+  brand: { label: "Brand", who: "Noor Café", nav: ["Dashboard", "Brand Profile", "Create Campaign", "Creator Discovery", "Creators Applications", "Collaborations", "Chat & Negotiation", "Wallet & Credits", "Reports"], page: "Create Campaign", pageLesson: "b4", blurb: "Short videos that show you how to run campaigns, work with creators and grow with AI. Most lessons take under 3 minutes." },
+  agency: { label: "Agency", who: "Spark Media", nav: ["Dashboard", "Client Brands", "Team", "Create Campaign", "Creator Discovery", "Collaborations", "Wallet & Credits", "Reports"], page: "Client Brands", pageLesson: "a1", blurb: "Run campaigns for all your client brands, manage your team and work with creators — one short video at a time." },
+  creator: { label: "Creator", who: "Aisha", nav: ["Dashboard", "Find Collaborations", "My Collaborations", "Chat & Negotiation", "Deliverables", "My Profile", "Media Kit", "Wallet, Credits & Membership"], page: "Find Collaborations", pageLesson: "c4", blurb: "Short videos that show you how to get more brand deals, deliver great work and get paid. Most lessons take under 3 minutes." },
+  sales: { label: "Sales", who: "Rahul", nav: ["Dashboard", "Referral Link", "Referral Sales", "Team Tree", "Payouts"], page: "Referral Link", pageLesson: "s2", blurb: "Everything you need to sell BrandGills — the demo, the pitch and how you earn. Most lessons take under 3 minutes." },
+};
+const PAGES = {
+  brand: ["Dashboard", "Brand Profile", "Verification", "Create Campaign", "Creator Discovery", "Creators Applications", "Chat & Negotiation", "Agreements", "Deliverables", "AI Content Studio", "Marketing Automation", "Wallet & Credits", "Payments", "Billing"],
+  agency: ["Dashboard", "Client Brands", "Team", "Create Campaign", "Creator Discovery", "Wallet & Credits"],
+  creator: ["Dashboard", "Edit Profile", "Social Accounts", "Verification", "Find Collaborations", "My Collaborations", "Chat & Negotiation", "Agreements", "Deliverables", "Wallet", "Membership", "Media Kit"],
+  sales: ["Dashboard", "Referral Link", "Referral Sales", "Team Tree", "Payouts", "Commission Rules"],
+};
+const COURSES = [
+  { id: "bstart", aud: "brand", title: "Get started", icon: "rocket", blurb: "Set up your brand, get verified and add credits." },
+  { id: "aclient", aud: "agency", title: "Manage client brands", icon: "building", blurb: "Add your clients and switch between them in one click." },
+  { id: "ateam", aud: "agency", title: "Team & roles", icon: "users", blurb: "Invite your team and choose who can do what." },
+  { id: "bcamp", aud: "brand", title: "Run a campaign", icon: "mega", blurb: "Post a brief, find creators and pick the right ones." },
+  { id: "bwork", aud: "brand", title: "Work with creators", icon: "chat", blurb: "Agree a price, sign the agreement and approve the content." },
+  { id: "bgrow", aud: "brand", title: "Grow with AI", icon: "spark", blurb: "Make posts and run marketing on autopilot." },
+  { id: "bpay", aud: "brand", title: "Payments & billing", icon: "wallet", blurb: "Pay creators and download your invoices." },
+  { id: "cstart", aud: "creator", title: "Get started", icon: "rocket", blurb: "Build a profile brands want to work with." },
+  { id: "cfind", aud: "creator", title: "Find work", icon: "mega", blurb: "Find collaborations that fit you and apply with a strong pitch." },
+  { id: "cwork", aud: "creator", title: "Work with brands", icon: "chat", blurb: "Negotiate, sign and deliver like a pro." },
+  { id: "cpaid", aud: "creator", title: "Get paid", icon: "wallet", blurb: "Your wallet, payouts and membership." },
+  { id: "cstand", aud: "creator", title: "Stand out", icon: "star", blurb: "A media kit that wins more deals." },
+  { id: "sstart", aud: "sales", title: "Get started", icon: "rocket", blurb: "Your dashboard and your referral link." },
+  { id: "ssell", aud: "sales", title: "Sell BrandGills", icon: "mega", blurb: "The demo, the pitch and answers to common questions." },
+  { id: "searn", aud: "sales", title: "Your earnings", icon: "wallet", blurb: "How commission works and when you get paid." },
+  { id: "steam", aud: "sales", title: "Build a team", icon: "users", blurb: "Invite people and grow your team tree." },
+];
+// [id, audience, course, title, length, video host, steps ("Short label|What to do"), "Try it now" page, "Watch how" pages]
+const L = [
+  ["b0", "brand,agency", "bstart", "Welcome to BrandGills — a 3-minute tour", "3:10", "YouTube", ["Your dashboard|See campaigns, spend and creator activity at a glance.", "Find creators|Discovery and campaigns bring creators to you.", "Work together|Chat, agreements and deliverables all in one place.", "Pay safely|Money is held until you approve the content."], "Dashboard", "Dashboard"],
+  ["b1", "brand,agency", "bstart", "Set up your brand profile", "2:20", "YouTube", ["Open Brand Profile|Find it in the sidebar under Brand.", "Add your details|Logo, website and the categories you work in.", "Save|Creators see this on every campaign you post."], "Brand Profile", "Brand Profile"],
+  ["b2", "brand,agency", "bstart", "Get your brand verified", "1:50", "Loom", ["Open Verification|Upload your trade licence.", "Add the contact person|Their ID and phone number.", "Wait for approval|We check it within one working day and e-mail you."], "Verification", "Verification"],
+  ["b3", "brand,agency", "bstart", "Add credits to your wallet", "1:35", "YouTube", ["Open Wallet & Credits|See your balance and history.", "Choose an amount|Or pick a membership plan instead.", "Pay|Card payments show up instantly."], "Wallet & Credits", ""],
+  ["a1", "agency", "aclient", "Add a client brand", "2:10", "YouTube", ["Open Client Brands|Find it in the sidebar.", "Add the brand|Name, logo and contact person.", "Work as that brand|Run campaigns on its behalf."], "Client Brands", "Client Brands"],
+  ["a2", "agency", "aclient", "Switch between client brands", "1:30", "Loom", ["Open the brand switcher|At the top of the sidebar.", "Pick a client|Everything now shows for that brand.", "Back to agency view|Choose “All clients”."], "Client Brands", ""],
+  ["a3", "agency", "ateam", "Invite your team", "1:50", "YouTube", ["Open Team|From the sidebar.", "Invite by e-mail|They get a sign-up link.", "Pick their clients|Choose which brands they handle."], "Team", "Team"],
+  ["a4", "agency", "ateam", "Set who can do what", "2:00", "YouTube", ["Open a team member|Click their name.", "Choose a role|Admin, Manager or Viewer.", "Save|Changes apply straight away."], "Team", ""],
+  ["b4", "brand,agency", "bcamp", "Create your first campaign", "3:05", "YouTube", ["Choose the type|Paid, barter or event — pick what fits.", "Write the brief|What you want, the deliverables and your budget.", "Set who can apply|Followers, niche and city.", "Publish|Matching creators get notified straight away."], "Create Campaign", "Create Campaign"],
+  ["b5", "brand,agency", "bcamp", "Review creator applications", "2:40", "YouTube", ["Open applications|Every creator who applied, in one list.", "Compare|Reach, engagement and price side by side.", "Decide|Shortlist, chat or accept in one click."], "Creators Applications", "Creators Applications"],
+  ["b6", "brand,agency", "bcamp", "Find creators with Discovery", "2:15", "Vimeo", ["Open Creator Discovery|Search every creator on BrandGills.", "Filter|Niche, city, followers and engagement.", "Invite|Save to a list or invite to a campaign."], "Creator Discovery", "Creator Discovery"],
+  ["b7", "brand,agency", "bwork", "Chat and agree on a price", "2:00", "YouTube", ["Open the chat|Every collaboration has its own chat.", "Send an offer|Counter-offers stay in the chat history.", "Accept|The agreed price goes into the agreement."], "Chat & Negotiation", "Chat & Negotiation"],
+  ["b8", "brand,agency", "bwork", "Sign an agreement", "1:45", "YouTube", ["Review the terms|Deliverables, dates and price.", "Sign|Both sides sign online.", "Payment is held|It's released when you approve the content."], "Agreements", "Agreements"],
+  ["b9", "brand,agency", "bwork", "Approve deliverables", "2:30", "Loom", ["Open Deliverables|See what creators submitted.", "Ask for changes|Comment right on the post.", "Approve|The creator gets paid automatically."], "Deliverables", "Deliverables"],
+  ["b10", "brand,agency", "bgrow", "Make posts with AI Content Studio", "3:20", "YouTube", ["Describe the post|Product, offer and tone.", "Pick a design|AI makes several options.", "Edit and download|Or schedule it straight away."], "AI Content Studio", "AI Content Studio"],
+  ["b11", "brand,agency", "bgrow", "Automate your marketing", "2:50", "YouTube", ["Choose a goal|More reviews, repeat customers or new leads.", "Pick the channels|WhatsApp, e-mail or SMS.", "Turn it on|BrandGills runs it every day."], "Marketing Automation", "Marketing Automation"],
+  ["b12", "brand,agency", "bpay", "Pay creators and download invoices", "2:10", "YouTube", ["Open Payments|Every payment to a creator.", "Download invoices|One click, as PDF.", "Billing|Your plan and card details."], "Payments", "Payments,Billing"],
+  ["c0", "creator", "cstart", "Welcome to BrandGills — a 3-minute tour", "3:00", "YouTube", ["Your dashboard|Earnings, invites and open collaborations.", "Find work|Campaigns that match your niche.", "Work together|Chat, agreements and deliverables.", "Get paid|Money lands in your wallet when the brand approves."], "Dashboard", "Dashboard"],
+  ["c1", "creator", "cstart", "Complete your creator profile", "2:30", "YouTube", ["Open Edit Profile|From My Profile in the sidebar.", "Add the basics|Photo, bio, niche and city.", "Add your prices|Brands see them before they invite you."], "Edit Profile", "Edit Profile"],
+  ["c2", "creator", "cstart", "Connect your Instagram", "1:40", "Loom", ["Open Social Accounts|Tap Connect Instagram.", "Log in with Meta|Allow BrandGills to read your stats.", "Done|Followers and engagement update every day."], "Social Accounts", "Social Accounts"],
+  ["c3", "creator", "cstart", "Get the verified badge", "1:30", "YouTube", ["Open Verification|Upload your ID.", "Take a selfie|To match the ID.", "Get the badge|Verified creators get more invites."], "Verification", "Verification"],
+  ["c4", "creator", "cfind", "Find collaborations that fit you", "2:20", "YouTube", ["Open Find Collaborations|Campaigns that match your niche come first.", "Filter|Paid, barter, city and budget.", "Save or apply|Saved ones wait for you in a list."], "Find Collaborations", "Find Collaborations"],
+  ["c5", "creator", "cfind", "Apply with a winning pitch", "2:45", "Vimeo", ["Read the brief|Know exactly what the brand wants.", "Write your pitch|Why you, with 1–2 past examples.", "Set your price|Or accept the brand's budget."], "Find Collaborations", ""],
+  ["c6", "creator", "cwork", "Chat and negotiate", "2:00", "YouTube", ["Open the chat|Each collaboration has its own chat.", "Counter-offer|Keep it in the chat so it's on record.", "Agree|The price goes into the agreement."], "Chat & Negotiation", "Chat & Negotiation"],
+  ["c7", "creator", "cwork", "Agreements explained", "1:50", "YouTube", ["What's in it|Deliverables, dates and price.", "Sign|Online, in one click.", "You're protected|The money is held until you deliver."], "Agreements", "Agreements"],
+  ["c8", "creator", "cwork", "Upload your deliverables", "2:15", "Loom", ["Open Deliverables|See what's due and when.", "Upload|The post link or the file.", "Get approved|Payment is released automatically."], "Deliverables", "Deliverables"],
+  ["c9", "creator", "cpaid", "Wallet & payouts", "1:55", "YouTube", ["Your wallet|Money from approved collaborations.", "Add your bank|Once, in Wallet settings.", "Withdraw|Usually paid within 2 working days."], "Wallet", "Wallet"],
+  ["c10", "creator", "cpaid", "Choose a membership", "1:40", "YouTube", ["Compare plans|See what each one unlocks.", "Pick one|Pay by card.", "Use it|More applications and better placement."], "Membership", "Membership"],
+  ["c11", "creator", "cstand", "Build your media kit", "2:35", "YouTube", ["Open Media Kit|It fills itself from your profile.", "Pick your best work|Add 3–6 posts.", "Share|Send the link or download a PDF."], "Media Kit", "Media Kit"],
+  ["s0", "sales", "sstart", "Your sales dashboard tour", "2:10", "YouTube", ["Your numbers|Sign-ups, sales and commission.", "Your team|Who joined through you.", "What's next|Leads to follow up."], "Dashboard", "Dashboard"],
+  ["s2", "sales", "sstart", "Share your referral link", "1:30", "Loom", ["Copy your link|Or the QR code.", "Share it|WhatsApp, Instagram or in person.", "Track it|Every sign-up shows on your dashboard."], "Referral Link", "Referral Link"],
+  ["s3", "sales", "ssell", "BrandGills in 5 minutes (demo)", "5:00", "YouTube", ["The problem|Brands struggle to find the right creators.", "The platform|Discovery, campaigns, chat and payments.", "AI tools|Content Studio and marketing automation.", "Pricing|Plans and credits."], "Dashboard", ""],
+  ["s4", "sales", "ssell", "Pitch script for brands", "3:10", "YouTube", ["Open with a question|“How do you find creators today?”", "Show one result|A real campaign from their industry.", "Close|Offer the free trial and send your link."], "Referral Link", ""],
+  ["s5", "sales", "ssell", "Answering common questions", "3:40", "Vimeo", ["“Is it expensive?”|Start free, pay per campaign.", "“Are creators real?”|Every creator is verified.", "“Is payment safe?”|Money is held until the content is approved."], "Dashboard", ""],
+  ["s6", "sales", "searn", "How commission works", "2:30", "YouTube", ["Your rate|Set in Commission Rules.", "When it counts|When a referred brand pays.", "Team bonus|From people who joined through you."], "Commission Rules", "Commission Rules"],
+  ["s7", "sales", "searn", "Getting your payouts", "1:50", "YouTube", ["Check your balance|On the Payouts page.", "Request a payout|Once you pass the minimum.", "Get paid|To your bank account."], "Payouts", "Payouts"],
+  ["s8", "sales", "steam", "Invite people to your team", "2:00", "YouTube", ["Share your team link|Different from your referral link.", "They sign up|And appear under you.", "Earn together|You get a share of their sales."], "Team Tree", ""],
+  ["s9", "sales", "steam", "Read your Team Tree", "1:40", "Loom", ["Open Team Tree|Your whole team at a glance.", "Hover a person|See their sales this month.", "Click for details|Their customers and payouts."], "Team Tree", "Team Tree"],
+].map((r, i) => ({
+  id: r[0], aud: r[1].split(","), course: r[2], title: r[3], dur: r[4], prov: r[5], steps: r[6].map((s) => s.split("|")), tryIt: r[7], on: r[8] ? r[8].split(",") : [],
+  status: ["b11", "c10"].includes(r[0]) ? "Draft" : r[0] === "s5" ? "Scheduled" : "Published",
+  views: 60 + ((i * 47) % 380), comp: 48 + ((i * 17) % 47), up: r[0] === "b4" ? 71 : 78 + ((i * 7) % 21), fb: [], f: { plan: "all", users: "all", country: "all" }, captions: null,
+}));
+const byId = (id) => L.find((l) => l.id === id);
+byId("b4").fb = [["Steps don't match the screen", "The “Set who can apply” part looks different now.", "2 days ago"], ["Too fast", "", "5 days ago"]];
+byId("c5").fb = [["Video unclear", "Can you show a full example pitch?", "1 week ago"]];
+byId("b0").f.users = "new";
+byId("c10").f.plan = "free";
+byId("s4").f.country = "in";
+// Real captions for one lesson in three languages; the rest use English made from the steps.
+byId("b4").captions = {
+  en: [[0, "Hi! In this video you'll create your first campaign on BrandGills."], [8, "It takes about three minutes."], [14, "First, choose the campaign type — paid, barter or event."], [30, "Pick paid if you want to pay creators for each post."], [46, "Next, write the brief."], [56, "Say what you want, list the deliverables and set your budget."], [75, "A clear brief gets you better applications."], [93, "Now set who can apply."], [103, "Choose the followers range, the niche and the city."], [120, "Only creators who match can apply."], [139, "Finally, press Publish."], [149, "Matching creators get notified straight away."], [165, "That's it — press Try it now to create yours."]],
+  hi: [[0, "नमस्ते! इस वीडियो में आप BrandGills पर अपना पहला कैंपेन बनाएँगे।"], [8, "इसमें लगभग तीन मिनट लगते हैं।"], [14, "सबसे पहले कैंपेन का टाइप चुनें — पेड, बार्टर या इवेंट।"], [30, "अगर आप हर पोस्ट के लिए क्रिएटर को पैसे देना चाहते हैं, तो पेड चुनें।"], [46, "अब ब्रीफ लिखें।"], [56, "बताइए आपको क्या चाहिए, डिलिवरेबल्स लिखें और बजट सेट करें।"], [75, "साफ़ ब्रीफ से आपको बेहतर एप्लिकेशन मिलते हैं।"], [93, "अब तय करें कि कौन अप्लाई कर सकता है।"], [103, "फ़ॉलोअर्स की रेंज, निश और शहर चुनें।"], [120, "सिर्फ़ मैच करने वाले क्रिएटर ही अप्लाई कर पाएँगे।"], [139, "आख़िर में Publish दबाएँ।"], [149, "मैच करने वाले क्रिएटर्स को तुरंत सूचना मिल जाती है।"], [165, "बस इतना ही — अपना कैंपेन बनाने के लिए Try it now दबाएँ।"]],
+  ar: [[0, "مرحبًا! في هذا الفيديو ستنشئ أول حملة لك على BrandGills."], [8, "يستغرق ذلك حوالي ثلاث دقائق."], [14, "أولًا، اختر نوع الحملة — مدفوعة أو مقايضة أو فعالية."], [30, "اختر المدفوعة إذا أردت الدفع للمبدعين عن كل منشور."], [46, "بعد ذلك، اكتب الملخص."], [56, "اذكر ما تريده، وحدد المخرجات والميزانية."], [75, "الملخص الواضح يجلب لك طلبات أفضل."], [93, "الآن حدد من يمكنه التقديم."], [103, "اختر عدد المتابعين والمجال والمدينة."], [120, "فقط المبدعون المطابقون يمكنهم التقديم."], [139, "أخيرًا، اضغط نشر."], [149, "يتلقى المبدعون المطابقون إشعارًا فورًا."], [165, "هذا كل شيء — اضغط Try it now لإنشاء حملتك."]],
+};
+
+/* ---------- state ---------- */
+const S = {
+  view: "learn", role: "brand", lesson: null, tipOpen: true, lang: "en", follow: true, ttab: "tr", aud: "all",
+  done: { brand: new Set(["b0", "b1", "b2"]), agency: new Set(["b0"]), creator: new Set(["c0"]), sales: new Set(["s0"]) },
+  pos: { b5: 102, c1: 64, a1: 40 },
+  rated: {},
+};
+const courseLessons = (cid, role, all = false) => L.filter((l) => l.course === cid && (all || l.status === "Published") && (!role || l.aud.includes(role)));
+const coursesFor = (role, all = false) => COURSES.filter((c) => courseLessons(c.id, role, all).length);
+const lessonsFor = (role) => coursesFor(role).flatMap((c) => courseLessons(c.id, role));
+
+/* ---------- captions / transcript (7) ---------- */
+function chaptersOf(l) { const d = secs(l.dur), n = l.steps.length; return l.steps.map((s, i) => ({ t: Math.round((d * i) / n), label: s[0], text: s[1] })); }
+function autoCaptions(l) {
+  const d = secs(l.dur), ch = chaptersOf(l), out = [[0, `In this video: ${l.title}.`]];
+  ch.forEach((c, i) => { const end = i + 1 < ch.length ? ch[i + 1].t : d; out.push([c.t + (i ? 0 : 5), `${c.label}.`]); out.push([Math.round(c.t + (end - c.t) * 0.45), c.text]); });
+  out.push([Math.max(d - 8, out[out.length - 1][0] + 3), l.tryIt ? `That's it — press Try it now to open ${l.tryIt}.` : "That's it — thanks for watching."]);
+  return out;
+}
+const langsOf = (l) => ["en", ...Object.keys(l.captions || {}).filter((k) => k !== "en" && l.captions[k]?.length)];
+const linesOf = (l, lang) => (l.captions?.[lang]?.length ? l.captions[lang] : lang === "en" ? autoCaptions(l) : autoCaptions(l));
+const curLang = (l) => (langsOf(l).includes(S.lang) ? S.lang : "en");
+
+/* ---------- player (6) ---------- */
+let P = null, timer = null;
+const PROV_COLOR = { YouTube: "#ff3d3d", Loom: "#7b5cff", Vimeo: "#1ab7ea", "Google Drive": "#34a853", "Video file": "#d9a856" };
+function playerHTML(l) {
+  const d = secs(l.dur), ch = chaptersOf(l);
+  return `<div class="player" data-player>
+    <div class="screen" data-screen>
+      <div data-slide></div>
+      <div class="cap hide" data-cap></div>
+      <span class="prov"><i style="background:${PROV_COLOR[l.prov] || "#ff3d3d"}"></i>${esc(l.prov)}</span>
+      <button class="big-play" data-bigplay aria-label="Play">${fill("play")}</button>
+      <div class="resume hide" data-resume></div>
+      <div class="endcard hide" data-end></div>
+    </div>
+    <div class="ctrl">
+      <button class="pp" data-pp aria-label="Play or pause">${fill("play")}</button>
+      <span class="time" data-time>0:00 / ${l.dur}</span>
+      <div class="track" data-track>${ch.slice(1).map((c) => `<b class="tick" style="left:${(c.t / d) * 100}%"></b>`).join("")}<i class="fill" data-fill></i><i class="knob" data-knob></i></div>
+      <button class="spd" data-spd title="Playback speed">1×</button>
+      <button class="cc on" data-cc title="Subtitles">CC</button>
+      <button data-fs title="Bigger">${ic("expand")}</button>
+    </div>
+  </div>`;
+}
+function tpanelHTML() { return `<div class="tpanel" data-tpanel></div>`; }
+function renderTP() {
+  if (!P) return;
+  const box = $("[data-tpanel]", P.scope); if (!box) return;
+  const l = P.l, lang = curLang(l), langs = langsOf(l), lines = linesOf(l, lang), ch = chaptersOf(l);
+  box.innerHTML = `<div class="tp-h"><div class="seg sm"><button data-tt="tr" class="${S.ttab === "tr" ? "on" : ""}">Transcript</button><button data-tt="ch" class="${S.ttab === "ch" ? "on" : ""}">Chapters</button></div><span class="sp"></span>
+      ${S.ttab === "tr" ? `<select class="inp sm" data-lang aria-label="Caption language">${langs.map((k) => `<option value="${k}" ${k === lang ? "selected" : ""}>${LANG[k]}</option>`).join("")}</select>
+      <button class="btn icon ghost" data-copy title="Copy transcript">${ic("copy")}</button><button class="btn icon ghost" data-dl title="Download transcript">${ic("download")}</button>` : ""}</div>
+    ${S.ttab === "tr"
+      ? `<div class="tbox" data-tbox dir="${RTL.includes(lang) ? "rtl" : "ltr"}">${lines.map((x, i) => `<button class="tl" data-line="${i}"><span class="t">${fmt(x[0])}</span><span>${esc(x[1])}</span></button>`).join("")}</div>
+        <div class="tp-f"><label class="follow"><input type="checkbox" data-follow ${S.follow ? "checked" : ""}> Follow along</label><span>${langs.length > 1 ? `Captions in ${langs.length} languages` : "More languages coming soon"}</span></div>`
+      : `<div class="tbox">${ch.map((c, i) => `<button class="tl" data-chap="${i}"><span class="t">${fmt(c.t)}</span><span><b style="color:var(--text)">${esc(c.label)}</b> — ${esc(c.text)}</span></button>`).join("")}</div>`}`;
+  $$("[data-tt]", box).forEach((b) => (b.onclick = () => { S.ttab = b.dataset.tt; renderTP(); P.lastLi = -1; update(); }));
+  const sel = $("[data-lang]", box); if (sel) sel.onchange = () => { S.lang = sel.value; renderTP(); P.lastLi = -1; update(); toast(`Captions: ${LANG[S.lang]}`); };
+  const fo = $("[data-follow]", box); if (fo) fo.onchange = () => (S.follow = fo.checked);
+  $$("[data-line]", box).forEach((b) => (b.onclick = () => seekTo(lines[+b.dataset.line][0])));
+  $$("[data-chap]", box).forEach((b) => (b.onclick = () => seekTo(ch[+b.dataset.chap].t)));
+  const text = () => lines.map((x) => `[${fmt(x[0])}] ${x[1]}`).join("\n");
+  const cp = $("[data-copy]", box); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(`${l.title}\n\n${text()}`); toast("Transcript copied"); } catch { toast("Couldn't copy — select the text instead"); } };
+  const dl = $("[data-dl]", box); if (dl) dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([`${l.title}\n\n${text()}\n`], { type: "text/plain" })); a.download = `${l.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${lang}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Transcript downloaded"); };
+}
+function mountPlayer(scope, l, onDone) {
+  stopPlayer();
+  const el = $("[data-player]", scope); if (!el) return;
+  P = { l, el, scope, t: S.pos[l.id] || 0, d: secs(l.dur), playing: false, started: false, speed: 1, cc: true, onDone, ended: false, lastLi: -1 };
+  if (P.t > 0) { const r = $("[data-resume]", el); r.classList.remove("hide"); r.innerHTML = `Resume from ${fmt(P.t)} <button class="go" data-res>Resume</button><button data-over>Start over</button>`; }
+  const toggle = () => (P.playing ? pause() : play());
+  $("[data-screen]", el).addEventListener("click", (e) => { if (e.target.closest("[data-resume],[data-end],[data-bigplay]")) return; toggle(); });
+  $("[data-pp]", el).onclick = toggle;
+  $("[data-bigplay]", el).onclick = () => play();
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-res]")) play();
+    if (e.target.closest("[data-over]")) { P.t = 0; play(); }
+    if (e.target.closest("[data-replay]")) { P.t = 0; play(); }
+    const nx = e.target.closest("[data-next]"); if (nx) openLesson(nx.dataset.next);
+  });
+  $("[data-track]", el).onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); P.t = Math.max(0, Math.min(P.d, ((e.clientX - r.left) / r.width) * P.d)); P.started = true; $("[data-resume]", el).classList.add("hide"); update(); };
+  const speeds = [1, 1.25, 1.5, 2, 0.75];
+  $("[data-spd]", el).onclick = (e) => { P.speed = speeds[(speeds.indexOf(P.speed) + 1) % speeds.length]; e.currentTarget.textContent = `${P.speed}×`; };
+  $("[data-cc]", el).onclick = (e) => { P.cc = !P.cc; e.currentTarget.classList.toggle("on", P.cc); update(); };
+  $("[data-fs]", el).onclick = () => { const on = !el.classList.contains("theater"); el.classList.toggle("theater", on); if (on) { const sh = document.createElement("div"); sh.className = "shade"; sh.onclick = () => { el.classList.remove("theater"); sh.remove(); }; document.body.appendChild(sh); } else $(".shade")?.remove(); };
+  renderTP();
+  update();
+}
+function seekTo(t) { if (!P) return; P.t = t + 0.01; P.started = true; play(); }
+function play() { if (!P) return; if (P.t >= P.d) P.t = 0; P.playing = true; P.started = true; P.ended = false; $("[data-end]", P.el).classList.add("hide"); $("[data-resume]", P.el).classList.add("hide"); clearInterval(timer); timer = setInterval(tick, 250); update(); }
+function pause() { if (!P) return; P.playing = false; clearInterval(timer); S.pos[P.l.id] = P.t; update(); }
+function stopPlayer() { if (P && P.t > 0 && P.t < P.d) S.pos[P.l.id] = P.t; clearInterval(timer); P = null; $(".shade")?.remove(); }
+function tick() {
+  if (!P || !document.body.contains(P.el)) { clearInterval(timer); return; }
+  P.t = Math.min(P.d, P.t + 0.25 * P.speed * 5); // demo: the video plays 5× faster
+  const set = S.done[S.role];
+  if (P.t >= P.d * 0.9 && !set.has(P.l.id) && P.l.aud.includes(S.role) && !$("#pv")) { set.add(P.l.id); P.onDone?.(); toast(`Lesson complete — “${P.l.title}”`); }
+  if (P.t >= P.d) { P.playing = false; P.ended = true; clearInterval(timer); delete S.pos[P.l.id]; showEnd(); }
+  update();
+}
+function showEnd() {
+  const nx = nextLesson(P.l), e = $("[data-end]", P.el);
+  e.classList.remove("hide");
+  e.innerHTML = `<div><div class="ok"><svg class="i"><use href="#i-check"/></svg></div><b>Lesson complete</b><p>${nx ? `Up next: ${esc(nx.title)} · ${nx.dur}` : "You finished this course 🎉"}</p><div class="row">${nx && !$("#pv") ? `<button class="btn gold sm" data-next="${nx.id}">Next lesson ${ic("arrow")}</button>` : ""}<button class="btn sm" data-replay>Replay</button></div></div>`;
+}
+function update() {
+  if (!P) return;
+  const { el, t, d, l } = P, ch = chaptersOf(l), lang = curLang(l), lines = linesOf(l, lang);
+  const idx = ch.reduce((a, c, i) => (t >= c.t ? i : a), 0);
+  const li = lines.reduce((a, x, i) => (t >= x[0] ? i : a), 0);
+  $("[data-fill]", el).style.width = `${(t / d) * 100}%`;
+  $("[data-knob]", el).style.left = `${(t / d) * 100}%`;
+  $("[data-time]", el).textContent = `${fmt(t)} / ${l.dur}`;
+  $("[data-pp]", el).innerHTML = fill(P.playing ? "pause" : "play");
+  $("[data-bigplay]", el).classList.toggle("hide", P.playing || P.ended || (t > 0 && !P.started));
+  const slide = $("[data-slide]", el), key = P.started || t > 0 ? `c${idx}` : "title";
+  if (slide.dataset.k !== key) {
+    slide.dataset.k = key;
+    if (key === "title") slide.innerHTML = `<div class="titlecard"><div><span class="eyebrow">BRANDGILLS LEARN</span><h3>${esc(l.title)}</h3><p>${l.steps.length} steps · ${l.dur}</p></div></div>`;
+    else {
+      const c = ch[idx], pos = [[38, 22], [62, 45], [44, 66], [70, 86]][idx % 4];
+      slide.innerHTML = `<div class="slide"><div class="txt"><small>STEP ${idx + 1} OF ${ch.length}</small><h3>${esc(c.label)}</h3><p>${esc(c.text)}</p></div><div class="mock"><div class="mt"><i></i><i></i><i></i></div><div class="ms"><i></i><i></i><i style="background:rgba(217,168,86,.5)"></i><i></i><i></i></div><div class="mb">${[0, 1, 2, 3].map((k) => `<i class="${k === idx % 4 ? "hl" : ""}"></i>`).join("")}</div><span class="cursor" style="left:${pos[0]}%;top:${pos[1]}%">${fill("cursor")}</span></div></div>`;
+    }
+  }
+  const cap = $("[data-cap]", el);
+  cap.classList.toggle("hide", !(P.cc && P.playing));
+  cap.textContent = lines[li][1];
+  cap.dir = RTL.includes(lang) ? "rtl" : "ltr";
+  const rows = $$("[data-line]", P.scope), live = P.started || t > 0;
+  rows.forEach((r, i) => r.classList.toggle("on", live && i === li));
+  if (rows.length && live && S.follow && P.playing && P.lastLi !== li) { const box = $("[data-tbox]", P.scope); if (box) box.scrollTop = Math.max(0, rows[li].offsetTop - 50); }
+  P.lastLi = li;
+  $$("[data-chap]", P.scope).forEach((b, i) => b.classList.toggle("on", live && i === idx));
+}
+function nextLesson(l) { const list = courseLessons(l.course, S.role); return list[list.indexOf(l) + 1] || null; }
+
+/* ---------- helpful (17) ---------- */
+const REASONS = ["Too fast", "Video unclear", "Steps don't match the screen", "Didn't answer my question"];
+function helpfulHTML(l) {
+  const r = S.rated[l.id];
+  if (r === "up") return `<div class="helpful"><span class="thanks">${ic("check")} Thanks — glad it helped!</span></div>`;
+  if (r === "sent") return `<div class="helpful"><span class="thanks">${ic("check")} Thanks — the team will improve this lesson.</span></div>`;
+  return `<div class="helpful" data-help="${l.id}"><span>Was this lesson helpful?</span>
+    <button class="rate" data-rate="up">${ic("up")} Yes</button>
+    <button class="rate down${r === "down" ? " on" : ""}" data-rate="down">${ic("down")} No</button>
+    ${r === "down" ? `<div class="why"><b style="font-size:13px">What went wrong?</b><div class="opts">${REASONS.map((x) => `<button data-why="${esc(x)}">${esc(x)}</button>`).join("")}</div><textarea placeholder="Tell us more (optional)" data-why-text></textarea><div><button class="btn dark sm" data-why-send>Send feedback</button></div></div>` : ""}
+  </div>`;
+}
+function liveHelpful(scope, l) {
+  const rh = () => { const box = $(".helpful", scope); if (box) box.outerHTML = helpfulHTML(l); bind(); };
+  const bind = () => {
+    const box = $("[data-help]", scope); if (!box) return;
+    $$("[data-rate]", box).forEach((b) => (b.onclick = () => { S.rated[l.id] = b.dataset.rate; rh(); }));
+    $$("[data-why]", box).forEach((b) => (b.onclick = () => b.classList.toggle("on")));
+    const send = $("[data-why-send]", box);
+    if (send) send.onclick = () => { const real = byId(l.id); if (real) { real.fb.unshift([$$("[data-why].on", box).map((b) => b.dataset.why).join(", ") || "Not helpful", $("[data-why-text]", box).value.trim(), "just now"]); real.up = Math.max(40, real.up - 2); } S.rated[l.id] = "sent"; rh(); };
+  };
+  bind();
+}
+
+/* ---------- shells ---------- */
+const LOGO = `<img class="logo l" src="/brand/logo-dark-text.png" alt="BrandGills AI"><img class="logo d" src="/brand/logo-light-text.png" alt="BrandGills AI">`;
+function portalSide(role, active) {
+  const r = ROLE[role];
+  return `<aside class="side">${LOGO}<div class="sub">${r.label.toUpperCase()} PORTAL</div><div class="nav">${r.nav.map((n) => `<a class="${active === n ? "on" : ""}">${ic("grid")}${esc(n)}</a>`).join("")}<a class="${active === "learn" ? "on" : ""}">${ic("book")}Learn<span class="new">NEW</span></a><a>${ic("info")}Help &amp; Support</a></div></aside>`;
+}
+function adminSide() {
+  return `<aside class="side">${LOGO}<div class="sub">ADMIN CONSOLE</div>
+    <div class="grp">MEMBERSHIPS</div><div class="nav"><a>${ic("grid")}Membership Plans</a><a>${ic("grid")}Trial Version</a><a>${ic("grid")}Access Control</a></div>
+    <div class="grp">CONTENT &amp; SUPPORT</div><div class="nav"><a>${ic("mega")}Announcements</a><a class="on">${ic("book")}Tutorials<span class="new">NEW</span></a><a>${ic("chat")}Support Desk</a></div>
+    <div class="grp">INSIGHTS</div><div class="nav"><a>${ic("trend")}Reports</a></div></aside>`;
+}
+function topbar(crumb) {
+  const roleSw = S.view !== "admin" ? `<div class="demo"><span>AS</span>${Object.keys(ROLE).map((r) => `<button data-role="${r}" class="${S.role === r ? "on" : ""}">${ROLE[r].label}</button>`).join("")}</div>` : "";
+  return `<div class="top"><span class="crumb">${crumb}</span><span class="sp"></span>${roleSw}<div class="demo"><span>DEMO</span><button data-view="learn" class="${S.view === "learn" ? "on" : ""}">Learn page</button><button data-view="page" class="${S.view === "page" ? "on" : ""}">“Watch how” button</button><button data-view="admin" class="${S.view === "admin" ? "on" : ""}">Admin</button></div></div>`;
+}
+
+/* ---------- 1 + 2: Learn home ---------- */
+function learnHome(role) {
+  const r = ROLE[role], all = lessonsFor(role), done = all.filter((l) => S.done[role].has(l.id)).length, pct = Math.round((done / all.length) * 100);
+  const intro = all[0];
+  const cont = all.find((l) => S.pos[l.id] && !S.done[role].has(l.id)) || all.find((l) => !S.done[role].has(l.id));
+  const courses = coursesFor(role);
+  return `<div class="page">
+    <div class="card hero">
+      <div><span class="eyebrow">START HERE</span><h2>Welcome to BrandGills, ${esc(r.who)}</h2><p>${r.blurb}</p>
+        <div class="row"><button class="btn gold" data-open="${intro.id}">${ic("play")} Watch the ${Math.max(1, Math.round(secs(intro.dur) / 60))}-min intro</button><button class="btn ghost" data-scroll>Browse courses</button></div></div>
+      <div class="hero-thumb" data-open="${intro.id}"><div class="thumb"><div class="win"></div><span class="tk">BRANDGILLS LEARN</span><span class="tt">${esc(intro.title)}</span></div><span class="play-dot">${fill("play")}</span><span class="dur">${intro.dur}</span></div>
+      <div class="prog-card">
+        <div class="ring-row"><span class="ring" style="--p:${pct}%"><b>${pct}%</b></span><div><strong>${done} of ${all.length} lessons done</strong><span>${done === all.length ? "You've finished everything 🎉" : "Keep going — you're doing great."}</span></div></div>
+        ${cont ? `<div class="cont" data-open="${cont.id}"><small>${S.pos[cont.id] ? "Continue where you left off" : "Up next"}</small><b>${esc(cont.title)}</b><div class="bar"><i style="width:${S.pos[cont.id] ? Math.round((S.pos[cont.id] / secs(cont.dur)) * 100) : 0}%"></i></div><div class="meta"><span>${S.pos[cont.id] ? `${fmt(S.pos[cont.id])} of ${cont.dur}` : cont.dur}</span><span style="color:var(--gold-ink);font-weight:700">${S.pos[cont.id] ? "Resume" : "Start"} →</span></div></div>` : ""}
+      </div>
+    </div>
+    <div class="sec-h" id="courses"><h3>Courses</h3><span>${courses.length} courses · ${all.length} lessons</span></div>
+    <div class="courses">${courses.map((c) => {
+      const ls = courseLessons(c.id, role), d = ls.filter((l) => S.done[role].has(l.id)).length, mins = Math.max(1, Math.round(ls.reduce((n, l) => n + secs(l.dur), 0) / 60)), full = d === ls.length;
+      return `<button class="card course${full ? " done" : ""}" data-course="${c.id}"><span class="ci">${ic(full ? "check" : c.icon)}</span><span class="ttl"><b>${esc(c.title)}</b>${c.aud === "agency" && role === "agency" ? '<span class="chip gold">Agency</span>' : ""}</span><p>${esc(c.blurb)}</p><div class="bar"><i style="width:${(d / ls.length) * 100}%"></i></div><div class="foot"><span>${ls.length} lesson${ls.length === 1 ? "" : "s"} · ${mins} min</span><span>${full ? '<span class="chip ok">Done</span>' : `${d}/${ls.length}`}</span></div></button>`;
+    }).join("")}</div>
+  </div>`;
+}
+
+/* ---------- 6, 7, 8, 9, 17: lesson ---------- */
+function lessonView(role, lid, preview) {
+  const l = byId(lid), c = COURSES.find((x) => x.id === l.course) || { id: "", title: "New course" };
+  let list = courseLessons(c.id, role, preview);
+  if (!list.includes(l)) list = [...list, l];
+  const i = list.indexOf(l), nx = list[i + 1], done = (x) => S.done[role]?.has(x.id);
+  return `<div class="page">
+    ${preview ? "" : `<button class="back" data-home>${ic("left")} Learn</button>`}
+    <div class="lesson">
+      <div class="card" style="overflow:hidden">
+        ${playerHTML(l)}
+        <div class="lhead"><div><span class="eyebrow">${esc(c.title.toUpperCase())} · LESSON ${i + 1} OF ${list.length}</span><h2>${esc(l.title)}</h2><div class="m">${l.dur} · ${l.steps.length} steps · <span class="chip">${ic("cc")} ${langsOf(l).map((k) => k.toUpperCase()).join(" · ")}</span>${done(l) ? ` <span class="chip ok">${ic("check")} Done</span>` : ""}</div></div>
+          ${l.tryIt ? `<button class="btn gold" data-try="${esc(l.tryIt)}">Try it now — open ${esc(l.tryIt)} ${ic("arrow")}</button>` : ""}</div>
+        <div class="lbody"><div><h4>Do it in ${l.steps.length} steps</h4><ol class="steps">${l.steps.map((s) => `<li><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div></li>`).join("")}</ol></div><div>${tpanelHTML()}</div></div>
+        ${helpfulHTML(l)}
+      </div>
+      <aside class="card outline"><h4>${esc(c.title)}</h4><span data-olcount>${list.filter(done).length} of ${list.length} done</span>
+        ${list.map((x, k) => `<div class="ol-item${x.id === l.id ? " on" : ""}${done(x) ? " done" : ""}" data-open="${x.id}"><span class="st">${done(x) ? ic("check") : k + 1}</span><span class="nm">${esc(x.title)}</span><small>${x.dur}</small></div>`).join("")}
+        ${nx ? `<div class="upnext"><small>UP NEXT</small><b>${esc(nx.title)}</b> · ${nx.dur}</div>` : ""}
+      </aside>
+    </div>
+  </div>`;
+}
+
+/* ---------- 19: feature page + Watch how ---------- */
+function featurePage(role) {
+  const r = ROLE[role], l = byId(r.pageLesson);
+  const sk = (h) => `<div class="fld"><div class="in tall" style="height:${h}px"></div></div>`;
+  const body = role === "brand"
+    ? `<div class="card form-sk"><div class="fld"><label>Campaign type</label><div class="types"><div class="on"><b>Paid</b>You pay creators per post</div><div><b>Barter</b>Products or services instead of money</div><div><b>Event</b>Invite creators to your event</div></div></div><div class="fld"><label>Campaign title</label><div class="in"></div></div><div class="fld"><label>What do you want creators to do?</label><div class="in tall"></div></div><div class="two"><div class="fld"><label>Budget per creator</label><div class="in"></div></div><div class="fld"><label>Apply by</label><div class="in"></div></div></div></div>`
+    : role === "agency" ? `<div class="card form-sk"><div class="two"><div class="fld"><label>Search clients</label><div class="in"></div></div><div class="fld"><label>Status</label><div class="in"></div></div></div>${sk(64)}${sk(64)}${sk(64)}</div>`
+    : role === "creator" ? `<div class="card form-sk"><div class="two"><div class="fld"><label>Search</label><div class="in"></div></div><div class="fld"><label>City</label><div class="in"></div></div></div>${sk(84)}${sk(84)}${sk(84)}</div>`
+    : `<div class="card form-sk"><div class="fld"><label>Your referral link</label><div class="in"></div></div><div class="two"><div class="fld"><label>QR code</label><div class="in tall" style="height:150px"></div></div><div class="fld"><label>Sign-ups this month</label><div class="in tall" style="height:150px"></div></div></div></div>`;
+  return `<div class="page">
+    <div class="fp-head"><h1>${esc(r.page)}</h1>
+      <span class="watch-wrap"><button class="watch" data-watch><span class="pi">${fill("play")}</span>Watch how <small>· ${l.dur}</small></button>
+      ${S.tipOpen ? `<span class="tipbub" data-tip><b>New here?</b>See how ${esc(r.page.toLowerCase())} works in ${Math.max(1, Math.round(secs(l.dur) / 60))} minutes — without leaving this page.<span class="x"><button class="go" data-tip-go>Watch now</button><button data-tip-x>Got it</button></span></span>` : ""}</span></div>
+    <p style="margin:-8px 0 0;color:var(--muted);font-size:13.5px">This is the normal ${esc(r.page)} page — the admin attached the lesson “${esc(l.title)}” to it.</p>
+    ${body}
+  </div>`;
+}
+function openHelpDrawer(lid) {
+  const l = byId(lid), d = $("#drawer");
+  d.className = "drawer";
+  d.innerHTML = `<div class="dr-h"><span class="eyebrow" style="flex:none">WATCH HOW</span><b>${esc(l.title)}</b><button class="btn icon ghost" data-close aria-label="Close">${ic("x")}</button></div>
+    <div class="dr-b">${playerHTML(l)}<div class="card mini"><h4>Do it in ${l.steps.length} steps</h4><ol class="steps">${l.steps.map((s) => `<li><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div></li>`).join("")}</ol></div>${tpanelHTML()}${helpfulHTML(l)}</div>
+    <div class="dr-f"><button class="btn ghost" data-full>${ic("book")} Open the full course in Learn</button></div>`;
+  mountPlayer(d, l);
+  liveHelpful(d, l);
+  $("[data-close]", d).onclick = closeDrawer;
+  $("[data-full]", d).onclick = () => { closeDrawer(); S.view = "learn"; S.lesson = l.id; render0(); };
+  openDrawer();
+}
+function openDrawer() { const d = $("#drawer"); void d.offsetWidth; d.classList.add("open"); $("#veil").classList.add("on"); }
+function closeDrawer() { stopPlayer(); $("#drawer").classList.remove("open"); $("#veil").classList.remove("on"); }
+$("#veil").onclick = closeDrawer;
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if ($(".player.theater")) { $(".player.theater").classList.remove("theater"); $(".shade")?.remove(); } else if ($("#pv")) closePreview(); else closeDrawer(); });
+
+/* ---------- 26–28, 30, 34, 42: admin ---------- */
+const AUDS = [["all", "All"], ["brand", "Brand"], ["agency", "Agency"], ["creator", "Creator"], ["sales", "Sales"]];
+const filterChips = (f) => Object.entries(f || {}).filter(([, v]) => v !== "all").map(([k, v]) => `<span class="chip gold">${ic("filter")}${esc(FILTERS[k].opts[v])}</span>`).join("");
+function adminPage() {
+  const pub = L.filter((l) => l.status === "Published");
+  const views = L.reduce((n, l) => n + l.views, 0), comp = Math.round(pub.reduce((n, l) => n + l.comp, 0) / pub.length), up = Math.round(pub.reduce((n, l) => n + l.up, 0) / pub.length);
+  const shown = COURSES.filter((c) => courseLessons(c.id, null, true).some((l) => S.aud === "all" || l.aud.includes(S.aud)));
+  return `<div class="page">
+    <div class="head"><div><h1>Tutorials</h1><p>Videos and how-to guides for Brands, Agencies, Creators and Sales. They show on each portal's <b>Learn</b> page and behind the <b>Watch how</b> button on the pages you choose.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-pv-any>${ic("eye")} Preview Learn page</button><button class="btn gold" data-new>${ic("plus")} New lesson</button></div></div>
+    <div class="kpis">
+      <div class="card kpi"><small>Published lessons</small><b>${pub.length}</b><em>${L.length - pub.length} draft or scheduled</em></div>
+      <div class="card kpi"><small>Views · last 30 days</small><b>${views.toLocaleString("en-IN")}</b><em class="up">▲ 18% vs the 30 days before</em></div>
+      <div class="card kpi"><small>Watched to the end</small><b>${comp}%</b><em>average across lessons</em></div>
+      <div class="card kpi"><small>Rated helpful</small><b>${up}%</b><em>${L.reduce((n, l) => n + l.fb.length, 0)} “not helpful” notes to read</em></div>
+    </div>
+    <div class="tabs">${AUDS.map(([k, n]) => `<button data-aud="${k}" class="${S.aud === k ? "on" : ""}">${n} <small>${k === "all" ? L.length : L.filter((l) => l.aud.includes(k)).length}</small></button>`).join("")}</div>
+    ${shown.map((c) => {
+      const ls = courseLessons(c.id, null, true).filter((l) => S.aud === "all" || l.aud.includes(S.aud));
+      return `<div class="card cgroup"><div class="cg-h"><span class="ci">${ic(c.icon)}</span><div><b>${esc(c.title)}</b><small>${AUD_LABEL[c.aud]} course${c.aud === "brand" ? " · also shown to Agencies" : ""} · ${ls.length} lesson${ls.length === 1 ? "" : "s"} · drag to change the order</small></div><span class="sp"></span><button class="btn sm ghost" data-new-in="${c.id}">${ic("plus")} Add lesson</button></div>
+        <div class="rows">
+          <div class="lrow head"><span></span><span>Lesson</span><span class="c-wh">“Watch how” on</span><span>Status</span><span class="c-views">Views</span><span class="c-comp">Watched to end</span><span class="c-hp">Helpful</span><span></span></div>
+          ${ls.map((l) => `<div class="lrow" draggable="true" data-row="${l.id}">
+            <span class="grip">${ic("grip")}</span>
+            <div class="lt"><span class="mthumb">${fill("play")}<span class="d">${l.dur}</span></span><div><b>${esc(l.title)}</b><small>${esc(l.prov)} · ${l.aud.map((a) => AUD_LABEL[a]).join(", ")} ${langsOf(l).map((k) => `<span class="cc-tag">${k.toUpperCase()}</span>`).join("")} ${filterChips(l.f)}</small></div></div>
+            <span class="wh c-wh">${l.on.length ? `${ic("link")}<span>${esc(l.on[0])}${l.on.length > 1 ? ` +${l.on.length - 1}` : ""}</span>` : '<span style="color:var(--faint)">—</span>'}</span>
+            <span><span class="pill ${l.status === "Published" ? "pub" : l.status === "Draft" ? "draft" : "sched"}">${l.status === "Scheduled" ? "Mon 9 Nov" : l.status}</span></span>
+            <span class="num c-views">${l.status === "Published" ? l.views : "—"}</span>
+            <span class="minibar c-comp">${l.status === "Published" ? `<span class="bar"><i style="width:${l.comp}%"></i></span>${l.comp}%` : "—"}</span>
+            <span class="hp c-hp${l.up < 75 ? " low" : ""}">${l.status === "Published" ? `${l.up}%${l.fb.length ? `<small>${l.fb.length} note${l.fb.length > 1 ? "s" : ""}</small>` : ""}` : "—"}</span>
+            <span class="acts"><button class="btn icon ghost" data-pv="${l.id}" title="Preview">${ic("eye")}</button><button class="btn icon ghost" data-edit="${l.id}" title="Edit">${ic("edit")}</button></span>
+          </div>`).join("")}
+        </div></div>`;
+    }).join("")}
+  </div>`;
+}
+function bindDrag() {
+  let dragId = null;
+  $$("[data-row]").forEach((row) => {
+    row.ondragstart = (e) => { dragId = row.dataset.row; row.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; };
+    row.ondragend = () => { row.classList.remove("drag"); $$(".lrow.over").forEach((r) => r.classList.remove("over")); };
+    row.ondragover = (e) => { const a = byId(dragId), b = byId(row.dataset.row); if (a && b && a.course === b.course && a !== b) { e.preventDefault(); row.classList.add("over"); } };
+    row.ondragleave = () => row.classList.remove("over");
+    row.ondrop = (e) => { e.preventDefault(); const a = byId(dragId), b = byId(row.dataset.row); L.splice(L.indexOf(a), 1); L.splice(L.indexOf(b), 0, a); render0(); toast("Order saved — users see the new order now"); };
+  });
+}
+
+/* editor */
+function detect(url) {
+  const u = String(url || "").trim();
+  if (!u) return null;
+  if (/youtu\.?be/.test(u)) return "YouTube";
+  if (/vimeo\.com/.test(u)) return "Vimeo";
+  if (/loom\.com/.test(u)) return "Loom";
+  if (/drive\.google/.test(u)) return "Google Drive";
+  if (/\.(mp4|mov|webm)(\?|$)/i.test(u)) return "Video file";
+  return "bad";
+}
+const PICKS_UP = { YouTube: "thumbnail, length, chapters and English captions", Loom: "thumbnail, length and English transcript", Vimeo: "thumbnail and length", "Google Drive": "length", "Video file": "length" };
+function openEditor(lid, courseId) {
+  const src = lid ? byId(lid) : null;
+  const c0 = courseId ? COURSES.find((c) => c.id === courseId) : null;
+  const D = src ? clone(src) : { id: `n${Date.now()}`, aud: [c0?.aud || (S.aud !== "all" ? S.aud : "brand")], course: courseId || "", title: "", dur: "", prov: "", url: "", steps: [["", ""]], tryIt: "", on: [], status: "Draft", views: 0, comp: 0, up: 0, fb: [], f: { plan: "all", users: "all", country: "all" }, captions: { en: [] } };
+  if (D.aud.includes("brand") && !D.aud.includes("agency") && !src) D.aud.push("agency");
+  if (src) { D.url = `https://${src.prov === "Loom" ? "www.loom.com/share/" : src.prov === "Vimeo" ? "vimeo.com/" : "youtu.be/"}${src.id}demo`; D.captions = src.captions ? clone(src.captions) : { en: autoCaptions(src) }; }
+  let vstate = src ? "ok" : "empty", errs = {}, capLang = "en";
+  const d = $("#drawer");
+  d.className = "drawer wide";
+  const pagesFor = () => [...new Set(D.aud.flatMap((a) => PAGES[a]))];
+  const coursesOk = () => COURSES.filter((c) => D.aud.includes(c.aud) || (c.aud === "brand" && D.aud.includes("agency")));
+  const render = () => {
+    const prov = detect(D.url);
+    const rows = D.captions[capLang] || [];
+    d.innerHTML = `<div class="dr-h"><span class="eyebrow" style="flex:none">${src ? "EDIT LESSON" : "NEW LESSON"}</span><b data-ttl>${esc(D.title || "Untitled lesson")}</b><button class="btn icon ghost" data-close aria-label="Close">${ic("x")}</button></div>
+    <div class="dr-b">
+      <div class="f"><label for="e-title">Title</label><input class="inp${errs.title ? " err" : ""}" id="e-title" value="${esc(D.title)}" placeholder="e.g. Create your first campaign">${errs.title ? `<span class="errmsg">Give the lesson a title.</span>` : ""}</div>
+      <div class="secl">WHO SEES IT</div>
+      <div class="f"><span class="lbl">Panels</span><div class="pick">${Object.entries(AUD_LABEL).map(([k, n]) => `<button type="button" data-a="${k}" class="${D.aud.includes(k) ? "on" : ""}"><span class="bx">${D.aud.includes(k) ? ic("check") : ""}</span>${n}</button>`).join("")}</div>${errs.aud ? `<span class="errmsg">Choose at least one panel.</span>` : ""}</div>
+      <div class="f"><span class="lbl">Only show to</span><div class="three">${Object.entries(FILTERS).map(([k, F]) => `<div class="f"><label for="e-f-${k}">${F.label}</label><select class="inp" id="e-f-${k}" data-f="${k}">${Object.entries(F.opts).map(([v, n]) => `<option value="${v}" ${D.f[k] === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>`).join("")}</div><small>Leave all three on the first option to show it to everyone on the chosen panels.</small></div>
+      <div class="f"><label for="e-course">Course</label><select class="inp${errs.course ? " err" : ""}" id="e-course"><option value="">Choose a course…</option>${coursesOk().map((c) => `<option value="${c.id}" ${D.course === c.id ? "selected" : ""}>${AUD_LABEL[c.aud]} · ${esc(c.title)}</option>`).join("")}</select>${errs.course ? `<span class="errmsg">Choose which course it belongs to.</span>` : ""}</div>
+      <div class="secl">VIDEO</div>
+      <div class="f"><label for="e-url">Video link</label><input class="inp${errs.url || prov === "bad" ? " err" : ""}" id="e-url" value="${esc(D.url)}" placeholder="Paste a YouTube, Vimeo, Loom or Google Drive link"><small>We read the thumbnail and length from the link — and chapters and captions when the video has them.</small>
+        ${errs.url ? `<span class="errmsg">Add a video link or upload a video.</span>` : prov === "bad" ? `<span class="errmsg">That doesn't look like a video link — try YouTube, Vimeo, Loom or Google Drive.</span>` : ""}
+        ${vstate === "loading" ? `<div class="vprev"><span class="mthumb"></span><div><b><span class="spin"></span>Reading the video…</b><small>${esc(prov)}</small></div></div>` : vstate === "ok" && prov && prov !== "bad" ? `<div class="vprev"><span class="mthumb">${fill("play")}<span class="d">${D.dur}</span></span><div><b>${esc(D.title || "Your video")}</b><small>${esc(prov)} · ${D.dur} long</small><small class="okk">✓ Picked up the ${PICKS_UP[prov]}</small>${["Vimeo", "Google Drive", "Video file"].includes(prov) ? `<small class="wrn">No captions in this video — add them below.</small>` : ""}</div></div>` : ""}
+      </div>
+      <div class="or">or</div>
+      <label class="upl" data-upload>${ic("upload")}<span><b style="color:var(--text)">Upload a video</b> — MP4 or MOV, up to 500 MB</span></label>
+      <div class="f"><span class="lbl">Steps under the video</span><small>Short and in order — they also become the video's chapters.</small>
+        <div class="list-ed">${D.steps.map((s, i) => `<div class="lr"><span class="n">${i + 1}</span><div class="pair"><input class="inp" data-sl="${i}" value="${esc(s[0])}" placeholder="Short label" aria-label="Step ${i + 1} label"><input class="inp" data-st="${i}" value="${esc(s[1])}" placeholder="What to do" aria-label="Step ${i + 1} text"></div><span class="ctl"><button data-mv="${i}:-1" title="Move up">${ic("chevup")}</button><button data-mv="${i}:1" title="Move down">${ic("chevdown")}</button><button data-rm="${i}" title="Remove">${ic("trash")}</button></span></div>`).join("")}</div>
+        <button class="addl" data-addstep>${ic("plus")} Add a step</button></div>
+      <div class="f"><span class="lbl">Captions</span><small>Shown as subtitles on the video and as a clickable transcript under it.</small>
+        <div class="capbox">
+          <div class="cap-tabs">${Object.keys(D.captions).map((k) => `<button class="lt2${capLang === k ? " on" : ""}" data-cl="${k}">${LANG[k]} <i>${(D.captions[k] || []).length} lines</i></button>`).join("")}
+            <select class="inp sm" data-addlang aria-label="Add a language"><option value="">+ Add language</option>${Object.keys(LANG).filter((k) => !D.captions[k]).map((k) => `<option value="${k}">${LANG[k]}</option>`).join("")}</select></div>
+          <div class="cap-rows" dir="${RTL.includes(capLang) ? "rtl" : "ltr"}">${rows.length ? rows.map((r, i) => `<div class="crow"><input class="inp tm" data-ct="${i}" value="${fmt(r[0])}" aria-label="Time"><input class="inp" data-cx="${i}" value="${esc(r[1])}" aria-label="Caption text"><button data-crm="${i}" title="Remove line">${ic("trash")}</button></div>`).join("") : `<div class="nolang">No ${LANG[capLang]} captions yet — upload a .vtt / .srt file or add lines.</div>`}</div>
+          <div class="cap-f"><button class="addl" data-cadd>${ic("plus")} Add a line</button><span class="sp" style="flex:1"></span><button class="btn sm" data-cupl>${ic("upload")} Upload .vtt / .srt</button>${capLang !== "en" ? "" : `<button class="btn sm" data-cauto>Make from the steps</button>`}</div>
+        </div></div>
+      <div class="secl">WHERE IT SHOWS</div>
+      <div class="f"><label for="e-try">“Try it now” button opens</label><select class="inp" id="e-try"><option value="">No button</option>${pagesFor().map((p) => `<option ${D.tryIt === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
+      <div class="f"><span class="lbl">“Watch how” button on these pages</span><div class="pick small">${pagesFor().map((p) => `<button type="button" data-pg="${esc(p)}" class="${D.on.includes(p) ? "on" : ""}"><span class="bx">${D.on.includes(p) ? ic("check") : ""}</span>${esc(p)}</button>`).join("")}</div><small>A ▶ Watch how button appears on each page you tick.</small></div>
+      <div class="f"><span class="lbl">Status</span><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="seg">${["Draft", "Published", "Scheduled"].map((s) => `<button data-st-set="${s}" class="${D.status === s ? "on" : ""}">${s}</button>`).join("")}</div>${D.status === "Scheduled" ? `<input class="inp" type="datetime-local" value="2026-11-09T09:00" style="width:auto" aria-label="Go live on">` : ""}</div></div>
+      ${src && src.status === "Published" ? `<div class="secl">HOW IT'S DOING</div><div class="fbbox"><div class="top2"><span>Rated helpful by <b>${src.up}%</b> · watched to the end by <b>${src.comp}%</b></span><span style="color:var(--muted)">${src.views} views · 30 days</span></div>${src.fb.length ? src.fb.map((f) => `<div class="fbi"><i>${ic("down")}</i><div><b>${esc(f[0])}</b>${f[1] ? ` — “${esc(f[1])}”` : ""}<small>${f[2]}</small></div></div>`).join("") : `<div class="fbi" style="border:0;padding:0;color:var(--muted)">No “not helpful” notes yet.</div>`}</div>` : ""}
+    </div>
+    <div class="dr-f"><select class="inp sm" id="e-pvrole" aria-label="Preview as">${D.aud.map((a) => `<option value="${a}">as ${AUD_LABEL[a]}</option>`).join("")}</select><button class="btn" data-preview>${ic("eye")} Preview</button><span style="flex:1"></span><button class="btn ghost" data-save="Draft">Save draft</button><button class="btn gold" data-save="${D.status === "Scheduled" ? "Scheduled" : "Published"}">${D.status === "Scheduled" ? "Schedule" : "Publish"}</button></div>`;
+    bind();
+  };
+  const clearErr = (el, k) => { if (!errs[k]) return; errs[k] = false; el.classList.remove("err"); el.parentElement.querySelector(".errmsg")?.remove(); };
+  const keepScroll = (fn) => { const y = $(".dr-b", d)?.scrollTop || 0; fn(); const b = $(".dr-b", d); if (b) b.scrollTop = y; };
+  const bind = () => {
+    $("[data-close]", d).onclick = closeDrawer;
+    $("#e-title").oninput = (e) => { D.title = e.target.value; $("[data-ttl]", d).textContent = D.title || "Untitled lesson"; clearErr(e.target, "title"); };
+    $$("[data-a]", d).forEach((b) => (b.onclick = () => { const k = b.dataset.a; D.aud = D.aud.includes(k) ? D.aud.filter((x) => x !== k) : [...D.aud, k]; errs.aud = false; keepScroll(render); }));
+    $$("[data-f]", d).forEach((s) => (s.onchange = () => (D.f[s.dataset.f] = s.value)));
+    $("#e-course").onchange = (e) => { D.course = e.target.value; clearErr(e.target, "course"); };
+    $("#e-url").onchange = (e) => {
+      D.url = e.target.value; errs.url = false; const p = detect(D.url);
+      if (!p || p === "bad") { vstate = "empty"; keepScroll(render); return; }
+      vstate = "loading"; D.prov = p; keepScroll(render);
+      setTimeout(() => {
+        vstate = "ok"; D.dur = D.dur || ["2:35", "3:05", "1:50"][D.url.length % 3];
+        if (["YouTube", "Loom"].includes(p)) {
+          if (!D.steps.some((s) => s[0] || s[1])) D.steps = [["Introduction", "What you'll learn in this video."], ["Step by step", "Follow along on your own screen."], ["Wrap-up", "Try it yourself with the button below."]];
+          if (!(D.captions.en || []).length) D.captions.en = autoCaptions({ ...D, title: D.title || "this feature" });
+        }
+        keepScroll(render);
+      }, 900);
+    };
+    $("[data-upload]", d).onclick = () => { errs.url = false; D.url = "campaign-walkthrough.mp4"; D.prov = "Video file"; vstate = "loading"; keepScroll(render); setTimeout(() => { vstate = "ok"; D.dur = D.dur || "2:48"; keepScroll(render); toast("Video uploaded"); }, 1300); };
+    $$("[data-sl]", d).forEach((x) => (x.oninput = () => (D.steps[+x.dataset.sl][0] = x.value)));
+    $$("[data-st]", d).forEach((x) => (x.oninput = () => (D.steps[+x.dataset.st][1] = x.value)));
+    $$("[data-mv]", d).forEach((b) => (b.onclick = () => { const [i, dir] = b.dataset.mv.split(":").map(Number), j = i + dir; if (j < 0 || j >= D.steps.length) return; [D.steps[i], D.steps[j]] = [D.steps[j], D.steps[i]]; keepScroll(render); }));
+    $$("[data-rm]", d).forEach((b) => (b.onclick = () => { if (D.steps.length > 1) D.steps.splice(+b.dataset.rm, 1); keepScroll(render); }));
+    $("[data-addstep]", d).onclick = () => { D.steps.push(["", ""]); keepScroll(render); $$("[data-sl]", d).at(-1).focus(); };
+    // captions
+    $$("[data-cl]", d).forEach((b) => (b.onclick = () => { capLang = b.dataset.cl; keepScroll(render); }));
+    $("[data-addlang]", d).onchange = (e) => { if (!e.target.value) return; capLang = e.target.value; D.captions[capLang] = []; keepScroll(render); };
+    $$("[data-ct]", d).forEach((x) => (x.onchange = () => { D.captions[capLang][+x.dataset.ct][0] = secs(x.value); D.captions[capLang].sort((a, b) => a[0] - b[0]); keepScroll(render); }));
+    $$("[data-cx]", d).forEach((x) => (x.oninput = () => (D.captions[capLang][+x.dataset.cx][1] = x.value)));
+    $$("[data-crm]", d).forEach((b) => (b.onclick = () => { D.captions[capLang].splice(+b.dataset.crm, 1); keepScroll(render); }));
+    $("[data-cadd]", d).onclick = () => { const r = D.captions[capLang] || (D.captions[capLang] = []); r.push([(r.at(-1)?.[0] ?? -5) + 5, ""]); keepScroll(render); $$("[data-cx]", d).at(-1)?.focus(); };
+    $("[data-cupl]", d).onclick = () => { const sample = byId("b4").captions[capLang]; D.captions[capLang] = clone(sample || autoCaptions({ ...D, dur: D.dur || "2:30", title: D.title || "this feature" })); keepScroll(render); toast(`${LANG[capLang].split(" · ").pop()} captions uploaded — ${D.captions[capLang].length} lines`); };
+    const ca = $("[data-cauto]", d); if (ca) ca.onclick = () => { D.captions.en = autoCaptions({ ...D, dur: D.dur || "2:30", title: D.title || "this feature" }); keepScroll(render); };
+    // where it shows
+    $("#e-try").onchange = (e) => (D.tryIt = e.target.value);
+    $$("[data-pg]", d).forEach((b) => (b.onclick = () => { const p = b.dataset.pg; D.on = D.on.includes(p) ? D.on.filter((x) => x !== p) : [...D.on, p]; keepScroll(render); }));
+    $$("[data-st-set]", d).forEach((b) => (b.onclick = () => { D.status = b.dataset.stSet; keepScroll(render); }));
+    const check = () => { errs = { title: !D.title.trim(), aud: !D.aud.length, course: !D.course, url: !D.url || detect(D.url) === "bad" }; return !Object.values(errs).some(Boolean); };
+    $("[data-preview]", d).onclick = () => openPreview(toLesson(D), $("#e-pvrole").value || D.aud[0]);
+    $$("[data-save]", d).forEach((b) => (b.onclick = () => {
+      if (!check()) { render(); $(".err", d)?.scrollIntoView({ block: "center" }); $(".err", d)?.focus(); return; }
+      const st = b.dataset.save, item = toLesson(D); item.status = st;
+      if (src) Object.assign(src, item); else L.push(item);
+      closeDrawer(); render0();
+      toast(st === "Draft" ? "Saved as a draft — only admins can see it" : st === "Scheduled" ? "Scheduled — it goes live on Mon 9 Nov, 9:00" : `Published — ${D.aud.map((a) => PLURAL[a]).join(", ")} see it now${D.on.length ? ` (and on ${D.on.length} page${D.on.length > 1 ? "s" : ""})` : ""}`);
+    }));
+  };
+  render(); openDrawer();
+}
+function toLesson(D) {
+  const steps = D.steps.filter((s) => s[0] || s[1]).map((s) => [s[0] || "Step", s[1]]);
+  const captions = Object.fromEntries(Object.entries(D.captions).map(([k, v]) => [k, v.filter((r) => r[1].trim())]).filter(([, v]) => v.length));
+  return { ...D, steps: steps.length ? steps : [["Step 1", "Add steps to show them here."]], dur: D.dur || "2:30", prov: D.prov || "YouTube", captions: Object.keys(captions).length ? captions : null };
+}
+
+/* ---------- 38: preview ---------- */
+let pvState = null;
+function openPreview(lesson, role) { pvState = { lesson, role, mode: lesson ? "lesson" : "home" }; const host = document.createElement("div"); host.className = "pv"; host.id = "pv"; document.body.appendChild(host); renderPreview(); }
+function renderPreview() {
+  const host = $("#pv"); if (!host) return;
+  stopPlayer();
+  const { lesson, role, mode } = pvState;
+  const temp = lesson && !byId(lesson.id);
+  if (temp) L.push(lesson);
+  const sees = !lesson || lesson.aud.includes(role);
+  const fl = lesson ? filterChips(lesson.f) : "";
+  host.innerHTML = `<div class="pv-bar">${ic("eye")}<span><b>Preview</b> — as ${role === "agency" ? "an" : "a"} ${AUD_LABEL[role]}. Only you can see this; nothing changes for users.</span><span style="flex:1"></span>
+    <div class="seg">${Object.entries(AUD_LABEL).map(([k, n]) => `<button data-pvr="${k}" class="${role === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    ${lesson ? `<div class="seg"><button data-pvm="lesson" class="${mode === "lesson" ? "on" : ""}">Lesson</button><button data-pvm="home" class="${mode === "home" ? "on" : ""}">Learn page</button>${lesson.on.length ? `<button data-pvm="page" class="${mode === "page" ? "on" : ""}">On ${esc(lesson.on[0])}</button>` : ""}</div>` : ""}
+    <button class="btn sm" data-pvclose>Close preview</button></div>
+    <div class="pv-body"><div class="app">${portalSide(role, mode === "page" ? lesson.on[0] : "learn")}<main>
+      <div class="top"><span class="crumb">${ROLE[role].label} portal › <b>${mode === "page" ? esc(lesson.on[0]) : "Learn"}</b></span></div>
+      ${!sees ? `<div class="page"><div class="pv-note">${ic("info")} ${PLURAL[role]} won't see this lesson — it's only for ${lesson.aud.map((a) => PLURAL[a]).join(", ")}. Tick ${AUD_LABEL[role]} under “Panels” to show it to them.</div></div>`
+        : `${fl ? `<div class="page" style="padding-bottom:0"><div class="pv-note" style="background:var(--gold-soft);color:var(--gold-ink)">${ic("filter")} Only shown to people who match: ${fl}</div></div>` : ""}
+           ${mode === "home" ? learnHome(role)
+           : mode === "page" ? `<div class="page"><div class="fp-head"><h1>${esc(lesson.on[0])}</h1><span class="watch-wrap"><button class="watch" data-pv-watch><span class="pi">${fill("play")}</span>Watch how <small>· ${lesson.dur}</small></button></span></div><div class="card form-sk"><div class="fld"><div class="in"></div></div><div class="fld"><div class="in tall"></div></div></div></div>`
+           : lessonView(role, lesson.id, true)}`}
+    </main></div></div>`;
+  if (sees && lesson && mode === "lesson") { mountPlayer(host, lesson); liveHelpful(host, lesson); }
+  if (temp) L.splice(L.indexOf(lesson), 1);
+  $("[data-pvclose]", host).onclick = closePreview;
+  $$("[data-pvr]", host).forEach((b) => (b.onclick = () => { pvState.role = b.dataset.pvr; renderPreview(); }));
+  $$("[data-pvm]", host).forEach((b) => (b.onclick = () => { pvState.mode = b.dataset.pvm; renderPreview(); }));
+  const w = $("[data-pv-watch]", host); if (w) w.onclick = () => { pvState.mode = "lesson"; renderPreview(); };
+  $$("[data-try]", host).forEach((b) => (b.onclick = () => toast(`Would open ${b.dataset.try}`)));
+  $$("[data-open],[data-course],[data-scroll]", host).forEach((b) => (b.onclick = () => toast("Links are switched off in preview")));
+}
+function closePreview() { stopPlayer(); $("#pv")?.remove(); pvState = null; }
+
+/* ---------- main render ---------- */
+function openLesson(id) { S.lesson = id; S.view = "learn"; render0(); window.scrollTo({ top: 0 }); }
+function render0() {
+  stopPlayer();
+  const root = $("#root"), role = S.role;
+  if (S.view === "admin") {
+    root.innerHTML = `<div class="app">${adminSide()}<main>${topbar(`Admin › Content &amp; Support › <b>Tutorials</b>`)}${adminPage()}</main></div>`;
+    bindDrag();
+  } else if (S.view === "page") {
+    root.innerHTML = `<div class="app">${portalSide(role, ROLE[role].page)}<main>${topbar(`${ROLE[role].label} portal › <b>${esc(ROLE[role].page)}</b>`)}${featurePage(role)}</main></div>`;
+  } else {
+    const l = S.lesson && byId(S.lesson);
+    if (l && (!l.aud.includes(role) || l.status !== "Published")) S.lesson = null;
+    const cur = S.lesson && byId(S.lesson);
+    root.innerHTML = `<div class="app">${portalSide(role, "learn")}<main>${topbar(`${ROLE[role].label} portal › <b>Learn</b>${cur ? ` › ${esc(COURSES.find((c) => c.id === cur.course).title)}` : ""}`)}${cur ? lessonView(role, cur.id) : learnHome(role)}</main></div>`;
+    if (cur) { mountPlayer(root, cur, refreshOutline); liveHelpful(root, cur); }
+  }
+  bindRoot();
+}
+function refreshOutline() {
+  const l = P?.l; if (!l) return;
+  const item = $(`.ol-item[data-open="${l.id}"]`); if (item) { item.classList.add("done"); $(".st", item).innerHTML = ic("check"); }
+  const cnt = $("[data-olcount]"); if (cnt) cnt.textContent = `${$$(".ol-item.done").length} of ${$$(".ol-item").length} done`;
+  const m = $(".lhead .m"); if (m && !m.querySelector(".chip.ok")) m.insertAdjacentHTML("beforeend", ` <span class="chip ok">${ic("check")} Done</span>`);
+}
+function bindRoot() {
+  const root = $("#root");
+  $$("[data-view]", root).forEach((b) => (b.onclick = () => { S.view = b.dataset.view; S.lesson = null; render0(); }));
+  $$("[data-role]", root).forEach((b) => (b.onclick = () => { S.role = b.dataset.role; S.lesson = null; S.tipOpen = true; render0(); }));
+  $$("[data-open]", root).forEach((b) => (b.onclick = () => openLesson(b.dataset.open)));
+  $$("[data-course]", root).forEach((b) => (b.onclick = () => { const ls = courseLessons(b.dataset.course, S.role); openLesson((ls.find((l) => !S.done[S.role].has(l.id)) || ls[0]).id); }));
+  $$("[data-home]", root).forEach((b) => (b.onclick = () => { S.lesson = null; render0(); }));
+  $$("[data-scroll]", root).forEach((b) => (b.onclick = () => $("#courses").scrollIntoView({ behavior: "smooth" })));
+  $$("[data-try]", root).forEach((b) => (b.onclick = () => { if (b.dataset.try === ROLE[S.role].page) { S.view = "page"; S.tipOpen = false; render0(); } else toast(`Opens ${b.dataset.try} in the ${ROLE[S.role].label} portal`); }));
+  const watch = () => { S.tipOpen = false; $("[data-tip]")?.remove(); openHelpDrawer(ROLE[S.role].pageLesson); };
+  $$("[data-watch],[data-tip-go]", root).forEach((b) => (b.onclick = watch));
+  $$("[data-tip-x]", root).forEach((b) => (b.onclick = () => { S.tipOpen = false; $("[data-tip]")?.remove(); }));
+  $$("[data-aud]", root).forEach((b) => (b.onclick = () => { S.aud = b.dataset.aud; render0(); }));
+  $$("[data-edit]", root).forEach((b) => (b.onclick = () => openEditor(b.dataset.edit)));
+  $$("[data-new]", root).forEach((b) => (b.onclick = () => openEditor(null)));
+  $$("[data-new-in]", root).forEach((b) => (b.onclick = () => openEditor(null, b.dataset.newIn)));
+  $$("[data-pv]", root).forEach((b) => (b.onclick = () => { const l = byId(b.dataset.pv); openPreview(l, l.aud[0]); }));
+  $$("[data-pv-any]", root).forEach((b) => (b.onclick = () => openPreview(null, S.aud === "all" ? "brand" : S.aud)));
+}
+render0();
+</script>
+</body>
+</html>

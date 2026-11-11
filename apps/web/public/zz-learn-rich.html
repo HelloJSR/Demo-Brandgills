@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrandGills Learn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0d;--surface:#111113;--surface2:#17171a;--alt:#1a1a1d;--border:#26262a;--border2:#3a3a3f;--text:#f2f2ef;--text2:#b7b8b2;--muted:#93948e;--faint:#66675f;--gold:#D9A856;--gold2:#F8CC5C;--gold-soft:rgba(217,168,86,.14);--gold-ink:#e6bd72;--ok:#34c98b;--ok-bg:rgba(52,201,139,.14);--side:#000;--side-text:#c9c9c4;--nav-on:linear-gradient(90deg,rgba(150,118,62,.78),rgba(112,90,52,.46) 46%,rgba(64,54,38,.22));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 14px 34px rgba(0,0,0,.4);--card:#131315}
+:root[data-theme="light"]{--bg:#f4f4f5;--surface:#fff;--surface2:#fafafa;--alt:#f1f1f3;--border:#e4e4e7;--border2:#d4d4d8;--text:#211d15;--text2:#5d5646;--muted:#8c8471;--faint:#b3ad9f;--gold-soft:rgba(217,168,86,.14);--gold-ink:#9a7431;--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--side:#fff;--side-text:#3f3f46;--nav-on:linear-gradient(90deg,rgba(217,168,86,.3),rgba(217,168,86,.08));--shadow:0 1px 3px rgba(0,0,0,.07),0 12px 28px -16px rgba(0,0,0,.18);--card:#fff}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+
+/* shell */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow:auto;padding:16px 10px}
+.brand{padding:2px 8px 16px}.brand img{height:22px}.brand .l{display:none}:root[data-theme="light"] .brand .d{display:none}:root[data-theme="light"] .brand .l{display:block}
+.brand small{display:block;font-size:8.5px;letter-spacing:.3em;color:var(--gold);font-weight:700;margin-top:4px}
+.nsec{margin:14px 10px 6px;font-size:10px;letter-spacing:.14em;font-weight:700;color:var(--faint);text-transform:uppercase}
+.nitem{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;color:var(--side-text);font-size:13.5px;margin-bottom:1px}
+.nitem.on{background:var(--nav-on);color:var(--text);font-weight:600;border:1px solid rgba(201,167,106,.3)}
+.nitem .new{margin-left:auto;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;background:var(--gold);color:#111}
+.top{position:sticky;top:0;z-index:30;height:60px;display:flex;align-items:center;gap:12px;padding:0 26px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.top h1{margin:0;font-size:16px}
+.sp{flex:1}
+.tbtn{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text2)}
+.page{padding:24px 26px 80px;max-width:1440px;display:grid;gap:26px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;padding:24px;border-radius:20px;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow);overflow:hidden;position:relative;border-left:4px solid var(--gold)}
+.eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
+.hero h2{margin:8px 0 8px;font-size:28px;letter-spacing:-.02em;line-height:1.15}
+.hero p{margin:0 0 18px;color:var(--text2);font-size:14px;line-height:1.55;max-width:460px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.stat{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface2)}
+.stat .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink)}
+.stat b{display:block;font-size:16px}.stat small{font-size:11.5px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn.sm{height:34px;padding:0 13px;font-size:12.5px;border-radius:10px}
+.cw{position:relative;border-radius:16px;overflow:hidden;cursor:pointer;min-height:250px;box-shadow:0 20px 40px -24px #000}
+.cw .th .tx{display:none}
+.cw .th .scr{right:6%;top:18%;width:46%;height:46%}
+.cw .play{left:71%;top:41%}
+.cw .lbl{position:absolute;left:16px;top:14px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);font-size:11px;font-weight:700;color:#fff}
+.cw .lbl i{width:7px;height:7px;border-radius:50%;background:#ff5a4e;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+.cw .meta{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:14px 18px 16px;background:rgba(10,10,12,.88);color:#fff}
+.cw .meta small{font-size:11px;color:#d9a856;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.cw .meta b{display:block;font-size:17px;margin:3px 0 10px}
+.cw .pbar{height:5px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}.cw .pbar i{display:block;height:100%;background:#d9a856}
+.cw .meta .r{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:rgba(255,255,255,.75)}
+.cw .meta .r b{display:inline;margin:0;font-size:12px;color:#d9a856}
+
+/* thumbnails (shared) */
+.th{position:absolute;inset:0;overflow:hidden;color:#fff;background:#1a1917;border-top:3px solid var(--tint,#d9a856)}
+.th .tx{position:absolute;left:20px;top:44px;width:46%;display:flex;flex-direction:column;gap:8px}
+.th .tt{font-size:16px;font-weight:800;line-height:1.2;text-transform:uppercase;letter-spacing:.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.th .st{font-size:11.5px;font-weight:700;color:#d9a856;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .st::before{content:"➜ "}
+.th .scr{position:absolute;right:5%;top:24%;width:40%;height:54%;border-radius:8px;background:#26251f;border:1px solid rgba(255,255,255,.12)}
+.th .scr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22%;background:rgba(0,0,0,.25)}
+.th .scr::after{content:"";position:absolute;left:30%;right:12%;top:18%;height:8px;border-radius:4px;background:rgba(217,168,86,.65);box-shadow:0 18px 0 rgba(255,255,255,.14),0 34px 0 rgba(255,255,255,.1),0 50px 0 rgba(255,255,255,.1)}
+.th .logo{position:absolute;right:14px;top:12px;font-size:8.5px;font-weight:800;letter-spacing:.2em;color:#d9a856}
+.play{position:absolute;left:75%;top:51%;z-index:2;width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;transform:translate(-50%,-50%);box-shadow:0 10px 30px -8px rgba(0,0,0,.8);transition:transform .2s}
+.play svg{width:20px;height:20px;fill:#111;stroke:none;margin-left:3px}
+.watch{position:absolute;left:22px;bottom:16px;z-index:2;padding:6px 14px;border-radius:5px;background:#d9a856;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#111;text-transform:uppercase}
+.dur{position:absolute;right:12px;bottom:14px;z-index:2;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.72);font-size:11px;font-weight:700;color:#fff}
+.donebadge{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#1f8a5b;font-size:11px;font-weight:700;color:#fff}
+.donebadge svg{width:12px;height:12px;stroke-width:3}
+.newbadge{position:absolute;left:12px;top:12px;z-index:2;padding:3px 9px;border-radius:99px;background:#d9a856;font-size:10.5px;font-weight:800;color:#111;letter-spacing:.04em}
+.seen{position:absolute;left:0;right:0;bottom:0;z-index:2;height:4px;background:rgba(255,255,255,.2)}.seen i{display:block;height:100%;background:#d9a856}
+
+/* toolbar */
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar h3{margin:0;font-size:18px;letter-spacing:-.01em}
+.bar .sub{font-size:13px;color:var(--muted)}
+.search{position:relative;flex:1;min-width:240px;max-width:440px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{width:100%;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface);padding:0 14px 0 40px;outline:none;font-size:14px}
+.search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+.chip small{font-size:11px;color:var(--muted)}
+
+/* course cards */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+.course{display:flex;flex-direction:column;border-radius:18px;border:1px solid var(--border);background:var(--card);overflow:hidden;cursor:pointer;text-align:left;box-shadow:var(--shadow);transition:transform .18s,border-color .18s;animation:up .35s ease both;padding:0}
+.course:hover{transform:translateY(-4px);border-color:rgba(217,168,86,.45)}
+.cover{position:relative;height:132px;background:#1a1917;border-top:3px solid var(--tint);overflow:hidden}
+.cover .big{position:absolute;left:18px;top:18px;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:rgba(0,0,0,.35);backdrop-filter:blur(4px);color:#d9a856;border:1px solid rgba(217,168,86,.35)}
+.cover .big svg{width:24px;height:24px}
+.cover .stack{position:absolute;right:16px;bottom:-14px;display:flex}
+.cover .stack span{width:96px;height:62px;border-radius:9px;border:2px solid rgba(255,255,255,.12);background:#26251f;box-shadow:0 14px 26px -14px #000;margin-left:-46px;position:relative;overflow:hidden}
+.cover .stack span::after{content:"";position:absolute;left:14%;right:14%;top:24%;height:6px;border-radius:3px;background:rgba(217,168,86,.6);box-shadow:0 12px 0 rgba(255,255,255,.12)}
+.cover .stack span:nth-child(2){transform:translateY(-10px) rotate(-4deg)}
+.cover .stack span:nth-child(3){transform:translateY(-20px) rotate(-8deg)}
+.cover .tag{position:absolute;left:18px;bottom:14px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;letter-spacing:.04em}
+.cover .tag.new{background:#d9a856;color:#111}.cover .tag.done{background:#1f8a5b;color:#fff}.cover .tag.prog{background:rgba(0,0,0,.55);color:#fff}
+.cbody{padding:16px 18px 18px;display:grid;gap:10px;flex:1}
+.cbody b{font-size:16.5px}
+.cbody p{margin:0;font-size:13px;color:var(--text2);line-height:1.5;min-height:39px}
+.cmeta{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.cmeta span{display:inline-flex;align-items:center;gap:5px}
+.cprog{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.cprog .pb{flex:1;height:6px;border-radius:99px;background:var(--border);overflow:hidden}.cprog .pb i{display:block;height:100%;border-radius:99px;background:var(--gold)}
+.cfoot{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px dashed var(--border)}
+.cfoot .go{font-size:13px;font-weight:700;color:var(--gold-ink);display:inline-flex;align-items:center;gap:6px}
+
+/* video cards (like the reference) */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.vcard{display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--border);background:var(--surface);overflow:hidden;cursor:pointer;text-align:left;padding:0;box-shadow:var(--shadow);transition:transform .18s,border-color .18s,box-shadow .18s;animation:up .35s ease both}
+.vcard:hover{transform:translateY(-4px);border-color:rgba(217,168,86,.45)}
+.vcard:hover .play{transform:translate(-50%,-50%) scale(1.1)}
+.vthumb{position:relative;aspect-ratio:16/9}
+.vbody{padding:14px 16px 16px;display:grid;gap:8px}
+.vbody .r1{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.vbody b{font-size:16px;font-weight:600;line-height:1.35}
+.vbody small{flex:none;font-size:11.5px;color:var(--muted);padding-top:3px;white-space:nowrap}
+.vbody p{margin:0;font-size:13px;color:var(--text2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vbody .tags{display:flex;gap:6px;flex-wrap:wrap}
+.vbody .tags span{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--alt);color:var(--muted);border:1px solid var(--border)}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(300px,1fr);gap:18px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.rail>*{scroll-snap-align:start}
+.rail::-webkit-scrollbar{height:6px}.rail::-webkit-scrollbar-thumb{background:var(--border2);border-radius:9px}
+
+/* course page */
+.crumb{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.crumb button{border:0;background:none;color:var(--muted);cursor:pointer;padding:0}
+.crumb button:hover{color:var(--text);text-decoration:underline}
+.crumb b{color:var(--text)}
+.chead{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:26px;border-radius:20px;border:1px solid var(--border);background:var(--card);border-left:4px solid var(--tint);box-shadow:var(--shadow);overflow:hidden;animation:up .3s ease}
+.chead .big{width:70px;height:70px;border-radius:18px;display:grid;place-items:center;background:rgba(0,0,0,.3);color:#d9a856;border:1px solid rgba(217,168,86,.35)}
+:root[data-theme="light"] .chead .big{background:var(--gold-soft)}
+.chead .big svg{width:32px;height:32px}
+.chead h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+.chead p{margin:0 0 12px;color:var(--text2);font-size:14px;max-width:620px}
+.chead .facts{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.chead .facts span{display:inline-flex;align-items:center;gap:6px}
+.ring{--p:0%;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) 0 var(--p),var(--border) var(--p) 100%)}
+.ring b{width:74px;height:74px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center;font-size:18px;line-height:1.05}
+.ring b small{display:block;font-size:10px;color:var(--muted);font-weight:600}
+.cside{display:grid;justify-items:center;gap:12px}
+
+/* modal player = the small window */
+.veil.still,.veil.still .win{animation:none}
+.veil{position:fixed;inset:0;z-index:80;background:rgba(5,5,7,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;animation:up .2s ease}
+.win{width:min(1100px,100%);max-height:calc(100vh - 40px);display:grid;grid-template-columns:minmax(0,1fr) 320px;border-radius:20px;overflow:hidden;background:var(--surface);border:1px solid var(--border2);box-shadow:0 40px 80px -30px #000;animation:pop .25s ease}
+.wmain{display:flex;flex-direction:column;min-width:0;overflow:auto}
+.vid{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer}
+.vid .slide{position:absolute;inset:0;display:grid;place-items:center;padding:8%;color:#fff;text-align:center}
+.vid .slide h4{margin:8px 0 6px;font-size:26px}
+.vid .slide p{margin:0;color:rgba(255,255,255,.7)}
+.vid .cap{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);max-width:80%;padding:6px 12px;border-radius:6px;background:rgba(0,0,0,.78);font-size:14px;color:#fff;text-align:center}
+.ctrl{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#141417;color:#f2eee6;font-size:12px}
+.ctrl button{border:0;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
+.ctrl button svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.ctrl .tr{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.ctrl .tr i{display:block;height:100%;background:#d9a856}
+.winfo{padding:18px 20px;display:grid;gap:14px}
+.winfo .r{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.winfo h3{margin:4px 0 0;font-size:20px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:flex;gap:11px;font-size:13.5px;line-height:1.5;counter-increment:s}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink);font-weight:800;font-size:12px}
+.steps li span{color:var(--muted)}
+.help{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--border);font-size:13px}
+.help button{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--border2);background:var(--surface);cursor:pointer;font-weight:600}
+.help button.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.wside{border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:var(--surface2)}
+.wside .h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.wside .h b{flex:1;font-size:14px}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.plist{overflow:auto;padding:8px;display:grid;gap:4px}
+.pi{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid transparent;cursor:pointer;background:none;text-align:left}
+.pi:hover{background:var(--alt)}
+.pi.on{border-color:rgba(217,168,86,.45);background:var(--gold-soft)}
+.pi .mt{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden}
+.pi .mt .th .tx,.pi .mt .th .scr,.pi .mt .th .logo{display:none}
+.pi .mt .ix{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13px;z-index:2}
+.pi .mt .ok{position:absolute;inset:0;display:grid;place-items:center;background:rgba(31,138,91,.75);z-index:3}
+.pi .mt .ok svg{color:#fff;stroke-width:3}
+.pi b{display:block;font-size:13px;line-height:1.35}
+.pi small{font-size:11.5px;color:var(--muted)}
+.wside .f{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.wside .f .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:600;z-index:100;transition:all .3s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{padding:50px;text-align:center;color:var(--muted);border:1px dashed var(--border2);border-radius:16px}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+
+@media (max-width:1150px){.hero{grid-template-columns:1fr}.win{grid-template-columns:1fr}.wside{border-left:0;border-top:1px solid var(--border);max-height:300px}.chead{grid-template-columns:auto minmax(0,1fr)}.cside{grid-column:1/-1;justify-items:start;grid-auto-flow:column;align-items:center}}
+@media (max-width:860px){.app{grid-template-columns:1fr}.side{display:none}.page{padding:16px 16px 70px}.top{padding:0 16px}.chead{grid-template-columns:1fr}.vgrid,.cgrid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8zM5 19V5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8zM19 5v14"/></symbol>
+</svg>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const fill = (n) => `<svg><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+let tT; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2400); };
+
+/* Sample of what the admin added (Admin → Tutorials). */
+const COURSES = [
+  { id: "start", title: "Get started", icon: "rocket", tint: "#d9a856", blurb: "Set up your brand, get verified and add credits — everything for day one." },
+  { id: "camp", title: "Run a campaign", icon: "mega", tint: "#e08a4a", blurb: "Post a brief, find the right creators and pick the best applications." },
+  { id: "work", title: "Work with creators", icon: "chat", tint: "#b9a06a", blurb: "Agree a price, sign the agreement and approve the content." },
+  { id: "ai", title: "Grow with AI", icon: "spark", tint: "#f2c14e", blurb: "Make posts in seconds and run your marketing on autopilot." },
+  { id: "pay", title: "Payments & billing", icon: "wallet", tint: "#a8865a", blurb: "Pay creators safely and download every invoice." },
+];
+const V = (id, course, title, sub, dur, date, steps, isNew) => ({ id, course, title, sub, dur, date, steps, isNew });
+const VIDEOS = [
+  V("v1", "start", "Welcome to BrandGills — a 3-minute tour", "Your dashboard at a glance", 190, "28 Oct 2026", [["Your dashboard", "See campaigns, spend and creator activity."], ["Find creators", "Discovery and campaigns bring creators to you."], ["Pay safely", "Money is held until you approve."]]),
+  V("v2", "start", "How to set up your brand profile", "Logo, website, categories", 140, "28 Oct 2026", [["Open Brand Profile", "In the sidebar."], ["Add your details", "Logo, website, categories."], ["Save", "Creators see it on every campaign."]]),
+  V("v3", "start", "How to get your brand verified", "Upload your trade licence", 110, "29 Oct 2026", [["Open Verification", "Upload your trade licence."], ["Add the contact person", "ID and phone."], ["Wait for approval", "Usually within one working day."]]),
+  V("v4", "start", "How to add credits to your wallet", "Top up in one click", 95, "30 Oct 2026", [["Open Wallet & Credits", "See your balance."], ["Choose an amount", "Or pick a plan."], ["Pay", "Card payments show up instantly."]]),
+  V("v5", "camp", "How to create your first campaign", "Brief, budget, who can apply", 185, "01 Nov 2026", [["Choose the type", "Paid, barter or event."], ["Write the brief", "What you want and your budget."], ["Set who can apply", "Followers, niche and city."], ["Publish", "Creators get notified."]], true),
+  V("v6", "camp", "How to review creator applications", "Compare and shortlist", 160, "01 Nov 2026", [["Open applications", "Every creator who applied."], ["Compare", "Reach, engagement and price."], ["Decide", "Shortlist, chat or accept."]], true),
+  V("v7", "camp", "How to find creators with Discovery", "Filters that matter", 135, "02 Nov 2026", [["Open Creator Discovery", "Search every creator."], ["Filter", "Niche, city, followers."], ["Invite", "Save to a list or invite."]], true),
+  V("v8", "camp", "How to invite a creator to your campaign", "A direct invitation", 120, "02 Nov 2026", [["Open the creator", "From Discovery."], ["Press Invite", "Pick the campaign."], ["Track it", "See when they reply."]], true),
+  V("v9", "work", "How to chat and agree on a price", "Offers stay on record", 120, "25 Oct 2026", [["Open the chat", "Every collaboration has one."], ["Send an offer", "Counter-offers stay in the chat."], ["Accept", "The price goes into the agreement."]]),
+  V("v10", "work", "How to sign an agreement", "Sign online in seconds", 105, "25 Oct 2026", [["Review the terms", "Deliverables, dates, price."], ["Sign", "Both sides sign online."], ["Payment is held", "Until you approve the work."]]),
+  V("v11", "work", "How to approve deliverables", "Comment, approve, pay", 150, "26 Oct 2026", [["Open Deliverables", "See what was submitted."], ["Ask for changes", "Comment on the post."], ["Approve", "The creator is paid automatically."]]),
+  V("v12", "ai", "How to make posts with AI Content Studio", "From idea to post", 200, "31 Oct 2026", [["Describe the post", "Product, offer, tone."], ["Pick a design", "AI makes options."], ["Download", "Or schedule it."]]),
+  V("v13", "pay", "How to pay creators and download invoices", "Every rupee on record", 130, "27 Oct 2026", [["Open Payments", "Every payment."], ["Download invoices", "One click, PDF."], ["Billing", "Your plan and card."]]),
+];
+const S = { view: "home", course: null, filter: "all", q: "", theme: "dark", modal: null, playing: false, t: 0, liked: {} };
+const PROG = { v1: { done: true }, v2: { done: true }, v3: { done: true }, v6: { pos: 102 } };
+const byCourse = (c) => VIDEOS.filter((v) => v.course === c);
+const st = (v) => (PROG[v.id]?.done ? "done" : PROG[v.id]?.pos ? "prog" : "new");
+const blurb = (v) => `In this video, you'll learn how to ${v.steps.map((s) => s[0].charAt(0).toLowerCase() + s[0].slice(1)).join(", ").replace(/, ([^,]*)$/, " and $1")}.`;
+
+/* pieces */
+const thumb = (v, tint) => `<div class="th" style="--tint:${tint}"><span class="tx"><span class="tt">${esc(v.title.replace(/^How to /i, ""))}</span><span class="st">${esc(v.sub)}</span></span><span class="scr"></span><span class="logo">BRANDGILLS LEARN</span></div>`;
+function vcard(v, i = 0) {
+  const c = COURSES.find((x) => x.id === v.course), s = st(v), p = PROG[v.id];
+  return `<button class="vcard" data-play="${v.id}" style="animation-delay:${i * 40}ms">
+    <div class="vthumb">${thumb(v, c.tint)}
+      <span class="play">${fill("play")}</span>
+      <span class="watch">${s === "done" ? "Watch again" : s === "prog" ? "Continue" : "Watch now"}</span>
+      <span class="dur">${fmt(v.dur)}</span>
+      ${s === "done" ? `<span class="donebadge">${ic("check")} Done</span>` : v.isNew ? `<span class="newbadge">NEW</span>` : ""}
+      ${s === "prog" ? `<span class="seen"><i style="width:${(p.pos / v.dur) * 100}%"></i></span>` : ""}
+    </div>
+    <div class="vbody"><div class="r1"><b>${esc(v.title)}${/^how to /i.test(v.title) ? "?" : ""}</b><small>${v.date}</small></div><p>${esc(blurb(v))}</p>
+      <div class="tags"><span>${esc(c.title)}</span><span>${v.steps.length} steps</span></div></div>
+  </button>`;
+}
+function courseCard(c, i) {
+  const vs = byCourse(c.id), d = vs.filter((v) => st(v) === "done").length, mins = Math.round(vs.reduce((n, v) => n + v.dur, 0) / 60), any = vs.some((v) => st(v) !== "new"), isNew = vs.some((v) => v.isNew);
+  const tag = d === vs.length ? `<span class="tag done">✓ COMPLETED</span>` : any ? `<span class="tag prog">${d} of ${vs.length} done</span>` : isNew ? `<span class="tag new">NEW</span>` : "";
+  return `<button class="course" data-course="${c.id}" style="animation-delay:${i * 50}ms">
+    <div class="cover" style="--tint:${c.tint}"><span class="big">${ic(c.icon)}</span><span class="stack"><span></span><span></span><span></span></span>${tag}</div>
+    <div class="cbody"><b>${esc(c.title)}</b><p>${esc(c.blurb)}</p>
+      <div class="cmeta"><span>${ic("video")} ${vs.length} videos</span><span>${ic("clock")} ${mins} min</span></div>
+      <div class="cprog"><span class="pb"><i style="width:${(d / vs.length) * 100}%"></i></span>${Math.round((d / vs.length) * 100)}%</div>
+      <div class="cfoot"><span class="tu">${d === vs.length ? "Watch again anytime" : any ? "Pick up where you left off" : "Start in 1 click"}</span><span class="go">${d === vs.length ? "Review" : any ? "Continue" : "Start"} ${ic("arrow")}</span></div>
+    </div></button>`;
+}
+
+/* views */
+function home() {
+  const done = VIDEOS.filter((v) => st(v) === "done").length, mins = Math.round(VIDEOS.filter((v) => st(v) === "done").reduce((n, v) => n + v.dur, 0) / 60);
+  const cont = VIDEOS.find((v) => st(v) === "prog") || VIDEOS.find((v) => st(v) === "new");
+  const cc = COURSES.find((c) => c.id === cont.course);
+  const q = S.q.trim().toLowerCase();
+  const results = q ? VIDEOS.filter((v) => (v.title + " " + v.steps.flat().join(" ")).toLowerCase().includes(q)) : null;
+  const filtered = COURSES.filter((c) => {
+    const vs = byCourse(c.id), d = vs.filter((v) => st(v) === "done").length;
+    return S.filter === "all" || (S.filter === "prog" && d < vs.length && vs.some((v) => st(v) !== "new")) || (S.filter === "done" && d === vs.length) || (S.filter === "new" && !vs.some((v) => st(v) !== "new"));
+  });
+  const count = (f) => COURSES.filter((c) => { const vs = byCourse(c.id), d = vs.filter((v) => st(v) === "done").length; return f === "prog" ? d < vs.length && vs.some((v) => st(v) !== "new") : f === "done" ? d === vs.length : !vs.some((v) => st(v) !== "new"); }).length;
+  return `<div class="page">
+    <section class="hero">
+      <div style="position:relative;z-index:1"><span class="eyebrow">BrandGills Learn</span><h2>Welcome back, Noor Café 👋</h2><p>Short videos that show you exactly how to use BrandGills. Most take under 3 minutes — watch, then press “Try it now”.</p>
+        <div class="stats">
+          <div class="stat"><span class="ic">${ic("video")}</span><div><b>${done}/${VIDEOS.length}</b><small>videos watched</small></div></div>
+          <div class="stat"><span class="ic">${ic("clock")}</span><div><b>${mins} min</b><small>time learning</small></div></div>
+          <div class="stat"><span class="ic">${ic("trophy")}</span><div><b>${COURSES.filter((c) => byCourse(c.id).every((v) => st(v) === "done")).length}</b><small>courses completed</small></div></div>
+        </div>
+        <div class="row"><button class="btn gold" data-play="${cont.id}">${ic("play")} ${PROG[cont.id]?.pos ? "Continue watching" : "Start watching"}</button><button class="btn" data-scroll>Browse all courses</button></div></div>
+      <div class="cw" data-play="${cont.id}">${thumb(cont, cc.tint)}<span class="play">${fill("play")}</span><span class="lbl"><i></i>${PROG[cont.id]?.pos ? "Continue watching" : "Up next"}</span>
+        <div class="meta"><small>${esc(cc.title)}</small><b>${esc(cont.title)}</b><div class="pbar"><i style="width:${PROG[cont.id]?.pos ? (PROG[cont.id].pos / cont.dur) * 100 : 0}%"></i></div><div class="r"><span>${PROG[cont.id]?.pos ? `${fmt(PROG[cont.id].pos)} of ${fmt(cont.dur)}` : fmt(cont.dur)}</span><b>${PROG[cont.id]?.pos ? "Resume" : "Play"} →</b></div></div></div>
+    </section>
+
+    <div class="bar"><label class="search">${ic("search")}<input data-q value="${esc(S.q)}" placeholder="Search every video — e.g. “campaign”, “invoice”" aria-label="Search videos"></label>
+      ${results ? "" : `<div class="chips">${[["all", "All courses", COURSES.length], ["prog", "In progress", count("prog")], ["new", "Not started", count("new")], ["done", "Completed", count("done")]].map(([k, n, c]) => `<button class="chip${S.filter === k ? " on" : ""}" data-filter="${k}">${n} <small>${c}</small></button>`).join("")}</div>`}</div>
+
+    ${results ? `<div class="bar"><h3>${results.length} video${results.length === 1 ? "" : "s"} for “${esc(S.q)}”</h3><span class="sp"></span><button class="btn sm" data-clear>Clear search</button></div>
+      ${results.length ? `<div class="vgrid">${results.map(vcard).join("")}</div>` : `<div class="empty"><b>Nothing found</b>Try another word, or browse the courses.</div>`}`
+    : `<div class="bar" id="courses"><h3>Your courses</h3><span class="sub">${COURSES.length} courses · ${VIDEOS.length} videos</span></div>
+      ${filtered.length ? `<div class="cgrid">${filtered.map(courseCard).join("")}</div>` : `<div class="empty"><b>No courses here</b>Pick another filter.</div>`}
+      <div class="bar"><h3>✨ New this week</h3><span class="sub">Fresh videos added by the BrandGills team</span></div>
+      <div class="rail">${VIDEOS.filter((v) => v.isNew).map(vcard).join("")}</div>`}
+  </div>`;
+}
+function coursePage() {
+  const c = COURSES.find((x) => x.id === S.course), vs = byCourse(c.id), d = vs.filter((v) => st(v) === "done").length, mins = Math.round(vs.reduce((n, v) => n + v.dur, 0) / 60);
+  const list = vs.filter((v) => S.filter === "all" || st(v) === S.filter || (S.filter === "new" && st(v) === "new"));
+  const next = vs.find((v) => st(v) === "prog") || vs.find((v) => st(v) === "new") || vs[0];
+  return `<div class="page">
+    <nav class="crumb"><button data-home>Learn</button>${ic("chev")}<b>${esc(c.title)}</b></nav>
+    <section class="chead" style="--tint:${c.tint}">
+      <span class="big">${ic(c.icon)}</span>
+      <div><span class="eyebrow">Course</span><h2>${esc(c.title)}</h2><p>${esc(c.blurb)}</p>
+        <div class="facts"><span>${ic("video")} ${vs.length} videos</span><span>${ic("clock")} ${mins} min total</span><span>${ic("check")} ${d} done</span></div></div>
+      <div class="cside"><span class="ring" style="--p:${(d / vs.length) * 100}%"><b>${Math.round((d / vs.length) * 100)}%<small>complete</small></b></span>
+        <button class="btn gold" data-play="${next.id}">${ic("play")} ${d === vs.length ? "Watch again" : d || PROG[next.id]?.pos ? "Continue" : "Start course"}</button></div>
+    </section>
+    <div class="bar"><h3>All videos in this course</h3><span class="sp"></span>
+      <div class="chips">${[["all", "All", vs.length], ["new", "Not started", vs.filter((v) => st(v) === "new").length], ["prog", "In progress", vs.filter((v) => st(v) === "prog").length], ["done", "Done", d]].map(([k, n, n2]) => `<button class="chip${S.filter === k ? " on" : ""}" data-filter="${k}">${n} <small>${n2}</small></button>`).join("")}</div></div>
+    ${list.length ? `<div class="vgrid">${list.map(vcard).join("")}</div>` : `<div class="empty"><b>No videos here</b>Pick another filter.</div>`}
+  </div>`;
+}
+function modal() {
+  const v = VIDEOS.find((x) => x.id === S.modal), c = COURSES.find((x) => x.id === v.course), vs = byCourse(c.id), i = vs.indexOf(v);
+  const step = Math.min(v.steps.length - 1, Math.floor((S.t / v.dur) * v.steps.length));
+  return `<div class="veil${S.fresh ? "" : " still"}" data-veil><div class="win" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
+    <div class="wmain">
+      <div class="vid" data-toggle>
+        <div class="th" style="--tint:${c.tint}">${S.t ? "" : `<span class="tx"><span class="tt">${esc(v.title.replace(/^How to /i, ""))}</span><span class="st">${esc(v.sub)}</span></span><span class="scr"></span><span class="logo">BRANDGILLS LEARN</span>`}</div>
+        ${S.t ? `<div class="slide"><div><span class="eyebrow">Step ${step + 1} of ${v.steps.length}</span><h4>${esc(v.steps[step][0])}</h4><p>${esc(v.steps[step][1])}</p></div></div>` : ""}
+        ${S.playing ? `<span class="cap">${esc(v.steps[step][1])}</span>` : `<span class="play">${fill("play")}</span>`}
+      </div>
+      <div class="ctrl"><button data-toggle aria-label="Play or pause">${fill(S.playing ? "pause" : "play")}</button><span>${fmt(S.t)} / ${fmt(v.dur)}</span><span class="tr"><i style="width:${(S.t / v.dur) * 100}%"></i></span><span>CC</span></div>
+      <div class="winfo">
+        <div class="r"><div><span class="eyebrow">${esc(c.title)} · Video ${i + 1} of ${vs.length}</span><h3>${esc(v.title)}</h3></div><button class="btn gold sm" data-try>Try it now ${ic("arrow")}</button></div>
+        <ol class="steps">${v.steps.map((s) => `<li><div><b>${esc(s[0])}</b> <span>— ${esc(s[1])}</span></div></li>`).join("")}</ol>
+        <div class="help">Was this helpful? <button data-like="up" class="${S.liked[v.id] === "up" ? "on" : ""}">👍 Yes</button><button data-like="down" class="${S.liked[v.id] === "down" ? "on" : ""}">👎 No</button></div>
+      </div>
+    </div>
+    <aside class="wside">
+      <div class="h"><b>In this course · ${vs.length}</b><button class="x" data-close aria-label="Close">${ic("x")}</button></div>
+      <div class="plist">${vs.map((x, k) => `<button class="pi${x.id === v.id ? " on" : ""}" data-pick="${x.id}"><span class="mt">${thumb(x, c.tint)}<span class="ix">${x.id === v.id && S.playing ? "▶" : k + 1}</span>${st(x) === "done" ? `<span class="ok">${ic("check")}</span>` : ""}</span><span><b>${esc(x.title)}</b><small>${fmt(x.dur)}${st(x) === "prog" ? " · in progress" : st(x) === "done" ? " · done" : ""}</small></span></button>`).join("")}</div>
+      <div class="f"><button class="btn sm" data-step="-1" ${i === 0 ? "disabled" : ""}>${ic("prev")} Previous</button><button class="btn sm gold" data-step="1" ${i === vs.length - 1 ? "disabled" : ""}>Next ${ic("next")}</button></div>
+    </aside></div></div>`;
+}
+
+/* render */
+let timer = null;
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  $("#root").innerHTML = `<div class="app">
+    <aside class="side"><div class="brand"><img class="d" src="/brand/logo-light-text.png" alt="BrandGills AI"><img class="l" src="/brand/logo-dark-text.png" alt="BrandGills AI"><small>BRAND PORTAL</small></div>
+      <div class="nsec">Overview</div><div class="nitem">${ic("grid")}Dashboard</div>
+      <div class="nsec">Campaigns</div><div class="nitem">${ic("mega")}Create Campaign</div><div class="nitem">${ic("search")}Creator Discovery</div><div class="nitem">${ic("chat")}Collaborations</div>
+      <div class="nsec">Finance</div><div class="nitem">${ic("wallet")}Wallet & Credits</div>
+      <div class="nsec">Help</div><div class="nitem on">${ic("video")}Learn<span class="new">NEW</span></div><div class="nitem">${ic("chat")}Help & Support</div></aside>
+    <main><div class="top"><h1>Learn</h1><span class="sp"></span><button class="tbtn" data-theme-t>${ic(S.theme === "dark" ? "sun" : "moon")} ${S.theme === "dark" ? "Light" : "Dark"}</button></div>
+      ${S.view === "home" ? home() : coursePage()}</main></div>
+    ${S.modal ? modal() : ""}`;
+  bind();
+}
+function rerender(keep) {
+  const y = scrollY, a = document.activeElement, focusQ = a?.dataset?.q !== undefined, pos = a?.selectionStart;
+  render(); scrollTo(0, y);
+  if (keep && focusQ) { const q = $("[data-q]"); q.focus(); q.setSelectionRange(pos, pos); }
+}
+function openVideo(id) { S.fresh = true; S.modal = id; const p = PROG[id]; S.t = p?.pos && !p.done ? p.pos : 0; S.playing = false; clearInterval(timer); rerender(); }
+function close() { if (S.modal && S.t && !PROG[S.modal]?.done) PROG[S.modal] = { pos: S.t }; S.modal = null; S.playing = false; clearInterval(timer); rerender(); }
+function bind() {
+  $$("[data-course]").forEach((b) => (b.onclick = () => { S.view = "course"; S.course = b.dataset.course; S.filter = "all"; render(); scrollTo(0, 0); }));
+  $$("[data-home]").forEach((b) => (b.onclick = () => { S.view = "home"; S.filter = "all"; render(); scrollTo(0, 0); }));
+  $$("[data-play]").forEach((b) => (b.onclick = () => openVideo(b.dataset.play)));
+  $$("[data-filter]").forEach((b) => (b.onclick = () => { S.filter = b.dataset.filter; rerender(); }));
+  $$("[data-scroll]").forEach((b) => (b.onclick = () => $("#courses")?.scrollIntoView({ behavior: "smooth" })));
+  $$("[data-clear]").forEach((b) => (b.onclick = () => { S.q = ""; rerender(); }));
+  const q = $("[data-q]"); if (q) q.oninput = () => { S.q = q.value; rerender(true); };
+  $("[data-theme-t]").onclick = () => { S.theme = S.theme === "dark" ? "light" : "dark"; rerender(); };
+  if (S.modal) bindModal();
+  S.fresh = false;
+}
+/* While a video plays only the window is redrawn, so the page behind stays still. */
+function redrawModal() {
+  const old = $("[data-veil]");
+  if (!old) return rerender();
+  const scroll = old.querySelector(".plist")?.scrollTop ?? 0, info = old.querySelector(".wmain")?.scrollTop ?? 0;
+  old.outerHTML = modal();
+  const nw = $("[data-veil]");
+  if (nw.querySelector(".plist")) nw.querySelector(".plist").scrollTop = scroll;
+  if (nw.querySelector(".wmain")) nw.querySelector(".wmain").scrollTop = info;
+  bindModal();
+}
+function bindModal() {
+  $("[data-veil]").onclick = (e) => { if (e.target.dataset.veil !== undefined) close(); };
+  $("[data-close]").onclick = close;
+  $$("[data-toggle]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); togglePlay(); }));
+  $$("[data-pick]").forEach((b) => (b.onclick = () => openVideo(b.dataset.pick)));
+  $$("[data-step]").forEach((b) => (b.onclick = () => { const v = VIDEOS.find((x) => x.id === S.modal), vs = byCourse(v.course), n = vs[vs.indexOf(v) + Number(b.dataset.step)]; if (n) openVideo(n.id); }));
+  $$("[data-like]").forEach((b) => (b.onclick = () => { S.liked[S.modal] = b.dataset.like; redrawModal(); toast(b.dataset.like === "up" ? "Thanks — glad it helped!" : "Thanks — we'll improve this video."); }));
+  $("[data-try]").onclick = () => toast("Opens the page in the Brand portal");
+}
+function togglePlay() {
+  S.playing = !S.playing; clearInterval(timer);
+  if (S.playing) timer = setInterval(() => {
+    const v = VIDEOS.find((x) => x.id === S.modal); if (!v) return clearInterval(timer);
+    S.t = Math.min(v.dur, S.t + 6);
+    if (S.t >= v.dur) { S.playing = false; clearInterval(timer); PROG[v.id] = { done: true }; toast(`Done — “${v.title}”`); }
+    redrawModal();
+  }, 250);
+  redrawModal();
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.modal) close(); });
+render();
+</script>
+</body>
+</html>

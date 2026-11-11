@@ -1,0 +1,79 @@
+/* Temporary prototype — "Add a sales agent" as one full form (agent-form.tsx). Theme tokens. */
+
+.agf-wrap { --l1: #4f7fe8; --l2: #22a874; --l3: #9b6ae6; position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(5, 10, 18, 0.6); backdrop-filter: blur(3px); animation: stx-fade 0.15s ease-out; }
+.agf { width: min(1180px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.8); animation: stx-pop 0.2s ease-out; }
+.agf-head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 26px 18px; border-bottom: 1px solid var(--color-border); background: radial-gradient(420px 160px at 0% 0%, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 70%), var(--color-surface); }
+.agf-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-gold); }
+.agf-head h2 { margin: 6px 0 4px; font-size: 22px; letter-spacing: -0.01em; }
+.agf-head p { margin: 0; max-width: 640px; font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; }
+.agf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
+.agf-main { overflow: auto; display: grid; align-content: start; gap: 14px; padding: 20px 22px 24px; }
+.agf-sec { border-radius: 14px; border: 1px solid var(--color-border); background: var(--color-surface-alt); }
+.agf-sec > header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--color-border); }
+.agf-sec-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--color-gold); background: var(--color-gold-soft); }
+.agf-sec h4 { margin: 0; font-size: 14px; color: var(--color-text); }
+.agf-sec header small { font-size: 12px; color: var(--color-muted); }
+.agf-sec-body { padding: 14px 16px 16px; }
+.agf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.agf-grid.three { grid-template-columns: repeat(3, 1fr); }
+.agf-grid .span-2 { grid-column: span 2; }
+.agf-grid .span-3 { grid-column: 1 / -1; }
+.agf .field { margin: 0; }
+.agf .field input, .agf .field select, .agf .field textarea { width: 100%; background: var(--color-surface); }
+.agf .field .is-err { border-color: var(--color-danger) !important; box-shadow: 0 0 0 3px var(--color-danger-bg) !important; }
+.agf-err { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--color-danger); }
+.agf-person { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+.agf-photo { position: relative; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; overflow: hidden; color: var(--color-gold); background: var(--color-gold-soft) center / cover no-repeat; border: 2px dashed color-mix(in srgb, var(--color-gold) 55%, transparent); }
+.agf-photo b { font-size: 26px; }
+.agf-photo span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 0 5px; text-align: center; font-size: 10.5px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.45); }
+.agf-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface); }
+.agf-seg button { padding: 7px 6px; border: 0; border-radius: 7px; background: none; color: var(--color-muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.agf-seg button.on { color: var(--color-on-accent); background: linear-gradient(135deg, var(--color-gold-light), var(--color-gold)); }
+.agf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.agf-chips button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.agf-chips button.on { color: var(--color-gold); border-color: color-mix(in srgb, var(--color-gold) 60%, transparent); background: var(--color-gold-soft); }
+.agf-kyc { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; color: var(--color-text-secondary); border: 1px dashed color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.agf-kyc svg { color: var(--color-gold); flex: none; margin-top: 2px; }
+.agf-kyc b { color: var(--color-text); }
+
+.agf-side { overflow: auto; display: grid; align-content: start; gap: 12px; padding: 20px 20px 24px; border-left: 1px solid var(--color-border); background: linear-gradient(180deg, color-mix(in srgb, var(--color-gold) 5%, var(--color-surface)), var(--color-surface)); }
+.agf-card { display: grid; gap: 12px; padding: 16px; border-radius: 14px; border: 1px solid var(--color-border); background: var(--color-surface); }
+.agf-card h5 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+.agf-preview { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.agf-av { width: 72px; height: 72px; margin-bottom: 6px; display: grid; place-items: center; border-radius: 50%; font-size: 22px; font-weight: 800; color: #fff; background-position: center; background-size: cover; box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-gold) 22%, transparent); }
+.agf-av.lvl-1 { background-color: var(--l1); }
+.agf-av.lvl-2 { background-color: var(--l2); }
+.agf-av.lvl-3 { background-color: var(--l3); }
+.agf-preview b { font-size: 16px; color: var(--color-text); }
+.agf-preview small { font-size: 12px; color: var(--color-muted); overflow-wrap: anywhere; }
+.agf-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 6px; }
+.agf-tags .stx-lvl.lvl-1 { background: var(--l1); }
+.agf-tags .stx-lvl.lvl-2 { background: var(--l2); }
+.agf-tags .stx-lvl.lvl-3 { background: var(--l3); }
+.agf-tag { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--color-text-secondary); background: var(--color-surface-alt); border: 1px solid var(--color-border); }
+.agf-progress { display: grid; gap: 6px; font-size: 12px; color: var(--color-muted); }
+.agf-progress b { color: var(--color-text); }
+.agf-progress > i { display: block; height: 6px; border-radius: 6px; background: var(--color-border); overflow: hidden; }
+.agf-progress > i > i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--color-gold), var(--color-gold-light)); transition: width 0.25s; }
+.agf-facts { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--color-border); font-size: 12.5px; }
+.agf-facts dt { color: var(--color-muted); }
+.agf-facts dd { margin: 0; text-align: right; font-weight: 600; color: var(--color-text); }
+.agf-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.agf-next li { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--color-text-secondary); }
+.agf-next li span { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--color-gold); background: var(--color-gold-soft); }
+.agf-next p { margin: 0; line-height: 1.45; }
+.agf-next b { color: var(--color-text); }
+.agf-actions { display: grid; gap: 8px; }
+.agf-sent { overflow: auto; padding: 20px 26px 24px; }
+
+@media (max-width: 980px) {
+  .agf-body { grid-template-columns: 1fr; overflow: auto; }
+  .agf-main, .agf-side { overflow: visible; }
+  .agf-side { border-left: 0; border-top: 1px solid var(--color-border); }
+}
+@media (max-width: 640px) {
+  .agf-grid, .agf-grid.three { grid-template-columns: 1fr; }
+  .agf-grid .span-2, .agf-grid .span-3 { grid-column: auto; }
+  .agf-person { grid-template-columns: minmax(0, 1fr); }
+  .agf-photo { justify-self: center; }
+}

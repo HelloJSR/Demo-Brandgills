@@ -35,6 +35,7 @@ import "./admin-chats.css";
 import "./portfolio-showcase.css";
 import "./profile-health-banner.css";
 import "./audience-chart.css";
+import "./deliverables-builder.css";
 import "./verified-badge.css";
 import "./discovery-card.css";
 import "./date-range.css";

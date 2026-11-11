@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070708;--panel:#111113;--panel-grad:linear-gradient(160deg,#201d1a,#111113 75%);--field:#101012;--alt:#1a1a1d;--line:#26262b;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b7b2;--muted:#8e8f89;--gold:#b99a5e;--tile:rgba(185,154,94,.18);--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-shadow:none;--ok:#4ade80;--ok-bg:rgba(34,197,94,.14);--off:#a1a1aa;--off-bg:rgba(255,255,255,.07);--err:#e2685c}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel-grad:#fff;--field:#fff;--alt:#f4f4f5;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#8f6a1a;--tile:linear-gradient(145deg,#303035,#18181b 52%,#060607);--on-bg:radial-gradient(rgba(255,255,255,.07) .8px,transparent 1px) 0 0/4px 4px,linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--on-line:transparent;--on-shadow:0 8px 18px -8px rgba(34,34,36,.45),inset 0 -2px 0 #d9a856;--ok:#15803d;--ok-bg:#dcfce7;--off:#52525b;--off-bg:#ececee;--err:#c0392b}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input{font:inherit;color:inherit}
+svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 28px 80px}
+.note{display:flex;gap:10px;align-items:center;padding:9px 14px;margin-bottom:20px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.note .sp{flex:1}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold);cursor:pointer;white-space:nowrap}
+.link:hover{text-decoration:underline}
+.link.danger{color:var(--err)}
+.link:disabled{color:var(--muted);cursor:not-allowed;text-decoration:none}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.sub{margin:6px 0 20px;font-size:13.5px;color:var(--muted);max-width:640px}
+.card{background:var(--panel-grad);border:1px solid var(--line);border-radius:12px;min-width:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.add{padding:16px 18px;margin-bottom:16px}
+.add label{display:block;margin-bottom:7px;font-size:13px;font-weight:600}
+.addrow{display:flex;gap:8px}
+input.text{flex:1;width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;background:var(--field);outline:0}
+input.text:focus{border-color:var(--gold)}
+input.text::placeholder{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:42px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;background:var(--field);font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn.pri{background:var(--on-bg);border-color:var(--on-line);color:#fff;box-shadow:var(--on-shadow)}
+.btn.pri svg{color:#d9b87a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:30px;padding:0 10px;font-size:12px;border-radius:8px}
+.msg{min-height:18px;margin-top:6px;font-size:12px;color:var(--muted)}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.tools{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tools .text{flex:1 1 200px;height:38px}
+.seg{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--on-bg);color:#fff;box-shadow:var(--on-shadow)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{flex:1;min-width:0}
+.row b{display:block;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.row small{font-size:11.5px;color:var(--muted)}
+.row.off b{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.pill.on{background:var(--ok-bg);color:var(--ok)}
+.pill.hid{background:var(--off-bg);color:var(--off)}
+.pill.new{background:var(--tile);color:var(--gold)}
+:root[data-theme="light"] .pill.new{background:#f1e7cc}
+.acts{display:flex;align-items:center;gap:12px}
+.list{max-height:560px;overflow-y:auto}
+.empty{padding:26px 16px;text-align:center;font-size:13px;color:var(--muted)}
+.edit{flex:1;display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.edit .text{height:36px;flex:1 1 180px}
+.edit .btn{min-height:36px}
+.edit small{flex-basis:100%}
+.preview{position:sticky;top:16px;padding:16px}
+.preview h3{margin:0;font-size:14px}
+.preview>p{margin:2px 0 12px;font-size:12px;color:var(--muted)}
+.drop{border:1px solid var(--line2);border-radius:12px;background:var(--panel);overflow:hidden}
+.drop .dsearch{padding:10px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.drop ul{list-style:none;margin:0;padding:4px 0;max-height:360px;overflow-y:auto}
+.drop li{padding:7px 12px;font-size:12.5px;font-weight:500}
+.drop li.last{color:var(--muted);border-top:1px solid var(--line);margin-top:4px;padding-top:9px}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.preview{position:static}}
+@media (max-width:620px){.wrap{padding:16px 12px 60px}h1{font-size:22px}.note{flex-wrap:wrap}.row{flex-wrap:wrap;padding:12px}.row .nm{flex-basis:calc(100% - 90px)}.acts{flex-basis:100%}.seg{display:flex;width:100%}.seg button{flex:1}.list{max-height:none}}
+</style>
+</head>
+<body>
+<svg style="display:none"><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol></svg>
+<div class="wrap">
+  <div class="note"><span><b>Prototype.</b> These are your real niches and real campaign counts. Nothing here is saved.</span><span class="sp"></span><button class="link" id="theme" type="button">Switch theme</button></div>
+  <h1>Niches</h1>
+  <p class="sub">The list used in campaign forms, creator profiles and the niche filter. Add a niche here and it appears everywhere straight away.</p>
+  <div class="layout">
+    <div>
+      <div class="card add">
+        <label for="newName">Add a niche</label>
+        <div class="addrow">
+          <input class="text" id="newName" maxlength="60" placeholder="e.g. Halal Food" autocomplete="off">
+          <button class="btn pri" id="addBtn" type="button"><svg class="i"><use href="#plus"/></svg>Add niche</button>
+        </div>
+        <div class="msg" id="addMsg" role="status"></div>
+      </div>
+      <div class="card">
+        <div class="tools">
+          <input class="text" id="search" placeholder="Search niches" aria-label="Search niches" autocomplete="off">
+          <div class="seg" role="group" aria-label="Show">
+            <button type="button" data-f="all" class="on">All</button>
+            <button type="button" data-f="on">Showing</button>
+            <button type="button" data-f="hid">Hidden</button>
+          </div>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+    </div>
+    <aside class="card preview">
+      <h3>What users see</h3>
+      <p id="count"></p>
+      <div class="drop"><div class="dsearch">Search niches...</div><ul id="drop"></ul></div>
+    </aside>
+  </div>
+</div>
+<script>
+const NAMES=["Beauty & Personal Care","Fashion & Apparel","Hospitality & Food","Health & Fitness","Tech & Gadgets","Travel","Home & Lifestyle","Finance","Parenting & Family","Art & Design","Photography & Videography","Music & Audio","Dance","Comedy & Memes","Gaming & Esports","Movies, TV & Entertainment","Books & Literature","Education & Learning","Science & Nature","Sports & Athletics","Yoga & Wellness","Mental Health & Mindfulness","Healthcare & Medical","Cooking & Recipes","Coffee, Tea & Beverages","Skincare","Makeup","Hair Care","Men's Grooming","Women's Fashion","Footwear & Sneakers","Jewellery & Accessories","Luxury & Premium","Home Decor & Interiors","DIY & Crafts","Gardening & Plants","Pets & Animals","Baby & Kids","Weddings & Events","Automotive & Bikes","Real Estate & Property","Business & Entrepreneurship","Marketing & Advertising","Software & Apps","Crypto & Web3","E-commerce & D2C","Shopping & Retail","Environment & Sustainability","Non-profit & Causes","Spirituality & Religion","Motivation & Self-Growth","News & Media","Adventure & Outdoors","Hotels & Resorts","Vlogs & Daily Life"];
+const USED={"Hospitality & Food":1};
+let items=NAMES.map((name,i)=>({id:i+1,name,used:USED[name]||0,hidden:false,isNew:false})),nextId=1000,filter="all",editing=null,confirming=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const clean=s=>s.replace(/\s+/g," ").trim();
+const az=(a,b)=>a.name.localeCompare(b.name);
+const taken=(name,exceptId)=>items.some(i=>i.id!==exceptId&&i.name.toLowerCase()===name.toLowerCase());
+function setMsg(text,tone){const m=$("#addMsg");m.textContent=text;m.className="msg"+(tone?" "+tone:"")}
+function add(){
+  const name=clean($("#newName").value);
+  if(!name)return setMsg("Type a niche name first.","err");
+  if(name.length<2)return setMsg("A niche name needs at least 2 letters.","err");
+  if(name.toLowerCase()==="other")return setMsg("\"Other\" is always at the end of the list, so it doesn't need adding.","err");
+  const twin=items.find(i=>i.name.toLowerCase()===name.toLowerCase());
+  if(twin)return setMsg(twin.hidden?`"${twin.name}" already exists but is hidden. Show it from the list below.`:`"${twin.name}" is already in the list.`,"err");
+  items.push({id:nextId++,name,used:0,hidden:false,isNew:true});
+  $("#newName").value="";setMsg(`"${name}" added. It now shows everywhere.`,"ok");render();$("#newName").focus();
+}
+function row(i){
+  if(editing===i.id)return `<div class="row"><div class="edit"><input class="text" id="editName" maxlength="60" value="${esc(i.name)}" aria-label="Niche name"><button class="btn pri sm" type="button" data-save="${i.id}">Save</button><button class="btn sm" type="button" data-cancel>Cancel</button><small id="editMsg">${i.used?`The ${i.used} campaign${i.used===1?"":"s"} using it will show the new name too.`:"Nothing uses this niche yet."}</small></div></div>`;
+  if(confirming===i.id)return `<div class="row"><div class="nm"><b>Delete "${esc(i.name)}"?</b><small>This can't be undone.</small></div><div class="acts"><button class="btn sm" type="button" data-cancel>Keep</button><button class="link danger" type="button" data-really="${i.id}">Delete</button></div></div>`;
+  const usage=i.used?`Used on ${i.used} campaign${i.used===1?"":"s"}`:"Not used yet";
+  return `<div class="row${i.hidden?" off":""}"><div class="nm"><b>${esc(i.name)}</b><small>${usage}</small></div>${i.isNew?'<span class="pill new">New</span>':""}<span class="pill ${i.hidden?"hid":"on"}">${i.hidden?"Hidden":"Showing"}</span><div class="acts"><button class="link" type="button" data-edit="${i.id}">Edit</button><button class="link" type="button" data-toggle="${i.id}">${i.hidden?"Show":"Hide"}</button>${i.used?'<button class="link" type="button" disabled title="In use: hide it instead">Delete</button>':`<button class="link danger" type="button" data-del="${i.id}">Delete</button>`}</div></div>`;
+}
+function render(){
+  const q=clean($("#search").value).toLowerCase();
+  const list=items.filter(i=>(filter==="all"||(filter==="on"?!i.hidden:i.hidden))&&(!q||i.name.toLowerCase().includes(q))).sort(az);
+  $("#list").innerHTML=list.length?list.map(row).join(""):`<div class="empty">${q?"No niche matches this search.":"Nothing hidden right now."}</div>`;
+  const showing=items.filter(i=>!i.hidden).sort(az);
+  $("#count").textContent=`${showing.length} of ${items.length} niches showing, A to Z`;
+  $("#drop").innerHTML=showing.map(i=>`<li>${esc(i.name)}</li>`).join("")+'<li class="last">Other (campaign form only)</li>';
+  const by=s=>document.querySelectorAll(s);
+  by("[data-toggle]").forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id==b.dataset.toggle);i.hidden=!i.hidden;render()});
+  by("[data-edit]").forEach(b=>b.onclick=()=>{editing=+b.dataset.edit;confirming=null;render();const e=$("#editName");e.focus();e.select();e.onkeydown=k=>{if(k.key==="Enter")$("[data-save]").click();if(k.key==="Escape"){editing=null;render()}}});
+  by("[data-save]").forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id==b.dataset.save),name=clean($("#editName").value),m=$("#editMsg");
+    if(name.length<2){m.textContent="A niche name needs at least 2 letters.";m.style.color="var(--err)";return}
+    if(taken(name,i.id)||name.toLowerCase()==="other"){m.textContent=`"${name}" is already in the list.`;m.style.color="var(--err)";return}
+    i.name=name;editing=null;render()});
+  by("[data-cancel]").forEach(b=>b.onclick=()=>{editing=null;confirming=null;render()});
+  by("[data-del]").forEach(b=>b.onclick=()=>{confirming=+b.dataset.del;editing=null;render()});
+  by("[data-really]").forEach(b=>b.onclick=()=>{items=items.filter(x=>x.id!=b.dataset.really);confirming=null;render()});
+}
+$("#addBtn").onclick=add;
+$("#newName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
+$("#newName").oninput=()=>setMsg("");
+$("#search").oninput=render;
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("#theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+render();
+</script>
+</body>
+</html>

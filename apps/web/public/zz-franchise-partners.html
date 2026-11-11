@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Franchise Partners</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#070708;--card:#111113;--card2:#0f0f11;--border:#26262b;--border-soft:#1c1c20;--border2:#3a3a3f;--text:#f2f2ef;--text2:#b7b8b2;--muted:#93948e;--faint:#6a6b66;--alt:#161619;--field:#101012;--field-border:#2a2a2f;--gold:#D9A856;--gold-soft:rgba(217,168,86,.14);--gold-ink:#e6bd72;--ok:#34c98b;--ok-bg:rgba(52,201,139,.14);--warn:#e8b23d;--warn-bg:rgba(232,178,61,.14);--bad:#e2685c;--bad-bg:rgba(226,104,92,.14);--info:#5b9fe8;--info-bg:rgba(91,159,232,.14);--side:#000;--side-text:#c9c9c4;--side-dim:#77786f;--nav-on:linear-gradient(90deg,rgba(150,118,62,.78),rgba(112,90,52,.46) 46%,rgba(64,54,38,.22));--tile:#26262b;--shadow:0 12px 30px rgba(0,0,0,.35);--pop:#141417}
+:root[data-theme="light"]{--page:#f4f4f5;--card:#fff;--card2:#fff;--border:#e4e4e7;--border-soft:#efeff1;--border2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#7c7c85;--faint:#a1a1aa;--alt:#f4f4f5;--field:#fff;--field-border:#dcdce0;--gold-ink:#9a7431;--ok:#15803d;--ok-bg:#dcfce7;--warn:#b8631a;--warn-bg:rgba(184,99,26,.12);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.1);--info:#2f5e9c;--info-bg:rgba(47,94,156,.1);--side:#fff;--side-text:#3f3f46;--side-dim:#8c8c94;--nav-on:linear-gradient(90deg,rgba(217,168,86,.3),rgba(217,168,86,.08));--tile:#ececee;--shadow:0 1px 3px rgba(0,0,0,.07),0 8px 20px -12px rgba(0,0,0,.12);--pop:#fff}
+*{box-sizing:border-box}html,body{margin:0}:root{color-scheme:dark}:root[data-theme="light"]{color-scheme:light}
+body{background:var(--page);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow:auto;padding:14px 10px 20px}
+.brand{padding:4px 8px 14px}.brand img{height:22px}.brand .l{display:none}:root[data-theme="light"] .brand .d{display:none}:root[data-theme="light"] .brand .l{display:block}
+.brand small{display:block;font-size:8.5px;letter-spacing:.3em;color:var(--gold);font-weight:700;margin-top:4px}
+.nsec{margin:14px 10px 6px;font-size:10px;letter-spacing:.14em;font-weight:700;color:var(--side-dim);text-transform:uppercase}
+.nitem{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 8px;min-height:36px;border-radius:10px;border:1px solid transparent;color:var(--side-text);font-size:13.5px;margin-bottom:1px;cursor:pointer;width:100%;background:none;text-align:left}
+.nitem:hover{background:rgba(127,127,127,.1)}
+.nitem .tile{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--tile);flex:none}.nitem .tile svg{width:14px;height:14px}
+.nitem.sub{padding-left:22px}
+.nitem.on{background:var(--nav-on);border-color:rgba(201,167,106,.32);color:var(--text);font-weight:600}
+.nitem .new{margin-left:auto;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;background:var(--gold);color:#111}
+.top{position:sticky;top:0;z-index:30;height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-soft)}
+.crumb{font-size:13px;color:var(--muted)}.crumb b{color:var(--text)}
+.sp{flex:1}
+.tbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--field);display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.page{padding:22px 26px 90px;max-width:1400px;display:grid;gap:18px}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.ph h1{margin:0;font-size:24px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.ph p{margin:4px 0 0;color:var(--muted);font-size:13.5px;max-width:720px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--border2);background:var(--field);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.sm{height:30px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn.icon{width:32px;height:32px;padding:0}
+.btn.bad{color:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pill.off{background:var(--alt);color:var(--muted);border:1px solid var(--border)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--gold-soft);color:var(--gold-ink);border:1px solid rgba(217,168,86,.35);white-space:nowrap}
+.badge svg{width:11px;height:11px}
+.inp{width:100%;height:38px;border:1px solid var(--field-border);border-radius:10px;padding:0 12px;background:var(--field);outline:none}
+textarea.inp{height:auto;min-height:84px;padding:10px 12px;resize:vertical;line-height:1.5}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.inp:disabled{opacity:.6}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 17px) 17px,calc(100% - 12px) 17px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.inp.err{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-bg)}
+.errmsg{font-size:12px;color:var(--bad);font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{padding:14px 16px;position:relative}
+.kpi small{display:block;font-size:12px;color:var(--muted)}
+.kpi b{display:block;font-size:22px;letter-spacing:-.02em;margin:4px 0 2px}
+.kpi em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.kpi .ki{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-ink)}
+.tool{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:220px;max-width:340px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search .inp{padding-left:34px}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--alt);border:1px solid var(--border);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--field);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);text-align:left;padding:11px 12px;border-bottom:1px solid var(--border);background:var(--alt);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--border-soft);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(217,168,86,.05)}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--tile);font-weight:700;font-size:12px;flex:none}
+.who b{display:block;font-weight:600;white-space:nowrap}.who small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.area{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.flag{font-size:16px}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.tgt{display:flex;align-items:center;gap:10px;min-width:150px}
+.tgt img{width:44px;height:28px;border-radius:6px;object-fit:cover;border:1px solid var(--border);flex:none}
+.tgt .bar{height:6px;border-radius:99px;background:var(--alt);border:1px solid var(--border);overflow:hidden;margin-top:5px}
+.tgt .bar i{display:block;height:100%;background:var(--gold)}
+.tgt small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+/* drawer */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100vw);background:var(--card2);border-left:1px solid var(--border);z-index:60;display:flex;flex-direction:column;animation:slide .25s ease;box-shadow:-30px 0 60px -30px rgba(0,0,0,.6)}
+.drawer.still{animation:none}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.dh b{flex:1;font-size:15px}
+.eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.db{flex:1;overflow:auto;padding:18px;display:grid;gap:16px;align-content:start}
+.df{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--border)}
+.sect{display:grid;gap:12px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.sect h5{margin:0;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.sect h5 .tag{font-size:9.5px;letter-spacing:.06em;padding:2px 7px;border-radius:99px;background:var(--alt);border:1px solid var(--border);color:var(--muted)}
+.sect h5 .tag.new{background:var(--gold);border-color:var(--gold);color:#111}
+.sect.gold{border-color:rgba(217,168,86,.4);background:color-mix(in srgb,var(--gold) 6%,var(--card))}
+.f{display:grid;gap:6px}
+.f>label,.f>.lbl{font-size:12.5px;font-weight:600}
+.f small{font-size:11.5px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.role{display:grid;gap:4px;padding:12px;border-radius:12px;border:1.5px solid var(--field-border);background:var(--field);cursor:pointer;text-align:left}
+.role b{font-size:13px}.role small{font-size:11.5px;color:var(--muted);line-height:1.4}
+.role.on{border-color:var(--gold);background:var(--gold-soft)}
+.pct{position:relative}
+.pct .inp{padding-right:34px;font-weight:700}
+.pct span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
+.cur{position:relative}.cur .inp{padding-left:42px;font-weight:700}
+.cur span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
+.preview{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--gold-soft);border:1px solid rgba(217,168,86,.35)}
+.preview .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--gold);color:#111;flex:none}
+.preview b{display:block;font-size:14px}
+.preview small{display:block;margin-top:4px;color:var(--text2);font-size:12.5px;line-height:1.5}
+.warnbox{display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:12.5px;font-weight:600;align-items:flex-start}
+.picker{position:relative}
+.plist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;max-height:240px;overflow:auto;border:1px solid var(--border2);border-radius:12px;background:var(--pop);box-shadow:0 20px 40px -12px rgba(0,0,0,.5);padding:4px}
+.plist button{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:left}
+.plist button:hover{background:var(--alt)}
+.drop{display:grid;place-items:center;gap:6px;padding:22px;border:1.5px dashed var(--border2);border-radius:12px;background:var(--field);cursor:pointer;text-align:center;color:var(--muted);font-size:12.5px}
+.drop:hover,.drop.over{border-color:var(--gold);color:var(--text)}
+.drop b{color:var(--text)}
+.drop.err{border-color:var(--bad)}
+.rimg{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.rimg img{display:block;width:100%;max-height:200px;object-fit:cover}
+.rimg .ra{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.rimg .ra .btn{background:rgba(0,0,0,.65);border-color:transparent;color:#fff}
+.seen{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--alt)}
+.seen img,.seen .noimg{width:120px;height:76px;border-radius:9px;object-fit:cover;background:var(--card);display:grid;place-items:center;color:var(--faint);font-size:11px;border:1px solid var(--border)}
+.seen b{font-size:13px}.seen p{margin:4px 0 0;font-size:12.5px;color:var(--text2);line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.seen .bar{height:6px;border-radius:99px;background:var(--card);overflow:hidden;margin-top:8px}.seen .bar i{display:block;height:100%;background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:11px 16px;border-radius:12px;background:var(--text);color:var(--page);font-weight:600;z-index:100;transition:all .3s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:96;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:16px}
+.modal>div{width:min(440px,100%);padding:20px;border-radius:16px;background:var(--card2);border:1px solid var(--border2);display:grid;gap:12px}
+.modal h3{margin:0;font-size:16px}.modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.modal .ma{display:flex;justify-content:flex-end;gap:8px}
+@media (max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px;padding:10px;border-right:0;border-bottom:1px solid var(--border)}.side .brand,.side .nsec{width:100%}.side .nsec{margin:6px 4px 2px}.nitem{width:auto;min-height:32px}.nitem.sub{padding-left:8px}.top{position:static;height:auto;padding:10px 16px}.page{padding:16px}.kpis,.two,.three{grid-template-columns:1fr}.seen{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+  <symbol id="i-creator" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></symbol>
+  <symbol id="i-sales" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 7 5 5 5-8 5 8 5-5-2 12H4z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+</svg>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let tT; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); };
+const gift = (label, bg) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="${bg}"/><text x="160" y="96" font-size="58" text-anchor="middle">🎁</text><text x="160" y="148" font-family="Arial" font-weight="700" font-size="21" fill="#111" text-anchor="middle">${label}</text></svg>`);
+
+/* sample data */
+const COUNTRY = { IN: { name: "India", flag: "🇮🇳", cur: "₹", states: ["Maharashtra", "Delhi", "Karnataka", "Gujarat", "Rajasthan", "Tamil Nadu"] }, AE: { name: "UAE", flag: "🇦🇪", cur: "AED ", states: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"] } };
+let MEMBERS = [
+  ["m1", "Rahul Sharma", "IN", "Maharashtra", 10, 184000], ["m2", "Priya Patel", "IN", "Maharashtra", 8, 126500], ["m3", "Amit Joshi", "IN", "Maharashtra", 8, 98200],
+  ["m4", "Neha Gupta", "IN", "Delhi", 10, 152000], ["m5", "Vikram Singh", "IN", "Delhi", 8, 87400], ["m6", "Sneha Rao", "IN", "Karnataka", 9, 143300],
+  ["m7", "Karan Mehta", "IN", "Gujarat", 8, 66900], ["m8", "Anjali Verma", "IN", "Rajasthan", 7, 41200], ["m9", "Arjun Nair", "IN", "Tamil Nadu", 8, 72500],
+  ["m10", "Omar Khalid", "AE", "Dubai", 10, 48500], ["m11", "Fatima Ali", "AE", "Dubai", 9, 36200], ["m12", "Yusuf Rahman", "AE", "Abu Dhabi", 8, 29800], ["m13", "Sara Haddad", "AE", "Sharjah", 8, 17400],
+].map(([id, name, country, state, pct, sales]) => ({ id, name, email: `${name.split(" ")[0].toLowerCase()}@example.com`, country, state, pct, sales }));
+let PARTNERS = [
+  { id: "p1", member: "m1", type: "state", country: "IN", state: "Maharashtra", pct: 2 },
+  { id: "p2", member: "m4", type: "state", country: "IN", state: "Delhi", pct: 2 },
+  { id: "p3", member: "m10", type: "state", country: "AE", state: "Dubai", pct: 1.5 },
+  { id: "p4", member: "m6", type: "country", country: "IN", state: null, pct: 1 },
+  { id: "p5", member: "m11", type: "country", country: "AE", state: null, pct: 0.75 },
+];
+// This month's target per person, with the reward image and the note they see.
+const TARGETS = {
+  m1: { amount: 400000, img: gift("Goa trip for 2", "#D9A856"), notes: "Reach ₹4 lakh sales in Maharashtra this month and win a Goa trip for two." },
+  m6: { amount: 1500000, img: gift("iPhone", "#e6bd72"), notes: "₹15 lakh across India this month → a new iPhone." },
+  m2: { amount: 150000, img: null, notes: "Close 5 membership sales this month." },
+};
+
+const S = { view: "state", q: "", country: "all", role: "all", drawer: null, theme: "dark" };
+const mem = (id) => MEMBERS.find((m) => m.id === id);
+const partnerOf = (mid) => PARTNERS.find((p) => p.member === mid);
+const money = (c, n) => `${COUNTRY[c].cur}${Math.round(n).toLocaleString(c === "IN" ? "en-IN" : "en-US")}`;
+const areaName = (p) => (p.type === "state" ? `${p.state}, ${COUNTRY[p.country].name}` : COUNTRY[p.country].name);
+const covered = (p) => MEMBERS.filter((m) => m.country === p.country && (p.type === "country" || m.state === p.state) && m.id !== p.member);
+const areaSales = (p) => covered(p).reduce((n, m) => n + m.sales, 0);
+const earn = (p) => (areaSales(p) * p.pct) / 100;
+const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+const roleLabel = (t) => (t === "state" ? "State Franchise Partner" : t === "country" ? "Country Franchise Partner" : "Sales member");
+const badgeOf = (mid) => { const p = partnerOf(mid); return p ? `<span class="badge">${ic("crown")}${p.type === "state" ? "State" : "Country"} Franchise Partner · ${esc(p.type === "state" ? p.state : COUNTRY[p.country].name)}</span>` : '<span class="pill off">Sales member</span>'; };
+/** What a target is measured on: area sales for a partner, own sales for a member. */
+const progressOf = (mid) => { const p = partnerOf(mid); return p ? areaSales(p) : mem(mid).sales; };
+function targetCell(mid) {
+  const t = TARGETS[mid], m = mem(mid);
+  if (!t || !t.amount) return '<span class="muted">Not set</span>';
+  const pc = Math.min(100, Math.round((progressOf(mid) / t.amount) * 100));
+  return `<div class="tgt">${t.img ? `<img src="${t.img}" alt="Reward">` : ""}<div style="flex:1"><small>${money(m.country, t.amount)} · <b>${pc}%</b></small><div class="bar"><i style="width:${pc}%"></i></div></div></div>`;
+}
+
+/* shell */
+function shell(body, crumb) {
+  const nav = (id, icon, label, isNew, sub) => `<button class="nitem${sub ? " sub" : ""}${S.view === id ? " on" : ""}" data-nav="${id}"><span class="tile">${ic(icon)}</span>${label}${isNew ? '<span class="new">NEW</span>' : ""}</button>`;
+  return `<div class="app"><aside class="side"><div class="brand"><img class="d" src="/brand/logo-light-text.png" alt="BrandGills AI"><img class="l" src="/brand/logo-dark-text.png" alt="BrandGills AI"><small>ADMIN CONSOLE</small></div>
+    <div class="nsec">Overview</div>${nav("dash", "dash", "Dashboard")}
+    <div class="nsec">User Management</div>${nav("all", "users", "All Users")}${nav("brands", "building", "Brands / Agencies", 0, 1)}${nav("creators", "creator", "Creators", 0, 1)}${nav("sales", "sales", "Sales", 0, 1)}${nav("state", "map", "State Franchise Partners", 1, 1)}${nav("country", "globe", "Country Franchise Partners", 1, 1)}
+  </aside><main>
+    <div class="top"><span class="crumb">${crumb}</span><span class="sp"></span>
+      <button class="tbtn" data-theme-t title="Light / dark">${ic(S.theme === "dark" ? "sun" : "moon")}</button></div>
+    ${body}</main></div>`;
+}
+
+/* State / Country Franchise Partners */
+function partnerList(type) {
+  const T = type === "state" ? "State" : "Country";
+  const all = PARTNERS.filter((p) => p.type === type);
+  const q = S.q.trim().toLowerCase();
+  const list = all.filter((p) => (S.country === "all" || p.country === S.country) && (!q || `${mem(p.member).name} ${areaName(p)}`.toLowerCase().includes(q)));
+  const two = (f) => Object.keys(COUNTRY).map((c) => { const r = all.filter((p) => p.country === c); return r.length ? money(c, r.reduce((n, p) => n + f(p), 0)) : ""; }).filter(Boolean).join(" · ") || "—";
+  return `<div class="page">
+    <div class="ph"><div><h1>${ic(type === "state" ? "map" : "globe")} ${T} Franchise Partners</h1><p>${T} Franchise Partners earn an extra % on every sale / registration made by all sales members in their ${type}. Their own sales commission stays as it is.</p></div>
+      <button class="btn gold" data-add="${type}">${ic("plus")} Add ${T} Franchise Partner</button></div>
+    <div class="kpis">
+      <div class="card kpi"><span class="ki">${ic("crown")}</span><small>${T} Franchise Partners</small><b>${all.length}</b><em>${new Set(all.map((p) => (type === "state" ? p.state : p.country))).size} ${type === "state" ? "states" : "countries"}</em></div>
+      <div class="card kpi"><span class="ki">${ic("users")}</span><small>Sales members covered</small><b>${all.reduce((n, p) => n + covered(p).length, 0)}</b><em>in their ${type === "state" ? "states" : "countries"}</em></div>
+      <div class="card kpi"><span class="ki">${ic("wallet")}</span><small>Franchise commission · this month</small><b style="font-size:18px">${two(earn)}</b><em>on ${two(areaSales)} area sales</em></div>
+    </div>
+    <div class="tool"><label class="search">${ic("search")}<input class="inp" id="q" data-q value="${esc(S.q)}" placeholder="Search partner or ${type}" aria-label="Search"></label>
+      <select class="inp" data-country style="width:auto" aria-label="Country"><option value="all">All countries</option>${Object.entries(COUNTRY).map(([c, C]) => `<option value="${c}" ${S.country === c ? "selected" : ""}>${C.flag} ${C.name}</option>`).join("")}</select></div>
+    <div class="card tbl-wrap">${list.length ? `<table><thead><tr><th>Partner</th><th>${type === "state" ? "State" : "Country"}</th><th>Franchise %</th><th>Members</th><th>Area sales</th><th>Commission</th><th>Target &amp; reward</th><th></th></tr></thead><tbody>
+      ${list.map((p) => { const m = mem(p.member); return `<tr><td><div class="who"><span class="av">${initials(m.name)}</span><div><b>${esc(m.name)}</b><small>Own commission ${m.pct}%</small></div></div></td>
+        <td><span class="area"><span class="flag">${COUNTRY[p.country].flag}</span>${esc(type === "state" ? p.state : COUNTRY[p.country].name)}${type === "state" ? ` <span class="muted">· ${COUNTRY[p.country].name}</span>` : ""}</span></td>
+        <td><b class="num">${p.pct}%</b></td><td class="num">${covered(p).length}</td><td class="num">${money(p.country, areaSales(p))}</td><td class="num"><b style="color:var(--gold-ink)">${money(p.country, earn(p))}</b></td>
+        <td>${targetCell(p.member)}</td>
+        <td><div class="acts"><button class="btn icon ghost" data-edit="${p.member}" title="Edit">${ic("edit")}</button><button class="btn icon ghost bad" data-remove="${p.id}" title="Remove franchise role">${ic("trash")}</button></div></td></tr>`; }).join("")}
+      </tbody></table>` : `<div class="empty"><b>No ${T.toLowerCase()} franchise partners${S.q || S.country !== "all" ? " match" : " yet"}</b>${all.length ? "Try other filters." : `Add a person and give them a ${type}.`}</div>`}</div>
+  </div>`;
+}
+
+/* User Management → Sales (the existing list, now with the role) */
+function salesPage() {
+  const q = S.q.trim().toLowerCase();
+  const list = MEMBERS.filter((m) => { const p = partnerOf(m.id); const r = p ? p.type : "member"; return (S.role === "all" || S.role === r) && (!q || `${m.name} ${m.email} ${m.state}`.toLowerCase().includes(q)); });
+  return `<div class="page"><div class="ph"><div><h1>${ic("sales")} Sales</h1><p>All sales members. Each has their own commission as before; a member can also be made a State or Country Franchise Partner.</p></div><button class="btn gold" data-addm>${ic("plus")} Add sales member</button></div>
+    <div class="tool"><label class="search">${ic("search")}<input class="inp" id="q" data-q value="${esc(S.q)}" placeholder="Search name, e-mail or state" aria-label="Search"></label>
+      <div class="seg">${[["all", "All"], ["member", "Sales members"], ["state", "State Franchise Partners"], ["country", "Country Franchise Partners"]].map(([k, n]) => `<button data-role-f="${k}" class="${S.role === k ? "on" : ""}">${n}</button>`).join("")}</div></div>
+    <div class="card tbl-wrap"><table><thead><tr><th>Member</th><th>Location</th><th>Role</th><th>Own commission</th><th>Franchise %</th><th>Sales · month</th><th>Target &amp; reward</th><th></th></tr></thead><tbody>
+    ${list.map((m) => { const p = partnerOf(m.id); return `<tr><td><div class="who"><span class="av">${initials(m.name)}</span><div><b>${esc(m.name)}</b><small>${esc(m.email)}</small></div></div></td><td><span class="area">${COUNTRY[m.country].flag} ${esc(m.state)}</span></td><td>${badgeOf(m.id)}</td><td class="num">${m.pct}%</td><td class="num">${p ? `<b style="color:var(--gold-ink)">${p.pct}%</b>` : '<span class="muted">—</span>'}</td><td class="num">${money(m.country, m.sales)}</td><td>${targetCell(m.id)}</td><td><div class="acts"><button class="btn sm" data-edit="${m.id}">${ic("edit")} Edit</button></div></td></tr>`; }).join("") || `<tr><td colspan="8"><div class="empty"><b>No one matches</b>Try another search.</div></td></tr>`}
+    </tbody></table></div></div>`;
+}
+
+/* add / edit person — the existing sales member form plus the new Role section */
+function formHTML() {
+  const d = S.drawer, D = d.draft, errs = d.errs || {};
+  const m = D.mode === "existing" && D.member ? mem(D.member) : null;
+  const home = m ? { country: m.country, state: m.state } : { country: D.hc, state: D.hs };
+  const first = (m ? m.name : D.name || "This person").split(" ")[0];
+  const isP = D.role !== "member";
+  const areaOk = isP && D.country && (D.role === "country" || D.state);
+  const tmp = { type: D.role, country: D.country, state: D.state, member: D.member || "_new", pct: Number(D.pct) || 0 };
+  const cov = areaOk ? covered(tmp) : [];
+  const clash = areaOk && PARTNERS.find((p) => p.member !== D.member && p.type === D.role && p.country === D.country && (D.role === "country" || p.state === D.state));
+  const cur = home.country || D.country || "IN";
+  const prog = isP ? (areaOk ? cov.reduce((n, x) => n + x.sales, 0) : 0) : m ? m.sales : 0;
+  const tAmt = Number(D.target) || 0;
+  const tp = tAmt ? Math.min(100, Math.round((prog / tAmt) * 100)) : 0;
+  const editing = !!d.id;
+  return `<div class="veil" data-close></div><aside class="drawer${d.shown ? " still" : ""}" role="dialog" aria-modal="true" aria-label="Sales member">
+    <div class="dh"><span class="eyebrow">${editing ? "Edit" : "Add"}</span><b>${editing ? esc(m.name) : isP ? `New ${roleLabel(D.role)}` : "New sales member"}</b><button class="btn icon ghost" data-close aria-label="Close">${ic("x")}</button></div>
+    <div class="db">
+      <div class="sect"><h5>Person</h5>
+        ${editing ? "" : `<div class="seg">${[["existing", "Pick an existing sales member"], ["new", "Add a new person"]].map(([k, n]) => `<button data-mode="${k}" class="${D.mode === k ? "on" : ""}">${n}</button>`).join("")}</div>`}
+        ${D.mode === "existing" ? `<div class="f picker"><label for="f-member">Sales member</label>
+          <input class="inp${errs.member ? " err" : ""}" id="f-member" data-msearch value="${esc(d.mq ?? (m ? m.name : ""))}" placeholder="Search by name" autocomplete="off" ${editing ? "disabled" : ""}>
+          ${d.showList ? `<div class="plist">${MEMBERS.filter((x) => !d.mq || x.name.toLowerCase().includes(d.mq.toLowerCase())).map((x) => `<button data-pickm="${x.id}"><span class="av">${initials(x.name)}</span><span><b>${esc(x.name)}</b><small class="muted" style="display:block;font-size:11.5px">${COUNTRY[x.country].flag} ${esc(x.state)} · ${roleLabel(partnerOf(x.id)?.type)}</small></span></button>`).join("")}</div>` : ""}
+          ${errs.member ? '<span class="errmsg">Choose a sales member.</span>' : m ? `<small>${COUNTRY[m.country].flag} ${esc(m.state)}, ${COUNTRY[m.country].name} · ${esc(m.email)}</small>` : ""}</div>`
+        : `<div class="f"><label for="f-name">Full name</label><input class="inp${errs.name ? " err" : ""}" id="f-name" data-t="name" value="${esc(D.name)}" placeholder="e.g. Rohan Kapoor">${errs.name ? '<span class="errmsg">Enter the full name.</span>' : ""}</div>
+          <div class="two"><div class="f"><label for="f-email">E-mail</label><input class="inp${errs.email ? " err" : ""}" id="f-email" type="email" data-t="email" value="${esc(D.email)}" placeholder="name@company.com">${errs.email ? '<span class="errmsg">Enter a valid e-mail.</span>' : "<small>They get an invite to set a password.</small>"}</div>
+            <div class="f"><label for="f-mobile">Mobile</label><input class="inp${errs.mobile ? " err" : ""}" id="f-mobile" data-t="mobile" value="${esc(D.mobile)}" inputmode="tel" placeholder="+91 98xxxxxx10">${errs.mobile ? '<span class="errmsg">Enter the mobile number.</span>' : ""}</div></div>
+          <div class="two"><div class="f"><label for="f-hc">Country</label><select class="inp${errs.home ? " err" : ""}" id="f-hc" data-hc><option value="">Choose…</option>${Object.entries(COUNTRY).map(([c, C]) => `<option value="${c}" ${D.hc === c ? "selected" : ""}>${C.flag} ${C.name}</option>`).join("")}</select></div>
+            <div class="f"><label for="f-hs">State</label><select class="inp${errs.home ? " err" : ""}" id="f-hs" data-hs ${D.hc ? "" : "disabled"}><option value="">${D.hc ? "Choose…" : "Pick a country first"}</option>${D.hc ? COUNTRY[D.hc].states.map((s) => `<option ${D.hs === s ? "selected" : ""}>${s}</option>`).join("") : ""}</select></div></div>
+          ${errs.home ? '<span class="errmsg">Choose where they live.</span>' : ""}`}
+      </div>
+
+      <div class="sect"><h5>Own commission <span class="tag">As today</span></h5>
+        <div class="f"><label for="f-own">Commission % on their own sales</label><span class="pct" style="max-width:200px"><input class="inp${errs.own ? " err" : ""}" id="f-own" data-own value="${esc(D.own)}" inputmode="decimal" placeholder="e.g. 10"><span>%</span></span>
+          ${errs.own ? '<span class="errmsg">Between 0 and 100, up to 2 decimals.</span>' : "<small>The normal sales member commission — it works exactly as before, whatever role you pick below.</small>"}</div>
+      </div>
+
+      <div class="sect gold"><h5>Role <span class="tag new">New</span></h5>
+        <div class="three">${[["member", "Sales member", "Only their own commission."], ["state", "State Franchise Partner", "Plus a % on all sales in one state."], ["country", "Country Franchise Partner", "Plus a % on all sales in one country."]].map(([k, t, s]) => `<button class="role${D.role === k ? " on" : ""}" data-role="${k}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>
+        ${isP ? `
+        <div class="two"><div class="f"><label for="f-country">${D.role === "state" ? "Country" : "Country they cover"}</label><select class="inp${errs.area ? " err" : ""}" id="f-country" data-fcountry><option value="">Choose…</option>${Object.entries(COUNTRY).map(([c, C]) => `<option value="${c}" ${D.country === c ? "selected" : ""}>${C.flag} ${C.name}</option>`).join("")}</select></div>
+          ${D.role === "state" ? `<div class="f"><label for="f-state">State they cover</label><select class="inp${errs.area ? " err" : ""}" id="f-state" data-fstate ${D.country ? "" : "disabled"}><option value="">${D.country ? "Choose…" : "Pick a country first"}</option>${D.country ? COUNTRY[D.country].states.map((s) => `<option ${D.state === s ? "selected" : ""}>${s}</option>`).join("") : ""}</select></div>` : "<div></div>"}</div>
+        ${errs.area ? `<span class="errmsg">Choose the ${D.role === "state" ? "country and state" : "country"}.</span>` : ""}
+        <div class="f"><label for="f-pct">Franchise commission %</label><span class="pct" style="max-width:200px"><input class="inp${errs.pct ? " err" : ""}" id="f-pct" data-fpct value="${esc(D.pct)}" inputmode="decimal" placeholder="e.g. ${D.role === "state" ? 2 : 1}"><span>%</span></span>
+          ${errs.pct ? '<span class="errmsg">Between 0.01 and 100, up to 2 decimals.</span>' : "<small>You can change this % any time.</small>"}</div>
+        ${areaOk ? `<div class="preview"><span class="ic">${ic("crown")}</span><div><b>${esc(first)} earns ${Number(D.pct) || "?"}% on every sale / registration by the ${cov.length} sales members in ${esc(D.role === "state" ? `${D.state}, ${COUNTRY[D.country].name}` : COUNTRY[D.country].name)}</b><small>This month that's ${money(D.country, (cov.reduce((n, x) => n + x.sales, 0) * (Number(D.pct) || 0)) / 100)} — on top of their own ${Number(D.own) || 0}% commission.</small></div></div>
+          ${clash ? `<div class="warnbox">${ic("warn")}<span>${esc(areaName(clash))} already has a ${roleLabel(D.role)} — ${esc(mem(clash.member).name)} (${clash.pct}%). Saving moves the role to ${esc(first)}; ${esc(mem(clash.member).name.split(" ")[0])} stays a sales member with their own commission.</span></div>` : ""}` : ""}` : ""}
+      </div>
+
+      <div class="sect"><h5>${ic("target")} Monthly target</h5>
+        <div class="f"><label for="f-target">Target for this month (${isP ? "sales in their area" : "their own sales"})</label><span class="cur" style="max-width:240px"><span>${COUNTRY[cur].cur.trim()}</span><input class="inp${errs.target ? " err" : ""}" id="f-target" data-target value="${esc(D.target)}" inputmode="numeric" placeholder="e.g. 400000"></span>${errs.target ? '<span class="errmsg">Enter 0 or more.</span>' : "<small>Optional.</small>"}</div>
+        <div class="f"><span class="lbl">Reward image — what they win</span>
+          ${D.img ? `<div class="rimg"><img src="${D.img}" alt="Reward"><div class="ra"><button class="btn sm" data-pickimg>${ic("image")} Change</button><button class="btn sm" data-rmimg>${ic("trash")} Remove</button></div></div>`
+          : `<button class="drop${errs.img ? " err" : ""}" data-pickimg data-drop>${ic("image")}<b>Upload the reward image</b><span>Drop it here or click · PNG, JPG or WebP · under 3 MB</span></button>`}
+          ${errs.img ? `<span class="errmsg">${errs.img}</span>` : ""}
+          <input type="file" accept="image/png,image/jpeg,image/webp" data-file hidden></div>
+        <div class="f"><label for="f-notes">Notes</label><textarea class="inp" id="f-notes" data-notes maxlength="600" placeholder="e.g. Reach ₹4 lakh sales this month and win a Goa trip for two.">${esc(D.notes)}</textarea><small>${(D.notes || "").length}/600 · shown next to the target.</small></div>
+        ${tAmt || D.img || D.notes ? `<div class="f"><span class="lbl">What ${esc(first)} sees on their Targets page</span><div class="seen">${D.img ? `<img src="${D.img}" alt="">` : '<span class="noimg">No image</span>'}<div><b>${tAmt ? `${money(cur, prog)} of ${money(cur, tAmt)} · ${tp}%` : "Target not set"}</b>${tAmt ? `<div class="bar"><i style="width:${tp}%"></i></div>` : ""}${D.notes ? `<p>${esc(D.notes)}</p>` : ""}</div></div></div>` : ""}
+      </div>
+    </div>
+    <div class="df">${editing && partnerOf(d.id) ? `<button class="btn bad" data-remove="${partnerOf(d.id).id}">${ic("trash")} Remove franchise role</button>` : ""}<span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn gold" data-save>${editing ? "Save changes" : "Add"}</button></div>
+  </aside>`;
+}
+const stub = (t) => `<div class="page"><div class="ph"><div><h1>${t}</h1><p>Existing page — not part of this prototype.</p></div></div></div>`;
+
+/* render */
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const a = document.activeElement, fid = a?.id, sel = a && "selectionStart" in a ? a.selectionStart : null, scroll = $(".db")?.scrollTop;
+  let body, crumb;
+  if (S.view === "state" || S.view === "country") { body = partnerList(S.view); crumb = `Admin › User Management › <b>${S.view === "state" ? "State" : "Country"} Franchise Partners</b>`; }
+  else if (S.view === "sales") { body = salesPage(); crumb = "Admin › User Management › <b>Sales</b>"; }
+  else { body = stub({ dash: "Dashboard", all: "All Users", brands: "Brands / Agencies", creators: "Creators" }[S.view]); crumb = "Admin"; }
+  $("#root").innerHTML = shell(body, crumb) + (S.drawer ? formHTML() : "");
+  if (S.drawer) S.drawer.shown = true;
+  if (scroll != null && $(".db")) $(".db").scrollTop = scroll;
+  if (fid) { const n = document.getElementById(fid); if (n && !n.disabled) { n.focus(); if (sel != null) try { n.setSelectionRange(sel, sel); } catch {} } }
+  bind();
+}
+function openForm(mid, preset = {}) {
+  const m = mid ? mem(mid) : null, p = mid ? partnerOf(mid) : null, t = mid ? TARGETS[mid] : null;
+  S.drawer = {
+    id: mid ?? null,
+    draft: {
+      mode: mid ? "existing" : preset.mode ?? "existing", member: mid ?? "", name: "", email: "", mobile: "", hc: "", hs: "",
+      own: m ? String(m.pct) : "8", role: p ? p.type : preset.role ?? "member",
+      country: p ? p.country : "", state: p ? p.state ?? "" : "", pct: p ? String(p.pct) : "",
+      target: t?.amount ? String(t.amount) : "", img: t?.img ?? null, notes: t?.notes ?? "",
+    },
+  };
+  render();
+}
+function confirmBox(title, text, ok) {
+  return new Promise((res) => {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div><h3>${title}</h3><p>${text}</p><div class="ma"><button class="btn" data-n>Cancel</button><button class="btn gold" data-y>${ok}</button></div></div>`;
+    document.body.appendChild(m);
+    $("[data-n]", m).onclick = () => { m.remove(); res(false); };
+    $("[data-y]", m).onclick = () => { m.remove(); res(true); };
+  });
+}
+function readImage(file) {
+  const D = S.drawer.draft, d = S.drawer;
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { d.errs = { ...(d.errs || {}), img: "Use a PNG, JPG or WebP image." }; return render(); }
+  if (file.size > 3 * 1024 * 1024) { d.errs = { ...(d.errs || {}), img: "That image is over 3 MB." }; return render(); }
+  const r = new FileReader();
+  r.onload = () => { D.img = r.result; d.errs = { ...(d.errs || {}), img: false }; render(); };
+  r.readAsDataURL(file);
+}
+const dec2 = (v, min) => { const n = Number(v); return /^\d+(\.\d{1,2})?$/.test(String(v).trim()) && n >= min && n <= 100; };
+function bind() {
+  $$("[data-nav]").forEach((b) => (b.onclick = () => { S.view = b.dataset.nav; S.q = ""; S.country = "all"; S.role = "all"; S.drawer = null; render(); }));
+  $("[data-theme-t]").onclick = () => { S.theme = S.theme === "dark" ? "light" : "dark"; render(); };
+  const q = $("[data-q]"); if (q) q.oninput = () => { S.q = q.value; render(); };
+  const c = $("[data-country]"); if (c) c.onchange = () => { S.country = c.value; render(); };
+  $$("[data-role-f]").forEach((b) => (b.onclick = () => { S.role = b.dataset.roleF; render(); }));
+  $$("[data-add]").forEach((b) => (b.onclick = () => openForm(null, { role: b.dataset.add })));
+  $$("[data-addm]").forEach((b) => (b.onclick = () => openForm(null, { mode: "new", role: "member" })));
+  $$("[data-edit]").forEach((b) => (b.onclick = () => openForm(b.dataset.edit)));
+  $$("[data-remove]").forEach((b) => (b.onclick = async () => {
+    const p = PARTNERS.find((x) => x.id === b.dataset.remove), n = mem(p.member).name;
+    if (!(await confirmBox("Remove franchise role?", `${esc(n)} stops earning the ${p.pct}% on sales in ${esc(areaName(p))}. They stay a sales member and keep their own ${mem(p.member).pct}% commission.`, "Remove role"))) return;
+    PARTNERS = PARTNERS.filter((x) => x !== p); S.drawer = null; render(); toast(`${n} is now a sales member only`);
+  }));
+  $$("[data-close]").forEach((b) => (b.onclick = () => { S.drawer = null; render(); }));
+  if (!S.drawer) return;
+  const d = S.drawer, D = d.draft;
+  const ms = $("[data-msearch]");
+  if (ms) { ms.onfocus = () => { if (!d.showList) { d.showList = true; d.mq = ""; render(); } }; ms.onblur = () => setTimeout(() => { if (d.showList && S.drawer === d) { d.showList = false; d.mq = undefined; render(); } }, 120); ms.oninput = () => { d.mq = ms.value; d.showList = true; render(); }; }
+  $$("[data-pickm]").forEach((b) => (b.onmousedown = (e) => {
+    e.preventDefault(); D.member = b.dataset.pickm; d.mq = undefined; d.showList = false;
+    const m = mem(D.member), p = partnerOf(D.member), t = TARGETS[D.member];
+    D.own = String(m.pct);
+    if (p) { D.role = p.type; D.country = p.country; D.state = p.state ?? ""; D.pct = String(p.pct); }
+    else if (D.role !== "member") { D.country = m.country; D.state = D.role === "state" ? m.state : ""; }
+    if (t) { D.target = t.amount ? String(t.amount) : ""; D.img = t.img; D.notes = t.notes; }
+    d.errs = { ...(d.errs || {}), member: false }; ms.blur(); render();
+  }));
+  $$("[data-mode]").forEach((b) => (b.onclick = () => { D.mode = b.dataset.mode; D.member = ""; d.errs = {}; render(); }));
+  $$("[data-t]").forEach((i) => (i.oninput = () => { D[i.dataset.t] = i.value; if (i.dataset.t === "name") render(); }));
+  // Where a new person lives fills in the area they cover, until the admin picks one.
+  const hc = $("[data-hc]"); if (hc) hc.onchange = () => { D.hc = hc.value; D.hs = ""; if (D.role !== "member" && !D.state) D.country = D.hc; render(); };
+  const hs = $("[data-hs]"); if (hs) hs.onchange = () => { D.hs = hs.value; if (D.role === "state" && !D.state && D.country === D.hc) D.state = D.hs; render(); };
+  const own = $("[data-own]"); if (own) own.oninput = () => { D.own = own.value; render(); };
+  $$("[data-role]").forEach((b) => (b.onclick = () => {
+    D.role = b.dataset.role;
+    const home = D.mode === "existing" && D.member ? mem(D.member) : D.hc ? { country: D.hc, state: D.hs } : null;
+    if (D.role !== "member" && !D.country && home) D.country = home.country;
+    if (D.role === "state" && !D.state && home && home.country === D.country) D.state = home.state || "";
+    if (D.role === "country") D.state = "";
+    render();
+  }));
+  const fc = $("[data-fcountry]"); if (fc) fc.onchange = () => { D.country = fc.value; D.state = ""; render(); };
+  const fs = $("[data-fstate]"); if (fs) fs.onchange = () => { D.state = fs.value; render(); };
+  const fp = $("[data-fpct]"); if (fp) fp.oninput = () => { D.pct = fp.value; render(); };
+  const ft = $("[data-target]"); if (ft) ft.oninput = () => { D.target = ft.value.replace(/[^\d]/g, ""); render(); };
+  const fn = $("[data-notes]"); if (fn) fn.oninput = () => { D.notes = fn.value; render(); };
+  const file = $("[data-file]");
+  $$("[data-pickimg]").forEach((b) => (b.onclick = () => file.click()));
+  file.onchange = () => readImage(file.files[0]);
+  const drop = $("[data-drop]");
+  if (drop) { drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); }; drop.ondragleave = () => drop.classList.remove("over"); drop.ondrop = (e) => { e.preventDefault(); readImage(e.dataTransfer.files[0]); }; }
+  const rm = $("[data-rmimg]"); if (rm) rm.onclick = () => { D.img = null; render(); };
+  $("[data-save]").onclick = () => {
+    const isP = D.role !== "member";
+    const errs = D.mode === "existing"
+      ? { member: !D.member }
+      : { name: !D.name.trim(), email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(D.email.trim()), mobile: D.mobile.replace(/\D/g, "").length < 7, home: !D.hc || !D.hs };
+    errs.own = !dec2(D.own, 0);
+    if (isP) { errs.area = !D.country || (D.role === "state" && !D.state); errs.pct = !dec2(D.pct, 0.01); }
+    if (Object.values(errs).some(Boolean)) { d.errs = errs; render(); $(".err")?.scrollIntoView({ block: "center" }); return; }
+    let mid = D.member;
+    if (D.mode === "new") { mid = `m${Date.now()}`; MEMBERS.push({ id: mid, name: D.name.trim(), email: D.email.trim(), country: D.hc, state: D.hs, pct: 0, sales: 0 }); }
+    const m = mem(mid); m.pct = Number(D.own);
+    PARTNERS = PARTNERS.filter((p) => p.member !== mid);
+    let moved = "";
+    if (isP) {
+      const clash = PARTNERS.find((p) => p.type === D.role && p.country === D.country && (D.role === "country" || p.state === D.state));
+      if (clash) { moved = mem(clash.member).name; PARTNERS = PARTNERS.filter((p) => p !== clash); }
+      PARTNERS.push({ id: `p${Date.now()}`, member: mid, type: D.role, country: D.country, state: D.role === "state" ? D.state : null, pct: Number(D.pct) });
+    }
+    if (D.target || D.img || D.notes.trim()) TARGETS[mid] = { amount: Number(D.target) || 0, img: D.img, notes: D.notes.trim() }; else delete TARGETS[mid];
+    S.drawer = null; render();
+    toast(isP ? `${m.name} is now the ${roleLabel(D.role)} for ${D.role === "state" ? D.state : COUNTRY[D.country].name}${moved ? ` (replacing ${moved})` : ""}` : `${m.name} saved as a sales member`);
+  };
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.drawer && !$(".modal")) { S.drawer = null; render(); } });
+render();
+</script>
+</body>
+</html>

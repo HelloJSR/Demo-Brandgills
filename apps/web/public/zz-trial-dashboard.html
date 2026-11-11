@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trial Version</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--rail:#f4f4f1;--side:#fafaf8;--card:#fff;--border:#e9e9e4;--border2:#dcdcd5;--text:#15171c;--text2:#43464d;--muted:#73767d;--faint:#a3a6ab;--gold:#d9a856;--gold-ink:#9a7431;--gold-soft:#fbf3e2;--ink:#1d1b33;--teal:#2f6f73;--coral:#d4573b;--blue:#3d6fe0;--ok:#2f8a5f;--bad:#c2452f;--t1:#ecf6f2;--t2:#ecedf9;--t3:#fcefec;--t4:#f4f7e5;--hatch:#d6d6cf;--field:#fff;--shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px -18px rgba(0,0,0,.18);color-scheme:light}
+:root[data-theme="dark"]{--bg:#0b0b0d;--rail:#060607;--side:#0e0e10;--card:#121214;--border:#232327;--border2:#303036;--text:#f1f1ee;--text2:#c4c5c0;--muted:#94958f;--faint:#65665f;--gold-ink:#e6bd72;--gold-soft:rgba(217,168,86,.13);--ink:#e9e6ff;--teal:#5fb3b6;--coral:#ec7a5f;--blue:#7ea2ff;--ok:#4cc38a;--bad:#ef7a65;--t1:rgba(95,179,182,.12);--t2:rgba(126,162,255,.12);--t3:rgba(236,122,95,.12);--t4:rgba(187,205,96,.12);--hatch:#34343a;--field:#101012;--shadow:0 12px 30px -16px rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:76px 228px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 0;position:sticky;top:0;height:100vh}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--gold);color:#111;display:grid;place-items:center;font-weight:800;font-size:17px;margin-bottom:18px}
+.rbtn{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--muted);border:0;background:none;cursor:pointer}
+.rbtn:hover{color:var(--text);background:rgba(127,127,127,.08)}
+.rbtn.on{background:var(--gold);color:#111;box-shadow:0 8px 18px -8px rgba(217,168,86,.8)}
+.side{background:var(--side);border-right:1px solid var(--border);padding:22px 0;position:sticky;top:0;height:100vh;overflow:auto}
+.sgrp{padding:0 22px;margin:4px 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.sitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 22px;border:0;background:none;color:var(--text2);font-size:14.5px;cursor:pointer;text-align:left;position:relative}
+.sitem:hover{color:var(--text)}
+.sitem.on{color:var(--text);font-weight:700}
+.sitem.on::after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:3px;border-radius:3px 0 0 3px;background:var(--gold)}
+.sitem .dot{width:8px;height:8px;border-radius:50%;margin-left:auto;background:var(--hatch)}
+.sitem .dot.on{background:var(--ok)}
+.sitem small{margin-left:auto;font-size:11.5px;color:var(--faint)}
+.sdiv{height:1px;background:var(--border);margin:14px 22px}
+
+main{padding:22px 32px 110px;min-width:0;overflow-x:clip}
+body{overflow-x:clip}
+.head{display:flex;align-items:flex-start;gap:16px;margin-bottom:24px}
+.head h1{margin:0;font-size:30px;letter-spacing:-.02em;font-weight:700}
+.hi{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--text2)}
+.hi b{color:var(--text)}
+.sp{flex:1}
+.hicons{display:flex;align-items:center;gap:6px;margin-top:6px}
+.hicons button{width:42px;height:42px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--text2);cursor:pointer}
+.hicons button:hover{background:rgba(127,127,127,.08)}
+.hicons i{width:1px;height:22px;background:var(--border2);margin:0 6px}
+.savebtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--border2);background:var(--card);box-shadow:var(--shadow);font-weight:600;cursor:pointer;margin-top:4px}
+.savebtn.dirty{background:var(--gold);border-color:var(--gold);color:#111}
+.savebtn:disabled{opacity:.55;cursor:default}
+
+.grid{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:30px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;min-width:0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
+.card.lift{box-shadow:var(--shadow)}
+.ch{display:flex;align-items:flex-start;gap:12px}
+.ch h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.ch p{margin:6px 0 0;font-size:13.5px;color:var(--text2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ch p .sep{width:4px;height:4px;border-radius:50%;background:var(--faint)}
+.more{border:0;background:none;color:var(--text2);cursor:pointer;font-size:20px;letter-spacing:2px;line-height:1;padding:4px}
+
+/* overview */
+.gross{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-top:22px}
+.gross>small{grid-column:1/-1;font-size:13.5px;color:var(--text2);margin-bottom:-6px}
+.spin{width:62px;height:62px}
+.gross b{font-size:24px;letter-spacing:-.01em}
+.trend{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);margin-top:4px}
+.trend svg{width:14px;height:14px}
+.right{text-align:right}
+.hr{height:1px;background:var(--border);margin:22px 0}
+.big{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text2);font-size:13.5px;margin-top:4px}
+.seg{display:flex;gap:4px;height:26px;margin-top:16px}
+.seg span{border-radius:4px}
+.seg .a{background:var(--ink)}
+.seg .b{background:var(--gold)}
+.seg .c{background:repeating-linear-gradient(90deg,var(--hatch) 0 2px,transparent 2px 5px)}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.tile{padding:18px;border-radius:14px}
+.tile b{display:block;font-size:24px;letter-spacing:-.01em}
+.tile span{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--text2);flex-wrap:wrap}
+.tile em{font-style:normal;font-size:11.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.7);color:var(--text2)}
+:root[data-theme="dark"] .tile em{background:rgba(255,255,255,.06)}
+.tile.t1{background:var(--t1)}.tile.t2{background:var(--t2)}.tile.t3{background:var(--t3)}.tile.t4{background:var(--t4)}
+.tile em.up{color:var(--ok)}.tile em.down{color:var(--bad)}
+
+/* rules */
+.rules{display:grid;gap:18px}
+.rule{display:grid;gap:8px}
+.rule>label,.rule>.lbl{font-size:13px;font-weight:600}
+.rule small{font-size:12.5px;color:var(--muted);line-height:1.45}
+.pick{display:inline-flex;padding:3px;border-radius:11px;background:var(--rail);border:1px solid var(--border);gap:2px;flex-wrap:wrap}
+.pick button{border:0;background:none;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.pick button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.switchrow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.switchrow div b{display:block;font-size:13.5px}.switchrow div small{display:block}
+.sw{position:relative;width:42px;height:24px;border-radius:99px;background:var(--hatch);border:0;cursor:pointer;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw.on{background:var(--gold)}.sw.on::after{transform:translateX(18px)}
+.sw:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid var(--border2);background:var(--card);font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer}
+.chip.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--border2);border-radius:10px;overflow:hidden;background:var(--field)}
+.stepper button{width:34px;height:36px;border:0;background:none;font-size:17px;cursor:pointer;color:var(--text2)}
+.stepper input{width:58px;height:36px;border:0;border-left:1px solid var(--border);border-right:1px solid var(--border);text-align:center;font-weight:700;background:transparent;outline:none}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{padding:6px 22px 4px;border-left:1px solid var(--border);min-width:0}
+.stat:first-child{border-left:0;padding-left:0}
+.stat .lab{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2);white-space:nowrap}
+.stat .lab i{width:14px;height:14px;border-radius:50%;flex:none}
+.stat b{display:block;font-size:24px;margin:12px 0 6px;letter-spacing:-.01em;white-space:nowrap}
+.stat .tr{display:flex;align-items:center;gap:6px;font-size:13px}
+.stat .tr svg{width:14px;height:14px}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.mini{position:relative;height:10px;border-radius:3px;margin-top:14px}
+.mini::after{content:"";position:absolute;top:-4px;bottom:-4px;width:2px;left:var(--at);background:var(--text);border-radius:2px}
+
+/* chart */
+.chartwrap{position:relative;margin-top:22px}
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart .grid line{stroke:var(--border)}
+.chart .ylab{fill:var(--muted);font-size:12px}
+.chart .line{fill:none;stroke:var(--teal);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.chart .line.future{stroke:var(--faint);stroke-width:1.6}
+.chart .line.conv{stroke:var(--gold);stroke-width:2}
+.chart .avg{stroke:var(--border2);stroke-dasharray:5 5}
+.chart .area{fill:url(#fade)}
+.chart .hoverline{stroke:var(--border2)}
+.chart .dotp{fill:var(--teal);stroke:var(--card);stroke-width:3}
+.tip{position:absolute;pointer-events:none;transform:translate(-50%,-100%);margin-top:-16px;padding:12px 16px;border-radius:12px;background:var(--card);box-shadow:0 14px 34px -10px rgba(0,0,0,.28);border:1px solid var(--border);text-align:center;white-space:nowrap;transition:left .08s,top .08s}
+.tip b{display:block;font-size:20px}
+.tip span{display:inline-block;margin-top:6px;font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--t1);color:var(--ok);font-weight:600}
+.tip small{display:block;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.timeline{position:relative;height:10px;margin:14px 0 0 44px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--hatch) 0 2px,transparent 2px 5px)}
+.timeline i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--teal)}
+.months{display:grid;margin:12px 0 0 44px;font-size:13.5px;color:var(--text2)}
+.months b{color:var(--text)}
+.ckey{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-top:14px;margin-left:44px;flex-wrap:wrap}
+.ckey i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.dd{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 6px 0 10px;border-radius:10px;border:0;background:none;color:var(--text);font-weight:500;cursor:pointer}
+.dd select{border:0;background:transparent;font-weight:500;outline:none;cursor:pointer;color:var(--text)}
+
+/* features table */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.search{position:relative;flex:1;min-width:200px;max-width:320px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);width:16px;height:16px}
+.search input{width:100%;height:40px;border:1px solid var(--border2);border-radius:11px;padding:0 12px 0 36px;background:var(--field);outline:none}
+.search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+table{width:100%;border-collapse:separate;border-spacing:0;margin-top:16px}
+th{font-size:12.5px;font-weight:500;color:var(--muted);text-align:left;padding:12px 16px;background:var(--rail);white-space:nowrap}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:14px 16px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13.5px}
+tr.off td{color:var(--faint)}
+tr.off td b{color:var(--muted)}
+.fname b{display:block;font-weight:600}
+.fname small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.modtag{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text2);white-space:nowrap}
+.modtag i{width:8px;height:8px;border-radius:2px}
+.lim{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;border:1px dashed var(--border2);background:none;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.lim.set{border-style:solid;border-color:rgba(217,168,86,.5);background:var(--gold-soft);color:var(--gold-ink)}
+.lim:disabled{opacity:.45;cursor:default}
+.usage{display:flex;align-items:center;gap:10px;min-width:120px}
+.usage .bar{flex:1;height:6px;border-radius:99px;background:var(--rail);overflow:hidden}
+.usage .bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.usage small{font-size:12px;color:var(--muted);width:34px;text-align:right}
+.editor td{background:var(--gold-soft);border-bottom:1px solid rgba(217,168,86,.35)}
+.edrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.edrow .f{display:grid;gap:5px}
+.edrow .f>span{font-size:11.5px;font-weight:600;color:var(--gold-ink)}
+.edrow select,.edrow .inp{height:36px;border:1px solid var(--border2);border-radius:9px;padding:0 10px;background:var(--field);outline:none}
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--border2);background:var(--card);font-weight:600;font-size:13px;cursor:pointer;color:var(--text)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn.ghost{border-color:transparent;background:none}
+.tbl{overflow-x:auto}
+.empty{padding:34px;text-align:center;color:var(--muted)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}
+
+.offnote{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--t3);color:var(--text2);font-size:13.5px;margin-bottom:22px}
+.offnote b{color:var(--text)}
+.bar-save{position:fixed;left:50%;bottom:22px;max-width:calc(100vw - 24px);flex-wrap:wrap;transform:translate(-50%,30px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:14px;background:var(--text);color:var(--bg);box-shadow:0 20px 40px -14px rgba(0,0,0,.45);transition:all .25s;z-index:50}
+.bar-save.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.bar-save .btn{background:transparent;color:var(--bg);border-color:rgba(127,127,127,.4)}
+.bar-save .btn.gold{background:var(--gold);color:#111;border-color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,10px);opacity:0;padding:10px 16px;border-radius:12px;background:var(--ok);color:#fff;font-weight:600;transition:all .25s;z-index:60;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1280px){.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr);row-gap:22px}.stat:nth-child(3){border-left:0;padding-left:0}}
+@media (max-width:900px){.app{grid-template-columns:1fr}.rail{display:none}.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:2px;padding:10px}.sgrp,.sdiv{display:none}.sitem{width:auto;padding:8px 12px;font-size:13.5px}.sitem.on::after{display:none}.sitem.on{background:var(--gold-soft);border-radius:9px}main{padding:16px 16px 110px}.head{flex-wrap:wrap}.tiles{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.stat{border-left:0;padding-left:0}.tbl{overflow-x:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path d="M9 3v16M15 5v16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10V20h16V10M3 4h18l-1 6H4z"/><path d="M9 20v-5h6v5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></symbol>
+  <symbol id="i-upr" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-dnr" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+</svg>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const fmtN = (n) => Math.round(n).toLocaleString("en-IN");
+let tT; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2400); };
+
+/* sample data (prototype) */
+const MOD_COLOR = { Campaigns: "var(--teal)", Discovery: "var(--blue)", Chat: "var(--gold)", Marketing: "var(--coral)", "AI tools": "var(--ink)", Profile: "var(--teal)", Applications: "var(--blue)", Earnings: "var(--gold)" };
+const F = (id, name, sub, mod, on, limit = null, using = 0) => ({ id, name, sub, mod, on, limit, using });
+const BRAND_FEATURES = [
+  F("b1", "Create a campaign", "Post a campaign for creators", "Campaigns", true, { n: 1, per: "trial" }, 78),
+  F("b2", "Invite creators to a campaign", "Send direct invites", "Campaigns", true, { n: 10, per: "week" }, 52),
+  F("b3", "Campaign analytics", "Reach, clicks and results", "Campaigns", true, null, 41),
+  F("b4", "Search creators", "Filters by niche, city, followers", "Discovery", true, null, 92),
+  F("b5", "Unlock creator profile", "See contact & full stats", "Discovery", true, { n: 3, per: "week" }, 66),
+  F("b6", "Save creator lists", "Shortlists for later", "Discovery", false),
+  F("b7", "Chat with creators", "Messages and files", "Chat", true, null, 58),
+  F("b8", "WhatsApp marketing", "Bulk WhatsApp messages", "Marketing", false),
+  F("b9", "E-mail marketing", "Bulk e-mail campaigns", "Marketing", true, { n: 100, per: "trial" }, 19),
+  F("b10", "AI caption writer", "Captions and briefs", "AI tools", true, { n: 5, per: "day" }, 47),
+  F("b11", "AI creator match", "Best creators for a campaign", "AI tools", false),
+];
+const CREATOR_FEATURES = [
+  F("c1", "Apply to campaigns", "Send a pitch to a brand", "Applications", true, { n: 3, per: "trial" }, 84),
+  F("c2", "Media kit", "Shareable profile with stats", "Profile", true, null, 71),
+  F("c3", "Verified badge request", "Priority review", "Profile", false),
+  F("c4", "Chat with brands", "Messages and files", "Chat", true, null, 49),
+  F("c5", "Withdraw earnings", "Payouts to bank / UPI", "Earnings", true, null, 12),
+  F("c6", "AI pitch writer", "Write a pitch for a campaign", "AI tools", true, { n: 3, per: "day" }, 38),
+  F("c7", "Instagram insights", "Connect and show insights", "Profile", true, null, 33),
+];
+const series = (base, amp, seed) => Array.from({ length: 26 }, (_, i) => Math.max(2, Math.round(base + Math.sin(i / 2.2 + seed) * amp + Math.cos(i / 1.3 + seed * 2) * amp * 0.55 + i * 0.35)));
+const PORTALS = {
+  brand: { label: "Brand", cfg: { on: true, days: 14, credits: 20, start: "approval", once: true, remind: { d3: true, last: true, end: true } }, features: BRAND_FEATURES, st: { started: 312, prevStarted: 276, active: 46, ending: 9, converted: 14, atLimit: 6, conv: 21.28, prevConv: 18.4, usage: 64 }, s: series(12, 4, 0.3) },
+  agency: { label: "Agency", cfg: { on: false, days: 14, credits: 40, start: "approval", once: true, remind: { d3: true, last: true, end: false } }, features: clone(BRAND_FEATURES).map((f) => ({ ...f, id: "a" + f.id })), st: { started: 41, prevStarted: 47, active: 0, ending: 0, converted: 3, atLimit: 0, conv: 9.75, prevConv: 12.1, usage: 31 }, s: series(2, 1.3, 1.1) },
+  creator: { label: "Creator", cfg: { on: true, days: 7, credits: 10, start: "signup", once: true, remind: { d3: true, last: true, end: true } }, features: CREATOR_FEATURES, st: { started: 1184, prevStarted: 1010, active: 203, ending: 61, converted: 88, atLimit: 34, conv: 14.6, prevConv: 12.9, usage: 57 }, s: series(44, 11, 2.2) },
+};
+const MONTHS = ["June", "July", "August", "September", "October", "November", "December"];
+const TODAY = new Date(2026, 10, 3);
+
+const S = { portal: "brand", theme: "light", q: "", mod: "all", edit: null, metric: "signups", saved: clone(PORTALS), data: clone(PORTALS), hover: null };
+const P = () => S.data[S.portal];
+const dirtyOf = (k) => JSON.stringify({ c: S.data[k].cfg, f: S.data[k].features }) !== JSON.stringify({ c: S.saved[k].cfg, f: S.saved[k].features });
+const anyDirty = () => Object.keys(PORTALS).some(dirtyOf);
+const limitText = (l) => (!l ? "No limit" : `${l.n} ${l.per === "trial" ? "in the whole trial" : l.per === "day" ? "per day" : l.per === "week" ? "per week" : `in the first ${l.n} days`}`);
+const pct = (a, b) => (b ? ((a - b) / b) * 100 : 0);
+const trendHTML = (v, suffix = "%") => `<span class="tr ${v >= 0 ? "up" : "down"}">${ic(v >= 0 ? "upr" : "dnr")}${v >= 0 ? "+" : ""}${v.toFixed(2)}${suffix}</span>`;
+
+/* pieces */
+function spinner(ratio) {
+  const n = 14;
+  return `<svg class="spin" viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; const x1 = 32 + Math.cos(a) * 17, y1 = 32 + Math.sin(a) * 17, x2 = 32 + Math.cos(a) * 28, y2 = 32 + Math.sin(a) * 28; return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${i / n < ratio ? "var(--teal)" : "var(--hatch)"}" stroke-width="5" stroke-linecap="round"/>`; }).join("")}</svg>`;
+}
+function overview() {
+  const p = P(), c = p.cfg, st = p.st;
+  const on = p.features.filter((f) => f.on), full = on.filter((f) => !f.limit).length, lim = on.filter((f) => f.limit).length, off = p.features.length - on.length;
+  const tot = p.features.length;
+  const d = pct(st.started, st.prevStarted);
+  return `<section class="card lift">
+    <div class="ch"><div style="flex:1"><h2>${p.label} trial overview</h2><p><span>${c.days} days</span><span class="sep"></span><span>${c.on ? "Active" : "Inactive"}</span><span class="sep"></span><span>${c.start === "signup" ? "Starts at sign-up" : "Starts on approval"}</span></p></div><button class="more" title="More" data-act="reset">•••</button></div>
+    <div class="gross"><small>Trials started in the last 6 months</small>${spinner(st.conv / 100 * 2.2)}
+      <div><b class="num">${fmtN(st.started)}</b><div class="trend">${ic(d >= 0 ? "upr" : "dnr")}${d >= 0 ? "Increased" : "Decreased"} ${Math.abs(d).toFixed(0)}%</div></div>
+      <div class="right"><b class="num">${st.conv.toFixed(2)} %</b><div class="trend" style="justify-content:flex-end">Bought a plan · ${st.conv - st.prevConv >= 0 ? "+" : ""}${(st.conv - st.prevConv).toFixed(1)}%</div></div></div>
+    <div class="hr"></div>
+    <div class="big num">${on.length} of ${tot} features</div>
+    <div class="row"><span>Open during the trial</span><span class="num">${Math.round((on.length / tot) * 100)} %</span></div>
+    <div class="seg">${full ? `<span class="a" style="flex:${full}"></span>` : ""}${lim ? `<span class="b" style="flex:${lim}"></span>` : ""}${off ? `<span class="c" style="flex:${off}"></span>` : ""}</div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>Fully open ${full}</span><span><i style="background:var(--gold)"></i>With a limit ${lim}</span><span><i style="background:var(--hatch)"></i>Closed ${off}</span></div>
+    <div class="tiles">
+      <div class="tile t1"><b class="num">${fmtN(st.active)}</b><span>On a trial now <em class="up">+10.01%</em></span></div>
+      <div class="tile t2"><b class="num">${fmtN(st.ending)}</b><span>Ending this week <em>reminders on</em></span></div>
+      <div class="tile t3"><b class="num">${fmtN(st.atLimit)}</b><span>Hit a limit <em class="down">need upgrade</em></span></div>
+      <div class="tile t4"><b class="num">${fmtN(st.converted)}</b><span>Bought this month <em class="up">+11.02%</em></span></div>
+    </div>
+  </section>`;
+}
+function rules() {
+  const c = P().cfg;
+  return `<section class="card">
+    <div class="ch"><div style="flex:1"><h2>Trial rules</h2><p>How a new ${P().label.toLowerCase()} gets the trial, from start to end</p></div></div>
+    <div class="rules" style="margin-top:20px">
+      <div class="switchrow"><div><b>Trial is ${c.on ? "Active" : "Inactive"}</b><small>${c.on ? `New ${P().label.toLowerCase()} accounts get it automatically.` : "Nobody new gets a trial."}</small></div><button class="sw${c.on ? " on" : ""}" role="switch" aria-checked="${c.on}" aria-label="Trial active" data-act="on"></button></div>
+      <div class="rule"><span class="lbl">Length</span><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="stepper"><button data-act="days" data-v="-1" aria-label="One day less">−</button><input id="days" class="num" value="${c.days}" inputmode="numeric" aria-label="Trial days"><button data-act="days" data-v="1" aria-label="One day more">+</button></span><span class="chips">${[7, 14, 30].map((d) => `<button class="chip${c.days === d ? " on" : ""}" data-act="daysset" data-v="${d}">${d} days</button>`).join("")}</span></div></div>
+      <div class="rule"><span class="lbl">When it starts</span><div class="pick">${[["signup", "At sign-up"], ["approval", "When approved"]].map(([k, n]) => `<button class="${c.start === k ? "on" : ""}" data-act="start" data-v="${k}">${n}</button>`).join("")}</div><small>${c.start === "signup" ? "Creators are active at sign-up, so it starts right away." : "Brand and agency accounts wait for approval — the trial starts when you approve them."}</small></div>
+      <div class="rule"><span class="lbl">Free credits</span><span class="stepper"><button data-act="credits" data-v="-5" aria-label="5 fewer credits">−</button><input id="credits" class="num" value="${c.credits}" inputmode="numeric" aria-label="Free credits"><button data-act="credits" data-v="5" aria-label="5 more credits">+</button></span></div>
+      <div class="rule"><span class="lbl">Reminder e-mails</span><div class="chips">${[["d3", "3 days before"], ["last", "On the last day"], ["end", "When it ends"]].map(([k, n]) => `<button class="chip${c.remind[k] ? " on" : ""}" data-act="remind" data-v="${k}">${c.remind[k] ? "✓ " : ""}${n}</button>`).join("")}</div></div>
+      <div class="switchrow"><div><b>One trial per person</b><small>Checked by account, mobile number and e-mail tricks.</small></div><button class="sw${c.once ? " on" : ""}" role="switch" aria-checked="${c.once}" aria-label="One trial per person" data-act="once"></button></div>
+    </div>
+  </section>`;
+}
+function statStrip() {
+  const st = P().st, d = pct(st.started, st.prevStarted);
+  const items = [
+    ["var(--teal)", "Trials started", fmtN(st.started), d, "var(--t1)", 72],
+    ["var(--coral)", "On a trial now", fmtN(st.active), -8.4, "var(--t3)", 34],
+    ["var(--gold)", "Bought a plan", `${st.conv.toFixed(2)} %`, st.conv - st.prevConv, "var(--gold-soft)", 81],
+    ["var(--blue)", "Avg. usage", `${st.usage} %`, 6.2, "var(--t2)", 58],
+  ];
+  return `<section class="stats">${items.map(([c, l, v, t, bg, at]) => `<div class="stat"><div class="lab"><i style="background:${c}"></i>${l}</div><b class="num">${v}</b>${trendHTML(t)}<div class="mini" style="background:${bg};--at:${at}%"></div></div>`).join("")}</section>`;
+}
+
+/* chart */
+const CW = 820, CH = 280, PADL = 44, PADT = 18;
+function chartData() {
+  const p = P();
+  const raw = S.metric === "signups" ? p.s : p.s.map((v, i) => Math.max(0, Math.round(v * (p.st.conv / 100) + Math.sin(i) * 1.2)));
+  return raw;
+}
+function chart() {
+  const vals = chartData();
+  const max = Math.max(...vals) * 1.25 || 10;
+  const nowIdx = vals.length - 1;
+  const totalSlots = 30; // 7 months of weeks; the last 4 are the forecast
+  const x = (i) => PADL + (i / (totalSlots - 1)) * (CW - PADL - 6);
+  const y = (v) => PADT + (1 - v / max) * (CH - PADT - 26);
+  const pts = vals.map((v, i) => [x(i), y(v)]);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const fut = Array.from({ length: 5 }, (_, k) => { const i = nowIdx + k; const v = vals[nowIdx] + Math.sin(k * 1.4) * (max * 0.08) + k * 0.4; return [x(i), y(Math.max(0, v))]; });
+  const futPath = fut.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(max * t));
+  const h = S.hover ?? nowIdx;
+  const monthsX = MONTHS.map((_, m) => x(m * (totalSlots - 1) / 7));
+  return `<div class="chartwrap" id="cwrap">
+    <svg class="chart" viewBox="0 0 ${CW} ${CH}" id="chart" role="img" aria-label="${S.metric === "signups" ? "Trials started" : "Trials that bought a plan"} per week, last 6 months">
+      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".16"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs>
+      <g class="grid">${monthsX.slice(1).map((mx) => `<line x1="${mx}" x2="${mx}" y1="${PADT - 10}" y2="${CH - 22}"/>`).join("")}</g>
+      ${ticks.map((t) => `<text class="ylab" x="0" y="${y(t) + 4}">${t}</text>`).join("")}
+      <line class="avg" x1="${PADL}" x2="${CW}" y1="${y(avg)}" y2="${y(avg)}"/>
+      <path class="area" d="${path} L${pts[nowIdx][0]} ${CH - 22} L${pts[0][0]} ${CH - 22} Z"/>
+      <path class="line" d="${path}"/>
+      <path class="line future" d="${futPath}" stroke-dasharray="4 4"/>
+      <line class="hoverline" id="hl" x1="${pts[h][0]}" x2="${pts[h][0]}" y1="${PADT - 10}" y2="${CH - 22}"/>
+      <circle class="dotp" id="hd" cx="${pts[h][0]}" cy="${pts[h][1]}" r="6"/>
+      <rect x="${PADL}" y="0" width="${CW - PADL}" height="${CH}" fill="transparent" id="hit"/>
+    </svg>
+    <div class="tip" id="tip"></div>
+    <div class="timeline"><i style="width:${((nowIdx) / (totalSlots - 1)) * 100}%"></i></div>
+    <div class="months" style="grid-template-columns:repeat(7,1fr)">${MONTHS.map((m, i) => (i === 5 ? `<b>${m}</b>` : `<span>${m}</span>`)).join("")}</div>
+    <div class="ckey"><span><i style="background:var(--teal)"></i>${S.metric === "signups" ? "Trials started" : "Bought a plan"} per week</span><span><i style="background:var(--border2)"></i>6-month average (${avg.toFixed(1)})</span><span><i style="background:var(--faint)"></i>Expected (December)</span></div>
+  </div>`;
+}
+function placeTip(i) {
+  const vals = chartData(), wrap = $("#cwrap"), svg = $("#chart");
+  if (!wrap || !svg) return;
+  const max = Math.max(...vals) * 1.25 || 10, totalSlots = 30;
+  const x = PADL + (i / (totalSlots - 1)) * (CW - PADL - 6), yv = PADT + (1 - vals[i] / max) * (CH - PADT - 26);
+  const sc = svg.getBoundingClientRect().width / CW;
+  const prev = vals[i - 1] ?? vals[i];
+  const ch = prev ? ((vals[i] - prev) / prev) * 100 : 0;
+  const wk = new Date(TODAY.getTime() - (vals.length - 1 - i) * 7 * 86400000);
+  const tip = $("#tip");
+  tip.innerHTML = `<b class="num">${vals[i]} ${S.metric === "signups" ? "trials" : "bought"}</b><span style="${ch < 0 ? "color:var(--bad);background:var(--t3)" : ""}">${ch >= 0 ? "+" : ""}${ch.toFixed(1)}% vs week before</span><small>Week of ${wk.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small>`;
+  // Keep the tooltip inside the chart at both ends.
+  const half = tip.offsetWidth / 2, w = wrap.clientWidth;
+  tip.style.left = `${Math.min(w - half, Math.max(half, x * sc))}px`; tip.style.top = `${yv * sc}px`;
+  $("#hl").setAttribute("x1", x); $("#hl").setAttribute("x2", x);
+  $("#hd").setAttribute("cx", x); $("#hd").setAttribute("cy", yv);
+}
+
+/* features table */
+function features() {
+  const p = P(), q = S.q.trim().toLowerCase();
+  const mods = [...new Set(p.features.map((f) => f.mod))];
+  const list = p.features.filter((f) => (S.mod === "all" || (S.mod === "on" ? f.on : S.mod === "off" ? !f.on : f.mod === S.mod)) && (!q || `${f.name} ${f.sub} ${f.mod}`.toLowerCase().includes(q)));
+  return `<section>
+    <div class="ch"><div style="flex:1"><h2>Feature access</h2><p>What a ${p.label.toLowerCase()} can use during the trial, and how much</p></div>
+      <button class="btn ghost" data-act="allon">Open all</button><button class="btn ghost" data-act="alloff">Close all</button></div>
+    <div class="tools"><label class="search">${ic("search")}<input id="q" value="${esc(S.q)}" placeholder="Search a feature" aria-label="Search features"></label>
+      <div class="pick">${[["all", "All"], ["on", "Open"], ["off", "Closed"], ...mods.map((m) => [m, m])].map(([k, n]) => `<button class="${S.mod === k ? "on" : ""}" data-act="mod" data-v="${esc(k)}">${esc(n)}</button>`).join("")}</div></div>
+    <div class="tbl">${list.length ? `<table><thead><tr><th>Feature</th><th>Module</th><th>Access</th><th>Limit</th><th>Trials using it</th></tr></thead><tbody>
+      ${list.map((f) => `<tr class="${f.on ? "" : "off"}"><td class="fname"><b>${esc(f.name)}</b><small>${esc(f.sub)}</small></td>
+        <td><span class="modtag"><i style="background:${MOD_COLOR[f.mod] ?? "var(--muted)"}"></i>${esc(f.mod)}</span></td>
+        <td><button class="sw${f.on ? " on" : ""}" role="switch" aria-checked="${f.on}" aria-label="${esc(f.name)} ${f.on ? "open" : "closed"}" data-act="feat" data-id="${f.id}"></button></td>
+        <td><button class="lim${f.limit ? " set" : ""}" data-act="edit" data-id="${f.id}" ${f.on ? "" : "disabled"}>${f.on ? esc(limitText(f.limit)) : "—"}</button></td>
+        <td>${f.on ? `<div class="usage"><span class="bar"><i style="width:${f.using}%"></i></span><small class="num">${f.using}%</small></div>` : '<small class="muted" style="color:var(--faint)">Closed</small>'}</td></tr>
+        ${S.edit === f.id ? editorRow(f) : ""}`).join("")}
+    </tbody></table>` : `<div class="empty">No feature matches.</div>`}</div>
+    <div class="foot"><span>${p.features.filter((f) => f.on).length} open · ${p.features.filter((f) => f.on && f.limit).length} with a limit · ${p.features.filter((f) => !f.on).length} closed</span><span>Usage = share of people on a trial who used it at least once</span></div>
+  </section>`;
+}
+function editorRow(f) {
+  const l = f.limit ?? { n: 1, per: "trial" };
+  return `<tr class="editor"><td colspan="5"><div class="edrow">
+    <b style="font-size:13px">${esc(f.name)}</b>
+    <label class="f"><span>How many</span><input class="inp num" id="ed-n" value="${f.limit ? l.n : ""}" placeholder="No limit" inputmode="numeric" style="width:100px"></label>
+    <label class="f"><span>Counted</span><select id="ed-per">${[["trial", "In the whole trial"], ["day", "Per day"], ["week", "Per week"], ["first", "Only the first N days"]].map(([k, n]) => `<option value="${k}" ${l.per === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    <span class="sp"></span><button class="btn ghost" data-act="nolimit" data-id="${f.id}">No limit</button><button class="btn gold" data-act="done" data-id="${f.id}">Done</button></div></td></tr>`;
+}
+
+/* shell */
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const p = P(), dirty = anyDirty();
+  const side = (k) => `<button class="sitem${S.portal === k ? " on" : ""}" data-act="portal" data-v="${k}">${S.data[k].label} trial${dirtyOf(k) ? " •" : ""}<span class="dot${S.data[k].cfg.on ? " on" : ""}" title="${S.data[k].cfg.on ? "Active" : "Inactive"}"></span></button>`;
+  const active = document.activeElement?.id, selS = document.activeElement?.selectionStart;
+  $("#root").innerHTML = `<div class="app">
+    <nav class="rail" aria-label="Admin"><span class="mark">B</span>${["users", "gift", "wallet", "list", "cal", "book"].map((n, i) => `<button class="rbtn${i === 1 ? " on" : ""}" title="${["Users", "Memberships", "Finance", "Reports", "Calendar", "Tutorials"][i]}">${ic(n)}</button>`).join("")}</nav>
+    <aside class="side"><div class="sgrp">Memberships</div>
+      <button class="sitem">Plans</button><button class="sitem">Coupons</button><button class="sitem">Pricing</button>
+      <div class="sdiv"></div><div class="sgrp">Trial Version</div>${["brand", "agency", "creator"].map(side).join("")}
+      <div class="sdiv"></div><div class="sgrp">Modules</div>${[...new Set(p.features.map((f) => f.mod))].map((m) => `<button class="sitem${S.mod === m ? " on" : ""}" data-act="mod" data-v="${esc(m)}">${esc(m)}<small>${p.features.filter((f) => f.mod === m && f.on).length}/${p.features.filter((f) => f.mod === m).length}</small></button>`).join("")}
+    </aside>
+    <main>
+      <div class="head"><div><h1>Trial Version</h1><div class="hi">${ic("refresh")}<span><b>Hi Admin,</b> today ${TODAY.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span></div></div><span class="sp"></span>
+        <div class="hicons"><button title="Plans">${ic("store")}</button><i></i><button title="People on a trial">${ic("user")}</button><i></i><button data-act="theme" title="Light / dark">${ic(S.theme === "dark" ? "sun" : "moon")}</button></div>
+        <button class="savebtn${dirty ? " dirty" : ""}" data-act="save" ${dirty ? "" : "disabled"}>${dirty ? "Save changes" : "All saved"} ${ic("save")}</button></div>
+      ${p.cfg.on ? "" : `<div class="offnote">${ic("info")}<span><b>The ${p.label.toLowerCase()} trial is Inactive.</b> New ${p.label.toLowerCase()} accounts don't get a trial — switch it on in Trial rules.</span></div>`}
+      <div class="grid">
+        <div class="col">${overview()}${rules()}</div>
+        <div class="col">${statStrip()}
+          <section><div class="ch"><div style="flex:1"><h2>Evaluation</h2><p>${S.metric === "signups" ? "Trials started" : "Trials that bought a plan"} each week, last 6 months</p></div>
+            <label class="dd">${ic("cal")}<select data-act="metric" aria-label="Chart">${[["signups", "Trials started"], ["bought", "Bought a plan"]].map(([k, n]) => `<option value="${k}" ${S.metric === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>${chart()}</section>
+          ${features()}
+        </div>
+      </div>
+    </main></div>
+    <div class="bar-save${dirty ? " on" : ""}"><span>Unsaved changes${Object.keys(PORTALS).filter(dirtyOf).length > 1 ? ` in ${Object.keys(PORTALS).filter(dirtyOf).map((k) => S.data[k].label).join(", ")}` : ""}</span><button class="btn" data-act="undo">Undo</button><button class="btn gold" data-act="save">Save changes</button></div>`;
+  placeTip(S.hover ?? chartData().length - 1);
+  if (active) { const n = document.getElementById(active); if (n) { n.focus(); try { if (selS != null) n.setSelectionRange(selS, selS); } catch {} } }
+  bindChart();
+}
+function bindChart() {
+  const hit = $("#hit"); if (!hit) return;
+  hit.onmousemove = (e) => {
+    const svg = $("#chart"), r = svg.getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * CW;
+    const n = chartData().length;
+    const i = Math.max(0, Math.min(n - 1, Math.round(((vx - PADL) / (CW - PADL - 6)) * 29)));
+    if (i !== S.hover) { S.hover = i; placeTip(i); }
+  };
+  hit.onmouseleave = () => { S.hover = null; placeTip(chartData().length - 1); };
+  addEventListener("resize", () => placeTip(S.hover ?? chartData().length - 1), { once: true });
+}
+
+/* events */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
+  const p = P(), c = p.cfg, a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+  const feat = id ? p.features.find((f) => f.id === id) : null;
+  if (a === "portal") { S.portal = v; S.edit = null; S.mod = "all"; S.q = ""; S.hover = null; }
+  else if (a === "theme") S.theme = S.theme === "dark" ? "light" : "dark";
+  else if (a === "on") c.on = !c.on;
+  else if (a === "once") c.once = !c.once;
+  else if (a === "days") c.days = Math.min(90, Math.max(1, c.days + Number(v)));
+  else if (a === "daysset") c.days = Number(v);
+  else if (a === "credits") c.credits = Math.min(10000, Math.max(0, c.credits + Number(v)));
+  else if (a === "start") c.start = v;
+  else if (a === "remind") c.remind[v] = !c.remind[v];
+  else if (a === "mod") S.mod = S.mod === v && v !== "all" ? "all" : v;
+  else if (a === "feat") { feat.on = !feat.on; if (!feat.on && S.edit === id) S.edit = null; }
+  else if (a === "allon") p.features.forEach((f) => (f.on = true));
+  else if (a === "alloff") { p.features.forEach((f) => (f.on = false)); S.edit = null; }
+  else if (a === "edit") S.edit = S.edit === id ? null : id;
+  else if (a === "nolimit") { feat.limit = null; S.edit = null; }
+  else if (a === "done") {
+    const n = Math.round(Number($("#ed-n").value)), per = $("#ed-per").value;
+    if ($("#ed-n").value.trim() === "") feat.limit = null;
+    else if (!(n >= 1 && n <= 10000)) { $("#ed-n").style.borderColor = "var(--bad)"; $("#ed-n").focus(); return; }
+    else feat.limit = { n, per };
+    S.edit = null;
+  } else if (a === "undo") { S.data = clone(S.saved); S.edit = null; toast("Changes undone"); }
+  else if (a === "save") { const names = Object.keys(PORTALS).filter(dirtyOf).map((k) => S.data[k].label); S.saved = clone(S.data); S.edit = null; toast(`Saved — ${names.join(", ")} trial${names.length > 1 ? "s" : ""} updated`); }
+  else if (a === "reset") return;
+  render();
+});
+document.addEventListener("input", (e) => {
+  const t = e.target, c = P().cfg;
+  if (t.id === "q") { S.q = t.value; render(); }
+  else if (t.id === "days") { const n = Math.round(Number(t.value)); if (n >= 1 && n <= 90) { c.days = n; render(); } }
+  else if (t.id === "credits") { const n = Math.round(Number(t.value)); if (n >= 0 && n <= 10000) { c.credits = n; render(); } }
+});
+document.addEventListener("change", (e) => { if (e.target.dataset.act === "metric") { S.metric = e.target.value; S.hover = null; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.edit) { S.edit = null; render(); } if (e.key === "Enter" && e.target.id === "ed-n") $(`[data-act="done"]`)?.click(); });
+render();
+</script>
+</body>
+</html>

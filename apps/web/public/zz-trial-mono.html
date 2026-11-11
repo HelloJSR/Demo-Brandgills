@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trial Version</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* BrandGills admin theme: dark by default, theme gold, IBM Plex Sans */
+:root{--bg:#070708;--panel:#111113;--panel2:#161619;--line:#26262b;--line2:#3a3a3f;--text:#f2f2ef;--text2:#b7b8b2;--muted:#93948e;--faint:#6a6b66;--field:#101012;--gold:#D9A856;--gold-ink:#e6bd72;--gold-soft:rgba(217,168,86,.14);--gold-line:rgba(217,168,86,.4);--ok:#34c98b;--ok-bg:rgba(52,201,139,.12);--warn:#e8b23d;--warn-bg:rgba(232,178,61,.12);--bad:#e2685c;--bad-bg:rgba(226,104,92,.12);--shadow:0 12px 30px rgba(0,0,0,.35);color-scheme:dark}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel2:#f4f4f5;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#7c7c85;--faint:#a1a1aa;--field:#fff;--gold-ink:#9a7431;--gold-soft:#fbf3e2;--gold-line:#ecd6a8;--ok:#15803d;--ok-bg:#dcfce7;--warn:#b8631a;--warn-bg:rgba(184,99,26,.1);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.08);--shadow:0 1px 3px rgba(0,0,0,.07),0 8px 20px -12px rgba(0,0,0,.12);color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:13.5px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 28px 120px}
+
+/* heading */
+.top{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.top p{margin:6px 0 0;font-size:13.5px;color:var(--muted);max-width:560px;line-height:1.5}
+.sp{flex:1}
+
+/* panels */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0;box-shadow:var(--shadow)}
+.panel h2{margin:0 0 16px;font-size:16px;font-weight:700}
+.panel.wide{grid-column:1/-1}
+.cap{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.group{display:grid;gap:9px;margin-bottom:18px}
+.group:last-child{margin-bottom:0}
+.lbl{font-size:12.5px;font-weight:600;color:var(--text)}
+
+/* segmented control */
+.seg{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.seg button{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:7px;background:none;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--gold);color:#111}
+.seg.lg button{padding:9px 16px;font-size:13.5px}
+.seg.sm button{padding:4px 9px;font-size:11.5px;border-radius:6px}
+.group>.seg{justify-self:start}
+.seg button:disabled{opacity:.35;cursor:default}
+.seg button:focus-visible,.btn:focus-visible,.tg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--gold);border-radius:10px;background:var(--gold);color:#111;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.outline{background:var(--field);border-color:var(--line2);color:var(--text)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.icon{width:36px;padding:0}
+
+/* toggle switch */
+.tgrow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.tgrow b{display:block;font-size:13.5px;font-weight:600}
+.tgrow small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.tg{position:relative;width:42px;height:24px;border:0;border-radius:99px;background:var(--line2);cursor:pointer;flex:none;padding:0;transition:background .15s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.tg.on{background:var(--gold)}
+.tg.on::after{transform:translateX(18px)}
+
+/* checkbox & radio */
+.ck{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;color:var(--text2);user-select:none}
+.ck input{appearance:none;width:17px;height:17px;margin:0;border:1.5px solid var(--line2);border-radius:5px;background:var(--field);display:grid;place-items:center;cursor:pointer;flex:none}
+.ck input:checked{background:var(--gold);border-color:var(--gold)}
+.ck input:checked::after{content:"";width:8px;height:4px;border-left:2px solid #111;border-bottom:2px solid #111;transform:translateY(-1px) rotate(-45deg)}
+.ck input:indeterminate{border-color:var(--gold);background:var(--gold-soft)}
+.ck input:indeterminate::after{content:"";width:8px;height:2px;border-radius:2px;background:var(--gold-ink)}
+.ck input:focus-visible,.rd input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ck input:disabled{opacity:.4;cursor:default}
+.rd{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;color:var(--text2)}
+.rd input{appearance:none;width:17px;height:17px;margin:0;border:1.5px solid var(--line2);border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.rd input:checked{border-color:var(--gold)}
+.rd input:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.rds{display:flex;gap:22px;flex-wrap:wrap}
+
+/* text input */
+.inp{position:relative;display:flex;align-items:center;height:38px;border:1px solid var(--line2);border-radius:10px;background:var(--field)}
+.inp:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.inp input{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 11px;outline:none;font-size:13px}
+.inp span{padding:0 11px;font-size:12px;color:var(--muted);white-space:nowrap}
+.inp.err{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-bg)}
+.inp svg{margin-left:11px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.hint.bad{color:var(--bad);font-weight:600}
+
+/* alerts */
+.alerts{display:grid;gap:8px}
+.alert{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:12.5px;color:var(--text2);line-height:1.45}
+.alert svg{margin-top:1px;color:var(--gold-ink)}
+.alert b{color:var(--text);font-weight:600}
+.alert .x{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:0 2px;font-size:15px;line-height:1}
+.alert.ok{background:var(--ok-bg);border-color:transparent}.alert.ok svg{color:var(--ok)}
+.alert.warn{background:var(--warn-bg);border-color:transparent}.alert.warn svg{color:var(--warn)}
+.alert.bad{background:var(--bad-bg);border-color:transparent}.alert.bad svg{color:var(--bad)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
+.facts div{padding:12px;border-left:1px solid var(--line)}
+.facts div:first-child{border-left:0}
+.facts b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.facts div:first-child b{color:var(--gold-ink)}
+.facts small{font-size:11.5px;color:var(--muted)}
+
+/* features */
+.fhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.fhead h2{margin:0}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.mod{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.modh{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.modh b{font-size:13.5px;font-weight:700}
+.modh small{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
+.feat:last-child{border-bottom:0}
+.feat .name b{display:block;font-size:13px;font-weight:600;color:var(--text)}
+.feat .name small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.feat.off .name b{color:var(--muted)}
+.lim{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.lim .inp{width:78px;height:32px;border-radius:8px}
+.lim .inp input{padding:0 9px;font-size:12.5px}
+.lim .closed{font-size:12px;color:var(--faint)}
+
+/* save bar */
+.bar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,24px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);box-shadow:0 18px 40px -12px rgba(0,0,0,.55);transition:all .2s;z-index:20;max-width:calc(100vw - 24px)}
+.bar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.bar span{font-size:13px;color:var(--text2)}
+@media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.panel.status{grid-column:1/-1}}
+@media (max-width:760px){.wrap{padding:18px 16px 110px}.grid,.mods{grid-template-columns:1fr}.feat{grid-template-columns:1fr}.lim{justify-content:flex-start}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-brand" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2"/></symbol>
+  <symbol id="i-agency" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-creator" viewBox="0 0 24 24"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+</svg>
+<div id="root"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+/* sample data (prototype) */
+const F = (id, mod, name, sub, on, n = "", per = "trial") => ({ id, mod, name, sub, on, n, per });
+const BRAND = [
+  F("b1", "Campaigns", "Create a campaign", "Post a campaign for creators", true, "1"),
+  F("b2", "Campaigns", "Invite creators", "Direct invites to a campaign", true, "10", "week"),
+  F("b3", "Campaigns", "Campaign analytics", "Reach, clicks and results", true),
+  F("b4", "Discovery", "Search creators", "Filters by niche, city, followers", true),
+  F("b5", "Discovery", "Unlock creator profile", "Contact and full stats", true, "3", "week"),
+  F("b6", "Discovery", "Saved lists", "Shortlists for later", false),
+  F("b7", "Marketing", "WhatsApp marketing", "Bulk WhatsApp messages", false),
+  F("b8", "Marketing", "E-mail marketing", "Bulk e-mail campaigns", true, "100"),
+  F("b9", "AI tools", "AI caption writer", "Captions and briefs", true, "5", "day"),
+  F("b10", "AI tools", "AI creator match", "Best creators for a campaign", false),
+];
+const CREATOR = [
+  F("c1", "Applications", "Apply to campaigns", "Send a pitch to a brand", true, "3"),
+  F("c2", "Applications", "Saved campaigns", "Keep campaigns for later", true),
+  F("c3", "Profile", "Media kit", "Shareable profile with stats", true),
+  F("c4", "Profile", "Verified badge request", "Priority review", false),
+  F("c5", "Earnings", "Withdraw earnings", "Payouts to bank / UPI", true),
+  F("c6", "AI tools", "AI pitch writer", "Write a pitch for a campaign", true, "3", "day"),
+];
+const PORTALS = {
+  brand: { label: "Brand", icon: "brand", on: true, days: "14", start: "approval", credits: "20", remind: { d3: true, last: true, end: true }, once: true, features: BRAND, live: 46 },
+  agency: { label: "Agency", icon: "agency", on: false, days: "14", start: "approval", credits: "40", remind: { d3: true, last: true, end: false }, once: true, features: clone(BRAND).map((f) => ({ ...f, id: "a" + f.id })), live: 0 },
+  creator: { label: "Creator", icon: "creator", on: true, days: "7", start: "signup", credits: "10", remind: { d3: true, last: true, end: true }, once: true, features: CREATOR, live: 203 },
+};
+const S = { portal: "brand", theme: "dark", data: clone(PORTALS), saved: clone(PORTALS), flash: null, hideInfo: false, custom: {} };
+const P = () => S.data[S.portal];
+const dirtyOf = (k) => JSON.stringify(S.data[k]) !== JSON.stringify(S.saved[k]);
+const anyDirty = () => Object.keys(PORTALS).some(dirtyOf);
+const daysOk = (v) => /^\d+$/.test(String(v)) && Number(v) >= 1 && Number(v) <= 90;
+const numOk = (v) => v === "" || (/^\d+$/.test(String(v)) && Number(v) >= 1 && Number(v) <= 10000);
+const problems = (p) => {
+  const out = [];
+  if (!daysOk(p.days)) out.push("Trial length must be 1 to 90 days.");
+  if (!(/^\d+$/.test(String(p.credits)) && Number(p.credits) <= 10000)) out.push("Free credits must be 0 to 10,000.");
+  const bad = p.features.filter((f) => f.on && !numOk(f.n));
+  if (bad.length) out.push(`Limit for “${bad[0].name}” must be 1 to 10,000 (or empty for no limit).`);
+  return out;
+};
+const limitText = (f) => (!f.n ? "no limit" : `${f.n} ${f.per === "trial" ? "in the trial" : `per ${f.per}`}`);
+
+function trialPanel(p) {
+  const errDays = !daysOk(p.days);
+  const custom = S.custom[S.portal] || !["7", "14", "30"].includes(p.days);
+  return `<section class="panel"><h2>Trial</h2>
+    <div class="group"><span class="cap">Status</span>
+      <div class="tgrow"><div><b>${p.on ? "On" : "Off"}</b><small>${p.on ? `New ${p.label.toLowerCase()} accounts get the trial.` : "Nobody new gets a trial."}</small></div><button class="tg${p.on ? " on" : ""}" role="switch" aria-checked="${p.on}" aria-label="Trial on" data-act="on"></button></div></div>
+    <div class="group"><span class="cap">Length</span>
+      <div class="seg">${["7", "14", "30"].map((d) => `<button class="${!custom && p.days === d ? "on" : ""}" data-act="days" data-v="${d}">${d} days</button>`).join("")}<button class="${custom ? "on" : ""}" data-act="custom">Custom</button></div>
+      ${custom ? `<div class="inp${errDays ? " err" : ""}">${ic("cal")}<input id="days" class="num" value="${esc(p.days)}" inputmode="numeric" aria-label="Trial length in days"><span>days</span></div>
+      <span class="hint${errDays ? " bad" : ""}">${errDays ? "Enter 1 to 90 days." : "Any length from 1 to 90 days."}</span>` : ""}</div>
+  </section>`;
+}
+function rulesPanel(p) {
+  return `<section class="panel"><h2>Rules</h2>
+    <div class="group"><span class="cap">When it starts</span>
+      <div class="rds">${[["signup", "At sign-up"], ["approval", "When approved"]].map(([k, n]) => `<label class="rd"><input type="radio" name="start" value="${k}" ${p.start === k ? "checked" : ""} data-act="start">${n}</label>`).join("")}</div>
+      <span class="hint">${p.start === "signup" ? "Starts the moment the account is created." : "Starts when an admin approves the account."}</span></div>
+    <div class="group"><span class="lbl">Free credits</span><div class="inp">${ic("gift")}<input id="credits" class="num" value="${esc(p.credits)}" inputmode="numeric" aria-label="Free credits"><span>credits</span></div></div>
+    <div class="group"><span class="cap">Reminder e-mails</span>
+      ${[["d3", "3 days before it ends"], ["last", "On the last day"], ["end", "When it has ended"]].map(([k, n]) => `<label class="ck"><input type="checkbox" data-act="remind" data-v="${k}" ${p.remind[k] ? "checked" : ""}>${n}</label>`).join("")}</div>
+    <div class="group"><div class="tgrow"><div><b>One trial per person</b><small>Checked by account, mobile and e-mail tricks.</small></div><button class="tg${p.once ? " on" : ""}" role="switch" aria-checked="${p.once}" aria-label="One trial per person" data-act="once"></button></div></div>
+  </section>`;
+}
+function statusPanel(p) {
+  const open = p.features.filter((f) => f.on), limited = open.filter((f) => f.n);
+  const errs = problems(p);
+  const alerts = [];
+  if (S.flash) alerts.push(`<div class="alert ok">${ic("ok")}<span>${esc(S.flash)}</span><button class="x" data-act="flash" aria-label="Dismiss">×</button></div>`);
+  if (errs.length) alerts.push(`<div class="alert bad">${ic("warn")}<span><b>Can't save yet.</b> ${esc(errs[0])}</span></div>`);
+  if (!p.on) alerts.push(`<div class="alert warn">${ic("warn")}<span><b>The ${p.label.toLowerCase()} trial is off.</b> New ${p.label.toLowerCase()} accounts won't get one.</span></div>`);
+  else if (!S.hideInfo) alerts.push(`<div class="alert">${ic("info")}<span>New ${p.label.toLowerCase()} accounts get <b>${esc(p.days)} days</b>${Number(p.credits) ? ` and <b>${esc(p.credits)} credits</b>` : ""}, ${p.start === "signup" ? "at sign-up" : "when approved"}.</span><button class="x" data-act="info" aria-label="Dismiss">×</button></div>`);
+  return `<section class="panel status"><h2>Status</h2><div class="alerts">${alerts.join("") || `<div class="alert">${ic("info")}<span>Nothing to note.</span></div>`}</div>
+    <div class="facts"><div><b class="num">${open.length}/${p.features.length}</b><small>features open</small></div><div><b class="num">${limited.length}</b><small>with a limit</small></div><div><b class="num">${p.live}</b><small>on a trial now</small></div></div>
+  </section>`;
+}
+function featuresPanel(p) {
+  const mods = [...new Set(p.features.map((f) => f.mod))];
+  return `<section class="panel wide"><div class="fhead"><h2>Features</h2><span class="sp"></span><span class="hint">Tick what's open in the trial. A limit is optional — leave it empty for no limit.</span></div>
+    <div class="mods">${mods.map((m) => {
+      const list = p.features.filter((f) => f.mod === m), on = list.filter((f) => f.on).length;
+      return `<div class="mod"><div class="modh"><label class="ck"><input type="checkbox" data-act="mod" data-v="${esc(m)}" ${on === list.length ? "checked" : ""} data-ind="${on > 0 && on < list.length ? 1 : 0}" aria-label="All of ${esc(m)}"></label><b>${esc(m)}</b><small>${on}/${list.length} open</small></div>
+        ${list.map((f) => `<div class="feat${f.on ? "" : " off"}"><label class="ck name"><input type="checkbox" data-act="feat" data-id="${f.id}" ${f.on ? "checked" : ""}><span><b>${esc(f.name)}</b><small>${f.on ? esc(limitText(f)) : "Closed in the trial"}</small></span></label>
+          <div class="lim">${f.on ? `<div class="inp${numOk(f.n) ? "" : " err"}"><input class="num" id="n-${f.id}" value="${esc(f.n)}" placeholder="No limit" inputmode="numeric" aria-label="Limit for ${esc(f.name)}"></div>
+            <div class="seg sm">${[["trial", "Trial"], ["day", "Day"], ["week", "Week"]].map(([k, n]) => `<button class="${f.per === k ? "on" : ""}" data-act="per" data-id="${f.id}" data-v="${k}" ${f.n ? "" : "disabled"} aria-label="${n}">${n}</button>`).join("")}</div>` : `<span class="closed">—</span>`}</div></div>`).join("")}</div>`;
+    }).join("")}</div></section>`;
+}
+
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  const a = document.activeElement, fid = a?.id, sel = a && "selectionStart" in a ? a.selectionStart : null;
+  const p = P(), dirty = anyDirty(), errs = Object.keys(PORTALS).flatMap((k) => problems(S.data[k]));
+  const changed = Object.keys(PORTALS).filter(dirtyOf).map((k) => S.data[k].label);
+  $("#root").innerHTML = `<div class="wrap">
+    <div class="top"><div><h1>Trial Version</h1><p>A free trial for new accounts: how long it lasts, when it starts and which features are open.</p></div><span class="sp"></span>
+      <button class="btn icon outline" data-act="theme" aria-label="Light / dark">${ic(S.theme === "dark" ? "sun" : "moon")}</button></div>
+    <div class="group" style="margin-bottom:18px"><span class="cap">Portal</span>
+      <div class="seg lg" role="tablist">${Object.entries(S.data).map(([k, x]) => `<button role="tab" aria-selected="${S.portal === k}" class="${S.portal === k ? "on" : ""}" data-act="portal" data-v="${k}">${ic(x.icon)}${x.label}${dirtyOf(k) ? " •" : ""}</button>`).join("")}</div></div>
+    <div class="grid">${trialPanel(p)}${rulesPanel(p)}${statusPanel(p)}${featuresPanel(p)}</div>
+  </div>
+  <div class="bar${dirty ? " on" : ""}"><span>Unsaved changes in ${changed.join(", ")}</span><button class="btn outline" data-act="discard">Discard</button><button class="btn" data-act="save" ${errs.length ? "disabled" : ""}>Save changes ${ic("arrow")}</button></div>`;
+  document.querySelectorAll('[data-ind="1"]').forEach((el) => (el.indeterminate = true));
+  if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); if (sel != null) try { el.setSelectionRange(sel, sel); } catch {} } }
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "INPUT") return;
+  const p = P(), a = b.dataset.act;
+  if (a === "portal") { S.portal = b.dataset.v; S.hideInfo = false; }
+  else if (a === "theme") S.theme = S.theme === "dark" ? "light" : "dark";
+  else if (a === "on") p.on = !p.on;
+  else if (a === "once") p.once = !p.once;
+  else if (a === "days") { p.days = b.dataset.v; S.custom[S.portal] = false; }
+  else if (a === "custom") { S.custom[S.portal] = true; render(); $("#days")?.focus(); return; }
+  else if (a === "per") p.features.find((f) => f.id === b.dataset.id).per = b.dataset.v;
+  else if (a === "flash") S.flash = null;
+  else if (a === "info") S.hideInfo = true;
+  else if (a === "discard") { S.data = clone(S.saved); S.flash = null; S.custom = {}; }
+  else if (a === "save") { const names = Object.keys(PORTALS).filter(dirtyOf).map((k) => S.data[k].label); S.saved = clone(S.data); S.flash = `Changes saved successfully — ${names.join(", ")} trial${names.length > 1 ? "s" : ""} updated.`; }
+  else return;
+  render();
+});
+document.addEventListener("change", (e) => {
+  const t = e.target, p = P(), a = t.dataset.act;
+  if (a === "start") p.start = t.value;
+  else if (a === "remind") p.remind[t.dataset.v] = t.checked;
+  else if (a === "feat") p.features.find((f) => f.id === t.dataset.id).on = t.checked;
+  else if (a === "mod") p.features.filter((f) => f.mod === t.dataset.v).forEach((f) => (f.on = t.checked));
+  else return;
+  render();
+});
+document.addEventListener("input", (e) => {
+  const t = e.target, p = P();
+  if (t.id === "days") p.days = t.value.replace(/\D/g, "").slice(0, 3);
+  else if (t.id === "credits") p.credits = t.value.replace(/\D/g, "").slice(0, 5);
+  else if (t.id?.startsWith("n-")) { const f = p.features.find((x) => `n-${x.id}` === t.id); f.n = t.value.replace(/\D/g, "").slice(0, 5); }
+  else return;
+  render();
+});
+render();
+</script>
+</body>
+</html>

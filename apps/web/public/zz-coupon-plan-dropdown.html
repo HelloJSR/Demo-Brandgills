@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coupon Plan Dropdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070708;--panel:#111113;--panel-grad:linear-gradient(160deg,#201d1a,#111113 75%);--field:#101012;--pop:#17171a;--hover:rgba(185,154,94,.1);--line:#26262b;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b7b2;--muted:#8e8f89;--gold:#b99a5e;--chip:rgba(185,154,94,.16);--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-shadow:none;--shadow:0 18px 40px -14px rgba(0,0,0,.8)}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel-grad:#fff;--field:#fff;--pop:#fff;--hover:#f4f4f5;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#8f6a1a;--chip:#f1e7cc;--on-bg:radial-gradient(rgba(255,255,255,.07) .8px,transparent 1px) 0 0/4px 4px,linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--on-line:transparent;--on-shadow:0 8px 18px -8px rgba(34,34,36,.45),inset 0 -2px 0 #d9a856;--shadow:0 18px 40px -14px rgba(0,0,0,.25)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,select{font:inherit;color:inherit}
+svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:960px;margin:0 auto;padding:28px 24px 80px}
+.note{display:flex;align-items:center;gap:10px;padding:9px 14px;margin-bottom:20px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.note .sp{flex:1}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold);cursor:pointer;white-space:nowrap}
+.card{padding:22px 24px;border:1px solid var(--line);border-radius:12px;background:var(--panel-grad)}
+.card h2{margin:0;font-size:15px;font-weight:700}
+.card>p{margin:3px 0 18px;font-size:12.5px;color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.field{min-width:0;position:relative}
+.field label,.field .lab{display:block;margin-bottom:6px;font-size:13px;font-weight:600}
+.control{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:42px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;background:var(--field);text-align:left;cursor:pointer}
+select.control{appearance:auto}
+.control:focus-visible,.control[aria-expanded="true"]{outline:0;border-color:var(--gold)}
+.control .txt{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.control svg{color:var(--muted);transition:transform .15s}
+.control[aria-expanded="true"] svg{transform:rotate(180deg)}
+.anchor{position:relative}
+.menu{position:absolute;z-index:10;left:0;right:0;top:calc(100% + 6px);padding:6px;border:1px solid var(--line2);border-radius:12px;background:var(--pop);box-shadow:var(--shadow)}
+.menu[hidden]{display:none}
+.opt{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.opt:hover,.opt:focus-visible{outline:0;background:var(--hover)}
+.box{display:grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--line2);border-radius:5px;flex:none;color:transparent}
+.opt[aria-checked="true"] .box{background:var(--gold);border-color:var(--gold);color:#111}
+:root[data-theme="light"] .opt[aria-checked="true"] .box{background:#222224;border-color:#222224;color:#f4c15d}
+.box svg{width:12px;height:12px;stroke-width:3}
+.opt .nm{flex:1;min-width:0}
+.opt b{display:block;font-size:13.5px;font-weight:600}
+.opt small{font-size:11.5px;color:var(--muted)}
+.opt .pr{font-size:12.5px;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sep{height:1px;margin:5px 4px;background:var(--line)}
+.done{display:flex;justify-content:flex-end;padding:5px 4px 2px}
+.btn{min-height:32px;padding:0 14px;border:1px solid var(--on-line);border-radius:8px;background:var(--on-bg);color:#fff;font-size:12.5px;font-weight:600;box-shadow:var(--on-shadow);cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:var(--chip);font-size:12px;font-weight:600}
+.chip button{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;color:var(--text2);cursor:pointer}
+.chip button:hover{background:rgba(127,127,127,.25)}
+.chip svg{width:11px;height:11px}
+.hint{margin-top:7px;font-size:12px;color:var(--muted)}
+.summary{display:flex;gap:10px;margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13px;color:var(--text2)}
+.summary b{color:var(--text)}
+.summary svg{margin-top:2px;color:var(--gold)}
+@media (max-width:640px){.wrap{padding:14px 12px 60px}.card{padding:16px}.fields{grid-template-columns:minmax(0,1fr)}.note{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<svg style="display:none"><symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol></svg>
+<div class="wrap">
+  <div class="note"><span><b>Prototype.</b> Plan names and prices are your real ones. Nothing here is saved.</span><span class="sp"></span><button class="link" id="theme" type="button">Switch theme</button></div>
+  <div class="card">
+    <h2>Who can use it</h2>
+    <p>Choose who the coupon is for, then the plans it works on.</p>
+    <div class="fields">
+      <div class="field">
+        <label for="aud">Coupon is for</label>
+        <select class="control" id="aud">
+          <option value="creator">Creators</option>
+          <option value="brand">Brands</option>
+          <option value="agency">Agencies</option>
+          <option value="all">Everyone</option>
+        </select>
+      </div>
+      <div class="field" id="planField">
+        <span class="lab" id="planLabel">Plans</span>
+        <div class="anchor"><button class="control" id="trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-labelledby="planLabel trigText"><span class="txt" id="trigText"></span><svg class="i"><use href="#down"/></svg></button>
+        <div class="menu" id="menu" role="group" aria-label="Plans" hidden></div></div>
+        <div class="chips" id="chips"></div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+    <div class="summary"><svg class="i"><use href="#info"/></svg><span id="summary"></span></div>
+  </div>
+</div>
+<script>
+// Real active plans, read from the database.
+const PLANS=[{id:"micro",name:"Micro",aud:"creator",sub:"Creator plan",price:"AED 99"},{id:"startup",name:"Startup",aud:"brand",sub:"Brand plan",price:"AED 149"},{id:"dds",name:"dds",aud:"brand",sub:"Brand plan",price:"AED 10"},{id:"test",name:"Test Plan",aud:"all",sub:"All accounts",price:"AED 999"}];
+const WHO={creator:"creators",brand:"brands",agency:"agencies",all:"every account"};
+const $=s=>document.querySelector(s);
+const aud=$("#aud"),trigger=$("#trigger"),menu=$("#menu");
+let picked=[];
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const shown=()=>PLANS.filter(p=>aud.value==="all"||p.aud==="all"||p.aud===aud.value);
+const tick='<span class="box"><svg class="i"><use href="#tick"/></svg></span>';
+function render(){
+  const list=shown(),sel=list.filter(p=>picked.includes(p.id));
+  $("#trigText").textContent=!sel.length?"All plans":sel.length===1?sel[0].name:sel.length+" plans selected";
+  const scroll=menu.scrollTop;
+  menu.innerHTML=`<button class="opt" type="button" role="checkbox" aria-checked="${!sel.length}" data-all>${tick}<span class="nm"><b>All plans</b><small>Works on every plan for ${WHO[aud.value]}</small></span></button><div class="sep"></div>`+list.map(p=>`<button class="opt" type="button" role="checkbox" aria-checked="${picked.includes(p.id)}" data-id="${p.id}">${tick}<span class="nm"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></span><span class="pr">${esc(p.price)}</span></button>`).join("")+'<div class="done"><button class="btn" type="button" data-done>Done</button></div>';
+  menu.scrollTop=scroll;
+  menu.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{const id=b.dataset.id;picked=picked.includes(id)?picked.filter(x=>x!==id):[...picked,id];render();menu.querySelector(`[data-id="${id}"]`).focus()});
+  menu.querySelector("[data-all]").onclick=()=>{picked=[];render();menu.querySelector("[data-all]").focus()};
+  menu.querySelector("[data-done]").onclick=()=>close(true);
+  $("#chips").innerHTML=sel.map(p=>`<span class="chip">${esc(p.name)}<button type="button" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}"><svg class="i"><use href="#x"/></svg></button></span>`).join("");
+  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{picked=picked.filter(x=>x!==b.dataset.remove);render()});
+  $("#hint").textContent=list.length===1?"Only one plan is available for "+WHO[aud.value]+" right now.":"Pick one or more, or leave it on All plans.";
+  $("#summary").innerHTML=`<b>${aud.value==="all"?"Everyone":esc(aud.options[aud.selectedIndex].text)}</b> can use this coupon on <b>${sel.length?esc(sel.map(p=>p.name).join(", ")):"all their plans"}</b>.`;
+}
+function open(){menu.hidden=false;trigger.setAttribute("aria-expanded","true");menu.querySelector(".opt").focus()}
+function close(focus){menu.hidden=true;trigger.setAttribute("aria-expanded","false");if(focus)trigger.focus()}
+trigger.onclick=()=>menu.hidden?open():close(false);
+aud.onchange=()=>{const ok=shown().map(p=>p.id);picked=picked.filter(id=>ok.includes(id));render()};
+document.addEventListener("mousedown",e=>{if(!menu.hidden&&!$("#planField").contains(e.target))close(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden)close(true)});
+$("#theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agreement Templates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070708;--panel:#111113;--panel-grad:linear-gradient(160deg,#201d1a,#111113 75%);--field:#101012;--line:#26262b;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b7b2;--muted:#8e8f89;--gold:#b99a5e;--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-shadow:none;--warn:#e8b45a;--danger:#e2685c}
+:root[data-theme="light"]{--bg:#f4f4f5;--panel:#fff;--panel-grad:#fff;--field:#fff;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#8f6a1a;--on-bg:radial-gradient(rgba(255,255,255,.07) .8px,transparent 1px) 0 0/4px 4px,linear-gradient(180deg,#222224 0%,#3b3b3e 48%,#5a5a5d 100%);--on-line:transparent;--on-shadow:0 8px 18px -8px rgba(34,34,36,.45),inset 0 -2px 0 #d9a856;--warn:#8f6a1a;--danger:#c0392b}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 28px 90px}
+.note{display:flex;gap:10px;align-items:center;padding:9px 14px;margin-bottom:20px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.note .sp{flex:1}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold);cursor:pointer;white-space:nowrap}
+.link.danger{color:var(--danger)}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.sub{margin:6px 0 18px;font-size:13.5px;color:var(--muted);max-width:680px}
+.tabs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:6px}
+.tpl{flex:none;display:grid;gap:2px;min-width:170px;padding:10px 14px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.tpl b{font-size:13.5px}.tpl small{font-size:11.5px;color:var(--muted)}
+.tpl.on{background:var(--on-bg);border-color:var(--on-line);color:#fff;box-shadow:var(--on-shadow)}
+.tpl.on small{color:rgba(255,255,255,.75)}
+.tpl.add{border-style:dashed;border-color:var(--line2);align-content:center;font-weight:600;color:var(--gold)}
+.layout{display:grid;grid-template-columns:440px minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--panel-grad);border:1px solid var(--line);border-radius:12px;min-width:0}
+.block{padding:16px 18px;border-bottom:1px solid var(--line)}
+.block:last-child{border-bottom:0}
+.block h2{margin:0 0 12px;font-size:14px;font-weight:700}
+.field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+.field label{display:block;margin-bottom:5px;font-size:12.5px;font-weight:600}
+.field input,.field textarea,.field select{width:100%;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--field);outline:0}
+.field select{height:38px;padding:0 8px}
+.field textarea{resize:vertical;line-height:1.5}
+.field input:focus,.field textarea:focus{border-color:var(--gold)}
+.field small{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:4px 9px;border:1px solid var(--line2);border-radius:999px;background:var(--field);font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--gold)}
+.sec{margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.sec-head{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:none;text-align:left;cursor:pointer}
+.sec-head .num{flex:none;width:22px;font-size:12px;font-weight:700;color:var(--gold)}
+.sec-head b{flex:1;min-width:0;font-size:13px;font-weight:600}
+.tag{flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);font-size:11px;color:var(--text2)}
+.tag.fixed{border-color:var(--on-line);color:var(--gold)}
+.sec-body{padding:2px 12px 12px;border-top:1px solid var(--line)}
+.sec-body .field{margin-top:10px}
+.tog{display:flex;align-items:flex-start;gap:10px;padding:8px 0 0;cursor:pointer}
+.tog input{margin:2px 0 0;width:16px;height:16px;accent-color:#b99a5e;flex:none}
+.tog b{display:block;font-size:13px;font-weight:600}.tog small{font-size:11.5px;color:var(--muted)}
+.auto{margin:10px 0 0;padding:9px 11px;border:1px dashed var(--line2);border-radius:9px;font-size:12.5px;color:var(--text2)}
+.sec-foot{display:flex;gap:14px;justify-content:flex-end;margin-top:10px}
+.warn{margin-top:4px;font-size:12px;font-weight:600;color:var(--danger)}
+.btn{min-height:38px;padding:0 16px;border:1px solid var(--on-line);border-radius:10px;background:var(--on-bg);color:#fff;font-weight:600;font-size:13px;box-shadow:var(--on-shadow);cursor:pointer}
+.btn.ghost{width:100%;background:var(--field);border:1px dashed var(--line2);color:var(--text);box-shadow:none}
+.btn.ghost:hover{border-color:var(--gold)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.paper-scroll{overflow-x:auto;border-radius:12px}
+.paper{width:720px;min-height:820px;margin:0 auto;padding:44px 48px;background:#fff;color:#1b1b1f;border-radius:6px;font-family:Georgia,"Times New Roman",serif}
+.p-eyebrow{text-align:center;font:700 10.5px "IBM Plex Sans",Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8b6a23}
+.paper h3{margin:8px 0 2px;text-align:center;font-size:25px;font-weight:700}
+.p-camp{text-align:center;font-size:13px;color:#55555c}
+.p-ref{margin:10px 0 18px;text-align:center;font:700 12px "IBM Plex Sans",Arial,sans-serif;color:#8b6a23}
+.p-meta{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:20px;border:1px solid #e6e6ea;border-radius:8px}
+.p-meta div{padding:9px 11px;border-right:1px solid #e6e6ea;font-size:12px;font-weight:700}.p-meta div:last-child{border-right:0}
+.p-meta span{display:block;margin-bottom:3px;font:700 9.5px "IBM Plex Sans",Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#85858c}
+.p-sec{display:grid;grid-template-columns:34px minmax(0,1fr);padding:14px 0;border-top:1px solid #e6e6ea}
+.p-sec .n{font-size:13px;font-weight:700;color:#8b6a23}
+.p-sec h4{margin:0 0 6px;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.p-sec p{margin:0;font-size:13px;line-height:1.55;white-space:pre-line}
+.p-sec em{font-style:normal;color:#b4531a;font-weight:700}
+.p-foot{margin-top:18px;padding-top:12px;border-top:1px solid #e6e6ea;font:11.5px "IBM Plex Sans",Arial,sans-serif;color:#85858c}
+.save{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 28px;background:var(--panel);border-top:1px solid var(--line);z-index:5}
+.save span{flex:1;font-size:13px;color:var(--text2)}
+@media (max-width:1100px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.wrap{padding:16px 12px 90px}h1{font-size:22px}.note{flex-wrap:wrap}.save{padding:10px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><span><b>Prototype.</b> Sample deal with btown restro and Deepika. Nothing here is saved.</span><span class="sp"></span><button class="link" id="theme" type="button">Switch theme</button></div>
+  <h1>Agreement Templates</h1>
+  <p class="sub">Write the agreement once. Every new agreement starts from this text, and you decide which parts a brand may change. Agreements already sent or signed stay as they are.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="layout">
+    <div class="card" id="form"></div>
+    <div class="paper-scroll"><article class="paper" id="paper"></article></div>
+  </div>
+</div>
+<div class="save"><span id="msg">All changes saved</span><button class="btn" id="save" type="button">Save template</button></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const SAMPLE = { brand: "btown restro", creator: "Deepika", campaign: "Custom Collaboration", amount: "AED 200.00", deadline: "05 Nov 2026" };
+const FIELDS = [["brand", "Brand name"], ["creator", "Creator name"], ["campaign", "Campaign"], ["amount", "Total fee"], ["deadline", "Deadline"]];
+const USE_FOR = ["All collaborations", "Paid campaigns", "Barter campaigns", "Direct invitations"];
+
+const standard = () => [
+  { id: 1, title: "Scope of Work", text: 'This agreement is entered into between {brand} ("Brand") and {creator} ("Creator") for the creation and publication of sponsored content.', brandEdit: true },
+  { id: 2, title: "Deliverables", auto: "deliverables" },
+  { id: 3, title: "Payment Terms", text: "Total fee: {amount}, secured by BrandGills and released through the platform's secure payout on approval.\n100% on approval, secured by BrandGills", brandEdit: true },
+  { id: 4, title: "Content Usage Rights", text: "Organic use only, 6 months", brandEdit: true },
+  { id: 5, title: "Compliance & Cancellation", text: "All sponsored content must carry clear disclosure (e.g. #Ad or Paid Partnership) in line with applicable advertising standards. The Creator retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader license.\nEither party may cancel before content is delivered with written notice through the platform; funds already secured are refunded to the Brand only if no approved deliverable has been submitted.", brandEdit: false },
+];
+
+let nextId = 100;
+const state = {
+  theme: "dark",
+  active: 0,
+  open: 1,
+  dirty: false,
+  templates: [{ name: "Standard agreement", useFor: USE_FOR[0], title: "Content Collaboration Agreement", footer: "Generated via BrandGills", sections: standard() }],
+};
+const tpl = () => state.templates[state.active];
+
+function hasContact(text) {
+  const t = String(text ?? "");
+  return /[\w.+-]+@[\w-]+\.[\w.-]+/.test(t) || /(https?:\/\/|www\.)\S+/i.test(t) || (t.match(/\+?\d[\d\s().-]{7,}\d/g) ?? []).some((m) => m.replace(/\D/g, "").length >= 9);
+}
+
+function fill(text) {
+  return esc(text).replace(/\{(\w+)\}/g, (all, key) => (SAMPLE[key] ? esc(SAMPLE[key]) : `<em>${all}</em>`));
+}
+
+function renderTabs() {
+  $("#tabs").innerHTML =
+    state.templates.map((t, i) => `<button type="button" class="tpl${i === state.active ? " on" : ""}" data-tpl="${i}"><b>${esc(t.name)}</b><small>${esc(t.useFor)}</small></button>`).join("") +
+    '<button type="button" class="tpl add" id="addTpl">+ Add template</button>';
+}
+
+function renderForm() {
+  const t = tpl();
+  const secs = t.sections
+    .map((s, i) => {
+      const open = state.open === s.id;
+      const tag = s.auto ? '<span class="tag fixed">Automatic</span>' : s.brandEdit ? '<span class="tag">Brand can edit</span>' : '<span class="tag fixed">Fixed</span>';
+      let body = "";
+      if (open) {
+        body = `<div class="sec-body">
+          <div class="field"><label>Section title</label><input data-title="${s.id}" value="${esc(s.title)}"></div>
+          ${
+            s.auto
+              ? '<p class="auto">Filled in automatically from the offer or campaign the creator accepted. Brands and admins can\'t type here.</p>'
+              : `<div class="field"><label>Text</label><textarea rows="6" data-text="${s.id}">${esc(s.text)}</textarea>${hasContact(s.text) ? '<div class="warn">Remove the contact details. They aren\'t allowed in an agreement.</div>' : ""}</div>
+                 <label class="tog"><input type="checkbox" data-edit="${s.id}"${s.brandEdit ? " checked" : ""}><span><b>Brand can edit this section</b><small>Off means every agreement keeps your exact text.</small></span></label>`
+          }
+          <div class="sec-foot">
+            <button type="button" class="link" data-move="${s.id}:-1"${i === 0 ? " disabled" : ""}>Move up</button>
+            <button type="button" class="link" data-move="${s.id}:1"${i === t.sections.length - 1 ? " disabled" : ""}>Move down</button>
+            ${s.auto ? "" : `<button type="button" class="link danger" data-del="${s.id}">Remove</button>`}
+          </div>
+        </div>`;
+      }
+      return `<div class="sec"><button type="button" class="sec-head" data-open="${s.id}"><span class="num">${String(i + 1).padStart(2, "0")}</span><b>${esc(s.title)}</b>${tag}</button>${body}</div>`;
+    })
+    .join("");
+  $("#form").innerHTML = `
+    <div class="block"><h2>Template</h2>
+      <div class="field"><label>Template name</label><input id="tName" value="${esc(t.name)}"><small>Only admins see this name.</small></div>
+      <div class="field"><label>Use this template for</label><select id="tUse">${USE_FOR.map((u) => `<option${u === t.useFor ? " selected" : ""}>${esc(u)}</option>`).join("")}</select></div>
+      <div class="field"><label>Agreement heading</label><input id="tTitle" value="${esc(t.title)}"></div>
+    </div>
+    <div class="block"><h2>Sections</h2>${secs}<button type="button" class="btn ghost" id="addSec">+ Add section</button></div>
+    <div class="block"><h2>Auto-fill words</h2>
+      <p class="sub" style="margin:0 0 10px;font-size:12.5px">Type these in any section. Each agreement replaces them with the real details.</p>
+      <div class="chips">${FIELDS.map(([k, l]) => `<span class="chip" title="${esc(l)}">{${k}}</span>`).join("")}</div>
+    </div>
+    <div class="block"><div class="field"><label>Footer line</label><input id="tFooter" value="${esc(t.footer)}"></div>
+      ${state.templates.length > 1 ? '<button type="button" class="link danger" id="delTpl">Delete this template</button>' : ""}
+    </div>`;
+}
+
+function renderPaper() {
+  const t = tpl();
+  const secs = t.sections
+    .map((s, i) => `<section class="p-sec"><div class="n">${String(i + 1).padStart(2, "0")}</div><div><h4>${esc(s.title)}</h4><p>${s.auto ? "Reel (Reel Duration: 30 Seconds, Number of Reels Required: 1)" : fill(s.text)}</p></div></section>`)
+    .join("");
+  $("#paper").innerHTML = `<div class="p-eyebrow">BrandGills · Creator Commerce</div><h3>${esc(t.title)}</h3><div class="p-camp">${esc(SAMPLE.campaign)}</div><div class="p-ref">BG-2026-953A</div>
+    <div class="p-meta"><div><span>Parties</span>${esc(SAMPLE.brand)} × ${esc(SAMPLE.creator)}</div><div><span>Contract value</span>${esc(SAMPLE.amount)}</div><div><span>Effective period</span>TBD – ${esc(SAMPLE.deadline)}</div><div><span>Status</span>Draft</div></div>
+    ${secs}
+    <section class="p-sec"><div class="n">${String(t.sections.length + 1).padStart(2, "0")}</div><div><h4>Electronic Signatures</h4><p>Signed by ${esc(SAMPLE.brand)} and ${esc(SAMPLE.creator)} on BrandGills.</p></div></section>
+    <div class="p-foot">${esc(t.footer)}</div>`;
+}
+
+function renderSave() {
+  const bad = tpl().sections.some((s) => hasContact(s.text));
+  $("#save").disabled = bad;
+  $("#msg").textContent = bad ? "Remove the contact details to save" : state.dirty ? "You have unsaved changes" : "All changes saved";
+}
+
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  renderTabs();
+  renderForm();
+  renderPaper();
+  renderSave();
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("button,[data-open]");
+  if (!el) return;
+  if (el.id === "theme") state.theme = state.theme === "dark" ? "light" : "dark";
+  else if (el.dataset.tpl) { state.active = Number(el.dataset.tpl); state.open = tpl().sections[0]?.id ?? null; }
+  else if (el.id === "addTpl") {
+    state.templates.push({ name: `New template ${state.templates.length + 1}`, useFor: USE_FOR[1], title: "Content Collaboration Agreement", footer: "Generated via BrandGills", sections: standard() });
+    state.active = state.templates.length - 1; state.open = 1; state.dirty = true;
+  }
+  else if (el.id === "delTpl") { state.templates.splice(state.active, 1); state.active = 0; state.dirty = true; }
+  else if (el.id === "addSec") {
+    const id = nextId++;
+    const secs = tpl().sections;
+    secs.push({ id, title: "New section", text: "", brandEdit: false });
+    state.open = id; state.dirty = true;
+  }
+  else if (el.dataset.open) { const id = Number(el.dataset.open); state.open = state.open === id ? null : id; }
+  else if (el.dataset.del) { const secs = tpl().sections; secs.splice(secs.findIndex((s) => s.id === Number(el.dataset.del)), 1); state.dirty = true; }
+  else if (el.dataset.move) {
+    const [id, dir] = el.dataset.move.split(":").map(Number);
+    const secs = tpl().sections;
+    const i = secs.findIndex((s) => s.id === id);
+    const j = i + dir;
+    if (j < 0 || j >= secs.length) return;
+    [secs[i], secs[j]] = [secs[j], secs[i]];
+    state.dirty = true;
+  }
+  else if (el.id === "save") { state.dirty = false; renderSave(); $("#msg").textContent = "Template saved (prototype only)"; return; }
+  else return;
+  render();
+});
+
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  const t = tpl();
+  const sec = (id) => t.sections.find((s) => s.id === Number(id));
+  state.dirty = true;
+  if (el.id === "tName") { t.name = el.value; renderTabs(); }
+  else if (el.id === "tTitle") t.title = el.value;
+  else if (el.id === "tFooter") t.footer = el.value;
+  else if (el.dataset.title) { sec(el.dataset.title).title = el.value; el.closest(".sec").querySelector(".sec-head b").textContent = el.value; }
+  else if (el.dataset.text) {
+    sec(el.dataset.text).text = el.value;
+    const field = el.closest(".field");
+    field.querySelector(".warn")?.remove();
+    if (hasContact(el.value)) field.insertAdjacentHTML("beforeend", '<div class="warn">Remove the contact details. They aren\'t allowed in an agreement.</div>');
+  }
+  renderPaper();
+  renderSave();
+});
+
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  const t = tpl();
+  if (el.id === "tUse") { t.useFor = el.value; state.dirty = true; renderTabs(); renderSave(); }
+  else if (el.dataset.edit) { t.sections.find((s) => s.id === Number(el.dataset.edit)).brandEdit = el.checked; state.dirty = true; render(); }
+});
+
+render();
+</script>
+</body>
+</html>
