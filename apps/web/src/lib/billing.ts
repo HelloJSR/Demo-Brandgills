@@ -24,6 +24,8 @@ export interface BillingRow {
   /** The document that opens from this row: a tax invoice (plans, credit packs) or a receipt (wallet movements). */
   doc: { type: "invoice" | "receipt"; number: string } | null;
   status: "Paid" | "Completed" | "Refunded";
+  /** Memberships: the plan's price and what came off it (coupon, upgrade credit), INR; the total paid is |amountInr|. */
+  breakdown?: { priceInr: number; discounts: { label: string; amountInr: number }[] };
 }
 
 export interface BillingOverview {
@@ -64,6 +66,15 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
     admin.from("credit_transactions").select("*").eq("profile_id", profileId).eq("type", "credit_purchase").order("created_at", { ascending: false }).limit(200),
     admin.from("membership_subscriptions").select("*").eq("profile_id", profileId).order("created_at", { ascending: false }).limit(100),
   ]);
+  // Coupons used on memberships, matched to the purchase by plan and time (for the invoice's price lines).
+  const { data: redemptions } = await admin
+    .from("membership_coupon_redemptions")
+    .select("plan_name, original_inr, discount_inr, created_at, membership_coupons(code)")
+    .eq("profile_id", profileId)
+    .limit(200);
+  type Redemption = { plan_name: string | null; original_inr: number; discount_inr: number; created_at: string; membership_coupons: { code: string } | { code: string }[] | null };
+  const couponFor = (planName: string, at: string) =>
+    ((redemptions ?? []) as Redemption[]).find((r) => r.plan_name === planName && Math.abs(new Date(r.created_at).getTime() - new Date(at).getTime()) < 15 * 60_000);
 
   const rows: BillingRow[] = [];
 
@@ -127,10 +138,19 @@ export async function getBillingOverview(profileId: string): Promise<BillingOver
     });
   }
 
-  const subs = (memberships.data ?? []) as { id: string; plan_name: string; price_inr: number; created_at: string; starts_at?: string; expires_at: string; source?: string }[];
+  const subs = (memberships.data ?? []) as { id: string; plan_name: string; price_inr: number; created_at: string; starts_at?: string; expires_at: string; source?: string; upgrade_credit_inr?: number | null }[];
   for (const m of subs) {
     const price = Number(m.price_inr) || 0;
+    const coupon = couponFor(m.plan_name, m.created_at);
+    const credit = Math.max(0, Number(m.upgrade_credit_inr) || 0);
+    const discounts: { label: string; amountInr: number }[] = [];
+    if (coupon && Number(coupon.discount_inr) > 0) {
+      const code = Array.isArray(coupon.membership_coupons) ? coupon.membership_coupons[0]?.code : coupon.membership_coupons?.code;
+      discounts.push({ label: `Coupon${code ? ` ${code}` : ""}`, amountInr: Number(coupon.discount_inr) });
+    }
+    if (credit > 0) discounts.push({ label: "Upgrade credit (unused part of your previous plan)", amountInr: credit });
     rows.push({
+      ...(discounts.length ? { breakdown: { priceInr: price + discounts.reduce((n, d) => n + d.amountInr, 0), discounts } } : {}),
       id: `m-${m.id}`,
       date: m.created_at,
       kind: "membership",

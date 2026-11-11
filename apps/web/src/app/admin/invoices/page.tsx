@@ -8,6 +8,7 @@ import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom }
 import { getLocationScope } from "@/lib/admin/location";
 import { getPlatformInvoices, getRefunds, taxSplit, INVOICE_KINDS, INVOICE_KIND_LABEL, type InvoiceKind, type PlatformInvoice, type RefundRow } from "@/lib/admin/invoices";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { resolveInvoiceFormat } from "@/lib/invoice-format";
 import { fmtDateTime } from "@/lib/format";
 import { getAdminMoney } from "@/lib/admin/money";
 
@@ -21,7 +22,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
   const kind = INVOICE_KINDS.includes(params.kind as InvoiceKind) ? (params.kind as InvoiceKind) : null;
   const page = pageFrom(params.page);
   const range = dateRange(params.from, params.to);
-  const { billing } = await getPlatformSettings();
+  const settings = await getPlatformSettings();
 
   const geo = await getLocationScope();
   const [invoices, refunds] = await Promise.all([view === "invoices" ? getPlatformInvoices(range, kind, geo) : Promise.resolve([]), view === "refunds" ? getRefunds(range, geo) : Promise.resolve([])]);
@@ -30,7 +31,8 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
   const people = await getProfilesMap(pageRows.map((r) => r.profileId));
 
   const gross = invoices.reduce((s, r) => s + r.grossInr, 0);
-  const { tax } = taxSplit(gross, billing.tax_pct);
+  const taxPct = resolveInvoiceFormat(settings, null).effectiveTaxPct;
+  const { tax } = taxSplit(gross, taxPct);
   const walletRefunds = refunds.filter((r) => r.ledger === "wallet");
   const creditRefunds = refunds.filter((r) => r.ledger === "credits");
   const tabHref = (v: string) => `/admin/invoices?${new URLSearchParams(Object.fromEntries(Object.entries({ view: v, from: params.from, to: params.to }).filter((e): e is [string, string] => !!e[1])))}`;
@@ -39,11 +41,16 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
     <div>
       <PageHeader
         title="Invoices & Refunds"
-        sub="Every platform sale (credit packs, memberships, commission) as a numbered tax invoice, plus all refunds issued."
+        sub="Every platform sale (credit packs, memberships, commission) as a numbered invoice, plus all refunds issued."
         actions={
-          <Link href="/admin/settings/billing" className="btn btn-secondary">
-            Billing details
-          </Link>
+          <>
+            <Link href="/admin/invoices/settings" className="btn btn-gold">
+              Invoice Settings
+            </Link>
+            <Link href="/admin/settings/billing" className="btn btn-secondary">
+              Billing details
+            </Link>
+          </>
         }
       />
 
@@ -51,9 +58,9 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
         {view === "invoices" ? (
           <>
             <MetricCard label="Invoiced (incl. tax)" value={fmtAdmin(gross)} icon={moneyIcon} note={`${invoices.length} invoices`} />
-            <MetricCard label={`Tax (${billing.tax_pct}%)`} value={fmtAdmin(tax)} icon="list" note="Included in the invoiced amount" />
+            <MetricCard label={taxPct ? `Tax (${taxPct}%)` : "Tax"} value={fmtAdmin(tax)} icon="list" note={taxPct ? "Included in the invoiced amount" : "Not charged (Invoice Settings)"} />
             <MetricCard label="Net revenue" value={fmtAdmin(gross - tax)} icon="trendUp" />
-            <MetricCard label="Seller" value={billing.company_name || "Not set"} icon="building" note={billing.tax_id ? `Tax no. ${billing.tax_id}` : "Add it in Billing details"} />
+            <MetricCard label="Seller" value={resolveInvoiceFormat(settings, null).company} icon="building" note={taxPct && settings.billing.tax_id ? `Tax no. ${settings.billing.tax_id}` : "Set in Invoice Settings"} />
           </>
         ) : (
           <>
@@ -88,7 +95,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
                   filename="brandgills-invoices.csv"
                   headers={["Invoice", "Date", "Billed to", "Type", "Description", `Net (${ADMIN_CURRENCY_CODE})`, `Tax (${ADMIN_CURRENCY_CODE})`, `Total (${ADMIN_CURRENCY_CODE})`]}
                   rows={(pageRows as PlatformInvoice[]).map((r) => {
-                    const s = taxSplit(r.grossInr, billing.tax_pct);
+                    const s = taxSplit(r.grossInr, taxPct);
                     return [r.number, fmtDateTime(r.date), displayName(people.get(r.profileId)), INVOICE_KIND_LABEL[r.kind], r.description, toAdmin(s.net), toAdmin(s.tax), toAdmin(r.grossInr)];
                   })}
                 />

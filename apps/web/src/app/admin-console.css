@@ -6593,3 +6593,73 @@
 .fd-sect h5 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); }
 @media (max-width: 1180px) { .fd-row2 { grid-template-columns: minmax(0, 1fr); } .fd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fd-stat:nth-child(3) { border-left: 0; } .fd-stat:nth-child(n + 3) { border-top: 1px solid var(--color-border); } }
 @media (max-width: 640px) { .fd-stats { grid-template-columns: minmax(0, 1fr); } .fd-stat { border-left: 0 !important; } .fd-stat + .fd-stat { border-top: 1px solid var(--color-border); } }
+
+/* ============================================================================
+   Admin → Invoices → Invoice Settings: form on the left, sample invoice right.
+   ========================================================================== */
+.invset { display: flex; flex-direction: column; }
+.invset-countries { display: flex; gap: 10px; overflow-x: auto; padding: 18px 22px 14px; border-bottom: 1px solid var(--color-border); }
+.invset-cty { flex: none; display: grid; gap: 2px; min-width: 150px; padding: 10px 14px; text-align: left; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); color: var(--color-text); cursor: pointer; }
+.invset-cty b { font-size: 13.5px; }
+.invset-cty small { font-size: 11.5px; color: var(--color-muted); }
+.invset-cty.on { border-color: var(--color-gold); background: var(--color-gold-soft); }
+.invset-cty.on small { color: var(--color-text-secondary); }
+.invset-addc { flex: none; display: grid; align-content: center; gap: 4px; min-width: 190px; padding: 8px 12px; border: 1px dashed var(--color-border-strong); border-radius: 10px; }
+.invset-addc label { font-size: 11.5px; font-weight: 600; color: var(--color-muted); }
+.invset-addc select { height: 30px; padding: 0 8px; }
+.invset-layout { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 20px; align-items: start; padding: 20px 22px; }
+.invset-card { min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.invset-same { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--color-border); font-size: 12.5px; color: var(--color-text-secondary); }
+.invset-sec { padding: 16px; }
+.invset-sec + .invset-sec { border-top: 1px solid var(--color-border); }
+.invset-sec h4 { margin: 0 0 12px; font-size: 14px; font-weight: 700; }
+.invset-sec .field { margin-bottom: 12px; }
+.invset-sec .field small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--color-muted); }
+.invset-sec .field small.warn { color: var(--color-warning); }
+.invset-sec .adm-toggle-row { margin-bottom: 8px; }
+.invset-sec .adm-toggle-row + .adm-toggle-row { margin-top: 0; }
+.invset-hint { display: block; font-size: 11.5px; color: var(--color-muted); }
+.invset-two { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; }
+.invset-link { border: 0; background: none; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--color-gold); cursor: pointer; white-space: nowrap; }
+.invset-link.danger { color: var(--color-danger); }
+.invset-none { margin: 0 0 10px; font-size: 12.5px; color: var(--color-muted); }
+.invset-xf { padding: 12px; margin-bottom: 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-alt); }
+.invset-xf .field { margin-bottom: 8px; }
+.invset-xf-foot { display: flex; justify-content: flex-end; }
+.invset-add { width: 100%; border-style: dashed; }
+.invset-paper-scroll { min-width: 0; overflow-x: auto; position: sticky; top: 12px; }
+/* The sample sheet is always printed on white paper, in both themes. */
+.invset-paper { position: relative; width: 680px; min-height: 760px; margin: 0 auto; padding: 38px 40px; background: #fff; color: #1b1b1f; border-radius: 6px; border: 1px solid var(--color-border); font-size: 13px; }
+.invset-band { position: absolute; left: 0; right: 0; top: 0; height: 6px; background: #1b1b1f; border-radius: 6px 6px 0 0; }
+.invset-top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
+.invset-seller img { display: block; height: 34px; width: auto; margin-bottom: 12px; }
+.invset-seller b { display: block; font-size: 14.5px; }
+.invset-seller div { font-size: 12px; color: #55555c; white-space: pre-line; }
+.invset-seller .missing { color: #b4531a; font-weight: 600; }
+.invset-ttl { text-align: right; }
+.invset-ttl h3 { margin: 0; font-size: 24px; letter-spacing: 0.04em; text-transform: uppercase; color: #1b1b1f; }
+.invset-ttl div { margin-top: 4px; font-size: 12px; color: #8b6a23; font-weight: 600; }
+.invset-paid { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #e8f6ee; color: #1d7a46; font-size: 11px; font-weight: 700; }
+.invset-meta { display: grid; grid-template-columns: repeat(3, 1fr); margin: 22px 0; border: 1px solid #e6e6ea; border-radius: 10px; }
+.invset-meta div { padding: 10px 14px; border-right: 1px solid #e6e6ea; }
+.invset-meta div:nth-child(3n) { border-right: 0; }
+.invset-meta div:nth-child(n + 4) { border-top: 1px solid #e6e6ea; }
+.invset-paper .lab { display: block; margin-bottom: 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #85858c; }
+.invset-meta b { font-size: 12.5px; }
+.invset-bill { margin-bottom: 20px; font-size: 12.5px; color: #55555c; }
+.invset-bill b { display: block; font-size: 14px; color: #1b1b1f; }
+.invset-paper table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.invset-paper th { padding: 9px 12px; background: #f5f3ee; text-align: left; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #6d5a2e; }
+.invset-paper th.n, .invset-paper td.n { text-align: right; }
+.invset-paper td { padding: 12px; border-bottom: 1px solid #eeeef1; vertical-align: top; color: #1b1b1f; }
+.invset-paper td small { display: block; margin-top: 2px; font-size: 11.5px; color: #85858c; }
+.invset-totals { width: 300px; margin: 16px 0 0 auto; }
+.invset-totals div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px; }
+.invset-totals .minus span:last-child { color: #1d7a46; }
+.invset-totals .grand { margin-top: 6px; padding: 11px 12px; background: #f5f3ee; border-radius: 8px; font-size: 15px; font-weight: 700; }
+.invset-status { margin-top: 18px; padding: 10px 12px; border: 1px solid #e6e6ea; border-radius: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+.invset-xbottom { margin-top: 12px; font-size: 12px; color: #55555c; }
+.invset-xbottom b { color: #1b1b1f; }
+.invset-foot { margin-top: 14px; font-size: 11.5px; color: #85858c; }
+@media (max-width: 1100px) { .invset-layout { grid-template-columns: minmax(0, 1fr); } .invset-paper-scroll { position: static; } }
+@media (max-width: 620px) { .invset-countries, .invset-layout { padding-left: 14px; padding-right: 14px; } }

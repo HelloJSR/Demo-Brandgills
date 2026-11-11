@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/wallet/PrintButton";
 import { DownloadPdfButton, PreviewPdfButton } from "@/components/billing/DownloadPdfButton";
 import { getBillingOverview } from "@/lib/billing";
 import { taxSplit } from "@/lib/admin/invoices";
+import { extrasAt, resolveInvoiceFormat } from "@/lib/invoice-format";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
@@ -67,18 +68,23 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
   const num = (inr: number) => numFmt.format(inrToLocal(Math.abs(inr), profile.country));
 
   const platformName = general.platform_name || "BrandGills";
-  const seller = billing.company_name || platformName;
+  // Admin → Finance → Invoices → Invoice Settings, for this buyer's country.
+  const f = resolveInvoiceFormat(settings, profile.country);
+  const seller = f.company;
   const buyer = profile.business_name || profile.full_name || profile.username || "Account holder";
   const country = profile.country && profile.country.length === 2 ? displayName("region", profile.country) : profile.country;
   const accountId = `BG-${profile.id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
-  const taxName = profile.country === "IN" ? "GST" : "VAT";
+  const taxName = f.tax_name;
 
   const isInvoice = row.doc.type === "invoice";
   const incoming = row.amountInr >= 0;
   const gross = Math.abs(row.amountInr);
-  const { net, tax } = taxSplit(gross, billing.tax_pct);
+  const withTax = isInvoice && f.effectiveTaxPct > 0;
+  const { net, tax } = taxSplit(gross, withTax ? f.effectiveTaxPct : 0);
   const fee = !isInvoice && incoming && row.feeInr ? row.feeInr : 0;
-  const lineAmount = isInvoice ? net : gross + fee;
+  // Plan price, then what came off it (coupon, upgrade credit), then the total paid.
+  const breakdown = isInvoice && f.show_discount ? row.breakdown : undefined;
+  const lineAmount = isInvoice ? (breakdown ? breakdown.priceInr : withTax ? net : gross) : gross + fee;
   // Stripe PaymentIntent (pi_…) or, for older payments, Razorpay (pay_…).
   const paymentRef = /\b(?:pi|pay)_[A-Za-z0-9]+/.exec(row.description)?.[0] ?? null;
   const gateway = /stripe/i.test(row.description) ? "Stripe" : /razorpay/i.test(row.description) ? "Razorpay" : null;
@@ -108,6 +114,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
 
           <header className="bdx-head">
             <div className="bdx-from">
+              {f.show_logo && (
               <div className="bdx-logo">
                 {branding.logo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -124,13 +131,24 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                   </span>
                 )}
               </div>
+              )}
               <b>{seller}</b>
-              {billing.address && <small style={{ whiteSpace: "pre-line" }}>{billing.address}</small>}
-              {billing.tax_id && <small>Tax no. {billing.tax_id}</small>}
-              {general.support_email && <small>{general.support_email}</small>}
+              {f.address && <small style={{ whiteSpace: "pre-line" }}>{f.address}</small>}
+              {f.tax_on && f.tax_no && (
+                <small>
+                  {taxName} no. {f.tax_no}
+                </small>
+              )}
+              {(isInvoice ? f.email : general.support_email) && <small>{isInvoice ? f.email : general.support_email}</small>}
+              {extrasAt(f, "company").map((x) => (
+                <small key={x.label + x.value}>
+                  {x.label ? `${x.label}: ` : ""}
+                  {x.value}
+                </small>
+              ))}
             </div>
             <div className="bdx-title">
-              <h1>{isInvoice ? "Tax Invoice" : "Payment Receipt"}</h1>
+              <h1>{isInvoice ? f.title : "Payment Receipt"}</h1>
               <div className="bdx-no">
                 <span># {row.doc.number}</span>
               </div>
@@ -159,6 +177,12 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                 {currency.code} · {currencyName}
               </b>
             </div>
+            {extrasAt(f, "details").map((x) => (
+              <div key={x.label + x.value}>
+                <span>{x.label}</span>
+                <b>{x.value}</b>
+              </div>
+            ))}
           </section>
 
           <section className="bdx-parties">
@@ -201,7 +225,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                 <th>Item &amp; description</th>
                 <th className="n">Qty</th>
                 <th className="n">Rate</th>
-                {isInvoice && <th className="n">{taxName}</th>}
+                {withTax && <th className="n">{taxName}</th>}
                 <th className="n">Amount</th>
               </tr>
             </thead>
@@ -214,7 +238,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                 </td>
                 <td className="n">1</td>
                 <td className="n">{num(lineAmount)}</td>
-                {isInvoice && <td className="n">{billing.tax_pct}%</td>}
+                {withTax && <td className="n">{f.effectiveTaxPct}%</td>}
                 <td className="n">
                   <b>{num(lineAmount)}</b>
                 </td>
@@ -229,7 +253,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
               <span className="bdx-label">Notes</span>
               <p className="bdx-note">
                 {isInvoice
-                  ? `Paid in full at the time of purchase. Prices include ${taxName}.`
+                  ? `Paid in full at the time of purchase.${withTax ? ` Prices include ${taxName}.` : ""}`
                   : fee
                     ? `The ${platformName} platform fee was deducted before the amount reached your wallet. Keep this receipt for your records.`
                     : `Recorded in your ${platformName} account for your records.`}
@@ -238,18 +262,43 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
             <div className="bdx-totals">
               {isInvoice ? (
                 <>
-                  <div>
-                    <span>Subtotal</span>
-                    <b>{num(net)}</b>
-                  </div>
-                  <div>
-                    <span>
-                      {taxName} ({billing.tax_pct}%)
-                    </span>
-                    <b>{num(tax)}</b>
-                  </div>
+                  {breakdown && (
+                    <>
+                      <div>
+                        <span>Plan price</span>
+                        <b>{num(breakdown.priceInr)}</b>
+                      </div>
+                      {breakdown.discounts.map((x) => (
+                        <div key={x.label}>
+                          <span>{x.label}</span>
+                          <b>− {num(x.amountInr)}</b>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {withTax ? (
+                    <>
+                      <div>
+                        <span>Subtotal (excl. {taxName})</span>
+                        <b>{num(net)}</b>
+                      </div>
+                      <div>
+                        <span>
+                          {taxName} ({f.effectiveTaxPct}%)
+                        </span>
+                        <b>{num(tax)}</b>
+                      </div>
+                    </>
+                  ) : (
+                    !breakdown && (
+                      <div>
+                        <span>Subtotal</span>
+                        <b>{num(gross)}</b>
+                      </div>
+                    )
+                  )}
                 </>
-              ) : fee ? (
+              ) : fee && f.show_fee ? (
                 <>
                   <div>
                     <span>Gross amount</span>
@@ -280,6 +329,18 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
             </div>
           </section>
 
+          {isInvoice && !f.tax_on && f.status_line && <p className="bdx-taxstatus">{f.status_line}</p>}
+          {extrasAt(f, "bottom").length > 0 && (
+            <section className="bdx-extras">
+              {extrasAt(f, "bottom").map((x) => (
+                <span key={x.label + x.value}>
+                  {x.label && <b>{x.label}: </b>}
+                  {x.value}
+                </span>
+              ))}
+            </section>
+          )}
+
           {isInvoice && billing.bank_iban && (
             <section className="bdx-bank">
               <b>Bank details</b>
@@ -303,7 +364,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
               </span>
             </div>
             <div className="bdx-bottom">
-              <span>{general.support_email ? `Questions? ${general.support_email}` : `Thank you for using ${platformName}.`}</span>
+              <span>{isInvoice && f.footer ? f.footer : general.support_email ? `Questions? ${general.support_email}` : `Thank you for using ${platformName}.`}</span>
               <span>brandgills.ai · Account {accountId}</span>
               <span>Page 1 of 1</span>
             </div>

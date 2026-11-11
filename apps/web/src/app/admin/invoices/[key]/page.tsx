@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPlatformInvoice, taxSplit, INVOICE_KIND_LABEL } from "@/lib/admin/invoices";
+import { resolveInvoiceFormat } from "@/lib/invoice-format";
 import { displayName, getProfilesMap } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDate } from "@/lib/format";
@@ -14,10 +15,14 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
   const { key } = await params;
   const inv = await getPlatformInvoice(key);
   if (!inv) notFound();
-  const [{ billing, general, branding }, people] = await Promise.all([getPlatformSettings(), getProfilesMap([inv.profileId])]);
+  const [settings, people] = await Promise.all([getPlatformSettings(), getProfilesMap([inv.profileId])]);
+  const { general, branding } = settings;
   const buyer = people.get(inv.profileId);
-  const { net, tax } = taxSplit(inv.grossInr, billing.tax_pct);
-  const seller = billing.company_name || general.platform_name || "BrandGills";
+  // Invoice Settings for the buyer's country: tax only when it is charged.
+  const fmtInv = resolveInvoiceFormat(settings, buyer?.country ?? null);
+  const taxPct = fmtInv.effectiveTaxPct;
+  const { net, tax } = taxSplit(inv.grossInr, taxPct);
+  const seller = fmtInv.company || general.platform_name || "BrandGills";
 
   return (
     <div className="inv-page">
@@ -31,7 +36,7 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
       <article className="inv-doc">
         <header className="inv-doc-head">
           <div>
-            {branding.logo_url ? (
+            {!fmtInv.show_logo ? null : branding.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={branding.logo_url} alt="" style={{ height: 40, borderRadius: 8 }} />
             ) : (
@@ -40,10 +45,10 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
                 <span>.</span>
               </div>
             )}
-            <small>Tax invoice</small>
+            <small>{fmtInv.title}</small>
           </div>
           <div className="inv-doc-meta">
-            <h1>Invoice</h1>
+            <h1>{fmtInv.title}</h1>
             <div>
               <span>Invoice no.</span>
               <b>{inv.number}</b>
@@ -63,8 +68,21 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
           <div>
             <span>From</span>
             <b>{seller}</b>
-            {billing.address && <small style={{ whiteSpace: "pre-line" }}>{billing.address}</small>}
-            {billing.tax_id && <small>Tax no. {billing.tax_id}</small>}
+            {fmtInv.address && <small style={{ whiteSpace: "pre-line" }}>{fmtInv.address}</small>}
+            {fmtInv.tax_on && fmtInv.tax_no && (
+              <small>
+                {fmtInv.tax_name} no. {fmtInv.tax_no}
+              </small>
+            )}
+            {fmtInv.email && <small>{fmtInv.email}</small>}
+            {fmtInv.extras
+              .filter((x) => x.place === "company")
+              .map((x) => (
+                <small key={x.label + x.value}>
+                  {x.label ? `${x.label}: ` : ""}
+                  {x.value}
+                </small>
+              ))}
           </div>
           <div>
             <span>Billed to</span>
@@ -89,10 +107,20 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
               </td>
               <td>{fmtAdmin(net)}</td>
             </tr>
-            <tr className="muted">
-              <td>VAT / GST ({billing.tax_pct}%)</td>
-              <td>{fmtAdmin(tax)}</td>
-            </tr>
+            {taxPct > 0 ? (
+              <tr className="muted">
+                <td>
+                  {fmtInv.tax_name} ({taxPct}%)
+                </td>
+                <td>{fmtAdmin(tax)}</td>
+              </tr>
+            ) : (
+              fmtInv.status_line && (
+                <tr className="muted">
+                  <td colSpan={2}>{fmtInv.status_line}</td>
+                </tr>
+              )
+            )}
           </tbody>
           <tfoot>
             <tr>
@@ -106,9 +134,18 @@ export default async function AdminInvoicePage({ params }: { params: Promise<{ k
           <p>
             {inv.kind === "commission"
               ? "Service fee withheld from the collaboration payout for secure payments, contracts and payment processing."
-              : "Paid to the platform at the time of purchase."}{" "}
-            Prices include tax.
+              : "Paid to the platform at the time of purchase."}
+            {taxPct > 0 ? ` Prices include ${fmtInv.tax_name}.` : ""}
           </p>
+          {fmtInv.extras
+            .filter((x) => x.place !== "company")
+            .map((x) => (
+              <p key={x.label + x.value}>
+                {x.label && <b>{x.label}: </b>}
+                {x.value}
+              </p>
+            ))}
+          {fmtInv.footer && <p>{fmtInv.footer}</p>}
           <p>Amounts are shown in {ADMIN_CURRENCY_CODE}. This invoice was generated automatically and does not need a signature.</p>
         </footer>
       </article>

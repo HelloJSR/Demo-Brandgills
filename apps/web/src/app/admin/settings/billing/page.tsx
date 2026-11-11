@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -56,11 +57,11 @@ export default async function BillingSettingsPage() {
             <input id="bank_address" name="bank_address" defaultValue={billing.bank_address} />
           </div>
         </FormSection>
-        <FormSection title="Tax" hint="Prices already include this tax; invoices show the split.">
-          <div className="field" style={{ maxWidth: 220 }}>
-            <label htmlFor="tax_pct">VAT / GST (%)</label>
-            <input id="tax_pct" name="tax_pct" type="number" min="0" max="50" step="0.01" defaultValue={billing.tax_pct} />
-          </div>
+        <FormSection title="Tax" hint="Whether tax is charged, its name and rate, per country, are set in Invoice Settings.">
+          <input type="hidden" name="tax_pct" value={billing.tax_pct} />
+          <Link href="/admin/invoices/settings" className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }}>
+            Open Invoice Settings
+          </Link>
         </FormSection>
       </ActionForm>
     </AdminFormPage>

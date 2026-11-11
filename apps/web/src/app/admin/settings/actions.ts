@@ -6,7 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { invalidatePlatformSettings } from "@/lib/platform-settings";
-import { CAMPAIGN_TYPES, MAX_OVERRIDE_LEVELS, mergePlatformSettings, type PlatformSettings } from "@brandgills/shared";
+import { CAMPAIGN_TYPES, DEFAULT_INVOICE_FORMAT, MAX_OVERRIDE_LEVELS, mergePlatformSettings, type InvoiceFormat, type PlatformSettings } from "@brandgills/shared";
+import { cleanInvoiceFormat } from "@/lib/invoice-format";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
 
@@ -26,6 +27,24 @@ const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 // or an error message string.
 function parseSection(section: Section, fd: FormData): object | string {
   switch (section) {
+    case "invoice": {
+      // Admin → Finance → Invoices → Invoice Settings sends the whole layout as JSON.
+      let raw: { format?: Partial<InvoiceFormat>; countries?: Record<string, Partial<InvoiceFormat>> };
+      try {
+        raw = JSON.parse(text(fd, "invoice_json") || "{}");
+      } catch {
+        return "Couldn't read the invoice settings. Refresh and try again.";
+      }
+      const format = { ...DEFAULT_INVOICE_FORMAT, ...cleanInvoiceFormat(raw.format) };
+      if (format.email && !/^\S+@\S+\.\S+$/.test(format.email)) return "Enter a valid invoice e-mail.";
+      const countries: Record<string, Partial<InvoiceFormat>> = {};
+      for (const [code, own] of Object.entries(raw.countries ?? {})) {
+        if (!/^[A-Z]{2}$/.test(code)) continue;
+        const clean = cleanInvoiceFormat(own);
+        if (Object.keys(clean).length) countries[code] = clean;
+      }
+      return { format, countries };
+    }
     case "general": {
       const timeout = num(fd, "session_timeout_minutes", { min: 5, max: 1440, int: true });
       if (typeof timeout === "string") return timeout;
@@ -193,6 +212,7 @@ export async function savePlatformSettings(section: Section, _prev: AdminActionS
   revalidatePath("/admin", "layout");
   revalidatePath("/brand", "layout");
   revalidatePath("/creator", "layout");
+  revalidatePath("/agency", "layout");
   return { success: "Saved." };
 }
 

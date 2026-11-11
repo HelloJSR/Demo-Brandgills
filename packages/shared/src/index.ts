@@ -547,6 +547,51 @@ export interface CampaignEligibility {
 }
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** Where an extra invoice field is printed. */
+export type InvoiceExtraPlace = "company" | "details" | "bottom";
+export interface InvoiceExtraField {
+  label: string;
+  value: string;
+  place: InvoiceExtraPlace;
+}
+/** What every invoice shows. Empty company / address / tax no. fall back to Admin → Settings → Billing. */
+export interface InvoiceFormat {
+  /** "Invoice", or "Tax Invoice" where BrandGills is tax registered. */
+  title: string;
+  company: string;
+  address: string;
+  email: string;
+  show_logo: boolean;
+  /** Off: no tax lines; `status_line` is printed instead. */
+  tax_on: boolean;
+  tax_name: string;
+  tax_pct: number;
+  tax_no: string;
+  status_line: string;
+  /** The coupon / upgrade / referral discount lines under the plan price. */
+  show_discount: boolean;
+  /** A platform fee line, when the payment had one. */
+  show_fee: boolean;
+  footer: string;
+  extras: InvoiceExtraField[];
+}
+export const DEFAULT_INVOICE_FORMAT: InvoiceFormat = {
+  title: "Invoice",
+  company: "",
+  address: "",
+  email: "invoice@brandgills.ai",
+  show_logo: true,
+  tax_on: false,
+  tax_name: "VAT",
+  tax_pct: 5,
+  tax_no: "",
+  status_line: "VAT STATUS: NOT VAT REGISTERED - VAT NOT CHARGED",
+  show_discount: true,
+  show_fee: true,
+  footer: "Thank you for choosing BrandGills.",
+  extras: [],
+};
 export type Weekday = (typeof WEEKDAYS)[number];
 export type CampaignScheduleMode = "single" | "dates" | "weekly";
 
@@ -782,6 +827,12 @@ export interface PlatformSettings {
   /** Admin → Verifications → Document requirements, per country. */
   verification: Record<VerificationAudience, VerificationDocMap>;
   /** Seller details printed on platform invoices. */
+  /** Invoice layout (Admin → Finance → Invoices → Invoice Settings): a default, and changes for single countries. */
+  invoice: {
+    format: InvoiceFormat;
+    /** ISO country code → only the settings that differ from the default. */
+    countries: Record<string, Partial<InvoiceFormat>>;
+  };
   billing: {
     company_name: string;
     address: string;
@@ -1421,6 +1472,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     self_password_reset: true,
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
+  invoice: { format: DEFAULT_INVOICE_FORMAT, countries: {} },
   billing: {
     company_name: "",
     address: "",

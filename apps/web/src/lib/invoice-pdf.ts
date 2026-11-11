@@ -21,8 +21,13 @@ export interface InvoicePdfInput {
   detail?: string;
   /** Tax-inclusive amount, INR (what the site records). */
   amountInr: number;
+  /** The tax % actually charged (0 = none). */
   taxPct: number;
   paymentRef: string;
+  /** Admin → Invoice Settings for this buyer (title, logo, tax wording, footer, extra fields). */
+  format?: { title: string; showLogo: boolean; taxName: string; statusLine: string; footer: string; extras: { label: string; value: string; place: "company" | "details" | "bottom" }[] };
+  /** Memberships: plan price and what came off it, INR. */
+  breakdown?: { priceInr: number; discounts: { label: string; amountInr: number }[] };
 }
 
 // jsPDF's built-in fonts only know Western characters.
@@ -40,23 +45,27 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
   const cur = currencyForCountry(i.buyer.country);
   const money = (inr: number) => `${cur.code} ${inrToLocal(inr, i.buyer.country).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const isInvoice = i.kind === "invoice";
-  const taxName = i.buyer.country === "IN" ? "GST" : "VAT";
-  const { net, tax } = taxSplit(i.amountInr, i.taxPct);
+  const fmt = i.format ?? { title: "Invoice", showLogo: true, taxName: i.buyer.country === "IN" ? "GST" : "VAT", statusLine: "", footer: "", extras: [] };
+  const taxName = fmt.taxName;
+  const withTax = isInvoice && i.taxPct > 0;
+  const { net, tax } = taxSplit(i.amountInr, withTax ? i.taxPct : 0);
+  const extra = (place: "company" | "details" | "bottom") => fmt.extras.filter((x) => x.place === place).map((x) => (x.label ? `${x.label}: ${x.value}` : x.value));
   const date = new Date(i.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   // Gold rule + logo + document title
   doc.setFillColor(...gold);
   doc.rect(0, 0, W, 6, "F");
-  doc.addImage(`data:image/png;base64,${PDF_LOGO_PNG_BASE64}`, "PNG", M, 40, 188, 28, "logo", "FAST");
+  if (fmt.showLogo) doc.addImage(`data:image/png;base64,${PDF_LOGO_PNG_BASE64}`, "PNG", M, 40, 188, 28, "logo", "FAST");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
   doc.setTextColor(...ink);
-  doc.text(isInvoice ? "TAX INVOICE" : "PAYMENT RECEIPT", W - M, 58, { align: "right" });
+  doc.text(isInvoice ? latin(fmt.title).toUpperCase() : "PAYMENT RECEIPT", W - M, 58, { align: "right" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...grey);
   doc.text(`${isInvoice ? "Invoice" : "Receipt"} no. ${latin(i.number)}`, W - M, 76, { align: "right" });
   doc.text(`Date ${date}`, W - M, 90, { align: "right" });
+  extra("details").forEach((l, n) => doc.text(latin(l), W - M, 104 + n * 13, { align: "right" }));
 
   // Seller / buyer
   let y = 128;
@@ -78,7 +87,7 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
     });
     return yy;
   };
-  const sellerEnd = block(M, "FROM", [i.seller.company, ...(i.seller.address ?? "").split("\n"), i.seller.taxId ? `TRN ${i.seller.taxId}` : "", i.seller.supportEmail]);
+  const sellerEnd = block(M, "FROM", [i.seller.company, ...(i.seller.address ?? "").split("\n"), i.seller.taxId ? `${taxName} no. ${i.seller.taxId}` : "", i.seller.supportEmail, ...extra("company")]);
   const buyerEnd = block(W / 2 + 10, "BILLED TO", [i.buyer.name, i.buyer.username ? `@${i.buyer.username.replace(/^@/, "")}` : "", i.buyer.email ?? "", i.buyer.countryLabel ?? i.buyer.country ?? ""]);
   y = Math.max(sellerEnd, buyerEnd) + 18;
 
@@ -95,7 +104,7 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
   doc.setFontSize(11);
   doc.setTextColor(...ink);
   doc.text(latin(i.item), M + 12, y + 22);
-  doc.text(money(isInvoice ? net : i.amountInr), W - M - 12, y + 22, { align: "right" });
+  doc.text(money(isInvoice ? (i.breakdown ? i.breakdown.priceInr : withTax ? net : i.amountInr) : i.amountInr), W - M - 12, y + 22, { align: "right" });
   if (i.detail) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
@@ -117,9 +126,13 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
     doc.text(value, W - M - 12, y, { align: "right" });
     y += strong ? 22 : 18;
   };
-  if (isInvoice) {
-    row("Subtotal", money(net));
-    row(`${taxName} (${i.taxPct}%)`, money(tax));
+  if (isInvoice && i.breakdown) {
+    row("Plan price", money(i.breakdown.priceInr));
+    for (const d of i.breakdown.discounts) row(latin(d.label).slice(0, 34), `- ${money(d.amountInr)}`);
+  }
+  if (withTax) {
+    row(`Subtotal (excl. ${latin(taxName)})`, money(net));
+    row(`${latin(taxName)} (${i.taxPct}%)`, money(tax));
   }
   doc.setDrawColor(...line);
   doc.line(W - M - 190, y - 8, W - M, y - 8);
@@ -140,10 +153,24 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
   doc.text(`Card payment via Stripe on ${date}`, M + 14, y + 29);
   doc.text(`Payment reference: ${latin(i.paymentRef)}`, M + 14, y + 42);
   y += 70;
-  if (isInvoice) {
+  if (withTax) {
     doc.setFontSize(9);
-    doc.text(`Prices include ${taxName}.`, M, y);
+    doc.text(`Prices include ${latin(taxName)}.`, M, y);
     y += 22;
+  } else if (isInvoice && fmt.statusLine) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...ink);
+    doc.text(latin(fmt.statusLine), M, y);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...grey);
+    y += 22;
+  }
+  const bottom = isInvoice ? extra("bottom") : [];
+  if (bottom.length) {
+    doc.setFontSize(9.5);
+    bottom.forEach((l, n) => doc.text(latin(l), M, y + n * 13));
+    y += bottom.length * 13 + 12;
   }
 
   // Bank details
@@ -167,7 +194,7 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
   doc.setFontSize(8.5);
   doc.setTextColor(...grey);
   doc.text(`This ${isInvoice ? "invoice" : "receipt"} was issued electronically by ${latin(i.seller.company)} and is valid without a signature.`, M, H - 46);
-  doc.text(`Questions about this ${isInvoice ? "invoice" : "payment"}? Write to ${i.seller.supportEmail}`, M, H - 32);
+  doc.text(isInvoice && fmt.footer ? latin(fmt.footer) : `Questions about this ${isInvoice ? "invoice" : "payment"}? Write to ${i.seller.supportEmail}`, M, H - 32);
   doc.text(`brandgills.ai  ·  ${latin(i.seller.company)}`, W - M, H - 32, { align: "right" });
 
   return Buffer.from(doc.output("arraybuffer"));

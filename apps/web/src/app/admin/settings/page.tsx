@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { resolveInvoiceFormat } from "@/lib/invoice-format";
 import { getIntegrations } from "@/lib/admin/integrations";
 
 // General platform configuration (§4.18 "Manage general platform settings
@@ -127,13 +128,19 @@ export default async function AdminSettingsPage() {
               <b>{settings.billing.tax_id || "—"}</b>
             </div>
             <div>
-              <span>VAT / GST</span>
-              <b>{settings.billing.tax_pct}%</b>
+              <span>Tax on invoices</span>
+              <b>{(() => {
+                const f = resolveInvoiceFormat(settings, null);
+                return f.tax_on ? `${f.tax_name} ${f.tax_pct}%` : "Not charged";
+              })()}</b>
             </div>
           </div>
           <div className="adm-summary-foot">
             <Link href="/admin/invoices" className="btn btn-ghost btn-sm">
               View invoices
+            </Link>
+            <Link href="/admin/invoices/settings" className="btn btn-ghost btn-sm">
+              Invoice Settings
             </Link>
             <Link href="/admin/settings/billing" className="btn btn-secondary btn-sm">
               <Icon name="edit" size={13} /> Edit

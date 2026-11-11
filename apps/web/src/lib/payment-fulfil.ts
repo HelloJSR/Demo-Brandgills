@@ -10,7 +10,8 @@ import { findCoupon, type RedeemedCoupon } from "@/lib/coupons";
 import { getCheckoutSession, getPaymentCardLabel } from "@/lib/stripe";
 import { notifyProfile, type NotifyInput } from "@/lib/notify";
 import { invoiceNo, taxSplit } from "@/lib/admin/invoices";
-import { receiptNo } from "@/lib/billing";
+import { getBillingOverview, receiptNo } from "@/lib/billing";
+import { resolveInvoiceFormat } from "@/lib/invoice-format";
 import { buildInvoicePdf } from "@/lib/invoice-pdf";
 import { countryName } from "@/lib/geo-regions";
 import { senderFor } from "@/lib/email";
@@ -57,12 +58,14 @@ export function receiptEmail(
   card: string | null,
   settings: PlatformSettings,
   buyer: { name: string; username?: string | null; email: string | null },
+  breakdown?: { priceInr: number; discounts: { label: string; amountInr: number }[] },
 ): NotifyInput {
+  const fmt = resolveInvoiceFormat(settings, profile.country);
   const portal = profile.account_type === "creator" ? "creator" : "brand";
   const doc = r.kind === "invoice" ? "invoice" : "receipt";
   const total = money2(r.amountInr, profile.country);
-  const taxPct = Number(settings.billing.tax_pct) || 0;
-  const taxName = profile.country === "IN" ? "GST" : "VAT";
+  const taxPct = fmt.effectiveTaxPct;
+  const taxName = fmt.tax_name;
   const { net, tax } = taxSplit(r.amountInr, taxPct);
   const date = new Date(r.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const code = currencyForCountry(profile.country).code;
@@ -76,7 +79,7 @@ export function receiptEmail(
     title: "Payment received",
     sub: `${total} for ${r.item}. Thank you!`,
     link: `/${portal}/billing`,
-    eyebrow: r.kind === "invoice" ? "Tax invoice" : "Payment receipt",
+    eyebrow: r.kind === "invoice" ? fmt.title : "Payment receipt",
     emailSubject: `Your BrandGills ${doc} ${r.number}`,
     emailBody: `Your payment of **${total}** for **${r.item}** was successful. Your ${doc} is attached as a PDF.`,
     invoice: {
@@ -99,6 +102,12 @@ export function receiptEmail(
         },
       ],
       totals: [
+        ...(r.kind === "invoice" && breakdown && fmt.show_discount
+          ? [
+              { label: "Plan price", value: money2(breakdown.priceInr, profile.country) },
+              ...breakdown.discounts.map((d) => ({ label: d.label, value: `− ${money2(d.amountInr, profile.country)}` })),
+            ]
+          : []),
         { label: "Subtotal", value: money2(withTax ? net : r.amountInr, profile.country) },
         ...(withTax ? [{ label: `${taxName} (${taxPct}%)`, value: money2(tax, profile.country) }] : []),
         { label: "Total", value: total, strong: true },
@@ -109,7 +118,7 @@ export function receiptEmail(
     ctaLink: `/${portal}/billing/${r.rowId}?download=1`,
     secondaryCta: { label: "View in Billing", link: `/${portal}/billing` },
     next: r.next,
-    finePrint: "Payments are processed securely by Stripe. BrandGills never sees or stores your card details.",
+    finePrint: `${r.kind === "invoice" && !fmt.tax_on && fmt.status_line ? `${fmt.status_line}. ` : ""}Payments are processed securely by Stripe. BrandGills never sees or stores your card details.`,
   };
 }
 
@@ -124,27 +133,32 @@ function sendReceipt(profile: Profile, r: Receipt) {
       const admin = createAdminClient();
       const [settings, { data: auth }, card] = await Promise.all([getPlatformSettings(), admin.auth.admin.getUserById(profile.id), getPaymentCardLabel(r.paymentRef)]);
       const b = settings.billing;
+      const fmt = resolveInvoiceFormat(settings, profile.country);
+      const row = (await getBillingOverview(profile.id)).rows.find((x) => x.id === r.rowId);
+      const breakdown = r.kind === "invoice" && fmt.show_discount ? row?.breakdown : undefined;
       const buyer = { name: profile.business_name || profile.full_name || profile.username || "Customer", username: profile.username, email: auth.user?.email ?? null };
       const pdf = buildInvoicePdf({
         kind: r.kind,
         number: r.number,
         date: r.date,
         seller: {
-          company: b.company_name || "BrandGills Ventures F.Z.E.",
-          address: b.address || undefined,
-          taxId: b.tax_id || undefined,
-          supportEmail: senderFor("billing").match(/<([^>]+)>/)?.[1] ?? "invoice@brandgills.ai",
+          company: fmt.company,
+          address: fmt.address || undefined,
+          taxId: (fmt.tax_on && fmt.tax_no) || undefined,
+          supportEmail: fmt.email || (senderFor("billing").match(/<([^>]+)>/)?.[1] ?? "invoice@brandgills.ai"),
           bank: b.bank_iban ? { holder: b.bank_account_holder, iban: b.bank_iban, bic: b.bank_bic, bank: b.bank_name } : undefined,
         },
         buyer: { ...buyer, country: profile.country, countryLabel: profile.country ? countryName(profile.country) : null },
         item: r.item,
         detail: r.detail,
         amountInr: r.amountInr,
-        taxPct: Number(b.tax_pct) || 0,
+        taxPct: fmt.effectiveTaxPct,
         paymentRef: r.paymentRef,
+        format: { title: fmt.title, showLogo: fmt.show_logo, taxName: fmt.tax_name, statusLine: fmt.status_line, footer: fmt.footer, extras: fmt.extras },
+        breakdown,
       });
       await notifyProfile(profile.id, {
-        ...receiptEmail(profile, r, card, settings, buyer),
+        ...receiptEmail(profile, r, card, settings, buyer, breakdown),
         attachments: [{ filename: `BrandGills-${r.number}.pdf`, content: pdf, contentType: "application/pdf" }],
       });
     } catch (e) {

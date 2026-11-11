@@ -57,6 +57,7 @@ export interface AdminProfileLite {
   full_name: string | null;
   business_name: string | null;
   username: string | null;
+  country?: string | null;
   /** Profile photo, or the brand logo; filled in by getProfilesMap. */
   avatar_url?: string | null;
 }
@@ -95,7 +96,7 @@ export async function getProfilesMap(ids: (string | null | undefined)[]): Promis
   if (unique.length === 0) return new Map();
   const supabase = await createClient();
   const [{ data }, photos] = await Promise.all([
-    supabase.from("profiles").select("id, account_type, status, full_name, business_name, username").in("id", unique),
+    supabase.from("profiles").select("id, account_type, status, full_name, business_name, username, country").in("id", unique),
     getPhotosMap(unique),
   ]);
   return new Map(((data ?? []) as AdminProfileLite[]).map((p) => [p.id, { ...p, avatar_url: photos.get(p.id) ?? null }]));
