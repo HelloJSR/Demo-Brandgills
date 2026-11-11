@@ -145,7 +145,7 @@ export async function addTeamAgent(_prev: AddAgentState, fd: FormData): Promise<
         full_name: name,
         mobile: phone,
         country,
-        referral_code: newReferralCode(),
+        referral_code: newReferralCode(name, i),
         referred_by: sponsor.id,
         sales_commission_pct: null,
       })

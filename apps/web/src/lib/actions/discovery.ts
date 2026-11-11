@@ -45,7 +45,7 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
     const { error: creditError } = await supabase.from("credit_transactions").insert({
       profile_id: profile.id,
       type: "unlock_creator",
-      description: "Unlocked from Creator Discovery",
+      description: "Unlocked from Find Creators",
       amount: unlockCost,
       direction: "debit",
     });
@@ -56,6 +56,7 @@ export async function unlockCreator(creatorId: string): Promise<ActionState> {
   if (error) return { error: error.message };
 
   revalidatePath("/brand/discovery");
+  revalidatePath(`/brand/discovery/${creatorId}`);
   revalidatePath("/brand/campaigns/applications");
   return { success: "Profile unlocked." };
 }

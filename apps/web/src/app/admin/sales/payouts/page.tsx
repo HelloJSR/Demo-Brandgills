@@ -8,8 +8,9 @@ import { DateCell, MoneyCell, PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, pageFrom, sanitizeSearch } from "@/lib/admin/data";
-import { ADMIN_CURRENCY_CODE, fmtAdmin, fmtDate } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { markSalesPayoutPaid, rejectSalesPayout } from "../../withdrawals/actions";
+import { getAdminMoney } from "@/lib/admin/money";
 
 // Admin → Finance → Sales Team & Referrals → Sales Payouts: what the sales team
 // asked to withdraw (migration 0070). Pay it from the bank, then mark it paid with
@@ -35,6 +36,7 @@ const TONE: Record<string, string> = { pending: "warning", paid: "success", reje
 const LABEL: Record<string, string> = { pending: "Pending", paid: "Paid", rejected: "Rejected" };
 
 export default async function AdminSalesPayoutsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, ADMIN_CURRENCY_CODE } = await getAdminMoney();
   await requireRole("admin");
   const params = await searchParams;
   const page = pageFrom(params.page);

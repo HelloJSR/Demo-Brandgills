@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { getPlatformInvoice, taxSplit, INVOICE_KIND_LABEL } from "@/lib/admin/invoices";
 import { displayName, getProfilesMap } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { fmtDate, fmtAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { Icon } from "@/components/icons/Icon";
 import { PrintButton } from "@/components/wallet/PrintButton";
+import { getAdminMoney } from "@/lib/admin/money";
 
 // One printable platform tax invoice (Print → Save as PDF makes the file).
 export default async function AdminInvoicePage({ params }: { params: Promise<{ key: string }> }) {
+  const { fmtAdmin, ADMIN_CURRENCY_CODE } = await getAdminMoney();
   const { key } = await params;
   const inv = await getPlatformInvoice(key);
   if (!inv) notFound();

@@ -136,11 +136,18 @@ export function AgreementDetailView({
     () => ({
       contractId: agr.contractId,
       campaignTitle: agr.campaignTitle || "Custom Collaboration",
+      legal: {
+        brandName: agr.legal.brandLegalName,
+        brandLicense: agr.legal.brandLicense ? `${agr.legal.brandLicense.label}: ${agr.legal.brandLicense.number}` : null,
+        creatorName: agr.legal.creatorLegalName,
+        creatorPermit: agr.legal.creatorPermit ? `${agr.legal.creatorPermit.label}: ${agr.legal.creatorPermit.number}` : null,
+      },
       brandName: agr.brandName,
       creatorName: agr.creatorName,
       createdAt: fmtDate(agr.createdAt),
       effectivePeriod: `${agr.startDate ? fmtDate(agr.startDate) : "TBD"} – ${agr.deadline ? fmtDate(agr.deadline) : "TBD"}`,
-      amount: fmtCurrencyLocalized(agr.amount, country),
+      amount: agr.amount > 0 ? fmtCurrencyLocalized(agr.amount, country) : "Barter",
+      barter: !(agr.amount > 0),
       statusLabel: STATUS_LABEL[agr.displayStatus],
       scopeOfWork: agr.scopeOfWork,
       campaignDescription: agr.campaignDescription,
@@ -178,6 +185,8 @@ export function AgreementDetailView({
     };
   }, [pdfData]);
   const pdfFilename = `Agreement-${agr.contractId}.pdf`;
+  // A copy can be saved only once both sides have signed.
+  const fullySigned = !!(agr.signedBrandAt && agr.signedCreatorAt);
   const downloadPdf = () => {
     if (!pdf.blob) return;
     const url = URL.createObjectURL(pdf.blob);
@@ -215,9 +224,11 @@ export function AgreementDetailView({
               <Icon name="edit" size={13} /> {agr.sentAt ? "Edit & Resend" : "Edit & Send"}
             </button>
           )}
-          <button type="button" className="btn btn-secondary btn-sm" onClick={downloadPdf} disabled={!pdf.blob}>
-            <Icon name="download" size={13} /> {pdf.blob ? "Download PDF" : "Preparing PDF…"}
-          </button>
+          {fullySigned && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={downloadPdf} disabled={!pdf.blob}>
+              <Icon name="download" size={13} /> {pdf.blob ? "Download PDF" : "Preparing PDF…"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -230,7 +241,7 @@ export function AgreementDetailView({
         </div>
         <div>
           <span>Contract Value</span>
-          <b>{fmtCurrencyLocalized(agr.amount, country)}</b>
+          <b>{agr.amount > 0 ? fmtCurrencyLocalized(agr.amount, country) : "Barter"}</b>
         </div>
         <div>
           <span>Effective Period</span>
@@ -241,6 +252,19 @@ export function AgreementDetailView({
         <div>
           <span>Legal Status</span>
           <b>{iSigned && theySigned ? "Fully executed" : "Pending execution"}</b>
+        </div>
+      </div>
+
+      <div className="agr-legal">
+        <div>
+          <span>Brand · registered name</span>
+          <b>{agr.legal.brandLegalName}</b>
+          <small>{agr.legal.brandLicense ? `${agr.legal.brandLicense.label}: ${agr.legal.brandLicense.number}` : "Licence number not provided"}</small>
+        </div>
+        <div>
+          <span>Creator · legal name</span>
+          <b>{agr.legal.creatorLegalName}</b>
+          <small>{agr.legal.creatorPermit ? `${agr.legal.creatorPermit.label}: ${agr.legal.creatorPermit.number}` : "Influencer permit number not provided"}</small>
         </div>
       </div>
 
@@ -271,7 +295,7 @@ export function AgreementDetailView({
 
       <div className="agr-layout has-pdf">
         <div className="agr-doc-col">
-          <PdfViewer blob={pdf.blob} error={pdf.error} filename={pdfFilename} outline={agreementSections(agr)} />
+          <PdfViewer blob={pdf.blob} error={pdf.error} filename={pdfFilename} outline={agreementSections(agr)} canSave={fullySigned} />
 
           {hasActions && (
             <div className="card agr-sign-card">

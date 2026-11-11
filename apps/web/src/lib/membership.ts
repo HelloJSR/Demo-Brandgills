@@ -1,9 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordSaleWithOverrides } from "@/lib/sales-commission";
+import { salesActivityFor } from "@/lib/sales-activity";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { recordRedemption, type RedeemedCoupon } from "@/lib/coupons";
 import type { Profile } from "@brandgills/shared";
 import { planFits } from "@/lib/plan-audience";
+import { countryPrice } from "@/lib/country-pricing";
 
 export type MembershipResult = { error: string } | { success: string };
 
@@ -16,6 +19,56 @@ export type MembershipResult = { error: string } | { success: string };
 // price. `coupon` is the membership coupon that was applied, counted here.
 // `paymentId` is the verified online payment, which confirms the referrer's
 // commission straight away.
+const DAY_MS = 86_400_000;
+
+export interface PlanPurchase {
+  plan_name: string;
+  price_inr: number | string | null;
+  upgrade_credit_inr?: number | string | null;
+  starts_at: string;
+  expires_at: string;
+}
+
+/**
+ * Pro rata credit on an upgrade: the part of the current plan not used yet. A purchase is
+ * worth what was paid plus any credit it already counted. Early renewals stack up, so every
+ * purchase of the plan since the member moved to it counts. `purchases` runs newest first.
+ */
+export function unusedPlanValue(purchases: PlanPurchase[], fromPlan: string, now: number): { creditInr: number; daysLeft: number; planValueInr: number } {
+  let credit = 0;
+  let daysLeft = 0;
+  let planValueInr = 0;
+  for (const [i, row] of purchases.entries()) {
+    if (row.plan_name !== fromPlan) break;
+    const value = Number(row.price_inr ?? 0) + Number(row.upgrade_credit_inr ?? 0);
+    if (i === 0) planValueInr = value;
+    const start = new Date(row.starts_at).getTime();
+    const end = new Date(row.expires_at).getTime();
+    if (end <= now) break;
+    const totalDays = Math.max(1, Math.round((end - start) / DAY_MS));
+    const left = Math.min(totalDays, Math.ceil((end - Math.max(start, now)) / DAY_MS));
+    credit += (value * left) / totalDays;
+    daysLeft += left;
+  }
+  return { creditInr: Math.round(credit * 100) / 100, daysLeft, planValueInr };
+}
+
+/**
+ * Moving to a dearer plan while one is active: the unused part of the current plan comes
+ * off the price. The new plan starts on the purchase date, so days left don't carry over.
+ * Moving to a plan worth the same or less gets no credit.
+ */
+export async function upgradeCreditFor(profile: Pick<Profile, "id" | "membership_plan" | "membership_expires_at">, planName: string, listPriceInr: number): Promise<{ creditInr: number; fromPlan: string; daysLeft: number } | null> {
+  const fromPlan = profile.membership_plan;
+  if (!fromPlan || fromPlan === planName) return null;
+  if (!profile.membership_expires_at || new Date(profile.membership_expires_at).getTime() <= Date.now()) return null;
+  // "*": upgrade_credit_inr only exists once migration 0082 has been run.
+  const { data } = await createAdminClient().from("membership_subscriptions").select("*").eq("profile_id", profile.id).order("created_at", { ascending: false }).limit(50);
+  const unused = unusedPlanValue((data ?? []) as PlanPurchase[], fromPlan, Date.now());
+  if (!(unused.creditInr > 0) || listPriceInr <= unused.planValueInr) return null;
+  return { creditInr: unused.creditInr, fromPlan, daysLeft: unused.daysLeft };
+}
+
 export async function activateMembership(profile: Profile, planId: string, paidInr?: number, paymentId?: string, coupon?: RedeemedCoupon): Promise<MembershipResult> {
   const admin = createAdminClient();
 
@@ -28,8 +81,12 @@ export async function activateMembership(profile: Profile, planId: string, paidI
   const audienceOk = planFits(plan, profile);
   if (!audienceOk) return { error: "This plan isn't available for your account type." };
 
-  const price = paidInr ?? Number(plan.price_inr);
-  const discountedSale = price < Number(plan.price_inr);
+  const listPrice = (await countryPrice("membership", plan.id, Number(plan.price_inr), profile.country)).priceInr;
+  const upgrade = await upgradeCreditFor(profile, plan.name, listPrice);
+  const dueInr = Math.max(0, listPrice - (upgrade?.creditInr ?? 0));
+  const price = paidInr ?? dueInr;
+  // Paid amounts are rounded to two decimals, so a hair under the amount due is still the amount due.
+  const discountedSale = price < dueInr - 0.01;
   const now = Date.now();
   const currentExpiry = profile.membership_expires_at ? new Date(profile.membership_expires_at).getTime() : 0;
   const renewing = profile.membership_plan === plan.name && currentExpiry > now;
@@ -39,7 +96,7 @@ export async function activateMembership(profile: Profile, planId: string, paidI
   const { error } = await admin.from("profiles").update({ membership_plan: plan.name, membership_expires_at: expiresAt.toISOString() }).eq("id", profile.id);
   if (error) return { error: error.message };
 
-  await admin.from("membership_subscriptions").insert({
+  const subscription = {
     profile_id: profile.id,
     plan_id: plan.id,
     plan_name: plan.name,
@@ -47,7 +104,11 @@ export async function activateMembership(profile: Profile, planId: string, paidI
     starts_at: startsAt.toISOString(),
     expires_at: expiresAt.toISOString(),
     source: "self",
-  });
+  };
+  const withCredit: Record<string, unknown> = upgrade ? { ...subscription, upgrade_credit_inr: upgrade.creditInr } : subscription;
+  const { error: subError } = await admin.from("membership_subscriptions").insert(withCredit);
+  // Before migration 0082 the purchase is still recorded, just without the credit.
+  if (subError && upgrade) await admin.from("membership_subscriptions").insert(subscription);
 
   if (plan.credits_included > 0) {
     await admin.from("credit_transactions").insert({
@@ -66,13 +127,18 @@ export async function activateMembership(profile: Profile, planId: string, paidI
   // The referrer's sponsors up the chain earn their team overrides too.
   if (profile.referred_by && price > 0) {
     const { data: referrer } = await admin.from("profiles").select("account_type").eq("id", profile.referred_by).maybeSingle();
-    if (referrer?.account_type === "sales") {
+    // Renewals are recurring commission: the admin's recurring %, and only while the member stays active.
+    const settings = renewing ? await getPlatformSettings() : null;
+    const recurringPct = settings ? Math.max(0, Number(settings.sales.recurring_commission_pct) || 0) : null;
+    const keepsRecurring = !renewing || (recurringPct! > 0 && (await salesActivityFor(profile.referred_by, settings!)).active);
+    if (referrer?.account_type === "sales" && keepsRecurring) {
       await recordSaleWithOverrides({
+        ...(renewing ? { commissionPct: recurringPct } : {}),
         salesId: profile.referred_by,
         customerId: profile.id,
         source: "platform",
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
+        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
         saleAmount: price,
         paymentVerified: !!paymentId,
         note: paymentId ? `Paid online (${paymentId})` : null,

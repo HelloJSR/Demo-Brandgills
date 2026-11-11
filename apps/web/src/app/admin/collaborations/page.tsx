@@ -11,8 +11,9 @@ import { amountParam, matchProfileIds } from "@/lib/admin/filters";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { CAMPAIGN_PLATFORMS } from "@brandgills/shared";
 import { COLLAB_STAGE_TONE } from "@/lib/admin/status";
-import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { COLLAB_STAGES, COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { q?: string; stage?: string; platform?: string; min_amount?: string; max_amount?: string; from?: string; to?: string; page?: string };
 
@@ -30,6 +31,7 @@ interface CollabRow {
 }
 
 export default async function AdminCollaborationsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE, fromAdmin } = await getAdminMoney();
   const params = await searchParams;
   const page = pageFrom(params.page);
   const { fromIso, toIso } = dateRange(params.from, params.to);
@@ -43,8 +45,8 @@ export default async function AdminCollaborationsPage({ searchParams }: { search
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.stage && (COLLAB_STAGES as readonly string[]).includes(params.stage)) query = query.eq("stage", params.stage);
   if (params.platform && (CAMPAIGN_PLATFORMS as readonly string[]).includes(params.platform)) query = query.eq("platform", params.platform);
-  const minAmount = amountParam(params.min_amount);
-  const maxAmount = amountParam(params.max_amount);
+  const minAmount = amountParam(params.min_amount, fromAdmin);
+  const maxAmount = amountParam(params.max_amount, fromAdmin);
   if (minAmount != null) query = query.gte("amount", minAmount);
   if (maxAmount != null) query = query.lte("amount", maxAmount);
   // Collaborations follow the brand's location.

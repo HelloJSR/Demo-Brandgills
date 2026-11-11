@@ -105,7 +105,7 @@ export async function sendInviteEmail(to: string, name: string, link: string, op
     footer: { ...(await footer()), note: "You're receiving this because someone invited this e-mail address to BrandGills." },
   });
   const text = [greeting, "", `${who} to join BrandGills as ${opts.as}.`, "", `Set your password: ${link}`, "", "The link works once and expires soon."].join("\n");
-  const sent = await sendEmail(to, "You're invited to BrandGills", text, html, { sender: "general" });
+  const sent = await sendEmail(to, "You're invited to BrandGills AI", text, html, { sender: "general" });
   return sent.error ? { error: sent.error } : {};
 }
 

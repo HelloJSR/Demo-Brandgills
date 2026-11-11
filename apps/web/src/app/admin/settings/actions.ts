@@ -10,7 +10,7 @@ import { CAMPAIGN_TYPES, MAX_OVERRIDE_LEVELS, mergePlatformSettings, type Platfo
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
 
-type Section = keyof PlatformSettings;
+type Section = Exclude<keyof PlatformSettings, "niches">;
 
 function num(fd: FormData, key: string, { min = 0, max = Number.MAX_SAFE_INTEGER, int = false } = {}): number | string {
   const raw = String(fd.get(key) ?? "").trim();
@@ -143,7 +143,30 @@ function parseSection(section: Section, fd: FormData): object | string {
       if (total > 100) return `Direct + team commissions add up to ${total}% of a sale — keep the total at or below 100%.`;
       const discount = num(fd, "referral_discount_pct", { min: 0, max: 90 });
       if (typeof discount === "string") return discount;
-      return { default_commission_pct: pct, override_pcts: overrides, referral_discount_pct: discount };
+      // Referral discount as a % or a fixed amount (entered in the admin currency, stored INR).
+      const discountType = text(fd, "referral_discount_type") === "fixed" ? "fixed" : "percent";
+      const fixed = num(fd, "referral_discount_fixed", { min: 0 });
+      if (typeof fixed === "string") return fixed;
+      const cookieDays = num(fd, "referral_cookie_days", { min: 1, max: 365, int: true });
+      if (typeof cookieDays === "string") return cookieDays;
+      // Recurring commission on renewals, and the "stay active" rule that keeps it coming.
+      const recurring = num(fd, "recurring_commission_pct", { min: 0, max: 100 });
+      if (typeof recurring === "string") return recurring;
+      const inactiveDays = Number(text(fd, "inactive_after_days") || 0);
+      if (![0, 30, 60, 90].includes(inactiveDays)) return "Choose 30, 60 or 90 days, or Off.";
+      const minSale = num(fd, "inactive_min_sale", { min: 0 });
+      if (typeof minSale === "string") return minSale;
+      return {
+        default_commission_pct: pct,
+        override_pcts: overrides,
+        referral_discount_pct: discount,
+        referral_discount_type: discountType,
+        referral_discount_fixed_inr: fromAdmin(fixed),
+        referral_cookie_days: cookieDays,
+        recurring_commission_pct: recurring,
+        inactive_after_days: inactiveDays,
+        inactive_min_sale_inr: fromAdmin(minSale),
+      };
     }
   }
 }

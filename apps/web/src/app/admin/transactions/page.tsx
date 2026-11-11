@@ -9,8 +9,9 @@ import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { BarChart, Donut, Sparkline } from "@/components/admin/AdminCharts";
 import { FilterBar, Pagination, StatusBadge } from "@/components/admin/AdminUi";
 import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom, sanitizeSearch } from "@/lib/admin/data";
-import { fmtDate, fmtDateTime, fmtAdmin, toAdmin, initialsOf, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate, fmtDateTime, initialsOf } from "@/lib/format";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { ledger?: string; role?: string; q?: string; user?: string; type?: string; direction?: string; status?: string; grain?: string; range?: string; from?: string; to?: string; page?: string };
 
@@ -115,6 +116,7 @@ function bucketsFor(start: Date, end: Date, forced?: Grain): { grain: Grain; buc
 // Financial monitoring (§4.11/§4.18: "Monitor wallet transactions, payments,
 // refunds, commissions, payouts … and overall platform revenue").
 export default async function AdminTransactionsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE, moneyIcon } = await getAdminMoney();
   const params = await searchParams;
   const ledger: Ledger = params.ledger === "credits" ? "credits" : params.ledger === "sales" ? "sales" : "wallet";
   const page = pageFrom(params.page);
@@ -353,7 +355,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
   const kpis: { label: string; value: string; note: string; icon: IconName; tone: string; series: number[]; trend: { up: boolean; label: string } | null }[] = [
     { label: "Platform Earnings", value: fmtAdmin(earnings), note: "Commission + fees + sales", icon: "wallet", tone: "gold", series: earningsSeries, trend: trendOf(earnings, prev?.earnings) },
     { label: "Commission", value: fmtAdmin(commission), note: `On ${fmtAdmin(cur.payoutVolume)} paid out`, icon: "target", tone: "violet", series: commissionSeries, trend: trendOf(commission, prev?.commission) },
-    { label: "Withdrawal Fees", value: fmtAdmin(withdrawalFee), note: "Taken when a withdrawal is approved", icon: "dirham", tone: "green", series: feeSeries, trend: trendOf(withdrawalFee, prev?.withdrawalFee) },
+    { label: "Withdrawal Fees", value: fmtAdmin(withdrawalFee), note: "Taken when a withdrawal is approved", icon: moneyIcon, tone: "green", series: feeSeries, trend: trendOf(withdrawalFee, prev?.withdrawalFee) },
     { label: "Refunds Issued", value: fmtAdmin(refundTotal), note: "Returned to brands", icon: "refresh", tone: "blue", series: refundSeries, trend: trendOf(refundTotal, prev?.refundTotal) },
   ];
 
@@ -532,19 +534,19 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
           <div className="ta-overview">
             <div>
               <div className="ta-sub">Earnings</div>
-              <OverviewRow icon="target" label="Commission on creator payouts" value={commission} />
-              <OverviewRow icon="target" label="Fee charged to brands" value={cur.brandFee} />
-              <OverviewRow icon="dirham" label="Withdrawal fees" value={withdrawalFee} />
-              <OverviewRow icon="ai" label="Credit sales" value={creditRevenue} />
-              <OverviewRow icon="loyalty" label="Membership sales" value={membershipRevenue} />
-              <OverviewRow icon="wallet" label="Total earnings" value={earnings} strong />
+              <OverviewRow fmt={fmtAdmin} icon="target" label="Commission on creator payouts" value={commission} />
+              <OverviewRow fmt={fmtAdmin} icon="target" label="Fee charged to brands" value={cur.brandFee} />
+              <OverviewRow fmt={fmtAdmin} icon={moneyIcon} label="Withdrawal fees" value={withdrawalFee} />
+              <OverviewRow fmt={fmtAdmin} icon="ai" label="Credit sales" value={creditRevenue} />
+              <OverviewRow fmt={fmtAdmin} icon="loyalty" label="Membership sales" value={membershipRevenue} />
+              <OverviewRow fmt={fmtAdmin} icon="wallet" label="Total earnings" value={earnings} strong />
             </div>
             <div>
               <div className="ta-sub">Expenses and money moved</div>
-              <OverviewRow icon="sales" label="Sales team commissions (approved / paid)" value={-salesPaid} />
-              <OverviewRow icon="trendUp" label="Net platform earnings" value={earnings - salesPaid} strong />
-              <OverviewRow icon="refresh" label="Refunds returned to brands" value={-refundTotal} muted />
-              <OverviewRow icon="upload" label="Withdrawals paid to creators (before fees)" value={-withdrawalsPaid} muted />
+              <OverviewRow fmt={fmtAdmin} icon="sales" label="Sales team commissions (approved / paid)" value={-salesPaid} />
+              <OverviewRow fmt={fmtAdmin} icon="trendUp" label="Net platform earnings" value={earnings - salesPaid} strong />
+              <OverviewRow fmt={fmtAdmin} icon="refresh" label="Refunds returned to brands" value={-refundTotal} muted />
+              <OverviewRow fmt={fmtAdmin} icon="upload" label="Withdrawals paid to creators (before fees)" value={-withdrawalsPaid} muted />
               <div className="text-xs text-muted mt-8">Refunds and withdrawals are customers&apos; own money going back out, so they are not deducted from earnings.</div>
             </div>
           </div>
@@ -662,14 +664,14 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
   );
 }
 
-function OverviewRow({ icon, label, value, strong, muted }: { icon: IconName; label: string; value: number; strong?: boolean; muted?: boolean }) {
+function OverviewRow({ fmt, icon, label, value, strong, muted }: { fmt: (inr: number) => string; icon: IconName; label: string; value: number; strong?: boolean; muted?: boolean }) {
   return (
     <div className={`ta-ov-row${strong ? " strong" : ""}${muted ? " muted" : ""}`}>
       <span className="ta-ov-ic">
         <Icon name={icon} size={14} />
       </span>
       <span className="ta-ov-label">{label}</span>
-      <b>{value < 0 ? `− ${fmtAdmin(-value)}` : fmtAdmin(value)}</b>
+      <b>{value < 0 ? `− ${fmt(-value)}` : fmt(value)}</b>
     </div>
   );
 }

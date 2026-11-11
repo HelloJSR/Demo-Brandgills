@@ -20,7 +20,7 @@ export type ReviewApplicationState = { error?: string; success?: string; collabo
 // Approving an application skips the brand ever filling out a form — the
 // campaign brief itself already has everything an agreement needs, so this
 // composes the same kind of readable deliverables summary the direct
-// "Invite a Creator" flow builds, straight from the brief's own content
+// "Send Offer" flow builds, straight from the brief's own content
 // requirements, instead of leaving the agreement empty.
 function summarizeCampaignDeliverables(deliverables: string[], contentRequirements: { format: string; [key: string]: string }[]): string {
   if (contentRequirements.length > 0) {
@@ -156,7 +156,7 @@ export async function reviewApplication(applicationId: string, decision: "select
 
   const { data: campaign } = await supabase
     .from("campaigns")
-    .select("id, brand_id, title, budget, creator_slots, platforms, deliverables, content_requirements, application_deadline")
+    .select("id, brand_id, title, budget, creator_slots, platforms, deliverables, content_requirements, application_deadline, campaign_type, eligibility")
     .eq("id", application.campaign_id)
     .eq("brand_id", profile.id)
     .maybeSingle();
@@ -199,7 +199,10 @@ export async function reviewApplication(applicationId: string, decision: "select
     await supabase.from("creator_unlocks").insert({ brand_id: profile.id, creator_id: application.creator_id });
   }
 
-  const amount = Math.round(Number(campaign.budget ?? 0) / Math.max(1, campaign.creator_slots));
+  const isBarter = campaign.campaign_type === "barter";
+  const barterOffer = (campaign.eligibility as { barter_offer?: string } | null)?.barter_offer;
+  // A barter carries no money: the deal amount is 0 and the creator receives the product or service.
+  const amount = isBarter ? 0 : Math.round(Number(campaign.budget ?? 0) / Math.max(1, campaign.creator_slots));
   const { data: collab, error: collabError } = await supabase
     .from("collaborations")
     .insert({
@@ -220,7 +223,7 @@ export async function reviewApplication(applicationId: string, decision: "select
     amount,
     status: "draft",
     deliverables_text: summarizeCampaignDeliverables(campaign.deliverables ?? [], campaign.content_requirements ?? []) || null,
-    payment_terms: "100% on approval, secured by BrandGills",
+    payment_terms: isBarter ? `Barter, no money changes hands.${barterOffer ? ` In exchange: ${barterOffer}` : ""}` : "100% on approval, secured by BrandGills",
     usage_rights: "Organic use only, 6 months",
   });
   const { data: thread } = await supabase

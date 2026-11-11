@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { TabsDropdown } from "@/components/ui/TabsDropdown";
@@ -14,8 +15,8 @@ import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtDate, fmtDateRange } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META, CAMPAIGN_PLATFORMS, CAMPAIGN_CATEGORIES } from "@brandgills/shared";
-import type { CampaignBoardItem, CampaignBoardStatus } from "@/lib/creator-campaigns-data";
+import { COLLAB_STAGE_LABEL, CAMPAIGN_TYPE_META, CAMPAIGN_PLATFORMS } from "@brandgills/shared";
+import type { CampaignBoardItem, CampaignBoardStatus, CreatorRequest } from "@/lib/creator-campaigns-data";
 import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
@@ -24,8 +25,9 @@ import { isAnywhere } from "@/lib/geo-distance";
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
 
-type Tab = "applied" | "rejected" | "saved";
+type Tab = "requests" | "applied" | "rejected" | "saved";
 const TABS: { key: Tab; label: string }[] = [
+  { key: "requests", label: "Requests" },
   { key: "applied", label: "Applied" },
   { key: "rejected", label: "Rejected" },
   { key: "saved", label: "Saved" },
@@ -61,7 +63,8 @@ function statusPill(item: CampaignBoardItem): { label: string; tone: string } {
   return { label: item.collabStage ? (COLLAB_STAGE_LABEL[item.collabStage] ?? "Active") : "Active", tone: "active" };
 }
 
-const payoutOf = (i: CampaignBoardItem) => (i.campaign.budget ? Math.round(Number(i.campaign.budget) / Math.max(1, i.campaign.creator_slots)) : null);
+// A barter has no payout, whatever an older brief stored as its value.
+const payoutOf = (i: CampaignBoardItem) => (i.campaign.campaign_type === "paid" && i.campaign.budget ? Math.round(Number(i.campaign.budget) / Math.max(1, i.campaign.creator_slots)) : null);
 const typeLabel = (t: string) => CAMPAIGN_TYPE_META[t as keyof typeof CAMPAIGN_TYPE_META]?.label.replace(/ Campaign$/, "") ?? t;
 
 function FitPill({ score }: { score: number | null }) {
@@ -194,8 +197,56 @@ function Row({ item, country, detailsLocked }: { item: CampaignBoardItem; countr
   );
 }
 
+function RequestRow({ request: r, country }: { request: CreatorRequest; country: string | null }) {
+  const href = `/creator/collaborations/${r.collaborationId}`;
+  return (
+    <article className="fx-row fx-req-row">
+      <Link href={href} className={`fx-thumb${r.brandLogoUrl ? "" : " empty"}`} style={r.brandLogoUrl ? { backgroundImage: `url('${r.brandLogoUrl}')` } : undefined} aria-hidden tabIndex={-1}>
+        {!r.brandLogoUrl && <Icon name="creators" size={16} />}
+      </Link>
+      <div className="fx-row-main">
+        <div className="fx-row-top">
+          <span className={`fx-status ${r.needsReply ? "open" : "active"}`}>{r.needsReply ? "Reply needed" : "Agreement pending"}</span>
+          <span className="fx-row-brand">{r.brandName}</span>
+        </div>
+        <Link href={href} className="fx-row-title">
+          {r.campaignTitle ?? "Collaboration request"}
+        </Link>
+        <span className="fx-plats">
+          {r.platform?.split(",").map((p) => p.trim()).filter(Boolean).map((p) => (
+            <span key={p} title={p}>
+              <PlatformBadge name={p} iconOnly />
+            </span>
+          ))}
+          <span className="fx-type">Sent {fmtDate(r.createdAt)}</span>
+        </span>
+      </div>
+      <div className="fx-req-stats">
+        <div className="fx-row-stat">
+          <small>Offer</small>
+          <b className="gold">{r.amount ? fmtCurrencyLocalized(r.amount, country) : "—"}</b>
+        </div>
+        <div className="fx-row-stat">
+          <small>Deadline</small>
+          <b>{r.deadline ? fmtDate(r.deadline) : "—"}</b>
+        </div>
+      </div>
+      <div className="fx-req-acts">
+        <Link href={`/creator/chat/${r.collaborationId}`} className="btn btn-secondary btn-sm">
+          <Icon name="chatDouble" size={13} /> Chat
+        </Link>
+        <Link href={href} className="btn btn-gold btn-sm">
+          {r.needsReply ? "View request" : "Open"}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 export function CampaignBrowseBoard({
   items,
+  niches,
+  requests = [],
   country,
   defaultRegion,
   origin = null,
@@ -205,6 +256,10 @@ export function CampaignBrowseBoard({
   /** The creator's plan leaves "View campaign details" locked: the Details buttons show a lock. */
   detailsLocked?: boolean;
   items: CampaignBoardItem[];
+  /** Admin → Niches. */
+  niches: string[];
+  /** What brands sent this creator directly (only on the creator's board). */
+  requests?: CreatorRequest[];
   country: string | null;
   /** The creator's own country/state — the starting filter, which they can clear or change. */
   defaultRegion?: Region;
@@ -214,7 +269,19 @@ export function CampaignBrowseBoard({
   distances?: Record<string, number>;
 }) {
   const { query: search, setQuery: setSearch } = useGlobalSearch();
-  const [tab, setTab] = useState<Tab>("applied");
+  // A notification links here with ?tab=requests, also while the board is already open.
+  const askedForRequests = useSearchParams().get("tab") === "requests";
+  const [tab, setTab] = useState<Tab>(askedForRequests || requests.some((r) => r.needsReply) ? "requests" : "applied");
+  const [wasAsked, setWasAsked] = useState(askedForRequests);
+  if (askedForRequests !== wasAsked) {
+    setWasAsked(askedForRequests);
+    if (askedForRequests) setTab("requests");
+  }
+  const chooseTab = (next: Tab) => {
+    setTab(next);
+    // Leave the link behind, so the same notification can bring the creator back to Requests.
+    if (askedForRequests && next !== "requests") window.history.replaceState(null, "", window.location.pathname);
+  };
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [region, setRegion] = useState<LocationValue>({ country: defaultRegion?.country ?? "", state: defaultRegion?.state ?? "", city: defaultRegion?.city ?? "" });
   const [categories, setCategories] = useState<string[]>([]);
@@ -228,12 +295,12 @@ export function CampaignBrowseBoard({
 
   const platformOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_PLATFORMS, ...items.flatMap((i) => splitPlatforms(i.campaign.platforms))])), [items]);
   const regions = useMemo(() => new Map(items.map((i) => [i, parseLocation(i.campaign.location)])), [items]);
-  // Every niche Instagram supports, plus any other category already on a campaign.
-  const categoryOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_CATEGORIES.filter((c) => c !== "Other"), ...items.map((i) => i.campaign.category).filter((c): c is string => !!c)])).sort((a, b) => a.localeCompare(b)), [items]);
+  // Admin's niches, plus any other category already on a campaign.
+  const categoryOptions = useMemo(() => Array.from(new Set([...niches, ...items.map((i) => i.campaign.category).filter((c): c is string => !!c)])).sort((a, b) => a.localeCompare(b)), [items, niches]);
   const typeOptions = useMemo(() => Array.from(new Set(items.map((i) => i.campaign.campaign_type))), [items]);
 
   const q = search.trim().toLowerCase();
-  const inTab = (i: CampaignBoardItem, t: Tab) => (t === "saved" ? saved.has(i.campaign.id) : i.status === t);
+  const inTab = (i: CampaignBoardItem, t: Tab) => (t === "requests" ? false : t === "saved" ? saved.has(i.campaign.id) : i.status === t);
   const passesFilters = (i: CampaignBoardItem) => {
     if (platforms.length && !platforms.some((p) => splitPlatforms(i.campaign.platforms).includes(p))) return false;
     if (!matchesRegion(i.campaign.location, regions.get(i)!, region)) return false;
@@ -247,7 +314,10 @@ export function CampaignBrowseBoard({
   // Inside the chosen circle — or open to everyone, when remote ones are included.
   const inRadius = (i: CampaignBoardItem) => !radius || (isRemote(i) ? includeRemote : (km(i) ?? Infinity) <= radius);
   const base = items.filter((i) => passesFilters(i) && inRadius(i));
-  const countFor = (t: Tab) => base.filter((i) => inTab(i, t)).length;
+  const q2 = search.trim().toLowerCase();
+  // Requests are personal, so the browsing filters (country, niche…) don't hide them; only the search does.
+  const shownRequests = requests.filter((r) => !q2 || `${r.brandName} ${r.campaignTitle ?? ""} ${r.platform ?? ""}`.toLowerCase().includes(q2));
+  const countFor = (t: Tab) => (t === "requests" ? shownRequests.length : base.filter((i) => inTab(i, t)).length);
   const filtered = base.filter((i) => inTab(i, tab));
 
   const sorted = [...filtered].sort((a, b) => {
@@ -286,7 +356,7 @@ export function CampaignBrowseBoard({
 
   return (
     <div className="fx">
-      <div className="fx-bar fx-inline">
+      <div className="fx-bar fx-inline fx-browse">
         <div className="fx-bar-row">
           <label className="fx-search">
             <Icon name="search" size={16} />
@@ -312,7 +382,7 @@ export function CampaignBrowseBoard({
         </div>
 
         <div className="fx-bar-row wrap">
-          <TabsDropdown ariaLabel="Filter campaigns" value={tab} onChange={setTab} options={TABS.map((t) => ({ key: t.key, label: t.label, count: countFor(t.key) }))} />
+          <TabsDropdown ariaLabel="Filter campaigns" value={tab} onChange={chooseTab} options={TABS.map((t) => ({ key: t.key, label: t.label, count: countFor(t.key) }))} />
           <PlatformFilterDropdown options={platformOptions} selected={platforms} onChange={setPlatforms} />
           <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
           {categoryOptions.length > 0 && <NicheFilterDropdown options={categoryOptions} selected={categories} onChange={setCategories} />}
@@ -334,21 +404,45 @@ export function CampaignBrowseBoard({
 
       <div className="fx-summary">
         <span>
-          <b>{sorted.length}</b> collaboration{sorted.length === 1 ? "" : "s"}
+          {tab === "requests" ? (
+            <>
+              <b>{shownRequests.length}</b> request{shownRequests.length === 1 ? "" : "s"}
+            </>
+          ) : (
+            <>
+              <b>{sorted.length}</b> collaboration{sorted.length === 1 ? "" : "s"}
+            </>
+          )}
         </span>
-        {activeFilters.map((f) => (
+        {tab !== "requests" && activeFilters.map((f) => (
           <button type="button" key={f.key} className="fx-active" onClick={f.clear}>
             {f.label} <Icon name="close" size={10} />
           </button>
         ))}
-        {activeFilters.length > 1 && (
+        {tab !== "requests" && activeFilters.length > 1 && (
           <button type="button" className="fx-clear" onClick={clearAll}>
             Clear all
           </button>
         )}
       </div>
 
-      {sorted.length === 0 ? (
+      {tab === "requests" ? (
+        shownRequests.length === 0 ? (
+          <div className="fx-empty">
+            <span className="fx-empty-ic">
+              <Icon name="send" size={24} />
+            </span>
+            <b>{q2 ? "No requests match" : "No requests yet"}</b>
+            <p>{q2 ? "Try a different search." : "When a brand invites you to collaborate, it shows up here."}</p>
+          </div>
+        ) : (
+          <div className="fx-list">
+            {shownRequests.map((r) => (
+              <RequestRow request={r} country={country} key={r.collaborationId} />
+            ))}
+          </div>
+        )
+      ) : sorted.length === 0 ? (
         <div className="fx-empty">
           <span className="fx-empty-ic">
             <Icon name="campaigns" size={24} />

@@ -9,7 +9,8 @@ import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom }
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere, idsInScope } from "@/lib/admin/geo-scope";
 import { ROLE_LABEL } from "@/lib/nav-config";
-import { fmtDateTime, fmtAdmin } from "@/lib/format";
+import { fmtDateTime } from "@/lib/format";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { tab?: string; area?: string; from?: string; to?: string; page?: string };
 
@@ -39,6 +40,7 @@ interface ActivityItem {
 // actions, user activities, system events, and platform changes"; §9
 // Activity Monitoring).
 export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin } = await getAdminMoney();
   const params = await searchParams;
   const tab = params.tab === "activity" ? "activity" : "admin";
   const page = pageFrom(params.page);

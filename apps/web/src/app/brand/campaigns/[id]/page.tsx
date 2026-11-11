@@ -10,6 +10,7 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { CampaignManageActions } from "@/components/campaigns/CampaignManageActions";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
+import { readSchedule, readVisitSlots, scheduleLine, visitLines } from "@/lib/campaign-schedule";
 import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
@@ -36,6 +37,9 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
   if (!c) notFound();
 
   const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
+  const schedule = readSchedule(c.eligibility?.schedule);
+  const runs = scheduleLine(schedule, c.start_date, c.application_deadline);
+  const visits = visitLines(readVisitSlots(c.eligibility?.visit_slots), schedule);
   const hasEligibilityExtras =
     !!c.eligibility.languages?.length ||
     c.eligibility.min_engagement != null ||
@@ -65,8 +69,8 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
             <Link href="/brand/campaigns/applications" className="btn btn-secondary">
               <Icon name="users" size={15} /> View Applications
             </Link>
-            <Link href="/brand/collaborations/new" className="btn btn-gold">
-              <Icon name="plus" size={15} /> Invite a Creator
+            <Link href="/brand/discovery" className="btn btn-gold">
+              <Icon name="discovery" size={15} /> Find Creators
             </Link>
           </>
         }
@@ -94,8 +98,8 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
       </div>
 
       <div className="grid grid-4 mb-16">
-        <MetricCard label="Total Budget" value={fmtCurrencyLocalized(c.budget, profile.country)} icon="wallet" />
-        <MetricCard label="Payout per Creator" value={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : "—"} icon="dirham" />
+        <MetricCard label={c.campaign_type === "barter" ? "Payment" : "Total Budget"} value={c.campaign_type === "barter" ? "Barter" : fmtCurrencyLocalized(c.budget, profile.country)} icon="wallet" />
+        <MetricCard label="Payout per Creator" value={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : "—"} icon="coin" />
         <MetricCard label="Creator Slots" value={c.creator_slots} icon="users" />
         <MetricCard label="Application Deadline" value={c.application_deadline ? fmtDate(c.application_deadline) : "TBD"} icon="calendar" />
       </div>
@@ -211,6 +215,12 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
                 <span>Application Deadline</span>
                 <b>{c.application_deadline ? fmtDate(c.application_deadline) : "TBD"}</b>
               </div>
+              {runs && (
+                <div>
+                  <span>How It Runs</span>
+                  <b>{runs}</b>
+                </div>
+              )}
               <div>
                 <span>Posted On</span>
                 <b>{fmtDate(c.created_at)}</b>
@@ -229,10 +239,20 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
                   <b>{c.visit_location || "—"}</b>
                 </div>
                 <div>
-                  <span>Date &amp; Time</span>
+                  <span>{visits.length ? "When Creators Can Visit" : "Date & Time"}</span>
                   <b>
-                    {c.visit_date ? fmtDate(c.visit_date) : "—"}
-                    {c.visit_time ? ` · ${c.visit_time}` : ""}
+                    {visits.length ? (
+                      <span className="cdm-visits">
+                        {visits.map((v) => (
+                          <span key={v}>{v}</span>
+                        ))}
+                      </span>
+                    ) : (
+                      <>
+                        {c.visit_date ? fmtDate(c.visit_date) : "—"}
+                        {c.visit_time ? ` · ${c.visit_time}` : ""}
+                      </>
+                    )}
                   </b>
                 </div>
               </div>

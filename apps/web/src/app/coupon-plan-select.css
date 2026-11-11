@@ -1,0 +1,27 @@
+/* Admin → New coupon: the plans dropdown. */
+.cps-fields { align-items: start; }
+.cps-anchor { position: relative; }
+.cps-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 45px; padding: 0 12px; border: 1px solid var(--sk-field-border, var(--color-border-strong)); border-radius: 10px; background: var(--sk-field, var(--color-surface)); color: var(--color-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.cps-trigger > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cps-trigger svg { flex: none; color: var(--color-muted); transition: transform 0.15s; }
+.cps-trigger[aria-expanded="true"] { border-color: var(--color-gold); }
+.cps-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cps-menu { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; max-height: 340px; overflow-y: auto; padding: 6px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+.cps-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.cps-opt:hover, .cps-opt:focus-visible { outline: 0; background: var(--color-surface-alt); }
+.cps-box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--color-border-strong); border-radius: 5px; color: transparent; }
+.cps-opt[aria-checked="true"] .cps-box { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-on-accent); }
+.cps-nm { flex: 1; min-width: 0; }
+.cps-nm b { display: block; font-size: 13.5px; font-weight: 600; }
+.cps-nm small { font-size: 11.5px; color: var(--color-muted); }
+.cps-price { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-secondary); }
+.cps-sep { height: 1px; margin: 5px 4px; background: var(--color-border); }
+.cps-empty { margin: 0; padding: 10px; font-size: 12.5px; color: var(--color-muted); }
+.cps-done { display: flex; justify-content: flex-end; padding: 5px 4px 2px; }
+.cps-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.cps-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px; border-radius: 999px; background: var(--color-gold-soft); font-size: 12px; font-weight: 600; }
+.cps-chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-secondary); cursor: pointer; }
+.cps-chip button:hover { background: var(--color-surface-alt); }
+.cps-summary { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); font-size: 13px; color: var(--color-text-secondary); }
+.cps-summary svg { flex: none; margin-top: 2px; color: var(--color-gold); }
+.cps-summary b { color: var(--color-text); }

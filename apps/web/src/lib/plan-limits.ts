@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { countBrandInvites } from "@/lib/campaign-invite-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLAN_LIMITS } from "@brandgills/shared";
 
@@ -79,6 +80,14 @@ async function countUsage(key: string, profileId: string, since: Date): Promise<
   if (key === "rule.creator_profile") {
     const { count } = await admin.from("creator_unlocks").select("creator_id", { count: "exact", head: true }).eq("brand_id", profileId).gte("unlocked_at", from);
     return count ?? 0;
+  }
+  if (key === "brand.campaign_invite") {
+    // Campaign collaborations the brand started itself: every one the creator didn't apply for.
+    const { data: collabs } = await admin.from("collaborations").select("campaign_id, creator_id").eq("brand_id", profileId).not("campaign_id", "is", null).gte("created_at", from).limit(5000);
+    const rows = (collabs ?? []) as { campaign_id: string; creator_id: string }[];
+    if (!rows.length) return 0;
+    const { data: applied } = await admin.from("campaign_applications").select("campaign_id, creator_id").in("campaign_id", Array.from(new Set(rows.map((r) => r.campaign_id))));
+    return countBrandInvites(rows, (applied ?? []) as { campaign_id: string; creator_id: string }[]);
   }
   if (key === "rule.campaign_apply") {
     const { count } = await admin.from("campaign_applications").select("id", { count: "exact", head: true }).eq("creator_id", profileId).gte("applied_at", from);

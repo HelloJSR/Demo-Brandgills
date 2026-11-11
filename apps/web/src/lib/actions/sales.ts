@@ -28,6 +28,8 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
   const contactPhone = String(formData.get("contact_phone") ?? "").trim().slice(0, 30);
   const contactEmail = String(formData.get("contact_email") ?? "").trim().toLowerCase().slice(0, 160);
   const amountLocal = Number(String(formData.get("amount") ?? "").trim());
+  const recurring = String(formData.get("sale_type") ?? "") === "recurring";
+  if (!["one_time", "recurring"].includes(String(formData.get("sale_type") ?? ""))) return { error: "Choose one-time or recurring monthly." };
   if (!service) return { error: "Enter the service or package sold." };
   if (!customer) return { error: "Enter the business name." };
   if (!(amountLocal > 0)) return { error: "Enter the sale amount." };
@@ -44,14 +46,23 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
     itemLabel: service,
     saleAmount: Math.round(localToInr(amountLocal, me.country) * 100) / 100,
     createdBy: me.id,
-    note: `Reported by member · ref ${reference}${details ? ` · ${details}` : ""} · Contact: ${[contactName, contactPhone, contactEmail].filter(Boolean).join(", ")}`,
+    note: `${recurring ? "Recurring monthly · " : ""}Reported by member · ref ${reference}${details ? ` · ${details}` : ""} · Contact: ${[contactName, contactPhone, contactEmail].filter(Boolean).join(", ")}`,
   });
   if (result.error) return { error: result.error };
+  // Recurring: each month after this one earns the recurring commission (lib/sales-recurring.ts).
+  if (recurring && result.saleId) {
+    const { error: recurringError } = await createAdminClient().from("referral_sales").update({ recurring: true }).eq("id", result.saleId);
+    if (recurringError) return { success: "Sale reported as pending. Recurring months need migration 0083 in Supabase; ask the admin." };
+  }
   revalidatePath("/sales", "layout");
   revalidatePath("/admin/sales");
   revalidatePath("/admin/sales/tree");
   revalidatePath("/admin/sales/referrals");
-  return { success: "Sale reported — it shows as pending until an admin verifies it." };
+  return {
+    success: recurring
+      ? "Recurring sale reported. It shows as pending until an admin verifies it; after that each month adds a pending recurring commission."
+      : "Sale reported — it shows as pending until an admin verifies it.",
+  };
 }
 
 // -----------------------------------------------------------------------

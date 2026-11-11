@@ -8,8 +8,9 @@ import { Icon } from "@/components/icons/Icon";
 import { KeyValueList, SectionCard, StatusBadge } from "@/components/admin/AdminUi";
 import { displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data";
 import { APPLICATION_STATUS_TONE, CAMPAIGN_STATUS_TONE, COLLAB_STAGE_TONE } from "@/lib/admin/status";
-import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
+import { fmtDate, fmtDateTime } from "@/lib/format";
 import { APPLICATION_STATUS_LABEL, CAMPAIGN_TYPE_META, COLLAB_STAGE_LABEL, type ApplicationStatus, type CollabStage } from "@brandgills/shared";
+import { getAdminMoney } from "@/lib/admin/money";
 
 interface CampaignDetail {
   id: string;
@@ -36,6 +37,7 @@ interface CampaignDetail {
 }
 
 export default async function AdminCampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { fmtAdmin } = await getAdminMoney();
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();

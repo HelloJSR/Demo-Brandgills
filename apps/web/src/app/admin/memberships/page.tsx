@@ -10,15 +10,17 @@ import { SectionCard, StatusBadge, FilterBar } from "@/components/admin/AdminUi"
 import { displayName, getProfilesMap, humanize, dateRange } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
-import { fmtDate, fmtAdmin, nowMs } from "@/lib/format";
+import { fmtDate, nowMs } from "@/lib/format";
 import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
 import { AUDIENCE_LABEL } from "./fields";
 import { isTrialPlanName } from "@/lib/trial";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { from?: string; to?: string; range?: string };
 
 export default async function AdminMembershipsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, moneyIcon } = await getAdminMoney();
   const params = await searchParams;
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
@@ -53,7 +55,7 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
         <MetricCard label="Plans" value={planRows.length} icon="loyalty" note={`${planRows.filter((p) => p.active).length} active`} />
         <MetricCard label="Active Members" value={members.length} icon="users" />
         <MetricCard label="Expiring in 7 days" value={expiringSoon} icon="clock" note="Renewal reminders due" />
-        <MetricCard label="Recent Sales" value={fmtAdmin(subRows.reduce((s, r) => s + Number(r.price_inr), 0))} icon="dirham" note="Last 25 activations" />
+        <MetricCard label="Recent Sales" value={fmtAdmin(subRows.reduce((s, r) => s + Number(r.price_inr), 0))} icon={moneyIcon} note="Last 25 activations" />
       </div>
 
       <div className="adm-list-head">
@@ -64,6 +66,9 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/admin/access" className="btn btn-secondary" title="What users with no plan get — plans take priority over it">
             <Icon name="lock" size={15} /> Default access rules
+          </Link>
+          <Link href="/admin/pricing/countries" className="btn btn-secondary">
+            <Icon name="globe" size={15} /> Country Pricing
           </Link>
           <Link href="/admin/memberships/new" className="btn btn-gold">
             <Icon name="plus" size={15} /> New plan

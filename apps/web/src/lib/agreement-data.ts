@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getPartyLegalDetails, type PartyLegalDetails } from "@/lib/legal-details";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { contractIdFor } from "@/lib/format";
 
@@ -173,6 +174,7 @@ export interface AgreementDetail {
       out of the `agreements` row itself since the offer message is already the record. */
   termsUpdatedAt: string[];
   versions: AgreementVersion[];
+  legal: PartyLegalDetails;
 }
 
 export async function getAgreementDetail(agreementId: string, viewerId: string): Promise<AgreementDetail | null> {
@@ -204,9 +206,10 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
   // via a direct link — only the brand can see/edit it before sending.
   if (collab.creator_id === viewerId && !agreement.sent_at) return null;
 
-  const [profilesById, { data: campaign }] = await Promise.all([
+  const [profilesById, { data: campaign }, legal] = await Promise.all([
     getPublicProfilesByIds([collab.brand_id, collab.creator_id]),
     collab.campaign_id ? supabase.from("campaigns").select("title, description, start_date").eq("id", collab.campaign_id).maybeSingle() : Promise.resolve({ data: null }),
+    getPartyLegalDetails(collab.brand_id, collab.creator_id),
   ]);
 
   const brand = profilesById.get(collab.brand_id);
@@ -278,5 +281,6 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     deadline: collab.deadline,
     termsUpdatedAt,
     versions,
+    legal,
   };
 }

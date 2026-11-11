@@ -8,7 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SIGNUP_OPTIONS, type RegistrableAccountType } from "@brandgills/shared";
 import { isSupportedCountry } from "@/lib/currency";
 import { isDisposableEmail } from "@/lib/identity";
-import { findReferrer, normalizeReferralCode } from "@/lib/referral";
+import { discountRuleFor, findReferrer, normalizeReferralCode, referralDiscountText } from "@/lib/referral";
+import { REFERRAL_COOKIE } from "@/lib/referral-cookie";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { notifyProfile } from "@/lib/notify";
 import { sendPasswordResetLink } from "@/lib/password-reset";
@@ -16,7 +17,7 @@ import { welcomeNewAccount } from "@/lib/welcome";
 import { issueLoginCode, issueSignupCode, ownMailReady, resendSignupCode } from "@/lib/auth-mail";
 import { checkUsername, type UsernameCheck } from "@/lib/username";
 import { recordSignIn } from "@/lib/login-alert";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getLegalDoc, type LegalDoc } from "@/lib/legal-docs";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -209,15 +210,29 @@ export async function loadConsentDocs(): Promise<{ terms: LegalDoc | null; priva
   return { terms, privacy };
 }
 
-export type ReferralCheck = { ok: true; code: string; agent: string; discountPct: number } | { ok: false; error: string };
+/** `discount`: "10%" or "AED 50.00" off the first membership, or "" when there's none. */
+export type ReferralCheck = { ok: true; code: string; agent: string; discount: string } | { ok: false; error: string };
 
 /** Live check for the referral code field on Register. Shows only the agent's first name and initial. */
-export async function checkReferralCode(raw: string): Promise<ReferralCheck> {
+export async function checkReferralCode(raw: string, country?: string | null): Promise<ReferralCheck> {
   const code = normalizeReferralCode(raw);
   if (code.length < 4) return { ok: false, error: "Enter the full referral code." };
   const [referrer, settings] = await Promise.all([findReferrer(code), getPlatformSettings()]);
   if (!referrer) return { ok: false, error: "We couldn't find that referral code." };
-  return { ok: true, code: referrer.code, agent: referrer.name, discountPct: Math.max(0, Math.min(90, Number(settings.sales.referral_discount_pct) || 0)) };
+  const rule = discountRuleFor(settings, referrer.metadata);
+  const has = rule.kind === "percent" ? rule.pct > 0 : rule.fixedInr > 0;
+  return { ok: true, code: referrer.code, agent: referrer.name, discount: has ? referralDiscountText(rule, country) : "" };
+}
+
+/**
+ * Remembers a referral link's code on this device for the days the admin set
+ * (Sales → Commission rules), so it's filled in even if the visitor signs up later.
+ */
+export async function rememberReferralCode(raw: string): Promise<void> {
+  const code = normalizeReferralCode(raw);
+  if (code.length < 4 || !(await findReferrer(code))) return;
+  const days = Math.max(1, Math.min(365, Number((await getPlatformSettings()).sales.referral_cookie_days) || 30));
+  (await cookies()).set(REFERRAL_COOKIE, code, { maxAge: days * 86_400, path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
 }
 
 /** Live check for the username field on Register: is it well-formed and free, and if not, what could be used instead. */

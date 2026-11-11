@@ -51,7 +51,7 @@ export default async function EditAccessRulePage({ params }: { params: Promise<{
           </div>
         </FormSection>
         {key === "creator_profile" && (
-          <FormSection title="Also hide until unlocked" hint="The @handle, social links and full media kit are always hidden.">
+          <FormSection title="Also hide until unlocked" hint="The @handle, social links and contact details are always hidden. Everything else on the profile stays open so brands can compare.">
             {(["name", "photo"] as const).map((f) => (
               <label className="adm-toggle-row" key={f}>
                 <input type="checkbox" name={`hide_${f}`} defaultChecked={(current.hide ?? []).includes(f)} />

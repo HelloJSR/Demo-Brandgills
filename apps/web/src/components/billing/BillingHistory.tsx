@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { BillingKind, BillingRow } from "@/lib/billing";
 
@@ -38,11 +40,28 @@ export function BillingHistory({ rows, country, portal }: { rows: BillingRow[]; 
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [sort, setSort] = useState("newest");
   const money = (inr: number) => fmtCurrencyLocalized(Math.abs(inr), country);
 
   const kinds = FILTERS.find((f) => f.key === filter)?.kinds ?? [];
   const query = q.trim().toLowerCase();
-  const shown = rows.filter((r) => (!kinds.length || kinds.includes(r.kind)) && (!query || `${r.title} ${r.description} ${r.invoice ?? ""}`.toLowerCase().includes(query)));
+  const shown = rows
+    .filter((r) => {
+      if (kinds.length && !kinds.includes(r.kind)) return false;
+      if (query && !`${r.title} ${r.description} ${r.invoice ?? ""}`.toLowerCase().includes(query)) return false;
+      const day = r.date.slice(0, 10);
+      if (from && day < from) return false;
+      if (to && day > to) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sort === "oldest") return a.date.localeCompare(b.date);
+      if (sort === "amount_high") return Math.abs(b.amountInr) - Math.abs(a.amountInr);
+      if (sort === "amount_low") return Math.abs(a.amountInr) - Math.abs(b.amountInr);
+      return b.date.localeCompare(a.date);
+    });
   const count = (f: (typeof FILTERS)[number]) => (f.kinds.length ? rows.filter((r) => f.kinds.includes(r.kind)).length : rows.length);
 
   return (
@@ -63,6 +82,40 @@ export function BillingHistory({ rows, country, portal }: { rows: BillingRow[]; 
             rows={shown.map((r) => [fmtDay(r.date), r.title, r.description, money(r.amountInr), r.amountInr >= 0 ? "In" : "Out", r.feeInr ? money(r.feeInr) : "", r.doc?.number ?? "", r.status])}
           />
         </div>
+      </div>
+
+      <div className="bl-filters ag-filters">
+        <div className="ag-filter ag-date">
+          <DatePicker name="bl_from" value={from} onChange={setFrom} max={to || undefined} placeholder="From date" />
+        </div>
+        <div className="ag-filter ag-date">
+          <DatePicker name="bl_to" value={to} onChange={setTo} min={from || undefined} placeholder="To date" />
+        </div>
+        <div className="ag-filter">
+          <CustomSelect
+            ariaLabel="Sort"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "newest", label: "Newest first" },
+              { value: "oldest", label: "Oldest first" },
+              { value: "amount_high", label: "Amount: high to low" },
+              { value: "amount_low", label: "Amount: low to high" },
+            ]}
+          />
+        </div>
+        {(from || to) && (
+          <button
+            type="button"
+            className="fx-clear"
+            onClick={() => {
+              setFrom("");
+              setTo("");
+            }}
+          >
+            Clear dates
+          </button>
+        )}
       </div>
 
       <div className="bl-tabs" role="tablist">

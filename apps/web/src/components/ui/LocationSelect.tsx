@@ -92,12 +92,15 @@ function Cascade({
   required,
   idPrefix,
   requireCity,
+  hideCountry,
 }: {
   value: Picked;
   onChange: (next: Picked) => void;
   required?: boolean;
   idPrefix: string;
   requireCity?: boolean;
+  /** The country is fixed: only the state and city dropdowns show. */
+  hideCountry?: boolean;
 }) {
   const { states, cities, loading, failed } = useGeo(value.country, value.state);
   // A saved city / state that isn't in the list (older data) stays selectable.
@@ -107,7 +110,8 @@ function Cascade({
   const stateValue = states.find((s) => sameState(s.name, value.state))?.name ?? value.state;
 
   return (
-    <div className="loc-grid">
+    <div className={`loc-grid${hideCountry ? " no-country" : ""}`}>
+      {!hideCountry && (
       <div className="loc-cell">
         <select id={`${idPrefix}-country`} aria-label="Country" value={value.country} required={required} onChange={(e) => onChange({ country: e.target.value, state: "", city: "" })}>
           <option value="">Select country</option>
@@ -118,6 +122,7 @@ function Cascade({
           ))}
         </select>
       </div>
+      )}
       <div className="loc-cell">
         <select
           id={`${idPrefix}-state`}
@@ -169,6 +174,7 @@ export function LocationSelect({
   defaultCountry,
   required,
   requireCity,
+  lockCountry,
   id = "loc",
   onChange,
 }: {
@@ -179,12 +185,21 @@ export function LocationSelect({
   required?: boolean;
   /** Also make the city mandatory (when the state has cities listed). */
   requireCity?: boolean;
+  /** Keep the place inside `defaultCountry` (no country dropdown); a saved place in another country is cleared. */
+  lockCountry?: boolean;
   id?: string;
   onChange?: (text: string) => void;
 }) {
   const parsed = useMemo(() => parseLocation(defaultValue), [defaultValue]);
-  const [picked, setPicked] = useState<Picked>({ country: parsed.country ?? defaultCountry ?? "", state: parsed.state ?? "", city: parsed.city ?? "" });
-  const [touched, setTouched] = useState(false);
+  const locked = !!(lockCountry && defaultCountry);
+  const elsewhere = locked && !!parsed.country && parsed.country !== defaultCountry;
+  const [picked, setPicked] = useState<Picked>(
+    locked
+      ? { country: defaultCountry!, state: elsewhere ? "" : (parsed.state ?? ""), city: elsewhere ? "" : (parsed.city ?? "") }
+      : { country: parsed.country ?? defaultCountry ?? "", state: parsed.state ?? "", city: parsed.city ?? "" },
+  );
+  // A saved place outside the locked country isn't kept.
+  const [touched, setTouched] = useState(elsewhere);
   const text = touched ? textOf(picked) : (defaultValue ?? "").trim() || textOf(picked);
 
   return (
@@ -195,6 +210,7 @@ export function LocationSelect({
         value={picked}
         required={required}
         requireCity={requireCity}
+        hideCountry={locked}
         onChange={(next) => {
           setTouched(true);
           setPicked(next);

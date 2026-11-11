@@ -6,6 +6,7 @@ import { PlatformBadge } from "@/components/creator/PlatformBadge";
 import { getInfluencerScore } from "@/lib/influencer-score";
 import { getReviewsWithReviewers } from "@/lib/media-kit-data";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { hiddenAiMarketingRedirect } from "@/lib/ai-marketing";
 import { fmtNumber, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { createClient } from "@/lib/supabase/server";
@@ -250,7 +251,7 @@ export default async function CreatorDashboardPage() {
       <section className="db-section">
         <SectionHead eyebrow="What you can do" title="Your" accent="studio" />
         <div className="db-services">
-          {STUDIO.map((s) => (
+          {STUDIO.filter((s) => !hiddenAiMarketingRedirect(s.href)).map((s) => (
             <Link href={s.href} className="db-card db-service" key={s.href}>
               <span className="db-service-ic">
                 <Icon name={s.icon} size={24} />

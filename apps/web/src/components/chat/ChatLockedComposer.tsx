@@ -16,7 +16,13 @@ export function ChatLockedComposer({
   agreementHref,
   onSendAgreement,
   sendLabel = "Send Agreement",
+  waitingForPayment = false,
+  payAction,
 }: {
+  /** Signed by both, but the brand hasn't secured the payment yet. */
+  waitingForPayment?: boolean;
+  /** Brand only: the pay button, shown in the popup too. */
+  payAction?: ReactNode;
   viewerRole: "creator" | "brand";
   partnerName: string;
   /** Where things stand, e.g. "The brand hasn't sent the agreement yet." */
@@ -32,7 +38,7 @@ export function ChatLockedComposer({
 
   return (
     <>
-      <div className="chat-composer chat-composer-locked" role="button" tabIndex={0} aria-label="Chat is locked until the agreement is signed" onClick={show} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show())}>
+      <div className="chat-composer chat-composer-locked" role="button" tabIndex={0} aria-label={waitingForPayment ? "Chat is locked until the payment is secured" : "Chat is locked until the agreement is signed"} onClick={show} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show())}>
         <div className="chat-composer-icons">
           <span className="icon-btn" style={{ width: 32, height: 32 }}>
             <Icon name="paperclip" size={15} />
@@ -45,7 +51,7 @@ export function ChatLockedComposer({
           </span>
         </div>
         <span className="chat-locked-input">
-          <Icon name="lock" size={13} /> Messaging is locked until the agreement is signed
+          <Icon name="lock" size={13} /> {waitingForPayment ? "Messaging opens once the payment is secured" : "Messaging is locked until the agreement is signed"}
         </span>
         <span className="btn btn-gold chat-locked-send">
           <Icon name="send" size={15} /> Send
@@ -58,7 +64,11 @@ export function ChatLockedComposer({
             <Icon name="lock" size={22} />
           </span>
           <p className="chat-locked-lead">
-            You can&apos;t chat until the agreement is signed by both you and {viewerRole === "brand" ? "the creator" : "the brand"}.
+            {waitingForPayment
+              ? viewerRole === "brand"
+                ? "The agreement is signed. Secure the payment to open the chat."
+                : "The agreement is signed. The chat opens as soon as the brand secures the payment."
+              : `You can't chat until the agreement is signed by both you and ${viewerRole === "brand" ? "the creator" : "the brand"}.`}
           </p>
           <p className="text-sm text-muted">{status}</p>
           <div className="chat-locked-actions">
@@ -77,6 +87,7 @@ export function ChatLockedComposer({
                 <Icon name="agreement" size={14} /> {sendLabel}
               </button>
             )}
+            {payAction}
             {agreementHref && (
               <Link href={agreementHref} className={`btn ${viewerRole === "brand" && onSendAgreement ? "btn-secondary" : "btn-gold"}`}>
                 <Icon name="agreement" size={14} /> Open agreement

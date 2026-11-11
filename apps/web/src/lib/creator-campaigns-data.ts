@@ -100,6 +100,61 @@ async function signedCollabIds(supabase: Awaited<ReturnType<typeof createClient>
   return new Set((data ?? []).map((a) => a.collaboration_id as string));
 }
 
+export interface CreatorRequest {
+  collaborationId: string;
+  brandName: string;
+  brandLogoUrl: string | null;
+  /** The invite-only campaign it came from; null for a direct invitation. */
+  campaignTitle: string | null;
+  amount: number | null;
+  deadline: string | null;
+  platform: string | null;
+  createdAt: string;
+  /** The creator still has to accept or decline; otherwise the agreement is the next step. */
+  needsReply: boolean;
+}
+
+/**
+ * What brands sent this creator directly. An invitation waiting for an answer, and a
+ * direct invitation accepted but not signed yet, belong nowhere else: My Collaborations
+ * only lists signed work, and a campaign's accepted deals are under Applied.
+ */
+export async function getCreatorRequests(creatorId: string): Promise<CreatorRequest[]> {
+  const supabase = await createClient();
+  const { data: collabs } = await supabase
+    .from("collaborations")
+    .select("id, campaign_id, brand_id, stage, amount, deadline, platform, created_at")
+    .eq("creator_id", creatorId)
+    .not("stage", "in", "(declined,cancelled)")
+    .order("created_at", { ascending: false });
+  const rows = collabs ?? [];
+  if (!rows.length) return [];
+  const signed = await signedCollabIds(supabase, rows.map((c) => c.id));
+  const open = rows.filter((c) => !signed.has(c.id) && (c.stage === "invitation" || !c.campaign_id));
+  if (!open.length) return [];
+
+  const campaignIds = open.map((c) => c.campaign_id).filter((id): id is string => !!id);
+  const [brands, { data: campaigns }] = await Promise.all([
+    getPublicProfilesByIds(Array.from(new Set(open.map((c) => c.brand_id)))),
+    campaignIds.length ? supabase.from("campaigns").select("id, title").in("id", campaignIds) : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+  ]);
+  const titleOf = new Map((campaigns ?? []).map((c) => [c.id, c.title]));
+  return open.map((c) => {
+    const brand = brands.get(c.brand_id);
+    return {
+      collaborationId: c.id,
+      brandName: brand?.business_name || brand?.full_name || "A brand",
+      brandLogoUrl: brand?.avatarUrl ?? null,
+      campaignTitle: c.campaign_id ? (titleOf.get(c.campaign_id) ?? null) : null,
+      amount: c.amount === null ? null : Number(c.amount),
+      deadline: c.deadline,
+      platform: c.platform,
+      createdAt: c.created_at,
+      needsReply: c.stage === "invitation",
+    };
+  });
+}
+
 export async function getCreatorCampaignBoard(creatorId: string): Promise<{ items: CampaignBoardItem[]; stats: CampaignBoardStats }> {
   const supabase = await createClient();
 

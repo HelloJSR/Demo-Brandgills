@@ -8,12 +8,14 @@ import { PAGE_SIZE, dateRange, displayName, getProfilesMap, humanize, pageFrom }
 import { getLocationScope } from "@/lib/admin/location";
 import { getPlatformInvoices, getRefunds, taxSplit, INVOICE_KINDS, INVOICE_KIND_LABEL, type InvoiceKind, type PlatformInvoice, type RefundRow } from "@/lib/admin/invoices";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { fmtDateTime, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDateTime } from "@/lib/format";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { view?: string; kind?: string; from?: string; to?: string; page?: string };
 
 // §4.18 "Monitor … payments, refunds, commissions, payouts, invoices".
 export default async function AdminInvoicesPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE, moneyIcon } = await getAdminMoney();
   const params = await searchParams;
   const view = params.view === "refunds" ? "refunds" : "invoices";
   const kind = INVOICE_KINDS.includes(params.kind as InvoiceKind) ? (params.kind as InvoiceKind) : null;
@@ -48,7 +50,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
       <div className="grid grid-4 mb-16">
         {view === "invoices" ? (
           <>
-            <MetricCard label="Invoiced (incl. tax)" value={fmtAdmin(gross)} icon="dirham" note={`${invoices.length} invoices`} />
+            <MetricCard label="Invoiced (incl. tax)" value={fmtAdmin(gross)} icon={moneyIcon} note={`${invoices.length} invoices`} />
             <MetricCard label={`Tax (${billing.tax_pct}%)`} value={fmtAdmin(tax)} icon="list" note="Included in the invoiced amount" />
             <MetricCard label="Net revenue" value={fmtAdmin(gross - tax)} icon="trendUp" />
             <MetricCard label="Seller" value={billing.company_name || "Not set"} icon="building" note={billing.tax_id ? `Tax no. ${billing.tax_id}` : "Add it in Billing details"} />

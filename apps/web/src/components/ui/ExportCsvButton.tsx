@@ -43,7 +43,8 @@ export function ExportCsvButton({ filename, headers, rows, title }: { filename: 
     setBusy(true);
     try {
       // Loaded only when someone asks for a PDF, so the pages stay light.
-      const { buildTablePdf } = await import("@/lib/pdf-table");
+      const [{ buildTablePdf }, { imageDataUrl }] = await Promise.all([import("@/lib/pdf-table"), import("@/lib/timezone")]);
+      const logo = await imageDataUrl("/brand/logo-dark-text.png");
       const numeric = headers.map((_, c) => rows.length > 0 && rows.every((r) => typeof r[c] === "number" || r[c] === "" || /^[\d.,\-+%\s]+$/.test(String(r[c]))));
       const widths = headers.map((h, c) => Math.min(30, Math.max(6, h.length, ...rows.slice(0, 200).map((r) => String(r[c] ?? "").length))));
       const doc = buildTablePdf({
@@ -51,6 +52,7 @@ export function ExportCsvButton({ filename, headers, rows, title }: { filename: 
         lines: [`${rows.length.toLocaleString("en-US")} row${rows.length === 1 ? "" : "s"}`],
         columns: headers.map((label, c) => ({ label, right: numeric[c], w: widths[c] })),
         rows: rows.map((r) => r.map((v) => String(v ?? ""))),
+        logo,
       });
       save(doc.output("blob"), `${baseName(filename)}.pdf`);
     } finally {

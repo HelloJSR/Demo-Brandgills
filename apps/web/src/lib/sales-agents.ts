@@ -10,8 +10,19 @@ import { sendEmail } from "@/lib/email";
 export const ENGAGEMENTS = { full_time: "Full-time", part_time: "Part-time", freelance: "Freelance" } as const;
 export type Engagement = keyof typeof ENGAGEMENTS;
 
-/** 8-character referral code without easily-confused characters (same shape as the admin's). */
-export function newReferralCode(): string {
+/**
+ * A sales member's referral code, from their username or first name: "INAYAT", then "INAYAT27" if that's taken
+ * (pass the retry number as `attempt`). Names too short to read fall back to 8 random characters.
+ */
+export function newReferralCode(name?: string | null, attempt = 0): string {
+  const base = (name ?? "")
+    .trim()
+    .split(/\s+/)[0]
+    .normalize("NFKD")
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toUpperCase()
+    .slice(0, 10);
+  if (base.length >= 3) return attempt === 0 ? base : `${base}${randomInt(10, 100)}`;
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join("");
 }

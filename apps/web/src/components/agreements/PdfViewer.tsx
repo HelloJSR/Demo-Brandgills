@@ -5,16 +5,17 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { Icon } from "@/components/icons/Icon";
 
 // In-app PDF reader (pdf.js): a slim tool rail — find, outline, page
-// stepper, zoom, download, print — beside a scrolling column of pages. Each
+// stepper, zoom, and download and print when allowed — beside a scrolling column of pages. Each
 // page is a canvas plus pdf.js's transparent text layer, so text can be
 // selected and search hits highlighted on the real PDF.
 
 type PdfJs = typeof import("pdfjs-dist");
 let pdfjsPromise: Promise<PdfJs> | null = null;
 function loadPdfjs(): Promise<PdfJs> {
-  pdfjsPromise ??= import("pdfjs-dist").then((pdfjs) => {
+  // The legacy build: the standard one relies on features Safari doesn't have yet and fails to open the file.
+  pdfjsPromise ??= (import("pdfjs-dist/legacy/build/pdf.mjs") as Promise<PdfJs>).then((pdfjs) => {
     if (!pdfjs.GlobalWorkerOptions.workerPort) {
-      pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), { type: "module" });
+      pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url), { type: "module" });
     }
     return pdfjs;
   });
@@ -31,9 +32,11 @@ interface Props {
   outline?: string[];
   loading?: boolean;
   error?: string | null;
+  /** Download and print, which both save a copy. */
+  canSave?: boolean;
 }
 
-export function PdfViewer({ blob, filename, outline = [], loading, error }: Props) {
+export function PdfViewer({ blob, filename, outline = [], loading, error, canSave = false }: Props) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [pdfjs, setPdfjs] = useState<PdfJs | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -351,13 +354,17 @@ export function PdfViewer({ blob, filename, outline = [], loading, error }: Prop
         <button type="button" className="pdfv-tool" onClick={() => zoom(1)} disabled={!doc || (scale ?? 1) >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} data-tip="Zoom in" aria-label="Zoom in">
           <Icon name="zoomIn" size={18} />
         </button>
-        <span className="pdfv-sep" />
-        <button type="button" className="pdfv-tool" onClick={download} disabled={!blob} data-tip="Download PDF" aria-label="Download PDF">
-          <Icon name="download" size={18} />
-        </button>
-        <button type="button" className="pdfv-tool" onClick={print} disabled={!blob} data-tip="Print" aria-label="Print">
-          <Icon name="print" size={18} />
-        </button>
+        {canSave && (
+          <>
+            <span className="pdfv-sep" />
+            <button type="button" className="pdfv-tool" onClick={download} disabled={!blob} data-tip="Download PDF" aria-label="Download PDF">
+              <Icon name="download" size={18} />
+            </button>
+            <button type="button" className="pdfv-tool" onClick={print} disabled={!blob} data-tip="Print" aria-label="Print">
+              <Icon name="print" size={18} />
+            </button>
+          </>
+        )}
       </div>
 
       <div className="pdfv-main">

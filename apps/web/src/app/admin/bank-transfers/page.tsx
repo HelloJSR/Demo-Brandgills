@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { dateRange } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
-import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
+import { geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -13,9 +13,10 @@ import { MetricCard } from "@/components/dashboard/MetricCard";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { StatusBadge, FilterBar } from "@/components/admin/AdminUi";
 import { BankDetails } from "@/components/billing/BankDetails";
-import { fmtAdmin, fmtDate } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { bankAccountOf } from "@/lib/bank-account";
 import { approveBankTopup, rejectBankTopup } from "@/lib/actions/bank-topups";
+import { getAdminMoney } from "@/lib/admin/money";
 
 interface Row {
   id: string;
@@ -40,12 +41,13 @@ const LABEL: Record<Row["status"], string> = { pending: "To check", approved: "C
 type Search = { status?: string; from?: string; to?: string; range?: string };
 
 export default async function AdminBankTransfersPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin } = await getAdminMoney();
   await requireRole("admin");
   const params = await searchParams;
   const db = createAdminClient();
   const geo = await getLocationScope();
   const { fromIso, toIso } = dateRange(params.from, params.to);
-  let bankQuery = db.from("bank_topups").select(geoCols("*", OWNER_JOIN, geo)).order("created_at", { ascending: false }).limit(300);
+  let bankQuery = db.from("bank_topups").select(geoCols("*", "profiles!profile_id!inner(country)", geo)).order("created_at", { ascending: false }).limit(300);
   if (params.status && ["pending", "approved", "rejected"].includes(params.status)) bankQuery = bankQuery.eq("status", params.status);
   if (fromIso) bankQuery = bankQuery.gte("created_at", fromIso);
   if (toIso) bankQuery = bankQuery.lte("created_at", toIso);

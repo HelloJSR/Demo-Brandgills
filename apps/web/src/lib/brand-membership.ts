@@ -9,7 +9,7 @@ export const BRAND_MEMBERSHIP_PATH = "/brand/membership";
 // Everything else in the brand portal is part of the membership plans; until a
 // plan is bought only these general sections open (the wallet stays open so a
 // plan and credits can be bought).
-const GENERAL_PATHS = ["/brand/dashboard", "/brand/profile", "/brand/verification", "/brand/membership", "/brand/wallet", "/brand/billing", "/brand/notifications", "/brand/support", "/brand/calendar", "/brand/learn"];
+const GENERAL_PATHS = ["/brand/ai-marketing", "/brand/dashboard", "/brand/profile", "/brand/verification", "/brand/membership", "/brand/wallet", "/brand/credits", "/brand/billing", "/brand/notifications", "/brand/support", "/brand/calendar", "/brand/learn"];
 
 // DEV ONLY (NEXT_PUBLIC_DEV_OPEN_PATHS=/brand/marketing in .env.local): sections that
 // open on a local server without a membership plan. Always ignored in production.
@@ -30,6 +30,7 @@ export function isBrandGeneralPath(pathname: string): boolean {
 // events and support are general and always open.
 export const CREATOR_MEMBERSHIP_PATH = "/creator/membership";
 const CREATOR_GENERAL_PATHS = [
+  "/creator/ai-marketing",
   "/creator/dashboard",
   "/creator/profile",
   "/creator/portfolio",
@@ -38,6 +39,8 @@ const CREATOR_GENERAL_PATHS = [
   "/creator/social",
   "/creator/membership",
   "/creator/wallet",
+  "/creator/credits",
+  "/creator/earnings",
   "/creator/billing",
   "/creator/notifications",
   "/creator/support",

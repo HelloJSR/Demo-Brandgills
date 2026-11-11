@@ -70,8 +70,8 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
         sub="Track every collaboration through its full lifecycle — invitation to completion."
         actions={
           isBrand ? (
-            <Link href="/brand/collaborations/new" className="btn btn-gold">
-              Invite a Creator
+            <Link href="/brand/discovery" className="btn btn-gold">
+              Find Creators
             </Link>
           ) : undefined
         }
@@ -81,11 +81,11 @@ export async function CollaborationList({ viewerRole }: { viewerRole: "creator" 
           <EmptyState
             icon="collab"
             title="No collaborations yet"
-            desc={isBrand ? "Invite a creator to start your first collaboration." : "Invitations from brands will show up here."}
+            desc={isBrand ? "Find a creator and send them an offer to start your first collaboration." : "Invitations from brands will show up here."}
             action={
               isBrand ? (
-                <Link href="/brand/collaborations/new" className="btn btn-gold btn-sm">
-                  Invite a Creator
+                <Link href="/brand/discovery" className="btn btn-gold btn-sm">
+                  Find Creators
                 </Link>
               ) : undefined
             }

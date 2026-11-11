@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useActionState, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { AuthFloaties } from "@/components/auth/AuthFloaties";
 import { AuthStage } from "@/components/auth/AuthStage";
 import { useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { checkReferralCode, checkUsernameAction, loadConsentDocs, registerAction, type ActionState, type ReferralCheck } from "../actions";
+import { checkReferralCode, checkUsernameAction, loadConsentDocs, registerAction, rememberReferralCode, type ActionState, type ReferralCheck } from "../actions";
+import { readReferralCookie } from "@/lib/referral-cookie";
 import { ConsentModal } from "@/components/auth/ConsentModal";
 import type { LegalDoc, LegalKey } from "@/lib/legal-docs";
 import type { UsernameCheck } from "@/lib/username";
@@ -45,23 +46,28 @@ const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice
 // Referral code from a BrandGills sales agent: filled in from a /register?ref=CODE
 // link, or typed by hand. Checked live; the signup links the account to the
 // agent, and their first paid membership gets the referral discount.
-function ReferralField({ initial }: { initial: string }) {
+function ReferralField({ initial, country }: { initial: string; country: string }) {
   const [open, setOpen] = useState(!!initial);
   const [code, setCode] = useState(cleanCode(initial));
   const [check, setCheck] = useState<{ code: string; result: ReferralCheck } | null>(null);
+
+  // A code from a link (?ref=) is remembered on this device for the days the admin set.
+  useEffect(() => {
+    if (initial) rememberReferralCode(initial).catch(() => {});
+  }, [initial]);
 
   useEffect(() => {
     if (code.length < 4) return;
     let live = true;
     const t = setTimeout(async () => {
-      const result = await checkReferralCode(code).catch((): ReferralCheck => ({ ok: false, error: "Couldn't check the code right now." }));
+      const result = await checkReferralCode(code, country || null).catch((): ReferralCheck => ({ ok: false, error: "Couldn't check the code right now." }));
       if (live) setCheck({ code, result });
     }, 450);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [code]);
+  }, [code, country]);
 
   if (!open) {
     return (
@@ -105,10 +111,10 @@ function ReferralField({ initial }: { initial: string }) {
             <Icon name="checkCircle" size={14} />
             <span>
               Referred by <b>{result.agent}</b>
-              {result.discountPct > 0 ? (
+              {result.discount ? (
                 <>
                   {" "}
-                  · <b>{result.discountPct}% off</b> your first membership
+                  · <b>{result.discount} off</b> your first membership
                 </>
               ) : null}
             </span>
@@ -249,8 +255,13 @@ function CreatorCategorySelect() {
 // Brand and Agency both create a Brand Portal account — the choice is
 // only a label (business_type). Sales Team accounts are created by an admin,
 // so there's no public signup option for them.
+const noSubscribe = () => () => {};
+
 function RegisterForm() {
   const searchParams = useSearchParams();
+  // A referral code remembered from an earlier link (cookie); the link's own ?ref= wins.
+  const savedReferral = useSyncExternalStore(noSubscribe, readReferralCookie, () => "");
+  const referralInitial = searchParams.get("ref") ?? savedReferral;
   const roleParam = searchParams.get("role");
   const [role, setRole] = useState<SignupOption>(isSignupOption(roleParam) ? roleParam : "creator");
   const [showPassword, setShowPassword] = useState(false);
@@ -341,6 +352,10 @@ function RegisterForm() {
         </aside>
 
         <div className="auth-form-panel">
+          {/* Phones: the brand panel is hidden, so the logo sits above the form. */}
+          <div className="auth-mobile-logo">
+            <BrandLogo priority />
+          </div>
           <div className="auth-form-card reg-card">
             <div className="auth-form-title">Create your account</div>
             <div className="auth-form-sub">It takes less than a minute — no card required.</div>
@@ -527,7 +542,7 @@ function RegisterForm() {
                 </div>
               </div>
 
-              <ReferralField initial={searchParams.get("ref") ?? ""} />
+              <ReferralField key={referralInitial} initial={referralInitial} country={country} />
 
               <p className="reg-terms-note">
                 By continuing you&apos;ll be asked to accept the <b>Terms of Service</b> and <b>Privacy Policy</b>.

@@ -11,8 +11,9 @@ import { loadUserMetrics, metricsFor } from "@/lib/admin/user-metrics";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { Icon } from "@/components/icons/Icon";
-import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgills/shared";
+import { getAdminMoney } from "@/lib/admin/money";
 
 // One list, four views: every user, or just Creators, Brands & Agencies, or the
 // Sales team (admin → All Users and its sub-pages). Besides search and status
@@ -91,6 +92,7 @@ const COLUMNS =
   "id, account_type, status, full_name, business_name, username, mobile, country, wallet_balance, credits, membership_plan, metadata, created_at";
 
 export async function AdminUsersView({ scope, params, basePath }: { scope: UsersScope; params: UsersSearch; basePath: string }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } = await getAdminMoney();
   const page = pageFrom(params.page);
   const q = sanitizeSearch(params.q);
   const roleOptions = scope === "all" ? ROLE_FILTERS : scope === "brands" ? BRAND_ROLES : [];

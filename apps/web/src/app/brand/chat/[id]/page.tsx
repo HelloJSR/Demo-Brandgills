@@ -4,6 +4,7 @@ import { getChatThreadDetail } from "@/lib/chat-data";
 import { ChatThreadView } from "@/components/chat/ChatThreadView";
 import { currencyForCountry } from "@/lib/currency";
 import { getChatContactState } from "@/lib/access";
+import { getCampaignsToInvite } from "@/lib/campaign-invite-data";
 
 export default async function BrandChatThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -11,7 +12,7 @@ export default async function BrandChatThreadPage({ params }: { params: Promise<
   const thread = await getChatThreadDetail(id, profile.id);
   if (!thread) notFound();
   const currency = currencyForCountry(profile.country);
-  const contactLock = await getChatContactState(thread.collaborationId);
+  const [contactLock, inviteCampaigns] = await Promise.all([getChatContactState(thread.collaborationId), getCampaignsToInvite(profile.id, thread.otherPartyId)]);
 
   return (
     <ChatThreadView
@@ -22,6 +23,7 @@ export default async function BrandChatThreadPage({ params }: { params: Promise<
       country={profile.country}
       currencySymbol={currency.symbol}
       contactLock={contactLock}
+      inviteCampaigns={inviteCampaigns}
     />
   );
 }

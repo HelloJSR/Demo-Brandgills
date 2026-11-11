@@ -33,6 +33,7 @@ export function CampaignBriefCard({
   deliverablesLabel,
   creatorRequirementLabel,
   payoutLabel,
+  payoutTitle = "Payout per Creator",
   timelineLabel,
   platforms,
   eligibility,
@@ -58,6 +59,8 @@ export function CampaignBriefCard({
   deliverablesLabel: string;
   creatorRequirementLabel: string;
   payoutLabel: string;
+  /** Tile heading; a barter shows what is exchanged instead of a payout. */
+  payoutTitle?: string;
   timelineLabel: string;
   platforms: string[];
   eligibility?: CampaignBriefCardEligibility | null;
@@ -116,7 +119,7 @@ export function CampaignBriefCard({
         <div className="cbc-stat-tile">
           <Icon name="wallet" size={14} />
           <div>
-            <span>Payout per Creator</span>
+            <span>{payoutTitle}</span>
             <b>{payoutLabel}</b>
           </div>
         </div>

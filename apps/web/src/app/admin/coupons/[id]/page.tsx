@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { isUuid } from "@/lib/admin/data";
 import type { Coupon } from "@/lib/coupons";
+import type { CouponPlanOption } from "@/components/admin/CouponAudienceFields";
 import { CouponFields } from "../fields";
 import { saveCoupon } from "../actions";
 
@@ -12,7 +13,7 @@ export default async function EditCouponPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
-  const [{ data }, { data: plans }] = await Promise.all([supabase.from("membership_coupons").select("*").eq("id", id).maybeSingle(), supabase.from("membership_plans").select("id, name, audience").order("sort_order")]);
+  const [{ data }, { data: plans }] = await Promise.all([supabase.from("membership_coupons").select("*").eq("id", id).maybeSingle(), supabase.from("membership_plans").select("id, name, audience, price_inr, active").order("sort_order")]);
   if (!data) notFound();
   const coupon = { ...data, audiences: data.audiences ?? [], plan_ids: data.plan_ids ?? [] } as Coupon;
 
@@ -33,7 +34,7 @@ export default async function EditCouponPage({ params }: { params: Promise<{ id:
       }
     >
       <ActionForm action={saveCoupon.bind(null, coupon.id)} submitLabel="Save changes" redirectTo="/admin/coupons" cancelHref="/admin/coupons">
-        <CouponFields coupon={coupon} plans={(plans ?? []) as { id: string; name: string; audience: string }[]} />
+        <CouponFields coupon={coupon} plans={(plans ?? []) as CouponPlanOption[]} />
       </ActionForm>
     </AdminFormPage>
   );

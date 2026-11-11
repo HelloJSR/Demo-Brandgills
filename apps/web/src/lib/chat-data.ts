@@ -1,12 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
-import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, CONTENT_FORMAT_FIELDS, type CollabStage } from "@brandgills/shared";
+import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, CONTENT_FORMAT_FIELDS, type CollabStage, type CampaignSchedule, type VisitSlot } from "@brandgills/shared";
+import { readSchedule, readVisitSlots } from "@/lib/campaign-schedule";
 import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
 
 // Mirrors the summary applications.ts builds when auto-composing an
 // agreement from a campaign brief — reused here so "Make an Offer" can
 // default to the same readable deliverables text instead of a blank field.
-function summarizeContentRequirements(deliverables: string[], contentRequirements: { format: string; [key: string]: string }[]): string {
+export function summarizeContentRequirements(deliverables: string[], contentRequirements: { format: string; [key: string]: string }[]): string {
   if (contentRequirements.length > 0) {
     return contentRequirements
       .map((req) => {
@@ -253,10 +254,29 @@ export interface ChatCampaignBrief {
   location: string | null;
   deliverablesSummary: string | null;
   applicationDeadline: string | null;
+  campaignType: string | null;
+  /** Barter: what creators get instead of money. */
+  barterOffer: string | null;
+  // The full brief for the chat's "Campaign details" popup. Optional: campaign
+  // snapshots already saved in older chat messages don't have them.
+  description?: string | null;
+  coverUrl?: string | null;
+  startDate?: string | null;
+  visitLocation?: string | null;
+  visitDate?: string | null;
+  visitTime?: string | null;
+  schedule?: CampaignSchedule | null;
+  visitSlots?: VisitSlot[];
+  contentRequirements?: { format: string; [key: string]: string }[];
+  languages?: string[];
+  minFollowers?: number | null;
+  maxFollowers?: number | null;
+  minEngagement?: number | null;
+  audienceLocations?: string[];
 }
 
 export const CAMPAIGN_BRIEF_SELECT =
-  "id, title, cover_url, category, budget, creator_slots, platforms, deliverables, content_requirements, follower_tier, execution_mode, location, application_deadline";
+  "id, title, description, cover_url, category, budget, creator_slots, platforms, deliverables, content_requirements, follower_tier, execution_mode, location, visit_location, visit_date, visit_time, start_date, application_deadline, campaign_type, eligibility";
 
 export function buildCampaignBrief(campaign: {
   title: string;
@@ -270,7 +290,25 @@ export function buildCampaignBrief(campaign: {
   execution_mode: string | null;
   location: string | null;
   application_deadline: string | null;
+  campaign_type?: string | null;
+  eligibility?: {
+    barter_offer?: string;
+    schedule?: unknown;
+    visit_slots?: unknown;
+    languages?: string[];
+    min_followers?: number | null;
+    max_followers?: number | null;
+    min_engagement?: number | null;
+    audience_locations?: string[];
+  } | null;
+  description?: string | null;
+  cover_url?: string | null;
+  start_date?: string | null;
+  visit_location?: string | null;
+  visit_date?: string | null;
+  visit_time?: string | null;
 }): ChatCampaignBrief {
+  const e = campaign.eligibility ?? {};
   return {
     title: campaign.title,
     category: campaign.category,
@@ -282,6 +320,22 @@ export function buildCampaignBrief(campaign: {
     location: campaign.location,
     deliverablesSummary: summarizeContentRequirements(campaign.deliverables ?? [], campaign.content_requirements ?? []) || null,
     applicationDeadline: campaign.application_deadline,
+    campaignType: campaign.campaign_type ?? null,
+    barterOffer: campaign.eligibility?.barter_offer ?? null,
+    description: campaign.description ?? null,
+    coverUrl: campaign.cover_url ?? null,
+    startDate: campaign.start_date ?? null,
+    visitLocation: campaign.visit_location ?? null,
+    visitDate: campaign.visit_date ?? null,
+    visitTime: campaign.visit_time ?? null,
+    schedule: readSchedule(e.schedule),
+    visitSlots: readVisitSlots(e.visit_slots),
+    contentRequirements: campaign.content_requirements ?? [],
+    languages: e.languages ?? [],
+    minFollowers: e.min_followers ?? null,
+    maxFollowers: e.max_followers ?? null,
+    minEngagement: e.min_engagement ?? null,
+    audienceLocations: e.audience_locations ?? [],
   };
 }
 

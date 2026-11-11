@@ -10,6 +10,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import { SalesTargetFields } from "@/components/admin/SalesTargetFields";
 import { countryName } from "@/lib/geo-regions";
+import { salesActivityFor } from "@/lib/sales-activity";
 
 export default async function EditSalesMemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,7 +31,13 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
   const m = all.find((x) => x.id === id);
   if (!m) notFound();
   const monthLabel = now.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-  const meta = (m.metadata ?? {}) as { state?: string; city?: string; location?: string };
+  const meta = (m.metadata ?? {}) as { state?: string; city?: string; location?: string; referral_discount?: { type?: string; value?: number } };
+  const ownDiscount = meta.referral_discount;
+  const defaultDiscount =
+    settings.sales.referral_discount_type === "fixed"
+      ? `${ADMIN_CURRENCY_CODE} ${toAdmin(settings.sales.referral_discount_fixed_inr)}`
+      : `${settings.sales.referral_discount_pct}%`;
+  const activity = await salesActivityFor(m.id, settings);
   const locationText = meta.location || [meta.city, meta.state, m.country ? countryName(m.country) : ""].filter(Boolean).join(", ");
 
   return (
@@ -40,7 +47,17 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
       title={displayName(m)}
       description="Commission rate, this month's target and position in the team tree."
       icon="sales"
-      meta={<span>{m.referral_code ? `Referral code ${m.referral_code}` : "No referral code yet — one is generated when you save"}</span>}
+      meta={
+        <span>
+          {m.referral_code ? `Referral code ${m.referral_code}` : "No referral code yet — one is generated when you save"}
+          {activity.ruleOn && (
+            <>
+              {" · "}
+              <b style={{ color: activity.active ? "var(--color-success)" : "var(--color-danger)" }}>{activity.active ? "Active" : "Inactive"}</b> ({activity.summary})
+            </>
+          )}
+        </span>
+      }
     >
       <ActionForm action={saveSalesMember.bind(null, m.id)} submitLabel={m.referral_code ? "Save changes" : "Generate code & save"} redirectTo="/admin/sales" cancelHref="/admin/sales">
         <FormSection title="Location" hint="Where the member is based. Country and state are required.">
@@ -73,6 +90,31 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
             </div>
           </div>
           <SalesTargetFields note={target?.note} bannerUrl={target?.banner_url} />
+        </FormSection>
+        <FormSection title="Client discount" hint={`What clients who sign up with this member's code save on their first membership. Default from Commission rules: ${defaultDiscount}.`}>
+          <div className="adm-fields-2">
+            <div className="field">
+              <label htmlFor="discount_mode">Discount for this member&apos;s clients</label>
+              <select id="discount_mode" name="discount_mode" defaultValue={ownDiscount?.type === "percent" || ownDiscount?.type === "fixed" ? ownDiscount.type : "default"}>
+                <option value="default">Use the default ({defaultDiscount})</option>
+                <option value="percent">Own percentage (%)</option>
+                <option value="fixed">Own fixed amount ({ADMIN_CURRENCY_CODE})</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="discount_value">Amount</label>
+              <input
+                id="discount_value"
+                name="discount_value"
+                type="number"
+                min="0"
+                step="0.5"
+                defaultValue={ownDiscount?.type === "percent" ? Number(ownDiscount.value) : ownDiscount?.type === "fixed" ? toAdmin(Number(ownDiscount.value)) : ""}
+                placeholder="e.g. 15 for 15%, or 50 for AED 50"
+              />
+              <div className="hint">For a strong performer, give their clients a bigger discount. Ignored when using the default.</div>
+            </div>
+          </div>
         </FormSection>
         <FormSection title="Team" hint="Their sponsor earns team commission on this member's sales.">
           <div className="field">

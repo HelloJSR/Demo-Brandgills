@@ -11,8 +11,9 @@ import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, displayName, getEmailsMap, h
 import { getLocationScope, type LocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { countryName } from "@/lib/geo-regions";
-import { fmtAdmin, fmtDate, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { COLLAB_STAGES, COLLAB_STAGE_LABEL, type AccountStatus, type CollabStage } from "@brandgills/shared";
+import { getAdminMoney } from "@/lib/admin/money";
 
 // The Reports dashboard: headline numbers against the previous period, the
 // revenue / sign-up trend, campaign and collaboration breakdowns, who joined,
@@ -65,6 +66,7 @@ function delta(cur: number, prev: number): { text: string; up: boolean | null } 
 }
 
 export async function ReportsDashboard({ from, to, range }: { from: string; to: string; range?: string }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE, moneyIcon } = await getAdminMoney();
   const supabase = await createClient();
   const geo = await getLocationScope();
   const start = dayStart(from);
@@ -108,7 +110,7 @@ export async function ReportsDashboard({ from, to, range }: { from: string; to: 
   const revenue = revenueTotal(rev);
   const revenuePrev = revenueTotal(prevRev);
   const kpis: { label: string; value: string; icon: IconName; tone: string; d: ReturnType<typeof delta>; note?: string }[] = [
-    { label: "Platform Revenue", value: fmtAdmin(revenue), icon: "dirham", tone: "green", d: delta(revenue, revenuePrev) },
+    { label: "Platform Revenue", value: fmtAdmin(revenue), icon: moneyIcon, tone: "green", d: delta(revenue, revenuePrev) },
     { label: "Total Users", value: totalUsers.toLocaleString("en-IN"), icon: "users", tone: "blue", d: delta(users.length, prevUsers), note: `${users.length.toLocaleString("en-IN")} joined in this period` },
     { label: "Campaigns", value: campaigns.length.toLocaleString("en-IN"), icon: "campaigns", tone: "gold", d: delta(campaigns.length, prevCampaigns), note: "Created in this period" },
     { label: "Active Collaborations", value: activeCollabs.toLocaleString("en-IN"), icon: "collab", tone: "violet", d: delta(collabs.length, prevCollabs), note: `${collabs.length.toLocaleString("en-IN")} started in this period` },

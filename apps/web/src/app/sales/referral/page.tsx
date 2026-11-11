@@ -5,6 +5,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { plansForCountry } from "@/lib/country-pricing";
 
 const STEPS = [
   { title: "Share", text: "Send your link or QR to creators and brands." },
@@ -15,11 +16,13 @@ const STEPS = [
 
 export default async function SalesReferralPage() {
   const me = await requireRole("sales");
-  const [ctx, settings, { data: plans }] = await Promise.all([
+  const [ctx, settings, { data: planRows }] = await Promise.all([
     getSalesContext(me),
     getPlatformSettings(),
     createAdminClient().from("membership_plans").select("id, name, audience, price_inr, duration_days").eq("active", true).order("sort_order"),
   ]);
+  // The prices customers in this member's country see.
+  const plans = await plansForCountry(planRows ?? [], me.country);
   const myPct = Number(me.sales_commission_pct ?? settings.sales.default_commission_pct);
   const overrides = settings.sales.override_pcts;
 

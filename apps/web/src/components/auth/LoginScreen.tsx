@@ -80,6 +80,10 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
         </aside>
 
         <div className="auth-form-panel">
+          {/* Phones: the brand panel is hidden, so the logo sits above the form. */}
+          <div className="auth-mobile-logo">
+            <BrandLogo priority />
+          </div>
           <div className="auth-form-card">
             <div className="auth-form-avatar">
               <Icon name={variant === "sales" ? "sales" : "creators"} size={24} />

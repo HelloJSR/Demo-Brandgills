@@ -2,8 +2,10 @@ import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { countryPrice } from "@/lib/country-pricing";
+import { AI_MARKETING_LIVE } from "@/lib/ai-marketing";
 import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
-import { activateMembership } from "@/lib/membership";
+import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { findCoupon, type RedeemedCoupon } from "@/lib/coupons";
 import { getCheckoutSession, getPaymentCardLabel } from "@/lib/stripe";
 import { notifyProfile, type NotifyInput } from "@/lib/notify";
@@ -252,11 +254,11 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
           profile.account_type === "creator"
             ? [
                 { label: "Find campaigns", link: "/creator/campaigns" },
-                { label: "AI Content Studio", link: "/creator/ai-studio" },
+                ...(AI_MARKETING_LIVE ? [{ label: "AI Content Studio", link: "/creator/ai-studio" }] : [{ label: "Complete your profile", link: "/creator/profile/edit" }]),
               ]
             : [
                 { label: "Find creators", link: "/brand/discovery" },
-                { label: "AI Content Studio", link: "/brand/ai-studio" },
+                ...(AI_MARKETING_LIVE ? [{ label: "AI Content Studio", link: "/brand/ai-studio" }] : [{ label: "Open wallet", link: "/brand/wallet" }]),
               ],
       },
     });
@@ -265,8 +267,13 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
   // Membership — the coupon the payment was started with is counted now that it is paid.
   let coupon: RedeemedCoupon | undefined;
   if (row.coupon_code) {
-    const [found, { data: plan }] = await Promise.all([findCoupon(String(row.coupon_code)), admin.from("membership_plans").select("price_inr").eq("id", String(row.reference)).maybeSingle()]);
-    if (found && plan) coupon = { id: found.id, code: found.code, originalInr: Number(plan.price_inr), discountInr: Math.max(0, Number(plan.price_inr) - inr) };
+    const [found, { data: plan }] = await Promise.all([findCoupon(String(row.coupon_code)), admin.from("membership_plans").select("name, price_inr").eq("id", String(row.reference)).maybeSingle()]);
+    if (found && plan) {
+      const listPrice = (await countryPrice("membership", String(row.reference), Number(plan.price_inr), profile.country)).priceInr;
+      // What the coupon took off is the list price less what was paid, not counting an upgrade's credit.
+      const upgrade = await upgradeCreditFor(profile, String(plan.name), listPrice);
+      coupon = { id: found.id, code: found.code, originalInr: listPrice, discountInr: Math.max(0, listPrice - (upgrade?.creditInr ?? 0) - inr) };
+    }
   }
   const res = await activateMembership(profile, String(row.reference), inr, paymentRef, coupon);
   if ("error" in res) return { error: `Payment received (${paymentRef}) but activating the plan failed: ${res.error} Contact support.` };

@@ -1,14 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CREATOR_REQUESTS_LINK } from "@/lib/notification-links";
+import { contactDetailsError, hideIdentity } from "@/lib/creator-privacy";
+import { summarizeContentRequirements } from "@/lib/chat-data";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifyProfile } from "@/lib/notify";
+import { notifyAdmins, notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { findCreatorByUsername } from "@/lib/collaboration-data";
+import { findCreatorByUsername, findPublicCreatorById } from "@/lib/collaboration-data";
 import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
-import { fmtCurrencyLocalized, localToInr } from "@/lib/currency";
+import { MIN_CHARGE_INR, fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliverableTypes, type DeliverableAttachment } from "@/lib/deliverables";
 import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
@@ -19,7 +22,8 @@ import { checkPlanLimit } from "@/lib/plan-limits";
 import { getAccessRule } from "@/lib/access";
 import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 
-export type ActionState = { error?: string; success?: string } | undefined;
+/** `topUpLocal`: too little in the wallet; pay this much (the user's own currency) to carry on. */
+export type ActionState = { error?: string; success?: string; topUpLocal?: number } | undefined;
 
 function revalidateCollab(id?: string) {
   revalidatePath("/creator/collaborations");
@@ -56,6 +60,8 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
   const supabase = await createClient();
 
   const creatorUsername = String(formData.get("creator_username") ?? "").trim().replace(/^@/, "");
+  // Sent from a creator's card: the brand may not know the username until this offer unlocks them.
+  const creatorIdFromCard = String(formData.get("creator_id") ?? "").trim();
   const platform = String(formData.get("platform") ?? "").trim();
   const amountRaw = String(formData.get("amount") ?? "").trim();
   const deadlineRaw = String(formData.get("deadline") ?? "").trim();
@@ -87,18 +93,21 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
   const messageRaw = String(formData.get("message") ?? "").trim();
   const message = guidelines ? `${messageRaw}${messageRaw ? "\n\n" : ""}Content Guidelines:\n${guidelines}` : messageRaw;
 
-  if (!creatorUsername) return { error: "Enter the creator's username." };
+  if (!creatorUsername && !creatorIdFromCard) return { error: "Enter the creator's username." };
   if (!platform) return { error: "Select a platform." };
   // Entered in the brand's own currency; stored in INR.
   const amount = localToInr(Number(amountRaw), profile.country);
   if (!amount || amount <= 0) return { error: "Enter a valid offer amount." };
   if (!deadlineRaw) return { error: "Choose a deadline." };
+  if (deadlineRaw < new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)) return { error: "The deadline can't be in the past." };
   if (!deliverablesText) return { error: "Select at least one content format or add deliverable notes." };
   if (paymentPreset === "Custom" && !paymentCustom) return { error: "Describe your custom payment terms." };
   if (usagePreset === "Custom" && !usageCustom) return { error: "Describe the custom usage rights." };
+  const inviteContactError = contactDetailsError({ Deliverables: deliverablesText, "Payment Terms": paymentTerms, "Content Usage Rights": usageRights });
+  if (inviteContactError) return { error: inviteContactError };
 
-  const creator = await findCreatorByUsername(creatorUsername);
-  if (!creator || (await isCreatorHiddenFromBrands(creator.id))) return { error: `No creator found with username @${creatorUsername}.` };
+  const creator = creatorIdFromCard ? await findPublicCreatorById(creatorIdFromCard) : await findCreatorByUsername(creatorUsername);
+  if (!creator || (await isCreatorHiddenFromBrands(creator.id))) return { error: creatorIdFromCard ? "This creator isn't available." : `No creator found with username @${creatorUsername}.` };
 
   // Access Control: inviting a creator may be turned off or cost credits.
   const inviteGate = await gateActionFeature(profile.id, "brand.invite");
@@ -122,7 +131,7 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
       const { error: creditError } = await supabase.from("credit_transactions").insert({
         profile_id: profile.id,
         type: "unlock_creator",
-        description: `Unlocked @${creator.username}`,
+        description: "Unlocked by sending an offer",
         amount: unlockCost,
         direction: "debit",
       });
@@ -168,7 +177,7 @@ export async function createCollaboration(_prev: ActionState, formData: FormData
     "collaboration",
     "New collaboration invitation",
     `${profile.business_name || profile.full_name || "A brand"} invited you to collaborate.`,
-    "/creator/collaborations",
+    CREATOR_REQUESTS_LINK,
   );
 
   revalidateCollab(collab.id);
@@ -193,14 +202,32 @@ export async function respondToInvitation(collaborationId: string, accept: boole
   const nextStage = accept ? "agreement" : "declined";
   await supabase.from("collaborations").update({ stage: nextStage }).eq("id", collaborationId);
 
+  // Stage changes don't reach an open chat; a message does, and it records the answer in the conversation.
+  const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (thread) {
+    // The answer settles the deal, so an offer still waiting can't change the terms later.
+    const { data: offers } = await supabase.from("chat_messages").select("id, offer").eq("thread_id", thread.id).eq("type", "offer");
+    for (const m of offers ?? []) {
+      const o = m.offer as ChatOffer | null;
+      if (o?.status === "pending") await supabase.from("chat_messages").update({ offer: { ...o, status: "superseded" } }).eq("id", m.id);
+    }
+    await supabase.from("chat_messages").insert({
+      thread_id: thread.id,
+      sender_id: null,
+      type: "system",
+      body: accept ? "The creator accepted the invitation." : "The creator declined the invitation.",
+    });
+  }
+
   await notify(
     collab.brand_id,
     "collaboration",
     accept ? "Invitation accepted" : "Invitation declined",
-    accept ? "The creator accepted — review and sign the agreement." : "The creator declined this invitation.",
-    "/brand/collaborations",
+    accept ? "The creator accepted — you can now send the agreement from the chat." : "The creator declined this invitation.",
+    `/brand/chat/${collaborationId}`,
   );
   revalidateCollab(collaborationId);
+  revalidatePath("/creator/campaigns");
 }
 
 // -----------------------------------------------------------------------
@@ -216,11 +243,12 @@ export async function signAgreement(_prev: ActionState, formData: FormData): Pro
   const collaborationId = String(formData.get("collaboration_id") ?? "");
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id, stage")
+    .select("id, brand_id, creator_id, stage, amount")
     .eq("id", collaborationId)
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   const isBrand = collab.brand_id === profile.id;
+  if (collab.stage === "invitation") return { error: "The invitation has to be accepted before the agreement can be signed." };
 
   const { data: agreement } = await supabase
     .from("agreements")
@@ -248,24 +276,30 @@ export async function signAgreement(_prev: ActionState, formData: FormData): Pro
 
   const otherParty = isBrand ? collab.creator_id : collab.brand_id;
   const otherPartyRoute = isBrand ? "/creator/agreements" : "/brand/agreements";
+  const paid = Number(collab.amount ?? 0) > 0;
   if (bothSigned) {
     await supabase.from("collaborations").update({ stage: "scheduling" }).eq("id", collaborationId);
-    // Reminder in the chat itself — messaging opens now that both have signed.
-    const { data: chatThread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
-    if (chatThread) {
-      await supabase.from("chat_messages").insert({
-        thread_id: chatThread.id,
-        sender_id: null,
-        type: "system",
-        body: "The agreement is signed by both the brand and the creator — the chat is now open. You can discuss deliverables, timeline and next steps here.",
-      });
+    // A paid deal's chat opens only once the brand secures the payment; a barter deal opens now.
+    await postSystemNote(
+      supabase,
+      collaborationId,
+      paid
+        ? "The agreement is signed by both the brand and the creator. The chat opens as soon as the brand secures the payment with BrandGills."
+        : "The agreement is signed by both the brand and the creator — the chat is now open. You can discuss deliverables, timeline and next steps here.",
+    );
+    const brandChat = `/brand/chat/${collaborationId}`;
+    if (paid) {
+      // The brand always hears it has to pay; the creator that it's waiting on the brand.
+      await notify(collab.brand_id, "payment", "Secure the payment to start", "The agreement is signed by both sides. Secure the payment to open the chat and let the creator start.", brandChat);
+      if (otherParty === collab.creator_id) await notify(collab.creator_id, "collaboration", "Agreement fully signed", "Both parties have signed. The chat opens once the brand secures the payment.", `/creator/chat/${collaborationId}`);
+    } else {
+      await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — the chat is now open.", isBrand ? `/creator/chat/${collaborationId}` : brandChat);
     }
-    await notify(otherParty, "collaboration", "Agreement fully signed", "Both parties have signed — the chat is now open, and next comes securing the funds.", otherPartyRoute);
   } else {
     await notify(otherParty, "collaboration", "Agreement signed by the other party", "Your signature is needed to finalize it.", otherPartyRoute);
   }
   revalidateCollab(collaborationId);
-  return { success: "Agreement signed." };
+  return { success: bothSigned && paid && isBrand ? "Agreement signed. Secure the payment to open the chat." : "Agreement signed." };
 }
 
 // -----------------------------------------------------------------------
@@ -350,7 +384,11 @@ export async function rejectAgreement(_prev: ActionState, formData: FormData): P
 // writes). Not available once the content is approved — from there the
 // brand releases the payout — or after the deal is paid out.
 // -----------------------------------------------------------------------
-const CREATOR_CLOSABLE_STAGES = ["scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision"];
+// Before the brand secures the payment either side can cancel (with a reason).
+const CANCELLABLE_STAGES = ["agreement", "scheduling"];
+const CREATOR_CLOSABLE_STAGES = CANCELLABLE_STAGES;
+// After it nobody cancels directly: the creator can ask BrandGills (a support ticket) in an emergency.
+const CANCEL_REQUEST_STAGES = ["escrow_funded", "content_creation", "content_submission", "review", "revision"];
 
 export async function closeDealByCreator(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
@@ -368,7 +406,11 @@ export async function closeDealByCreator(_prev: ActionState, formData: FormData)
     .maybeSingle();
   if (!collab) return { error: "Collaboration not found." };
   if (!CREATOR_CLOSABLE_STAGES.includes(collab.stage)) {
-    return { error: "This deal can't be closed at this stage — once the content is approved the brand releases the payout." };
+    return {
+      error: CANCEL_REQUEST_STAGES.includes(collab.stage)
+        ? "The brand has secured the payment, so this collaboration can't be cancelled directly. Send BrandGills a cancellation request instead."
+        : "This collaboration can't be cancelled at this stage.",
+    };
   }
   const closeGate = await gateActionFeature(profile.id, "creator.close_deal");
   if (!closeGate.ok) return { error: closeGate.error };
@@ -433,6 +475,96 @@ export async function closeDealByCreator(_prev: ActionState, formData: FormData)
 }
 
 // -----------------------------------------------------------------------
+// Brand: cancel before securing the payment, with a reason the creator sees.
+// Once the payment is secured the brand can't cancel (Refund or dispute goes to BrandGills).
+// -----------------------------------------------------------------------
+export async function cancelCollaborationByBrand(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const reason = String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+  if (reason.length < 5) return { error: "Tell the creator why you're cancelling." };
+  const privacy = contactDetailsError({ "the reason": reason });
+  if (privacy) return { error: privacy };
+
+  const { data: collab } = await supabase.from("collaborations").select("id, brand_id, creator_id, stage").eq("id", collaborationId).eq("brand_id", profile.id).maybeSingle();
+  if (!collab) return { error: "Collaboration not found." };
+  if (!CANCELLABLE_STAGES.includes(collab.stage)) {
+    return {
+      error: CANCEL_REQUEST_STAGES.includes(collab.stage)
+        ? "You've secured the payment, so this collaboration can't be cancelled. For a problem, use Refund or dispute."
+        : "This collaboration can't be cancelled at this stage.",
+    };
+  }
+  const { data: moved } = await supabase.from("collaborations").update({ stage: "cancelled" }).eq("id", collaborationId).eq("stage", collab.stage).select("id");
+  if (!moved?.length) return { error: "This collaboration was just updated — refresh and try again." };
+
+  await postSystemNote(supabase, collaborationId, `The brand cancelled this collaboration: "${reason}"`);
+  await notify(collab.creator_id, "collaboration", "The brand cancelled a collaboration", reason, `/creator/collaborations/${collaborationId}`);
+  revalidateCollab(collaborationId);
+  return { success: "Collaboration cancelled." };
+}
+
+// -----------------------------------------------------------------------
+// Creator: after the payment is secured, ask BrandGills to cancel (emergencies).
+// Opens a high-priority support ticket on this collaboration; nothing changes until the team decides.
+// -----------------------------------------------------------------------
+export async function requestCollaborationCancel(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const collaborationId = String(formData.get("collaboration_id") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 2000);
+  if (reason.length < 10) return { error: "Explain what happened, so the team can help (at least a sentence)." };
+
+  const { data: collab } = await supabase.from("collaborations").select("id, brand_id, creator_id, stage").eq("id", collaborationId).eq("creator_id", profile.id).maybeSingle();
+  if (!collab) return { error: "Collaboration not found." };
+  if (!CANCEL_REQUEST_STAGES.includes(collab.stage)) return { error: "A cancellation request isn't needed at this stage." };
+
+  // One open request per collaboration.
+  const { data: open } = await supabase
+    .from("support_tickets")
+    .select("id")
+    .eq("collaboration_id", collaborationId)
+    .eq("profile_id", profile.id)
+    .like("subject", "Cancellation request%")
+    .in("status", ["open", "in_progress"])
+    .limit(1);
+  if (open?.length) return { error: "You've already sent a cancellation request for this collaboration. The team will reply in your support ticket." };
+
+  const { data: brandRow } = await supabase.from("profiles").select("business_name, full_name").eq("id", collab.brand_id).maybeSingle();
+  const brandName = brandRow?.business_name || brandRow?.full_name || "the brand";
+  const subject = `Cancellation request: ${brandName}`.slice(0, 150);
+  const { data: ticket, error } = await supabase
+    .from("support_tickets")
+    .insert({ profile_id: profile.id, subject, category: "collaboration", collaboration_id: collaborationId, priority: "high" })
+    .select("id")
+    .single();
+  if (error || !ticket) return { error: "Couldn't send the request right now. Please try again." };
+  await supabase.from("support_messages").insert({ ticket_id: ticket.id, sender_id: profile.id, is_staff: false, body: `I'd like to cancel this collaboration.\n\nReason: ${reason}` });
+
+  const who = profile.full_name || profile.username || "A creator";
+  await notifyAdmins({
+    category: "support",
+    title: `Cancellation request: ${who} × ${brandName}`,
+    sub: "The brand has secured the payment. Review the request and decide on a refund.",
+    link: `/admin/support/${ticket.id}`,
+    emailSubject: `Cancellation request: ${who} × ${brandName}`,
+    emailBody: reason.length > 600 ? `${reason.slice(0, 600)}…` : reason,
+    details: [
+      { label: "Creator", value: who },
+      { label: "Brand", value: brandName },
+      { label: "Priority", value: "High" },
+    ],
+    ctaLabel: "Open the ticket",
+  });
+  await postSystemNote(supabase, collaborationId, "The creator asked BrandGills to cancel this collaboration. The team will review it and contact you both.");
+  await notify(collab.brand_id, "collaboration", "Cancellation requested", "The creator asked BrandGills to cancel this collaboration. Our team will review it and contact you.", `/brand/collaborations/${collaborationId}`);
+  revalidatePath("/creator/support");
+  revalidateCollab(collaborationId);
+  return { success: `Request sent. Our team will review it — follow it in Support (ticket ${String(ticket.id).slice(0, 8)}).` };
+}
+
+// -----------------------------------------------------------------------
 // Brand only: edit the agreement's core terms and, once signed, send it to
 // the creator — the scope/deliverables/payment/usage fields are fully
 // editable here (previously fixed at creation time), and a signature is
@@ -441,6 +573,13 @@ export async function closeDealByCreator(_prev: ActionState, formData: FormData)
 // is rejected. Resending after edits (or after a creator rejection) skips
 // re-signing since the brand's signature already stands.
 // -----------------------------------------------------------------------
+async function creatorSentCounterOffer(supabase: Awaited<ReturnType<typeof createClient>>, collaborationId: string, creatorId: string): Promise<boolean> {
+  const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (!thread) return false;
+  const { count } = await supabase.from("chat_messages").select("id", { count: "exact", head: true }).eq("thread_id", thread.id).eq("type", "offer").eq("sender_id", creatorId);
+  return (count ?? 0) > 0;
+}
+
 export async function sendAgreement(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -448,14 +587,16 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
   const collaborationId = String(formData.get("collaboration_id") ?? "");
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id, campaign_id")
+    .select("id, brand_id, creator_id, campaign_id, stage")
     .eq("id", collaborationId)
     .maybeSingle();
   if (!collab || collab.brand_id !== profile.id) return { error: "Only the brand can send this agreement." };
+  // The offer comes first: the agreement can only follow once the terms are accepted.
+  if (collab.stage === "invitation") return { error: "The creator hasn't accepted yet. You can send the agreement once the offer is accepted." };
 
   const { data: agreement } = await supabase
     .from("agreements")
-    .select("id, amount, status, signed_brand_at")
+    .select("id, amount, status, signed_brand_at, deliverables_text")
     .eq("collaboration_id", collaborationId)
     .maybeSingle();
   if (!agreement) return { error: "No agreement found for this collaboration yet." };
@@ -464,19 +605,34 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
   if (!agreementGate.ok) return { error: agreementGate.error };
 
   const amountRaw = String(formData.get("amount") ?? "").trim();
+  // A barter has no fee: the creator gets the product or service instead.
+  const { data: campaignRow } = collab.campaign_id ? await supabase.from("campaigns").select("campaign_type").eq("id", collab.campaign_id).maybeSingle() : { data: null };
+  const isBarter = campaignRow?.campaign_type === "barter";
   // A typed fee is in the brand's own currency; stored in INR.
-  const amount = amountRaw ? localToInr(Number(amountRaw), profile.country) : Number(agreement.amount);
-  if (!amount || amount <= 0) return { error: "Enter a valid contract amount." };
+  const amount = isBarter ? 0 : amountRaw ? localToInr(Number(amountRaw), profile.country) : Number(agreement.amount);
+  if (!isBarter && (!amount || amount <= 0)) return { error: "Enter a valid contract amount." };
   const scopeOfWork = String(formData.get("scope_of_work") ?? "").trim();
-  const deliverablesText = String(formData.get("deliverables_text") ?? "").trim();
+  // Deliverables aren't typed here: they are what the brand offered and the creator accepted.
+  let deliverablesText = (agreement.deliverables_text ?? "").trim();
+  if (!deliverablesText && collab.campaign_id) {
+    const { data: campaign } = await supabase.from("campaigns").select("deliverables, content_requirements").eq("id", collab.campaign_id).maybeSingle();
+    deliverablesText = summarizeContentRequirements(campaign?.deliverables ?? [], campaign?.content_requirements ?? []);
+  }
   const paymentTerms = String(formData.get("payment_terms") ?? "").trim();
   const usageRights = String(formData.get("usage_rights") ?? "").trim();
   const additionalTerms = String(formData.get("additional_terms") ?? "").trim();
+  const contactError = contactDetailsError({
+    "Scope of Work": scopeOfWork,
+    "Payment Terms": paymentTerms,
+    "Content Usage Rights": usageRights,
+    "Additional Terms": additionalTerms,
+  });
+  if (contactError) return { error: contactError };
 
   const update: Record<string, unknown> = {
     amount,
     scope_of_work: scopeOfWork || null,
-    deliverables_text: deliverablesText || null,
+    deliverables_text: hideIdentity(deliverablesText, []) || null,
     payment_terms: paymentTerms || null,
     usage_rights: usageRights || null,
     additional_terms: additionalTerms || null,
@@ -568,6 +724,13 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for securing funds yet." };
 
   const amount = Number(collab.amount ?? 0);
+  if (amount <= 0) {
+    await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
+    await postSystemNote(supabase, collaborationId, "The brand is ready — the creator can start on the content.");
+    await notify(collab.creator_id, "collaboration", "You can start", "The brand is ready — you can start creating content.", `/creator/collaborations/${collaborationId}`);
+    revalidateCollab(collaborationId);
+    return { success: "The creator can start. Nothing was taken from your wallet." };
+  }
   const admin = createAdminClient();
   const brandFeePct = brandFeePctFor(await getPlatformSettings());
   const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -611,7 +774,13 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   const feePctShown = amount > 0 ? Math.round((brandFee / amount) * 1000) / 10 : brandFeePct;
   const fromWallet = round2(amount - fromCampaign + walletFee);
   if ((profile.wallet_balance ?? 0) < fromWallet) {
-    return { error: `Insufficient wallet balance. You need ${fmtCurrencyLocalized(fromWallet, profile.country)} more${walletFee > 0 ? ` (including the platform fee)` : ""} but have ${fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country)} — top up from Wallet.` };
+    // Whole units, never below what a card can be charged, so the payment always covers the gap.
+    const short = fromWallet - (profile.wallet_balance ?? 0);
+    const topUpLocal = Math.ceil(inrToLocal(Math.max(short, MIN_CHARGE_INR), profile.country));
+    return {
+      topUpLocal,
+      error: `Your wallet is short by ${fmtCurrencyLocalized(short, profile.country)}. Taking you to payment…`,
+    };
   }
 
   // wallet_transactions is admin-insert-only under RLS — this action has
@@ -673,13 +842,20 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   }
 
   await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
-  await notify(collab.creator_id, "payment", "Funds secured", "The brand secured the funds — you can start creating content.", "/creator/collaborations");
+  await postSystemNote(supabase, collaborationId, "The brand secured the payment with BrandGills — the chat is now open. You can discuss deliverables, timeline and next steps here.");
+  await notify(
+    collab.creator_id,
+    "payment",
+    "Payment Received from Brand",
+    "Your payment is secured at BrandGills. Complete your deliverables before the deadline and withdraw your payment.",
+    `/creator/collaborations/${collaborationId}`,
+  );
   revalidateCollab(collaborationId);
   return {
     success:
       fromCampaign >= amount && amount > 0
         ? walletFee > 0
-          ? `Funds secured from your campaign's secured amount. Only ${fmtCurrencyLocalized(walletFee, profile.country)} platform fee was taken from your wallet.`
+          ? `Funds secured from your campaign's secured amount. Only ${fmtCurrencyLocalized(walletFee, profile.country)} more was taken from your wallet.`
           : "Funds secured from your campaign's secured amount — nothing extra was deducted."
         : "Funds secured.",
   };
@@ -855,6 +1031,12 @@ export async function releasePayout(collaborationId: string, _prev: ActionState,
   if (collab.stage !== "approval") return { error: "Content must be approved before releasing payout." };
 
   const payout = Number(collab.amount ?? 0);
+  if (payout <= 0) {
+    await supabase.from("collaborations").update({ stage: "completion" }).eq("id", collaborationId);
+    await notify(collab.creator_id, "collaboration", "Collaboration completed", "The brand marked this collaboration as complete.", `/creator/collaborations/${collaborationId}`);
+    revalidateCollab(collaborationId);
+    return { success: "Collaboration completed." };
+  }
 
   // Crediting the CREATOR's wallet while the BRAND is the caller — this can
   // never satisfy an owner-only RLS check, so it has to go through the
@@ -919,10 +1101,26 @@ export async function rateCollaboration(_prev: ActionState, formData: FormData):
 // until then the brand sends the agreement and both sides sign it. Applies to
 // every message type (text, files, voice, offers, shared campaign details).
 const CHAT_LOCKED_MESSAGE = "Messaging opens once the agreement is signed by both the brand and the creator.";
+const CHAT_PAYMENT_MESSAGE = "Messaging opens once the brand secures the payment for this collaboration.";
+// From here on the brand's payment is secured with BrandGills (or the deal is over).
+const FUNDED_STAGES = new Set(["escrow_funded", "content_creation", "content_submission", "review", "revision", "approval", "payment", "completion", "rating"]);
 
-async function agreementSignedByBoth(supabase: Awaited<ReturnType<typeof createClient>>, collaborationId: string): Promise<boolean> {
-  const { data } = await supabase.from("agreements").select("signed_brand_at, signed_creator_at").eq("collaboration_id", collaborationId);
-  return (data ?? []).some((a) => a.signed_brand_at && a.signed_creator_at);
+/** Why the chat is still closed for this collaboration, or null when it's open:
+ *  both signatures first, then, for a paid deal, the brand securing the payment. A barter deal opens on signing. */
+async function chatLockReason(supabase: Awaited<ReturnType<typeof createClient>>, collaborationId: string): Promise<string | null> {
+  const [{ data: agreements }, { data: collab }] = await Promise.all([
+    supabase.from("agreements").select("signed_brand_at, signed_creator_at").eq("collaboration_id", collaborationId),
+    supabase.from("collaborations").select("stage, amount").eq("id", collaborationId).maybeSingle(),
+  ]);
+  if (!(agreements ?? []).some((a) => a.signed_brand_at && a.signed_creator_at)) return CHAT_LOCKED_MESSAGE;
+  if (Number(collab?.amount ?? 0) > 0 && !FUNDED_STAGES.has(String(collab?.stage))) return CHAT_PAYMENT_MESSAGE;
+  return null;
+}
+
+/** A note from BrandGills in the deal's chat (no sender). */
+async function postSystemNote(supabase: Awaited<ReturnType<typeof createClient>>, collaborationId: string, body: string) {
+  const { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
+  if (thread) await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: null, type: "system", body });
 }
 
 // -----------------------------------------------------------------------
@@ -944,7 +1142,8 @@ export async function sendCollabMessage(_prev: ActionState, formData: FormData):
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
-  if (!(await agreementSignedByBoth(supabase, collaborationId))) return { error: CHAT_LOCKED_MESSAGE };
+  const lock = await chatLockReason(supabase, collaborationId);
+  if (lock) return { error: lock };
 
   let { data: thread } = await supabase.from("chat_threads").select("id").eq("collaboration_id", collaborationId).maybeSingle();
   if (!thread) {
@@ -1010,7 +1209,7 @@ export async function shareCampaignSnapshot(collaborationId: string): Promise<vo
 
   const { data: collab } = await supabase.from("collaborations").select("id, campaign_id, brand_id, creator_id").eq("id", collaborationId).maybeSingle();
   if (!collab || !collab.campaign_id || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return;
-  if (!(await agreementSignedByBoth(supabase, collaborationId))) return;
+  if (await chatLockReason(supabase, collaborationId)) return;
 
   const { data: campaign } = await supabase.from("campaigns").select(CAMPAIGN_BRIEF_SELECT).eq("id", collab.campaign_id).maybeSingle();
   if (!campaign) return;
@@ -1074,7 +1273,8 @@ export async function sendChatFile(_prev: ActionState, formData: FormData): Prom
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is closed — chat is read-only." };
-  if (!(await agreementSignedByBoth(supabase, collaborationId))) return { error: CHAT_LOCKED_MESSAGE };
+  const lock = await chatLockReason(supabase, collaborationId);
+  if (lock) return { error: lock };
   if (kind !== "voice") {
     const fileGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.chat_file" : "creator.chat_file");
     if (!fileGate.ok) return { error: fileGate.error };
@@ -1139,6 +1339,8 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
   const deadline = String(formData.get("deadline") ?? "").trim() || null;
   if (!amount || amount <= 0) return { error: "Enter a valid budget amount." };
   if (!deliverables) return { error: "Describe what's included in this offer." };
+  const offerContactError = contactDetailsError({ Deliverables: deliverables });
+  if (offerContactError) return { error: offerContactError };
 
   const { data: collab } = await supabase
     .from("collaborations")
@@ -1147,7 +1349,12 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
     .single();
   if (!collab || (collab.brand_id !== profile.id && collab.creator_id !== profile.id)) return { error: "Collaboration not found." };
   if (["completion", "rating", "declined", "cancelled"].includes(collab.stage)) return { error: "This collaboration is already closed." };
-  if (!(await agreementSignedByBoth(supabase, collaborationId))) return { error: CHAT_LOCKED_MESSAGE };
+  // Before the agreement, offers are the negotiation: the creator counters first, then the brand may answer with a new one.
+  const isNegotiating = collab.stage === "invitation" && (collab.creator_id === profile.id || (await creatorSentCounterOffer(supabase, collaborationId, collab.creator_id)));
+  if (!isNegotiating) {
+    const lock = await chatLockReason(supabase, collaborationId);
+    if (lock) return { error: lock };
+  }
   const offerGate = await gateActionFeature(profile.id, collab.brand_id === profile.id ? "brand.chat_offer" : "creator.chat_offer");
   if (!offerGate.ok) return { error: offerGate.error };
 
@@ -1182,7 +1389,7 @@ export async function sendChatOffer(_prev: ActionState, formData: FormData): Pro
 
   const callerIsBrand = collab.brand_id === profile.id;
   const otherParty = callerIsBrand ? collab.creator_id : collab.brand_id;
-  await notify(otherParty, "message", "New offer sent", `${await fmtForProfile(otherParty, amount)} — ${deliverables.slice(0, 60)}`, callerIsBrand ? "/creator/chat" : "/brand/chat");
+  await notify(otherParty, "message", "New offer sent", `${await fmtForProfile(otherParty, amount)} — ${deliverables.slice(0, 60)}`, callerIsBrand ? `/creator/chat/${collaborationId}` : `/brand/chat/${collaborationId}`);
   revalidateCollab(collaborationId);
   return { success: undefined };
 }
@@ -1231,6 +1438,12 @@ export async function respondToChatOffer(messageId: string, decision: "accept" |
     await supabase.from("collaborations").update({ stage: "agreement" }).eq("id", thread.collaboration_id);
   }
 
-  await notify(otherParty, "message", "Offer accepted", "Terms agreed — the agreement has been updated.", otherPartyIsBrand ? "/brand/agreements" : "/creator/agreements");
+  await notify(
+    otherParty,
+    "message",
+    "Offer accepted",
+    otherPartyIsBrand ? "Terms agreed — you can now send the agreement from the chat." : "Terms agreed — the brand will now send the agreement.",
+    `/${otherPartyIsBrand ? "brand" : "creator"}/chat/${thread.collaboration_id}`,
+  );
   revalidateCollab(thread.collaboration_id);
 }

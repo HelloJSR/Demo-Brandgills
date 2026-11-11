@@ -9,6 +9,7 @@ import type { BrandPrefs, DiscoveryCreator } from "@/lib/discovery-types";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getAccessRule, maskName } from "@/lib/access";
 import { creatorsHiddenFromBrands, isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
+import { hideIdentity, identityWords } from "@/lib/creator-privacy";
 
 export type { DiscoveryCreator } from "@/lib/discovery-types";
 
@@ -89,26 +90,39 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
   });
 }
 
-/** A single unlocked creator's full media kit, for the brand's read-only
-    "View Full Profile" screen — null if not found OR not yet unlocked (the
-    caller should treat both the same: nothing to show). */
-export async function getUnlockedCreatorMediaKit(
-  brandId: string,
-  creatorId: string,
-): Promise<{ name: string; username: string | null; mediaKit: MediaKitData } | null> {
+const COUNTS_AS_DEAL_EXCLUDED = ["invitation", "application", "negotiation", "declined", "cancelled"];
+const COMPLETED_STAGES = ["completion", "rating"];
+
+/** A creator's real track record, across every brand (RLS would only show this brand's own). */
+async function getPastCollabs(creatorId: string): Promise<{ total: number; completed: number; inProgress: number }> {
+  const { data } = await createAdminClient().from("collaborations").select("stage").eq("creator_id", creatorId);
+  const deals = (data ?? []).filter((c) => !COUNTS_AS_DEAL_EXCLUDED.includes(c.stage));
+  const completed = deals.filter((c) => COMPLETED_STAGES.includes(c.stage)).length;
+  return { total: deals.length, completed, inProgress: deals.length - completed };
+}
+
+export interface BrandCreatorView {
+  name: string;
+  username: string | null;
+  /** True until this brand unlocks the creator: name, username, handles and contact details are gone from `mediaKit`. */
+  locked: boolean;
+  mediaKit: MediaKitData;
+}
+
+/** A creator's profile for a brand. Every brand may read it; until unlocked, whatever would
+    identify the creator is removed HERE on the server, so it never reaches the browser.
+    Null when the creator doesn't exist or isn't visible to brands. */
+export async function getCreatorProfileForBrand(brandId: string, creatorId: string): Promise<BrandCreatorView | null> {
   if (await isCreatorHiddenFromBrands(creatorId)) return null;
   const supabase = await createClient();
-  const { data: unlock } = await supabase
-    .from("creator_unlocks")
-    .select("creator_id")
-    .eq("brand_id", brandId)
-    .eq("creator_id", creatorId)
-    .maybeSingle();
-  // With the Access Control rule open, every creator's full profile is visible.
-  if (!unlock && (await getAccessRule("creator_profile", brandId)).locked) return null;
+  const [{ data: unlock }, rule] = await Promise.all([
+    supabase.from("creator_unlocks").select("creator_id").eq("brand_id", brandId).eq("creator_id", creatorId).maybeSingle(),
+    getAccessRule("creator_profile", brandId),
+  ]);
+  const locked = rule.locked && !unlock;
 
   const admin = createAdminClient();
-  const [{ data: base }, { data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate] =
+  const [{ data: base }, { data: creatorProfile }, { data: socialAccounts }, { data: portfolioItems }, { data: services }, reviews, onTimeRate, pastCollabs] =
     await Promise.all([
       admin.from("profiles").select("full_name, username, membership_plan").eq("id", creatorId).maybeSingle(),
       supabase.from("creator_profiles").select("*").eq("profile_id", creatorId).maybeSingle<CreatorProfile>(),
@@ -120,27 +134,86 @@ export async function getUnlockedCreatorMediaKit(
         .order("created_at", { ascending: false }),
       supabase
         .from("creator_services")
-        .select("id, name, price, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
+        .select("id, name, price, description, deliverables, turnaround_days, category, platforms, equipment, gear_specs, addon_label, addon_price")
         .eq("creator_id", creatorId),
-      getReviewsWithReviewers(creatorId),
-      getOnTimePostingRate(creatorId),
+      getReviewsWithReviewers(creatorId, true),
+      getOnTimePostingRate(creatorId, true),
+      getPastCollabs(creatorId),
     ]);
   if (!base) return null;
+  // A private creator can only be opened by a brand that already unlocked them.
+  if (locked && !creatorProfile?.is_public) return null;
 
+  const realName = base.full_name || base.username || "Creator";
+  const accounts = socialAccounts ?? [];
+  const about = creatorProfile?.about || creatorProfile?.bio || null;
+  const fullKit: MediaKitData = {
+    name: realName,
+    creatorProfile: creatorProfile ?? null,
+    socialAccounts: accounts,
+    portfolioItems: portfolioItems ?? [],
+    services: (services ?? []) as CreatorService[],
+    reviews,
+    onTimeRate,
+    membershipPlan: base.membership_plan,
+    about,
+    pastCollabs,
+  };
+  if (!locked) return { name: realName, username: base.username, locked: false, mediaKit: fullKit };
+
+  const words = identityWords(base.full_name, base.username, ...accounts.map((a) => a.handle));
+  const clean = (text: string | null | undefined) => hideIdentity(text, words);
+  const hidePhoto = (rule.hide ?? []).includes("photo");
+  const maskedName = maskName(realName);
   return {
-    name: base.full_name || base.username || "Creator",
-    username: base.username,
+    name: maskedName,
+    username: null,
+    locked: true,
     mediaKit: {
-      name: base.full_name || base.username || "Creator",
-      creatorProfile: creatorProfile ?? null,
-      socialAccounts: socialAccounts ?? [],
-      portfolioItems: portfolioItems ?? [],
-      services: (services ?? []) as CreatorService[],
-      reviews,
-      onTimeRate,
-      membershipPlan: base.membership_plan,
+      ...fullKit,
+      name: maskedName,
+      creatorProfile: creatorProfile
+        ? {
+            ...creatorProfile,
+            bio: null,
+            about: null,
+            license_number: null,
+            license_document_url: null,
+            trust_line: clean(creatorProfile.trust_line),
+            avatar_url: hidePhoto ? null : creatorProfile.avatar_url,
+            cover_url: hidePhoto ? null : creatorProfile.cover_url,
+            certifications: Array.isArray(creatorProfile.certifications)
+              ? creatorProfile.certifications.map((c) => ({ ...c, url: null, title: clean(c.title) ?? "", issuer: clean(c.issuer) ?? "" }))
+              : creatorProfile.certifications,
+          }
+        : null,
+      socialAccounts: accounts.map((a) => ({ ...a, handle: null })),
+      portfolioItems: (portfolioItems ?? []).map((p) => ({
+        ...p,
+        brand_name: clean(p.brand_name) ?? "",
+        campaign_name: clean(p.campaign_name),
+        result_text: clean(p.result_text),
+        cover_url: hidePhoto ? null : p.cover_url,
+      })),
+      services: ((services ?? []) as CreatorService[]).map((v) => ({
+        ...v,
+        name: clean(v.name) ?? "",
+        description: clean(v.description),
+        deliverables: clean(v.deliverables),
+        gear_specs: clean(v.gear_specs),
+        addon_label: clean(v.addon_label),
+      })),
+      reviews: reviews.map((r) => ({ ...r, comment: clean(r.comment) })),
+      membershipPlan: undefined,
+      about: clean(about),
     },
   };
+}
+
+/** Who an offer goes to when the brand opened it from a creator's card: the brand may not know the username yet. */
+export async function getOfferTarget(brandId: string, creatorId: string): Promise<{ id: string; name: string; username: string | null } | null> {
+  const view = await getCreatorProfileForBrand(brandId, creatorId);
+  return view ? { id: creatorId, name: view.name, username: view.username } : null;
 }
 
 /** What this brand usually looks for, from its campaign briefs — feeds recommendations. */

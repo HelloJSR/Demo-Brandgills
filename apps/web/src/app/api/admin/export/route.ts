@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { timeZoneForCountry } from "@/lib/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { adminCanAccess, type AdminRole } from "@brandgills/shared";
 import { logAdminAction } from "@/lib/admin/audit";
@@ -16,7 +18,7 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  const { data: me } = await supabase.from("profiles").select("account_type, admin_role, full_name").eq("id", user.id).maybeSingle();
+  const { data: me } = await supabase.from("profiles").select("account_type, admin_role, full_name, country").eq("id", user.id).maybeSingle();
   if (me?.account_type !== "admin" || !adminCanAccess((me.admin_role as AdminRole | null) ?? null, "/admin/exports")) {
     return NextResponse.json({ error: "Your role can't export data." }, { status: 403 });
   }
@@ -42,6 +44,6 @@ export async function GET(request: Request) {
   const name = `brandgills-${meta.key}-${stamp}.${format}`;
   const headers = { "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" };
   if (format === "csv") return new NextResponse(buildCsv(data.columns, data.rows), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" } });
-  const pdf = buildPdf({ title: meta.label, filters: describeFilters(filters, meta), columns: data.columns, rows: data.rows, total: data.rows.length, capped: data.capped, generatedBy: me.full_name || "an admin" });
+  const pdf = buildPdf({ title: meta.label, filters: describeFilters(filters, meta), columns: data.columns, rows: data.rows, total: data.rows.length, capped: data.capped, company: (await getPlatformSettings()).billing.company_name || undefined, timeZone: timeZoneForCountry(me.country), generatedBy: me.full_name || "an admin" });
   return new NextResponse(new Uint8Array(pdf), { headers: { ...headers, "Content-Type": "application/pdf" } });
 }

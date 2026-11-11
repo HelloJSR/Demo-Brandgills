@@ -1,23 +1,25 @@
 "use client";
 
 import { OtherDetailField } from "@/components/ui/OtherDetailField";
-import { Fragment, useActionState, useRef, useState, type ChangeEvent } from "react";
+import { Fragment, useActionState, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createCampaign, type ActionState } from "@/lib/actions/campaigns";
+import { startPayment } from "@/lib/actions/payments";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { PhotoField } from "@/components/ui/PhotoField";
-import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
+import { BannerCropField } from "@/components/campaigns/BannerCropField";
 import { InviteCreatorsPicker } from "@/components/campaigns/InviteCreatorsPicker";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { LocationChips, LocationSelect } from "@/components/ui/LocationSelect";
+import { countryName } from "@/lib/geo-regions";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignBriefCard } from "@/components/campaigns/CampaignBriefCard";
+import { CampaignDetailsDoc } from "@/components/chat/CampaignDetailsModal";
+import type { ChatCampaignBrief } from "@/lib/chat-data";
 import { fmtDate, truncateWords, fmtDateRange } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
 import {
   CAMPAIGN_TYPE_META,
-  CAMPAIGN_TYPES,
-  CAMPAIGN_CATEGORIES,
+  OFFERED_CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
   CAMPAIGN_CONTENT_FORMATS,
   CONTENT_FORMAT_FIELDS,
@@ -28,8 +30,13 @@ import {
   CAMPAIGN_VISIBILITY_META,
   CAMPAIGN_DESCRIPTION_MIN_WORDS,
   CAMPAIGN_DESCRIPTION_MAX_WORDS,
+  WEEKDAYS,
   type CampaignBriefType,
+  type CampaignScheduleMode,
+  type VisitSlot,
+  type Weekday,
 } from "@brandgills/shared";
+import { SCHEDULE_MODES, MAX_SCHEDULE_DATES, MAX_VISIT_SLOTS } from "@/lib/campaign-schedule";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { RichText } from "@/components/ui/RichText";
 import { CAMPAIGN_BRIEF_TEMPLATES } from "@/lib/editor-templates";
@@ -39,6 +46,8 @@ const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
 const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
 const PREVIEW_DESCRIPTION_MAX_WORDS = 22;
+const SCHEDULE_ICON: Record<CampaignScheduleMode, IconName> = { single: "calendar", dates: "grid", weekly: "refresh" };
+const sortWeekdays = (days: Weekday[]) => [...days].sort((a, b) => WEEKDAYS.indexOf(a) - WEEKDAYS.indexOf(b));
 
 const CAMPAIGN_TYPE_ICONS: Record<CampaignBriefType, IconName> = {
   paid: "wallet",
@@ -101,6 +110,7 @@ export interface CampaignPrefill {
   campaignType: CampaignBriefType;
   visibility: CampaignVisibility;
   budget: string;
+  barterOffer?: string;
   slots: string;
   platforms: string[];
   formats: string[];
@@ -125,8 +135,10 @@ export function CreateCampaignForm({
   brandWebsite,
   brandLogoUrl,
   brandCountry,
-  brandFeePct = 0,
+  niches,
 }: {
+  /** Admin → Niches: what the brand can pick, A to Z. */
+  niches: string[];
   /** Admin's brand fee %, secured together with a paid campaign's budget. */
   brandFeePct?: number;
   /** ISO code the location dropdowns start from (the brand's own country). */
@@ -144,13 +156,42 @@ export function CreateCampaignForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
 
-  const [campaignType, setCampaignType] = useState<CampaignBriefType>(prefill?.campaignType ?? "paid");
+  const [campaignType, setCampaignType] = useState<CampaignBriefType>(
+    // Duplicating an older campaign of another type starts as Paid.
+    (OFFERED_CAMPAIGN_TYPES as readonly CampaignBriefType[]).includes(prefill?.campaignType ?? "paid") ? (prefill?.campaignType ?? "paid") : "paid",
+  );
   // "Other" niche → the brand names it; a duplicated campaign with an unlisted niche reopens as Other + that text.
-  const prefillListed = !prefill?.category || (CAMPAIGN_CATEGORIES as readonly string[]).includes(prefill.category);
+  const prefillListed = !prefill?.category || niches.includes(prefill.category);
   const [categoryChoice, setCategoryChoice] = useState(prefill?.category ? (prefillListed ? prefill.category : "Other") : "");
   const [categoryOther, setCategoryOther] = useState(prefillListed ? "" : (prefill?.category ?? ""));
   const [visibility, setVisibility] = useState<CampaignVisibility>(prefill?.visibility ?? "public");
   const [budget, setBudget] = useState(prefill?.budget ?? "");
+  const [barterOffer, setBarterOffer] = useState(prefill?.barterOffer ?? "");
+  const isBarter = campaignType === "barter";
+  // Dates: nothing before today; the start comes first, the visit falls inside the campaign, the deadline last.
+  const [today] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  // How the campaign runs, and (on-site) when the brand can host creators.
+  const [scheduleMode, setScheduleMode] = useState<CampaignScheduleMode | "">("");
+  const [scheduleDates, setScheduleDates] = useState<string[]>([""]);
+  const [scheduleWeekdays, setScheduleWeekdays] = useState<Weekday[]>([]);
+  const [visitSlots, setVisitSlots] = useState<VisitSlot[]>([{ days: [], from: "", to: "" }]);
+  const [scheduleChecked, setScheduleChecked] = useState(false);
+  const [visitLocation, setVisitLocation] = useState("");
+  // Live preview: beside the form (or tucked away), plus a full-page view of the whole brief.
+  const [previewHidden, setPreviewHidden] = useState(false);
+  const [fullPreview, setFullPreview] = useState(false);
+  useEffect(() => {
+    if (!fullPreview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullPreview(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullPreview]);
+  const later = (a: string, b: string) => (a > b ? a : b);
   const [slots, setSlots] = useState(prefill?.slots ?? "1");
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(prefill?.platforms ?? []);
   const [selectedFormats, setSelectedFormats] = useState<string[]>(prefill?.formats ?? []);
@@ -191,6 +232,7 @@ export function CreateCampaignForm({
   const descriptionTooLong = descriptionWordCount > CAMPAIGN_DESCRIPTION_MAX_WORDS;
 
   const perCreator = (() => {
+    if (isBarter) return null;
     const b = Number(budget);
     const s = Math.max(1, Math.round(Number(slots) || 1));
     if (!b || b <= 0) return null;
@@ -205,6 +247,25 @@ export function CreateCampaignForm({
     selectedPlatforms.length === 0
       ? CAMPAIGN_CONTENT_FORMATS
       : CAMPAIGN_CONTENT_FORMATS.filter((f) => selectedPlatforms.some((p) => PLATFORM_CONTENT_FORMATS[p as keyof typeof PLATFORM_CONTENT_FORMATS]?.includes(f)));
+
+  function chooseScheduleMode(mode: CampaignScheduleMode) {
+    setScheduleMode(mode);
+    // Weekly: visit times start on the campaign's own days.
+    if (mode === "weekly") setVisitSlots((list) => list.map((s) => (s.days.length ? s : { ...s, days: scheduleWeekdays })));
+  }
+  function toggleScheduleWeekday(day: Weekday) {
+    const next = scheduleWeekdays.includes(day) ? scheduleWeekdays.filter((d) => d !== day) : sortWeekdays([...scheduleWeekdays, day]);
+    // Visit times that still match the old days follow the change.
+    setVisitSlots((list) => list.map((s) => (s.days.join() === scheduleWeekdays.join() ? { ...s, days: next } : s)));
+    setScheduleWeekdays(next);
+  }
+  function updateVisitSlot(i: number, patch: Partial<VisitSlot>) {
+    setVisitSlots((list) => list.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  }
+  function toggleVisitDay(i: number, day: Weekday) {
+    const days = visitSlots[i].days;
+    updateVisitSlot(i, { days: days.includes(day) ? days.filter((d) => d !== day) : sortWeekdays([...days, day]) });
+  }
 
   function togglePlatform(platform: string) {
     setSelectedPlatforms((prev) => {
@@ -240,20 +301,105 @@ export function CreateCampaignForm({
   // Constraint Validation API, so checkValidity() here only ever looks at
   // whichever step is currently visible — no custom per-step validation
   // logic needed.
-  function goNext() {
+  // Something left out: slide to the first problem on this step, outline it in red with the reason, and show a short note.
+  const [errorToast, setErrorToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function showProblem(target: Element, message: string) {
     const form = formRef.current;
-    if (form && !form.checkValidity()) {
-      form.reportValidity();
-      return;
+    form?.querySelectorAll(".cc-invalid").forEach((el) => {
+      el.classList.remove("cc-invalid");
+      el.removeAttribute("data-error");
+    });
+    const field = target.closest(".field") ?? target;
+    field.classList.add("cc-invalid");
+    field.setAttribute("data-error", message);
+    field.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (target instanceof HTMLElement && target.tabIndex >= 0 && !target.hasAttribute("aria-hidden")) target.focus({ preventScroll: true });
+    setErrorToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setErrorToast(null), 4500);
+  }
+  /** The first problem on the visible step, in page order: empty required fields, then what the browser can't check. */
+  function firstProblem(): { el: Element; message: string } | null {
+    const form = formRef.current;
+    if (!form) return null;
+    const found: { el: Element; message: string }[] = [];
+    const visible = (el: Element) => !el.closest("[hidden]");
+    form.querySelectorAll("input, select, textarea").forEach((el) => {
+      const input = el as HTMLInputElement;
+      if (visible(el) && !input.checkValidity()) {
+        const label = el.closest(".field")?.querySelector("label")?.textContent?.replace("*", "").trim();
+        found.push({ el, message: input.validity.valueMissing ? `${label || "This field"} is required.` : input.validationMessage || "Check this field." });
+      }
+    });
+    const add = (selector: string, message: string) => {
+      const el = form.querySelector(selector);
+      if (el && visible(el)) found.push({ el, message });
+    };
+    if (step === 0) {
+      if (descriptionTooShort || descriptionTooLong) add('[name="description"]', `The brief needs ${CAMPAIGN_DESCRIPTION_MIN_WORDS}–${CAMPAIGN_DESCRIPTION_MAX_WORDS} words.`);
+      if (!selectedPlatforms.length) add('input[name="platforms"]', "Pick at least one platform.");
+      if (!selectedFormats.length) add('input[name="content_formats"]', "Pick at least one content format.");
+      if (scheduleDateProblem) add('input[name="schedule_mode"]', scheduleDateProblem);
+      if (visitProblem) add("#visit_from_0", visitProblem === "time" ? "Each visit time has to end after it starts." : "Pick the days for each visit time.");
     }
-    // Word count can't be enforced with minLength/maxLength (those count
-    // characters), so it's gated here instead — the counter below the
-    // textarea already turns red and explains why.
-    if (step === 0 && (descriptionTooShort || descriptionTooLong)) {
+    if (!found.length) return null;
+    found.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    return found[0];
+  }
+  function goNext() {
+    const problem = firstProblem();
+    if (problem) {
+      setScheduleChecked(true);
+      showProblem(problem.el, problem.message);
       return;
     }
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   }
+  // Wallet short when posting: open the payment in a new tab (opened on the click itself, so it isn't blocked),
+  // keeping the filled-in form here.
+  const [payOpening, setPayOpening] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  function payShortfall(amount: number) {
+    const tab = window.open("about:blank", "_blank");
+    setPayOpening(true);
+    setPayError(null);
+    startPayment("wallet_topup", "", amount, undefined, "/brand/wallet")
+      .then((res) => {
+        if ("url" in res) {
+          if (tab) tab.location.href = res.url;
+          else window.location.assign(res.url);
+        } else {
+          tab?.close();
+          if ("error" in res) setPayError(res.error);
+        }
+      })
+      .catch(() => {
+        tab?.close();
+        setPayError("Couldn't open the payment page. Top up from your wallet instead.");
+      })
+      .finally(() => setPayOpening(false));
+  }
+  // A problem the server found (shown at the top of the form): bring it into view.
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state?.error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [state]);
+  // What the browser's own required checks can't see: chosen dates, weekdays and visit hours.
+  const scheduleDateProblem =
+    scheduleMode === "dates" && !scheduleDates.some(Boolean)
+      ? "Pick at least one campaign date."
+      : scheduleMode === "weekly" && !scheduleWeekdays.length
+        ? "Pick the days the campaign runs each week."
+        : null;
+  const visitProblem =
+    executionMode !== "onsite"
+      ? null
+      : visitSlots.some((s) => s.from && s.to && s.to <= s.from)
+        ? "time"
+        : scheduleMode === "weekly" && visitSlots.some((s) => !s.days.length)
+          ? "days"
+          : null;
   function goBack() {
     setStep((s) => Math.max(s - 1, 0));
   }
@@ -271,11 +417,121 @@ export function CreateCampaignForm({
     audienceAgeBands.length > 0 ||
     !!preview.audienceLocations;
 
-  return (
-    <form action={formAction} className="card" ref={formRef}>
-      {state?.error && <div className="auth-error">{state.error}</div>}
+  const payoutLabel = isBarter ? barterOffer.trim() || "Product / service" : perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—";
+  const briefCard = (
+    <CampaignBriefCard
+      coverUrl={coverUrl}
+      editableCoverInputId="cover_photo"
+      brandName={brandName}
+      brandWebsite={brandWebsite}
+      brandLogoUrl={brandLogoUrl}
+      typeLabel={CAMPAIGN_TYPE_META[campaignType].label}
+      visibilityLabel={visibility !== "public" ? CAMPAIGN_VISIBILITY_META[visibility].label : undefined}
+      title={preview.title || "Your campaign title"}
+      location={preview.location}
+      description={preview.description ? truncateWords(plainText(preview.description), PREVIEW_DESCRIPTION_MAX_WORDS) : undefined}
+      deliverablesLabel={selectedFormats.length ? selectedFormats.join(", ") : "—"}
+      creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
+      payoutLabel={payoutLabel}
+      payoutTitle={isBarter ? "In exchange" : undefined}
+      timelineLabel={preview.startDate || preview.deadline ? fmtDateRange(preview.startDate, preview.deadline) : "—"}
+      platforms={selectedPlatforms}
+      eligibility={
+        hasEligibilityFilters
+          ? {
+              languages: preview.languages,
+              minEngagement: preview.minEngagement ? `${preview.minEngagement}%` : undefined,
+              audience:
+                [
+                  preview.audienceMinFemale ? `${preview.audienceMinFemale}%+ female` : null,
+                  audienceAgeBands.length ? audienceAgeBands.join("/") : null,
+                  preview.audienceLocations || null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || undefined,
+            }
+          : undefined
+      }
+      slotsLabel={`${slots || 1} of ${slots || 1} slots remaining`}
+      statusLabel={visibility === "private" ? "draft" : "applications open"}
+    />
+  );
+  // Everything the form knows so far, in the shape the creator-side details use.
+  const fullBrief: ChatCampaignBrief = {
+    title: preview.title || "Your campaign title",
+    category: (categoryChoice === "Other" ? categoryOther : categoryChoice) || null,
+    budget: null,
+    creatorSlots: Math.max(1, Math.round(Number(slots) || 1)),
+    platforms: selectedPlatforms,
+    followerTier: preview.followerTier || null,
+    executionMode: executionMode || null,
+    location: preview.location || null,
+    deliverablesSummary: selectedFormats.join(", ") || null,
+    applicationDeadline: preview.deadline || null,
+    campaignType,
+    barterOffer: isBarter ? barterOffer.trim() || null : null,
+    description: preview.description || null,
+    coverUrl,
+    startDate: preview.startDate || null,
+    visitLocation: visitLocation.trim() || null,
+    schedule:
+      scheduleMode === "single"
+        ? { mode: "single" }
+        : scheduleMode === "dates" && scheduleDates.some(Boolean)
+          ? { mode: "dates", dates: scheduleDates.filter(Boolean).sort() }
+          : scheduleMode === "weekly" && scheduleWeekdays.length
+            ? { mode: "weekly", weekdays: scheduleWeekdays }
+            : null,
+    visitSlots: visitSlots.filter((s) => s.from && s.to && s.from < s.to).map((s) => (scheduleMode === "weekly" ? s : { ...s, days: [] })),
+    languages: selectedLanguages,
+    minEngagement: preview.minEngagement ? Number(preview.minEngagement) : null,
+    minFollowers: preview.minFollowers ? Number(preview.minFollowers) : null,
+    maxFollowers: preview.maxFollowers ? Number(preview.maxFollowers) : null,
+    audienceLocations: selectedAudienceLocations,
+  };
 
-      <div className="cc-layout">
+  return (
+    <form
+      action={formAction}
+      className="card"
+      ref={formRef}
+      onInputCapture={(e) => {
+        // Fixing a field clears its red outline.
+        const field = (e.target as Element).closest(".cc-invalid");
+        if (field) {
+          field.classList.remove("cc-invalid");
+          field.removeAttribute("data-error");
+        }
+      }}
+      onChangeCapture={(e) => {
+        const field = (e.target as Element).closest(".cc-invalid");
+        if (field) {
+          field.classList.remove("cc-invalid");
+          field.removeAttribute("data-error");
+        }
+      }}
+    >
+      {errorToast && (
+        <div className="cc-error-toast" role="alert">
+          <Icon name="warning" size={14} /> {errorToast}
+        </div>
+      )}
+      {state?.error && (
+        <div className={state.topUpLocal ? "alert-banner info cc-topup" : "auth-error"} ref={errorRef}>
+          <span>{state.error}</span>
+          {state.topUpLocal && (
+            <>
+              <span className="text-sm">The payment opens in a new tab, so everything you filled in here stays. Come back and press Publish once it&apos;s done.</span>
+              <button type="button" className="btn btn-gold btn-sm" onClick={() => payShortfall(state.topUpLocal!)} disabled={payOpening}>
+                <Icon name="wallet" size={13} /> {payOpening ? "Opening payment…" : `Add ${currencySymbol.trim()} ${state.topUpLocal.toLocaleString()} to your wallet`}
+              </button>
+              {payError && <span className="cc-field-error">{payError}</span>}
+            </>
+          )}
+        </div>
+      )}
+
+      <div className={`cc-layout${previewHidden ? " preview-hidden" : ""}`}>
       <div className="cc-form-col">
       <div className="cc-stepper">
         {STEPS.map((s, i) => (
@@ -310,8 +566,8 @@ export function CreateCampaignForm({
           <label>
             Campaign Type <span className="req">*</span>
           </label>
-          <div className="radio-card-group">
-            {CAMPAIGN_TYPES.map((t) => (
+          <div className="radio-card-group is-two">
+            {OFFERED_CAMPAIGN_TYPES.map((t) => (
               <label className="radio-card" key={t}>
                 <input type="radio" name="campaign_type" value={t} checked={campaignType === t} onChange={() => setCampaignType(t)} />
                 <span className="rc-check">
@@ -329,16 +585,6 @@ export function CreateCampaignForm({
               </label>
             ))}
           </div>
-          <OtherDetailField
-            show={campaignType === "custom"}
-            name="custom_type_details"
-            label="Describe your custom campaign"
-            placeholder="What kind of collaboration is this, and what are the terms?"
-            rows={3}
-            maxLength={300}
-            defaultValue={""}
-            hint="Creators see this at the top of your brief."
-          />
         </div>
 
         <div className="form-section">
@@ -349,44 +595,39 @@ export function CreateCampaignForm({
             <h4>Add the key details about your campaign</h4>
           </div>
           <div className="field">
-            <PhotoField
-              label="Campaign Cover / Product Photo"
-              hint={`Banner must be exactly ${CAMPAIGN_BANNER_LABEL} (2:1) — PNG, JPG or WebP, up to 5MB. Shown whole on the brief cards creators see.`}
-              validateSize={bannerSizeError}
+            <BannerCropField
+              label="Campaign Banner / Product Photo"
               name="cover_photo"
               currentUrl={prefill?.coverUrl ?? null}
               removeName={prefill?.coverUrl ? "remove_cover" : undefined}
-              previewClassName="cover-preview"
               onPreviewChange={setCoverUrl}
             />
             {prefill?.coverUrl && <input type="hidden" name="existing_cover_url" value={prefill.coverUrl} />}
           </div>
-          <div className="input-row">
-            <div className="field">
-              <label htmlFor="title">
-                Campaign Title <span className="req">*</span>
-              </label>
-              <input id="title" name="title" type="text" placeholder="e.g. Autumn Staycation &amp; Culinary Showcase" defaultValue={prefill?.title} onChange={updatePreview("title")} required />
-            </div>
-            <div className="field">
-              <label htmlFor="description">
-                Campaign Brief / Description <span className="req">*</span>
-              </label>
-              <RichTextEditor
-                id="description"
-                name="description"
-                placeholder="What are you looking for from creators? Pick a template to start fast."
-                rows={6}
-                required
-                defaultValue={prefill?.description}
-                minWords={CAMPAIGN_DESCRIPTION_MIN_WORDS}
-                maxWords={CAMPAIGN_DESCRIPTION_MAX_WORDS}
-                templates={CAMPAIGN_BRIEF_TEMPLATES}
-                onValueChange={(v) => setPreview((p) => ({ ...p, description: v }))}
-              />
-            </div>
+          <div className="field">
+            <label htmlFor="title">
+              Campaign Title <span className="req">*</span>
+            </label>
+            <input id="title" name="title" type="text" placeholder="e.g. Autumn Staycation &amp; Culinary Showcase" defaultValue={prefill?.title} onChange={updatePreview("title")} required />
           </div>
-          <div className="input-row">
+          <div className="field">
+            <label htmlFor="description">
+              Campaign Brief / Description <span className="req">*</span>
+            </label>
+            <RichTextEditor
+              id="description"
+              name="description"
+              placeholder="What are you looking for from creators? Pick a template to start fast."
+              rows={6}
+              required
+              defaultValue={prefill?.description}
+              minWords={CAMPAIGN_DESCRIPTION_MIN_WORDS}
+              maxWords={CAMPAIGN_DESCRIPTION_MAX_WORDS}
+              templates={CAMPAIGN_BRIEF_TEMPLATES}
+              onValueChange={(v) => setPreview((p) => ({ ...p, description: v }))}
+            />
+          </div>
+          <div className="input-row cc-cat-loc">
             <div className="field">
               <label htmlFor="category">
                 Category / Niche <span className="req">*</span>
@@ -404,7 +645,7 @@ export function CreateCampaignForm({
                 <option value="" disabled>
                   Select a category
                 </option>
-                {CAMPAIGN_CATEGORIES.map((c) => (
+                {[...niches, "Other"].map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -434,6 +675,7 @@ export function CreateCampaignForm({
                   id="campaign-location"
                   defaultValue={prefill?.location}
                   defaultCountry={brandCountry}
+                  lockCountry
                   required
                   requireCity
                   onChange={(v) => setPreview((p) => ({ ...p, location: v }))}
@@ -446,10 +688,19 @@ export function CreateCampaignForm({
                   onChange={(e) => {
                     setRemoteAnywhere(e.target.checked);
                     setPreview((p) => ({ ...p, location: e.target.checked ? "Remote" : "" }));
+                    // Remote is online promotion: nobody visits, so On-site can't stay picked.
+                    if (e.target.checked && executionMode === "onsite") setExecutionMode("");
                   }}
                 />
                 Remote — open to creators anywhere
               </label>
+              <div className="hint">
+                {remoteAnywhere
+                  ? "Online promotion only: creators work from anywhere, so on-site visits are switched off."
+                  : brandCountry
+                    ? `Campaigns are posted in your registered country, ${countryName(brandCountry)}. Pick the state and city.`
+                    : "Pick the state and city."}
+              </div>
             </div>
           </div>
         </div>
@@ -457,11 +708,29 @@ export function CreateCampaignForm({
         <div className="form-section">
           <div className="form-section-title">
             <span className="section-kicker">
-              <Icon name="wallet" size={11} /> Budget &amp; Timeline
+              <Icon name="wallet" size={11} /> {isBarter ? "Barter Offer" : "Budget"}
             </span>
-            <h4>Set your budget and campaign duration</h4>
+            <h4>{isBarter ? "What creators get, and how many creators" : "Set your budget and how many creators"}</h4>
           </div>
           <div className="input-row">
+            {isBarter ? (
+              <div className="field">
+                <label htmlFor="barter_offer">
+                  What creators get in exchange <span className="req">*</span>
+                </label>
+                <textarea
+                  id="barter_offer"
+                  name="barter_offer"
+                  rows={3}
+                  maxLength={300}
+                  placeholder="e.g. A free dinner for two and a gift voucher"
+                  value={barterOffer}
+                  onChange={(e) => setBarterOffer(e.target.value)}
+                  required
+                />
+                <div className="hint">Barter has no payout: creators receive this product or service. Nothing is taken from your wallet.</div>
+              </div>
+            ) : (
             <div className="field">
               <label htmlFor="budget">
                 Total Campaign Budget ({currencySymbol.trim()}) <span className="req">*</span>
@@ -476,14 +745,10 @@ export function CreateCampaignForm({
                 onChange={(e) => setBudget(e.target.value)}
                 required
               />
-              <div className="hint">
-                {campaignType === "paid"
-                  ? brandFeePct > 0
-                    ? `Secured from your wallet when you post this brief, together with the ${brandFeePct}% platform fee${Number(budget) > 0 ? ` (${currencySymbol.trim()} ${(Math.round(Number(budget) * brandFeePct) / 100).toLocaleString()})` : ""}. The fee goes to BrandGills as each creator's work is completed.`
-                    : "Secured from your wallet balance when you post this brief."
-                  : "Estimated value of the barter offer."}
-              </div>
+              {/* Fees show only at checkout, never in the form. */}
+              <div className="hint">Secured from your wallet when you post this brief.</div>
             </div>
+            )}
             <div className="field">
               <label htmlFor="creator_slots">
                 Creator Slots Needed <span className="req">*</span>
@@ -498,37 +763,23 @@ export function CreateCampaignForm({
                 onChange={(e) => setSlots(e.target.value)}
                 required
               />
-              <div className="hint">{perCreator ? `Estimated payout per creator: ${currencySymbol}${perCreator.toLocaleString()}` : "Split evenly across slots by default."}</div>
+              <div className="hint">{isBarter ? "How many creators get this offer." : perCreator ? `Estimated payout per creator: ${currencySymbol}${perCreator.toLocaleString()}` : "Split evenly across slots by default."}</div>
             </div>
           </div>
-          <div className="input-row">
-            <div className="field">
-              <label htmlFor="follower_tier">
-                Follower Requirement <span className="req">*</span>
-              </label>
-              <select id="follower_tier" name="follower_tier" defaultValue={prefill?.followerTier ?? ""} onChange={updatePreview("followerTier")} required>
-                <option value="" disabled>
-                  Select a tier
+          <div className="field">
+            <label htmlFor="follower_tier">
+              Follower Requirement <span className="req">*</span>
+            </label>
+            <select id="follower_tier" name="follower_tier" defaultValue={prefill?.followerTier ?? ""} onChange={updatePreview("followerTier")} required>
+              <option value="" disabled>
+                Select a tier
+              </option>
+              {FOLLOWER_TIERS.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
                 </option>
-                {FOLLOWER_TIERS.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="start_date">
-                Start Date <span className="req">*</span>
-              </label>
-              <DatePicker id="start_date" name="start_date" onChange={(v) => setPreview((p) => ({ ...p, startDate: v }))} required />
-            </div>
-            <div className="field">
-              <label htmlFor="application_deadline">
-                Deadline <span className="req">*</span>
-              </label>
-              <DatePicker id="application_deadline" name="application_deadline" onChange={(v) => setPreview((p) => ({ ...p, deadline: v }))} required />
-            </div>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -610,7 +861,7 @@ export function CreateCampaignForm({
               Execution / Delivery Mode <span className="req">*</span>
             </label>
             <div className="radio-card-group">
-              {EXECUTION_MODES.map((m) => (
+              {EXECUTION_MODES.filter((m) => !(remoteAnywhere && m.value === "onsite")).map((m) => (
                 <label className="radio-card" key={m.value}>
                   <input
                     type="radio"
@@ -644,24 +895,195 @@ export function CreateCampaignForm({
                 <label htmlFor="visit_location">
                   Visit Location / Venue <span className="req">*</span>
                 </label>
-                <input id="visit_location" name="visit_location" type="text" placeholder="Store address or Google Maps link" required />
-              </div>
-              <div className="input-row">
-                <div className="field">
-                  <label htmlFor="visit_date">
-                    Visit Date <span className="req">*</span>
-                  </label>
-                  <DatePicker id="visit_date" name="visit_date" required />
-                </div>
-                <div className="field">
-                  <label htmlFor="visit_time">
-                    Visit Time <span className="req">*</span>
-                  </label>
-                  <input id="visit_time" name="visit_time" type="time" required />
-                </div>
+                <input
+                  id="visit_location"
+                  name="visit_location"
+                  type="text"
+                  placeholder="Store address or Google Maps link"
+                  value={visitLocation}
+                  onChange={(e) => setVisitLocation(e.target.value)}
+                  required
+                />
               </div>
             </div>
           )}
+        </div>
+
+        <div className="form-section">
+          <div className="form-section-title">
+            <span className="section-kicker">
+              <Icon name="calendar" size={11} /> Campaign Schedule
+            </span>
+            <h4>When the campaign starts, how often it runs{executionMode === "onsite" ? ", and when creators can visit" : ""}</h4>
+          </div>
+          <div className="field">
+            <label htmlFor="start_date">
+              Campaign Start Date <span className="req">*</span>
+            </label>
+            <DatePicker
+              id="start_date"
+              name="start_date"
+              value={preview.startDate}
+              min={today}
+              max={preview.deadline || undefined}
+              onChange={(v) => {
+                setPreview((p) => ({ ...p, startDate: v, deadline: p.deadline && v && p.deadline < v ? "" : p.deadline }));
+                setScheduleDates((list) => list.map((d) => (d && v && d < v ? "" : d)));
+              }}
+              required
+            />
+          </div>
+          <div className="field">
+            <label>
+              How does this campaign run? <span className="req">*</span>
+            </label>
+            <div className="radio-card-group">
+              {SCHEDULE_MODES.map((m) => (
+                <label className="radio-card" key={m.value}>
+                  <input type="radio" name="schedule_mode" value={m.value} checked={scheduleMode === m.value} onChange={() => chooseScheduleMode(m.value)} required />
+                  <div className="rc-row">
+                    <div className="rc-icon">
+                      <Icon name={SCHEDULE_ICON[m.value]} size={17} />
+                    </div>
+                    <div>
+                      <div className="rc-title">{m.label}</div>
+                      <div className="rc-sub">{m.sub}</div>
+                    </div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            {scheduleMode === "single" && (
+              <div className="hint">The campaign runs on the start date{preview.startDate ? ` (${fmtDate(preview.startDate)})` : ""}.</div>
+            )}
+            {scheduleMode === "dates" && (
+              <div className="format-detail-block">
+                <div className="fdb-title">Campaign dates</div>
+                <div className="cc-date-list">
+                  {scheduleDates.map((d, i) => (
+                    <div className="cc-date-item" key={i}>
+                      <DatePicker
+                        name="schedule_dates"
+                        value={d}
+                        onChange={(v) => setScheduleDates((list) => list.map((x, j) => (j === i ? v : x)))}
+                        min={preview.startDate ? later(preview.startDate, today) : today}
+                        max={preview.deadline || undefined}
+                        required={i === 0}
+                      />
+                      {scheduleDates.length > 1 && (
+                        <button type="button" className="icon-btn" aria-label="Remove this date" onClick={() => setScheduleDates((list) => list.filter((_, j) => j !== i))}>
+                          <Icon name="close" size={13} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {scheduleDates.length < MAX_SCHEDULE_DATES && (
+                  <button type="button" className="btn btn-secondary btn-sm mt-8" onClick={() => setScheduleDates((list) => [...list, ""])}>
+                    <Icon name="plus" size={12} /> Add a date
+                  </button>
+                )}
+                <div className="hint">Between the start date and the deliverable deadline.</div>
+              </div>
+            )}
+            {scheduleMode === "weekly" && (
+              <div className="format-detail-block">
+                <div className="fdb-title">Runs every week on</div>
+                <div className="chip-select">
+                  {WEEKDAYS.map((d) => (
+                    <label className="chip-opt" key={d}>
+                      <input type="checkbox" name="schedule_weekdays" value={d} checked={scheduleWeekdays.includes(d)} onChange={() => toggleScheduleWeekday(d)} />
+                      {d}
+                    </label>
+                  ))}
+                </div>
+                <div className="hint">Every week from the start date until the deliverable deadline.</div>
+              </div>
+            )}
+            {scheduleChecked && scheduleDateProblem && <div className="cc-field-error">{scheduleDateProblem}</div>}
+          </div>
+          {executionMode === "onsite" && (
+            <div className="field">
+              <label>
+                Available Timings for Visits <span className="req">*</span>
+              </label>
+              <div className="hint mb-8">
+                {scheduleMode === "weekly"
+                  ? "Pick the days and the hours someone is there to help, e.g. Mon to Thu, 12 pm to 7 pm. Add another time if some days are different."
+                  : scheduleMode === "dates"
+                    ? "The hours someone is there to help on each campaign date."
+                    : "The hours someone is there to help on the campaign day."}
+              </div>
+              <input type="hidden" name="visit_slots" value={JSON.stringify(visitSlots)} />
+              {visitSlots.map((s, i) => (
+                <div className="format-detail-block" key={i}>
+                  <div className="fdb-title">Visit time{visitSlots.length > 1 ? ` ${i + 1}` : ""}</div>
+                  {scheduleMode === "weekly" && (
+                    <div className="chip-select mb-8">
+                      {WEEKDAYS.map((d) => (
+                        <label className="chip-opt" key={d}>
+                          <input type="checkbox" checked={s.days.includes(d)} onChange={() => toggleVisitDay(i, d)} />
+                          {d}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <div className="input-row">
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`visit_from_${i}`}>
+                        From <span className="req">*</span>
+                      </label>
+                      <input id={`visit_from_${i}`} type="time" value={s.from} onChange={(e) => updateVisitSlot(i, { from: e.target.value })} required />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`visit_to_${i}`}>
+                        To <span className="req">*</span>
+                      </label>
+                      <input id={`visit_to_${i}`} type="time" value={s.to} onChange={(e) => updateVisitSlot(i, { to: e.target.value })} required />
+                    </div>
+                  </div>
+                  {s.from && s.to && s.to <= s.from && <div className="cc-field-error">The end time has to be after the start time.</div>}
+                  {scheduleMode === "weekly" && !s.days.length && scheduleChecked && <div className="cc-field-error">Pick at least one day.</div>}
+                  {visitSlots.length > 1 && (
+                    <button type="button" className="btn btn-secondary btn-sm mt-8" onClick={() => setVisitSlots((list) => list.filter((_, j) => j !== i))}>
+                      <Icon name="trash" size={12} /> Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+              {scheduleMode === "weekly" && visitSlots.length < MAX_VISIT_SLOTS && (
+                <button type="button" className="btn btn-secondary btn-sm mt-8" onClick={() => setVisitSlots((list) => [...list, { days: [], from: "", to: "" }])}>
+                  <Icon name="plus" size={12} /> Add another time
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="form-section">
+          <div className="form-section-title">
+            <span className="section-kicker">
+              <Icon name="clock" size={11} /> Deliverable Deadline
+            </span>
+            <h4>The date creators must deliver their content by</h4>
+          </div>
+          <div className="field">
+            <label htmlFor="application_deadline">
+              Deliverable Deadline <span className="req">*</span>
+            </label>
+            <DatePicker
+              id="application_deadline"
+              name="application_deadline"
+              value={preview.deadline}
+              min={preview.startDate ? later(preview.startDate, today) : today}
+              onChange={(v) => {
+                setPreview((p) => ({ ...p, deadline: v }));
+                setScheduleDates((list) => list.map((d) => (d && v && d > v ? "" : d)));
+              }}
+              required
+            />
+            <div className="hint">Content has to be delivered by this date. A weekly campaign runs until it.</div>
+          </div>
         </div>
       </div>
 
@@ -713,7 +1135,7 @@ export function CreateCampaignForm({
           <div className="field">
             <label htmlFor="audience_locations">Audience Locations</label>
             <LocationChips name="audience_locations" id="audience-locations" initial={selectedAudienceLocations} defaultCountry={brandCountry} addLabel="Add location" onChange={updateAudienceLocations} />
-            <div className="hint">Where the creator's audience should be. Pick a country, state or city and add it — as many as you need.</div>
+            <div className="hint">Where the creator&apos;s audience should be. Pick a country, state or city and add it — as many as you need.</div>
           </div>
         </div>
         <div className="field">
@@ -783,17 +1205,19 @@ export function CreateCampaignForm({
                 <b>{preview.category || "—"}</b>
               </div>
               <div>
-                <span>Budget</span>
-                <b>{budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
+                <span>{isBarter ? "In exchange" : "Budget"}</span>
+                <b>{isBarter ? barterOffer.trim() || "—" : budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
               </div>
               <div>
                 <span>Creator Slots</span>
                 <b>{slots || "—"}</b>
               </div>
-              <div>
-                <span>Payout / Creator</span>
-                <b>{perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}</b>
-              </div>
+              {!isBarter && (
+                <div>
+                  <span>Payout / Creator</span>
+                  <b>{perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}</b>
+                </div>
+              )}
               <div>
                 <span>Platforms</span>
                 <b>{selectedPlatforms.join(", ") || "—"}</b>
@@ -932,8 +1356,8 @@ export function CreateCampaignForm({
         </p>
         <div className="cc-review-list mb-16">
           <div>
-            <span>Budget</span>
-            <b>{budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
+            <span>{isBarter ? "In exchange" : "Budget"}</span>
+            <b>{isBarter ? barterOffer.trim() || "—" : budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
           </div>
           <div>
             <span>Creator Slots</span>
@@ -962,51 +1386,61 @@ export function CreateCampaignForm({
         </div>
       </Modal>
 
-      <div className="cc-preview-col">
-      <div className="cc-live-preview">
-        <div className="cc-live-preview-label">
-          <Icon name="eye" size={13} /> Live Preview — this is what creators will see
+      {previewHidden ? (
+        <button type="button" className="cc-preview-collapsed" onClick={() => setPreviewHidden(false)} title="Show the live preview">
+          <Icon name="eye" size={15} />
+          <span>Show Preview</span>
+        </button>
+      ) : (
+        <div className="cc-preview-col">
+          <div className="cc-live-preview">
+            <div className="cc-live-preview-head">
+              <div className="cc-live-preview-label" title="This is what creators will see">
+                <Icon name="eye" size={13} /> Live Preview
+              </div>
+              <div className="cc-live-preview-tools">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFullPreview(true)}>
+                  <Icon name="zoomIn" size={13} /> Full Page
+                </button>
+                <button type="button" className="icon-btn" onClick={() => setPreviewHidden(true)} title="Hide the preview" aria-label="Hide the preview">
+                  <Icon name="chevronRight" size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="cc-live-preview-card">{briefCard}</div>
+          </div>
         </div>
-        <div className="cc-live-preview-card">
-          <CampaignBriefCard
-            coverUrl={coverUrl}
-            editableCoverInputId="cover_photo"
-            brandName={brandName}
-            brandWebsite={brandWebsite}
-            brandLogoUrl={brandLogoUrl}
-            typeLabel={CAMPAIGN_TYPE_META[campaignType].label}
-            visibilityLabel={visibility !== "public" ? CAMPAIGN_VISIBILITY_META[visibility].label : undefined}
-            title={preview.title || "Your campaign title"}
-            location={preview.location}
-            description={preview.description ? truncateWords(plainText(preview.description), PREVIEW_DESCRIPTION_MAX_WORDS) : undefined}
-            deliverablesLabel={selectedFormats.length ? selectedFormats.join(", ") : "—"}
-            creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
-            payoutLabel={perCreator ? `${currencySymbol.trim()} ${perCreator.toLocaleString()}` : "—"}
-            timelineLabel={preview.startDate || preview.deadline ? fmtDateRange(preview.startDate, preview.deadline) : "—"}
-            platforms={selectedPlatforms}
-            eligibility={
-              hasEligibilityFilters
-                ? {
-                    languages: preview.languages,
-                    minEngagement: preview.minEngagement ? `${preview.minEngagement}%` : undefined,
-                    audience:
-                      [
-                        preview.audienceMinFemale ? `${preview.audienceMinFemale}%+ female` : null,
-                        audienceAgeBands.length ? audienceAgeBands.join("/") : null,
-                        preview.audienceLocations || null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || undefined,
-                  }
-                : undefined
-            }
-            slotsLabel={`${slots || 1} of ${slots || 1} slots remaining`}
-            statusLabel={visibility === "private" ? "draft" : "applications open"}
-          />
+      )}
+      </div>
+
+      {fullPreview && (
+        <div className="cc-full-preview" role="dialog" aria-modal="true" aria-label="Full page preview">
+          <div className="cc-full-preview-bar">
+            <div>
+              <div className="cc-full-preview-kicker">
+                <Icon name="eye" size={13} /> Full Page Preview
+              </div>
+              <div className="text-sm text-muted">How creators see your campaign: the card in Find Collaborations, then the full details.</div>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFullPreview(false)}>
+              <Icon name="close" size={13} /> Close Preview
+            </button>
+          </div>
+          <div className="cc-full-preview-body">
+            <div className="cc-full-preview-card">{briefCard}</div>
+            <div className="card cc-full-preview-doc">
+              <CampaignDetailsDoc
+                brief={fullBrief}
+                brandName={brandName}
+                amount={null}
+                amountLabel={payoutLabel}
+                deadline={preview.deadline || null}
+                country={brandCountry ?? null}
+              />
+            </div>
+          </div>
         </div>
-      </div>
-      </div>
-      </div>
+      )}
     </form>
   );
 }

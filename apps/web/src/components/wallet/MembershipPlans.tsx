@@ -1,19 +1,16 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { PayButton } from "@/components/wallet/PayButton";
 import { subscribeMembership, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { previewCoupon, type CouponPreview, type PlanOffer } from "@/lib/actions/coupons";
 import type { MembershipPlan } from "@brandgills/shared";
 
 const NOT_INCLUDED = /^Not included:\s*/i;
 
-function PlanCard({ plan, country, isCurrent, payments, highlights, couponCode, offer }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; payments?: { enabled: boolean; test: boolean }; highlights: string[]; couponCode?: string; offer?: PlanOffer }) {
-  // The coupon only travels with the order when it works for this plan; the server checks it again.
-  const applied = offer?.ok ? couponCode : undefined;
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.id, applied), undefined);
+function PlanCard({ plan, country, isCurrent, actionLabel, payments, highlights }: { plan: MembershipPlan; country: string | null; isCurrent: boolean; actionLabel: string; payments?: { enabled: boolean; test: boolean }; highlights: string[] }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.id, undefined), undefined);
 
   // What the plan includes: the admin's own lines first, then the quantity
   // caps and access perks worked out from the plan's access rules.
@@ -28,16 +25,9 @@ function PlanCard({ plan, country, isCurrent, payments, highlights, couponCode, 
         {isCurrent && <span className="mp-badge">Current plan</span>}
       </div>
       <div className="mp-price">
-        {offer?.ok && <s className="mp-was">{fmtCurrencyLocalized(Number(plan.price_inr), country)}</s>}
-        <b>{fmtCurrencyLocalized(offer?.ok ? offer.finalInr : Number(plan.price_inr), country)}</b>
+        <b>{fmtCurrencyLocalized(Number(plan.price_inr), country)}</b>
         <span>/ {plan.duration_days} days</span>
       </div>
-      {offer?.ok && (
-        <div className="mp-coupon-line">
-          <Icon name="check" size={13} /> Coupon {couponCode}: you save {fmtCurrencyLocalized(offer.discountInr, country)}
-        </div>
-      )}
-      {offer && !offer.ok && <div className="mp-coupon-line off">{offer.error}</div>}
       {plan.credits_included > 0 && (
         <div className="mp-credits">
           <Icon name="ai" size={14} /> {plan.credits_included.toLocaleString("en-IN")} credits included
@@ -69,11 +59,11 @@ function PlanCard({ plan, country, isCurrent, payments, highlights, couponCode, 
         {state?.error && <div className="auth-error mb-8">{state.error}</div>}
         {state?.success && <div className="mp-ok">{state.success}</div>}
         {payments?.enabled && Number(plan.price_inr) > 0 ? (
-          <PayButton purpose="membership" reference={plan.id} coupon={applied} label={isCurrent ? "Renew plan" : "Choose plan"} />
+          <PayButton purpose="membership" reference={plan.id} label={actionLabel} />
         ) : (
           <form action={formAction}>
             <button type="submit" className="btn btn-gold btn-block" disabled={pending}>
-              {pending ? "Activating…" : isCurrent ? "Renew plan" : "Choose plan"}
+              {pending ? "Activating…" : actionLabel}
             </button>
           </form>
         )}
@@ -102,25 +92,16 @@ export function MembershipPlans({
   daysLeft: number | null;
 }) {
   const active = !!currentPlan && daysLeft !== null;
-  // A coupon code the member typed, checked against every plan so each card can show its own price.
-  const [code, setCode] = useState("");
-  const [coupon, setCoupon] = useState<Extract<CouponPreview, { ok: true }> | null>(null);
-  const [couponError, setCouponError] = useState("");
-  const [checking, startChecking] = useTransition();
-
-  function applyCoupon() {
-    setCouponError("");
-    startChecking(async () => {
-      const res = await previewCoupon(code);
-      if (res.ok) setCoupon(res);
-      else {
-        setCoupon(null);
-        setCouponError(res.error);
-      }
-    });
-  }
 
   if (plans.length === 0) return null;
+
+  const current = active ? plans.find((p) => p.name === currentPlan) : undefined;
+  /** What choosing this plan does for this member. */
+  const actionFor = (plan: MembershipPlan) => {
+    if (!active) return "Choose plan";
+    if (plan.name === currentPlan) return "Renew plan";
+    return current && Number(plan.price_inr) <= Number(current.price_inr) ? "Switch to this plan" : "Upgrade membership";
+  };
 
   return (
     <section className="mp-section">
@@ -136,46 +117,9 @@ export function MembershipPlans({
         )}
       </div>
       {active && daysLeft! <= 7 && <p className="text-sm mb-12">Your membership expires soon — renew to keep your benefits.</p>}
-      <div className="mp-coupon">
-        {coupon ? (
-          <div className="mp-coupon-on">
-            <Icon name="checkCircle" size={16} />
-            <span>
-              Coupon <b>{coupon.code}</b> applied{coupon.description ? ` · ${coupon.description}` : ""}. See the lower prices below.
-            </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setCoupon(null);
-                setCode("");
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ) : (
-          <form
-            className="mp-coupon-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              applyCoupon();
-            }}
-          >
-            <label htmlFor="mp_coupon">Have a coupon code?</label>
-            <div>
-              <input id="mp_coupon" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24))} placeholder="Enter code" autoComplete="off" spellCheck={false} />
-              <button type="submit" className="btn btn-secondary" disabled={checking || code.length < 3}>
-                {checking ? "Checking…" : "Apply"}
-              </button>
-            </div>
-            {couponError && <div className="mp-coupon-err">{couponError}</div>}
-          </form>
-        )}
-      </div>
       <div className="mp-grid">
         {plans.map((p) => (
-          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} payments={payments} highlights={highlights[p.id] ?? []} couponCode={coupon?.code} offer={coupon?.plans[p.id]} />
+          <PlanCard key={p.id} plan={p} country={country} isCurrent={active && p.name === currentPlan} actionLabel={actionFor(p)} payments={payments} highlights={highlights[p.id] ?? []} />
         ))}
       </div>
       <p className="mp-note">

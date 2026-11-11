@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminCanAccess, businessTypeOf, dashboardPathFor, workspaceRoleAtLeast, type AccountType, type Profile, type WorkspaceRole } from "@brandgills/shared";
 import { toAgencyPath, toBrandPath } from "@/lib/portal-path";
+import { hiddenAiMarketingRedirect } from "@/lib/ai-marketing";
 import { BRAND_MEMBERSHIP_PATH, CREATOR_MEMBERSHIP_PATH, brandNeedsMembership, creatorNeedsMembership, isBrandGeneralPath, isCreatorGeneralPath } from "@/lib/brand-membership";
 import { FIRST_LOGIN_PATH, mustChangePassword } from "@/lib/first-login";
 import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, isGateAllowedPath, VERIFICATION_PATH } from "@/lib/creator-gate";
@@ -33,6 +34,7 @@ export interface WorkspaceActor {
 const MEMBER_PATH_MIN: [string, WorkspaceRole][] = [
   ["/brand/team", "admin"],
   ["/brand/wallet", "admin"],
+  ["/brand/credits", "admin"],
   ["/brand/payments", "admin"],
   ["/brand/profile/edit", "admin"],
   ["/brand/clients", "owner"],
@@ -145,6 +147,15 @@ export async function updateSession(request: NextRequest) {
         // An old /brand/… link: show it at the agency address.
         const url = request.nextUrl.clone();
         url.pathname = toAgencyPath(publicPath);
+        return NextResponse.redirect(url);
+      }
+
+      // AI Marketing isn't open yet: its pages lead to the one Launching soon page.
+      const soonPath = hiddenAiMarketingRedirect(pathname);
+      if (soonPath) {
+        const url = request.nextUrl.clone();
+        url.pathname = out(soonPath);
+        url.search = "";
         return NextResponse.redirect(url);
       }
 

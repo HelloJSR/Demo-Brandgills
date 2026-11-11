@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { notificationLink } from "@/lib/notification-links";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
@@ -38,6 +39,8 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
     title: n.title,
     sub: n.sub,
     unread: n.unread,
+    // Only an invitation has its own place; the rest open their category's page.
+    link: notificationLink(n.title, null),
     time: new Date(n.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
   }));
 
@@ -51,7 +54,8 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
     chat: chatUnread,
     agreements: pendingSignatures,
     deliverables: deliverablesNeedingRevision,
-    collaborations: pendingInvites ?? 0,
+    // A waiting invitation is answered under Find Collaborations → Requests.
+    campaigns: pendingInvites ?? 0,
   };
 
   return (

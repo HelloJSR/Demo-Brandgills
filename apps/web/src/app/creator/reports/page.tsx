@@ -1,4 +1,7 @@
+import "../../reports.css";
 import Link from "next/link";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { BarChart, Donut } from "@/components/reports/Charts";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorReport, type ReportCollab } from "@/lib/creator-reports";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,7 +24,7 @@ const STAGE_LABEL: Record<string, string> = {
   application: "Applied",
   negotiation: "Negotiation",
   agreement: "Agreement",
-  scheduling: "Scheduling",
+  scheduling: "Awaiting Payment",
   escrow_funded: "Funds secured",
   content_creation: "Creating content",
   content_submission: "Submitted",
@@ -50,6 +53,18 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
     supabase.from("creator_profiles").select("avatar_url").eq("profile_id", profile.id).maybeSingle(),
   ]);
   const money = (n: number) => fmtCurrencyLocalized(n, profile.country);
+  // Brands opening this creator's profile (from Find Creators), only the dates.
+  let viewsQuery = createAdminClient().from("brand_creator_lists").select("updated_at").eq("creator_id", profile.id).eq("list", "viewed").limit(5000);
+  if (bounds.fromIso) viewsQuery = viewsQuery.gte("updated_at", bounds.fromIso);
+  if (bounds.toIso) viewsQuery = viewsQuery.lt("updated_at", bounds.toIso);
+  const { data: viewRows } = await viewsQuery;
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const viewsByDay = WEEKDAYS.map((_, i) => (viewRows ?? []).filter((v) => new Date(v.updated_at as string).getDay() === i).length);
+  const busiestView = viewsByDay.some((n) => n > 0) ? viewsByDay.indexOf(Math.max(...viewsByDay)) : -1;
+  const earnedByPlatform = [...r.collabs.reduce((m, c) => m.set(c.platform || "Not set", (m.get(c.platform || "Not set") ?? 0) + c.earned), new Map<string, number>())]
+    .map(([label, value]) => ({ label, value }))
+    .sort((x, y) => y.value - x.value);
+  const repeatBrands = new Set(r.collabs.map((c) => c.brandId).filter((id, i, all) => all.indexOf(id) !== i)).size;
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
 
   // Profile health banner: five 0–100 areas from the creator's own data; the ring is their average.
@@ -92,7 +107,7 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
           <DateRangeFilter basePath="/creator/reports" range={range} from={sp.from} to={sp.to} />
           <ExportCsvButton
             filename="my-collaborations-report.csv"
-            headers={["Brand", "Campaign", "Platform", "Stage", "Agreed amount", "Earned (net)", "Platform fee", "Deliverables approved", "On time", "Started", "Paid"]}
+            headers={["Brand", "Campaign", "Platform", "Stage", "Agreed amount", "Earned", "Deliverables approved", "On time", "Started", "Paid"]}
             rows={r.collabs.map((c) => [
               c.brandName,
               c.campaignTitle ?? "",
@@ -100,7 +115,6 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
               STAGE_LABEL[c.stage] ?? c.stage,
               money(c.amount),
               money(c.earned),
-              money(c.fee),
               `${c.deliverablesApproved}/${c.deliverablesTotal}`,
               c.onTime,
               fmtDate(c.createdAt),
@@ -121,7 +135,7 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
       </div>
       <div className="grid grid-4 mb-16">
         <MetricCard label="Average rating" value={r.rating.avg != null ? `${r.rating.avg} ★` : "—"} icon="star" note={`${r.rating.count} review${r.rating.count === 1 ? "" : "s"}`} />
-        <MetricCard label="Platform fees" value={money(r.totalFees)} icon="dirham" note="Deducted at payout" />
+        <MetricCard label="Active now" value={r.active} icon="collab" note="Collaborations in progress" />
         <MetricCard label="Withdrawn" value={money(r.withdrawn)} icon="trendUp" />
         <MetricCard label="Pending applications" value={r.applications.pending} icon="users" note={`${r.applications.rejected} not selected`} />
       </div>
@@ -133,6 +147,22 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
           format={(n) => money(localToInr(n, profile.country))}
         />
         <AudienceChart data={r.followersByWeek} />
+      </div>
+
+      <div className="rp-scope rp-grid">
+        <div className="card rp-card">
+          <h3>Brands viewing your profile</h3>
+          <p>
+            {(viewRows ?? []).length} profile view{(viewRows ?? []).length === 1 ? "" : "s"} by brands
+            {busiestView >= 0 ? <>, most on <b>{WEEKDAYS[busiestView]}</b>.</> : "."} {repeatBrands > 0 ? `${repeatBrands} brand${repeatBrands === 1 ? "" : "s"} worked with you more than once.` : ""}
+          </p>
+          <BarChart labels={WEEKDAYS} values={viewsByDay} highlight={busiestView} />
+        </div>
+        <div className="card rp-card">
+          <h3>Earnings by platform</h3>
+          <p>Where your income comes from.</p>
+          <Donut parts={earnedByPlatform} money={money} />
+        </div>
       </div>
 
       <div className="card mb-16">
@@ -187,8 +217,7 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
                   <DetailList
                     items={[
                       { label: "Agreed amount", value: money(c.amount) },
-                      { label: "Paid to you (net)", value: c.earned ? money(c.earned) : "Not paid yet" },
-                      { label: "Platform fee", value: c.fee ? money(c.fee) : null },
+                      { label: "Paid to you", value: c.earned ? money(c.earned) : "Not paid yet" },
                       { label: "Paid on", value: c.paidAt ? fmtDate(c.paidAt) : null },
                     ]}
                   />
@@ -237,8 +266,7 @@ export default async function CreatorReportsPage({ searchParams }: { searchParam
                       items={[
                         { label: "Collaborations", value: String(b.collabs) },
                         { label: "Completed", value: String(b.completed) },
-                        { label: "Earned (net)", value: money(b.earned) },
-                        { label: "Platform fees", value: money(b.fees) },
+                        { label: "Earned", value: money(b.earned) },
                       ]}
                     />
                   </DetailSection>

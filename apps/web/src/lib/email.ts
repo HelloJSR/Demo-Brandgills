@@ -18,10 +18,12 @@ import { EMAIL_BADGE_CID, EMAIL_BADGE_PNG_BASE64, EMAIL_LOGO_CID, EMAIL_LOGO_DAR
 export type EmailSender = "marketing" | "general" | "billing";
 
 const SENDERS: Record<EmailSender, { env: string; passEnv: string; from: string }> = {
-  marketing: { env: "EMAIL_FROM_MARKETING", passEnv: "SMTP_PASS_NOREPLY", from: "BrandGills <noreply@brandgills.ai>" },
-  general: { env: "EMAIL_FROM_GENERAL", passEnv: "SMTP_PASS_INFO", from: "BrandGills <info@brandgills.ai>" },
-  billing: { env: "EMAIL_FROM_BILLING", passEnv: "SMTP_PASS_INVOICE", from: "BrandGills Billing <invoice@brandgills.ai>" },
+  marketing: { env: "EMAIL_FROM_MARKETING", passEnv: "SMTP_PASS_NOREPLY", from: "BrandGills AI <noreply@brandgills.ai>" },
+  general: { env: "EMAIL_FROM_GENERAL", passEnv: "SMTP_PASS_INFO", from: "BrandGills AI <info@brandgills.ai>" },
+  billing: { env: "EMAIL_FROM_BILLING", passEnv: "SMTP_PASS_INVOICE", from: "BrandGills AI Billing <invoice@brandgills.ai>" },
 };
+/** The name people see on BrandGills mail, whatever name an address is configured with. */
+const SENDER_NAME: Record<EmailSender, string> = { marketing: "BrandGills AI", general: "BrandGills AI", billing: "BrandGills AI Billing" };
 /** Replies to marketing mail go to a mailbox someone reads. */
 const REPLY_TO: Record<EmailSender, EmailSender> = { marketing: "general", general: "general", billing: "billing" };
 
@@ -85,7 +87,7 @@ export async function sendEmail(to: string, subject: string, text: string, html?
   const configured = senderFor(mailbox);
   const address = addressOf(configured);
   const fromName = options.fromName?.replace(/["<>\r\n]/g, "").trim();
-  const from = fromName ? `${fromName} <${address}>` : configured;
+  const from = `${fromName || SENDER_NAME[kind]} <${address}>`;
   const replyTo = options.replyTo || addressOf(senderFor(REPLY_TO[kind]));
 
   try {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
-import { unlockCreator, setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
+import { setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
 import { payForClientFeature } from "@/lib/actions/features";
 import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/CompareCreators";
 import { fmtNumber } from "@/lib/format";
@@ -53,29 +53,16 @@ function StartingRate({ price, country }: { price: number | null; country: strin
   return <span>{fmtCurrencyLocalized(price, country)}</span>;
 }
 
-function UnlockButton({ creatorId, cost, size = "", block = false }: { creatorId: string; cost: number; size?: string; block?: boolean }) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
+// Stats, rates and past work are open to every brand; only who the creator is stays locked.
+function ViewProfileLink({ creatorId, block = false, onView }: { creatorId: string; block?: boolean; onView: () => void }) {
   return (
-    <div style={{ position: "relative" }}>
-      <button
-        type="button"
-        className={`btn btn-secondary ${size}${block ? " btn-block" : ""}`}
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            const result = await unlockCreator(creatorId);
-            if (result?.error) setError(result.error);
-          })
-        }
-      >
-        <Icon name="lock" size={13} /> Unlock ({cost > 0 ? `${cost} Cr` : "Free"})
-      </button>
-      {error && <div className="unlock-error">{error}</div>}
-    </div>
+    <Link href={`/brand/discovery/${creatorId}`} className={`btn btn-secondary btn-sm${block ? " btn-block" : ""}`} onClick={onView}>
+      <Icon name="eye" size={13} /> View Profile
+    </Link>
   );
 }
+
+const offerHref = (c: DiscoveryCreator) => `/brand/collaborations/new?${c.unlocked ? `creator=${c.username ?? ""}` : `to=${c.id}`}`;
 
 function ShortlistButton({ active, onToggle }: { active: boolean; onToggle: () => void }) {
   return (
@@ -101,14 +88,12 @@ function ShortlistIconButton({ active, onToggle }: { active: boolean; onToggle: 
 function RecommendedCard({
   c,
   country,
-  unlockCost,
   shortlisted,
   onToggleShortlist,
   onView,
 }: {
   c: RecommendedCreator;
   country: string | null;
-  unlockCost: number;
   shortlisted: boolean;
   onToggleShortlist: () => void;
   onView: () => void;
@@ -151,13 +136,7 @@ function RecommendedCard({
       </div>
       <div className="cdc-actions">
         <ShortlistButton active={shortlisted} onToggle={onToggleShortlist} />
-        {c.unlocked ? (
-          <Link href={`/brand/discovery/${c.id}`} className="btn btn-black btn-sm" onClick={onView}>
-            View Profile
-          </Link>
-        ) : (
-          <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" />
-        )}
+        <ViewProfileLink creatorId={c.id} onView={onView} />
       </div>
     </div>
   );
@@ -166,7 +145,6 @@ function RecommendedCard({
 export function CreatorDiscoveryGrid({
   creators,
   country,
-  unlockCost,
   initialShortlist = [],
   initialRecent = [],
   trending = {},
@@ -174,7 +152,6 @@ export function CreatorDiscoveryGrid({
 }: {
   creators: DiscoveryCreator[];
   country: string | null;
-  unlockCost: number;
   initialShortlist?: string[];
   initialRecent?: string[];
   trending?: Record<string, number>;
@@ -324,7 +301,7 @@ export function CreatorDiscoveryGrid({
                     {c.full_name || "Creator"}
                     {c.verified && <VerifiedBadge size={15} title="Verified creator" />}
                   </div>
-                  <div className="cdc-handle">{c.unlocked ? handle(c.username) : "•••••••• (Unlock Handle)"}</div>
+                  <div className="cdc-handle">{c.unlocked ? handle(c.username) : "@••••••••"}</div>
                   <div className="cdc-sub">
                     {subLine(c.primaryPlatform, c.location) || "—"}
                   </div>
@@ -361,14 +338,8 @@ export function CreatorDiscoveryGrid({
                   </div>
                 </div>
                 <div className="cdc-actions">
-                  {c.unlocked ? (
-                    <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm" onClick={() => recordView(c.id)}>
-                      <Icon name="eye" size={13} /> Profile
-                    </Link>
-                  ) : (
-                    <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" />
-                  )}
-                  <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
+                  <ViewProfileLink creatorId={c.id} onView={() => recordView(c.id)} />
+                  <Link href={offerHref(c)} className="btn btn-gold btn-sm">
                     <Icon name="send" size={13} /> Send Offer
                   </Link>
                 </div>
@@ -408,7 +379,7 @@ export function CreatorDiscoveryGrid({
                           {c.full_name || "Creator"}
                           {c.verified && <VerifiedBadge size={13} title="Verified creator" />}
                         </div>
-                        <div className="cdc-handle sm">{c.unlocked ? handle(c.username) : "(Locked)"}</div>
+                        <div className="cdc-handle sm">{c.unlocked ? handle(c.username) : "@••••••••"}</div>
                       </div>
                     </div>
                   </td>
@@ -422,14 +393,8 @@ export function CreatorDiscoveryGrid({
                   <td>
                     <div className="cdc-actions">
                       <CompareToggle active={compareIds.includes(c.id)} disabled={compareIds.length >= MAX_COMPARE} onToggle={() => toggleCompare(c.id)} />
-                      {c.unlocked ? (
-                        <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm" onClick={() => recordView(c.id)}>
-                          View Full Profile
-                        </Link>
-                      ) : (
-                        <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" />
-                      )}
-                      <Link href={`/brand/collaborations/new${c.unlocked ? `?creator=${c.username}` : ""}`} className="btn btn-gold btn-sm">
+                      <ViewProfileLink creatorId={c.id} onView={() => recordView(c.id)} />
+                      <Link href={offerHref(c)} className="btn btn-gold btn-sm">
                         Send Offer
                       </Link>
                     </div>
@@ -460,13 +425,7 @@ export function CreatorDiscoveryGrid({
             <div className="cdc-rate">
               <StartingRate price={c.price_from} country={country} />
             </div>
-            {c.unlocked ? (
-              <Link href={`/brand/discovery/${c.id}`} className="btn btn-success btn-sm btn-block" onClick={() => recordView(c.id)}>
-                Full Profile
-              </Link>
-            ) : (
-              <UnlockButton cost={unlockCost} creatorId={c.id} size="btn-sm" block />
-            )}
+            <ViewProfileLink creatorId={c.id} block onView={() => recordView(c.id)} />
           </div>
         ))}
       </div>
@@ -592,7 +551,6 @@ export function CreatorDiscoveryGrid({
                     key={c.id}
                     c={c}
                     country={country}
-                    unlockCost={unlockCost}
                     shortlisted={shortlisted.has(c.id)}
                     onToggleShortlist={() => toggleShortlist(c.id)}
                     onView={() => recordView(c.id)}

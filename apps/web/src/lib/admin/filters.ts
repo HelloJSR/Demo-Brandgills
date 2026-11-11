@@ -1,9 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeSearch } from "@/lib/admin/data";
-import { fromAdmin } from "@/lib/format";
 
 // Shared helpers for the admin list filters: find people by name, and turn
-// min / max amounts typed in the admin currency into stored (INR) values.
+// min / max amounts typed in the currency on show into stored (INR) values.
 
 /** An id that matches nothing — makes an `in` filter return no rows when a search finds nobody. */
 export const NO_MATCH = "00000000-0000-0000-0000-000000000000";
@@ -31,8 +30,8 @@ export async function collabIdsForProfiles(profileIds: string[]): Promise<string
   return ids.length ? ids : [NO_MATCH];
 }
 
-/** An amount typed in the admin currency, as stored INR (null when blank or invalid). */
-export function amountParam(raw: string | undefined): number | null {
+/** An amount typed in the currency on show, as stored INR (null when blank or invalid). */
+export function amountParam(raw: string | undefined, fromAdmin: (amount: number) => number): number | null {
   if (!raw?.trim()) return null;
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? fromAdmin(n) : null;

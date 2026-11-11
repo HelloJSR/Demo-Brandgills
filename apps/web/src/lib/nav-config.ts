@@ -10,6 +10,8 @@ export interface NavSubItem {
   /** …or open a page of its own. */
   href?: string;
 }
+import { AI_MARKETING_LIVE } from "@/lib/ai-marketing";
+
 export interface NavItem {
   id: string;
   label: string;
@@ -28,8 +30,10 @@ export interface NavSection {
 // single Dashboard entry until their phases land — matches the actual set of
 // routes that exist today rather than linking to screens that don't.
 export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
+  // Order agreed with the owner (Nov 2026): Overview, the work, Events, Plans, Finance,
+  // AI Marketing, Profile, then Notifications / How to use / Help on their own.
   creator: [
-    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/creator/dashboard" }] },
+    { section: "", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/creator/dashboard" }] },
     {
       section: "Opportunities",
       items: [
@@ -38,7 +42,37 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "chat", label: "Chat & Negotiation", icon: "chatDouble", href: "/creator/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/creator/agreements" },
         { id: "deliverables", label: "Deliverables", icon: "upload", href: "/creator/deliverables" },
-        { id: "calendar", label: "Events", icon: "calendar", href: "/creator/calendar" },
+      ],
+    },
+    { section: "", items: [{ id: "calendar", label: "Events", icon: "calendar", href: "/creator/calendar" }] },
+    {
+      section: "Plans",
+      items: [
+        { id: "creatorMembership", label: "My Subscription", icon: "loyalty", href: "/creator/membership" },
+        { id: "credits", label: "My Credits", icon: "ai", href: "/creator/credits" },
+      ],
+    },
+    {
+      section: "Finance",
+      items: [
+        { id: "wallet", label: "Wallet", icon: "wallet", href: "/creator/wallet" },
+        { id: "earnings", label: "My Earnings", icon: "coin", href: "/creator/earnings" },
+        { id: "billing", label: "Billing", icon: "list", href: "/creator/billing" },
+        { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
+      ],
+    },
+    AI_MARKETING_LIVE
+      ? {
+          section: "AI Marketing",
+          items: [{ id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/creator/ai-studio", tag: "Soon" }],
+        }
+      : { section: "", items: [{ id: "aiMarketing", label: "AI Marketing", icon: "ai", href: "/creator/ai-marketing", tag: "Launching soon" }] },
+    {
+      section: "",
+      items: [
+        { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
+        { id: "learn", label: "How to use", icon: "video", href: "/creator/learn" },
+        { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
       ],
     },
     {
@@ -54,47 +88,17 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "portfolio", label: "Portfolio", icon: "image", href: "/creator/portfolio" },
         { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
         { id: "verification", label: "Verification", icon: "shield", href: "/creator/verification" },
-      ],
-    },
-    {
-      section: "AI Marketing",
-      items: [
-        { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/creator/ai-studio", tag: "Soon" },
         { id: "social", label: "Social Accounts", icon: "social", href: "/creator/social" },
-      ],
-    },
-    {
-      section: "Finance",
-      items: [
-        { id: "creatorMembership", label: "Membership", icon: "loyalty", href: "/creator/membership" },
-        { id: "wallet", label: "Wallet, Credits & Membership", icon: "wallet", href: "/creator/wallet" },
-        { id: "billing", label: "Billing", icon: "list", href: "/creator/billing" },
-        { id: "reports", label: "Reports", icon: "reports", href: "/creator/reports" },
-      ],
-    },
-    {
-      section: "",
-      items: [
-        { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
-        { id: "learn", label: "Learn", icon: "video", href: "/creator/learn" },
-        { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
       ],
     },
   ],
   brand: [
-    { section: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/brand/dashboard" }] },
-    {
-      section: "Profile",
-      items: [
-        { id: "brandProfile", label: "Brand Profile", icon: "building", href: "/brand/profile" },
-        { id: "brandVerification", label: "Verification", icon: "shield", href: "/brand/verification" },
-      ],
-    },
+    { section: "", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/brand/dashboard" }] },
     {
       section: "Campaigns",
       items: [
         { id: "campaignBriefs", label: "Create Campaign", icon: "campaigns", href: "/brand/campaigns" },
-        { id: "creatorDiscovery", label: "Creator Discovery", icon: "discovery", href: "/brand/discovery" },
+        { id: "creatorDiscovery", label: "Find Creators", icon: "discovery", href: "/brand/discovery" },
         { id: "campaignApplications", label: "Creators Applications", icon: "users", href: "/brand/campaigns/applications" },
       ],
     },
@@ -102,40 +106,54 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Collaborations",
       items: [
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/brand/collaborations" },
-        { id: "inviteCreator", label: "Invite a Creator", icon: "plus", href: "/brand/collaborations/new" },
         { id: "chat", label: "Chat & Negotiation", icon: "chatDouble", href: "/brand/chat" },
         { id: "agreements", label: "Agreements", icon: "agreement", href: "/brand/agreements" },
         { id: "deliverables", label: "Deliverables", icon: "upload", href: "/brand/deliverables" },
-        { id: "calendar", label: "Events", icon: "calendar", href: "/brand/calendar" },
       ],
     },
+    { section: "", items: [{ id: "calendar", label: "Events", icon: "calendar", href: "/brand/calendar" }] },
     {
-      section: "AI Marketing",
+      section: "Plans",
       items: [
-        { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio" },
-        { id: "marketing", label: "Marketing Automation", icon: "marketing", href: "/brand/marketing" },
-        { id: "googleBusiness", label: "Google Business & Reviews", icon: "google", href: "/brand/google-business" },
-        { id: "aiAds", label: "AI Ads Manager", icon: "ads", href: "/brand/ai-ads" },
+        { id: "brandMembership", label: "My Subscription", icon: "loyalty", href: "/brand/membership" },
+        { id: "credits", label: "My Credits", icon: "ai", href: "/brand/credits" },
       ],
     },
     {
       section: "Finance",
       items: [
-        { id: "brandMembership", label: "Membership", icon: "loyalty", href: "/brand/membership" },
-        { id: "wallet", label: "Wallet & Credits", icon: "wallet", href: "/brand/wallet" },
-        { id: "payments", label: "Payments", icon: "dirham", href: "/brand/payments" },
+        { id: "wallet", label: "Wallet", icon: "wallet", href: "/brand/wallet" },
+        { id: "payments", label: "Payments", icon: "coin", href: "/brand/payments" },
         { id: "billing", label: "Billing", icon: "list", href: "/brand/billing" },
         { id: "reports", label: "Reports", icon: "reports", href: "/brand/reports" },
       ],
     },
+    AI_MARKETING_LIVE
+      ? {
+          section: "AI Marketing",
+          items: [
+            { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio" },
+            { id: "marketing", label: "Marketing Automation", icon: "marketing", href: "/brand/marketing" },
+            { id: "googleBusiness", label: "Google Business & Reviews", icon: "google", href: "/brand/google-business" },
+            { id: "aiAds", label: "AI Ads Manager", icon: "ads", href: "/brand/ai-ads" },
+          ],
+        }
+      : { section: "", items: [{ id: "aiMarketing", label: "AI Marketing", icon: "ai", href: "/brand/ai-marketing", tag: "Launching soon" }] },
     {
       section: "",
       items: [
+        { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
+        { id: "learn", label: "How to use", icon: "video", href: "/brand/learn" },
+        { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
+      ],
+    },
+    {
+      section: "Profile",
+      items: [
+        { id: "brandProfile", label: "Brand Profile", icon: "building", href: "/brand/profile" },
+        { id: "brandVerification", label: "Verification", icon: "shield", href: "/brand/verification" },
         { id: "team", label: "Team", icon: "users", href: "/brand/team" },
         { id: "clients", label: "Client Brands", icon: "building", href: "/brand/clients" },
-        { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
-        { id: "learn", label: "Learn", icon: "video", href: "/brand/learn" },
-        { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
       ],
     },
   ],
@@ -178,9 +196,9 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Finance",
       items: [
-        { id: "transactions", label: "Transactions & Revenue", icon: "dirham", href: "/admin/transactions" },
+        { id: "transactions", label: "Transactions & Revenue", icon: "coin", href: "/admin/transactions" },
         { id: "withdrawals", label: "Payout Requests", icon: "wallet", href: "/admin/withdrawals" },
-        { id: "bankTransfers", label: "Bank Transfers", icon: "dirham", href: "/admin/bank-transfers" },
+        { id: "bankTransfers", label: "Bank Transfers", icon: "coin", href: "/admin/bank-transfers" },
         { id: "invoices", label: "Invoices & Refunds", icon: "list", href: "/admin/invoices" },
         {
           id: "sales",
@@ -190,7 +208,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
           subItems: [
             { id: "salesMembers", label: "Team Members", icon: "users", href: "/admin/sales" },
             { id: "salesTree", label: "Team Tree", icon: "sales", href: "/admin/sales/tree" },
-            { id: "salesReferrals", label: "Referral Sales", icon: "dirham", href: "/admin/sales/referrals" },
+            { id: "salesReferrals", label: "Referral Sales", icon: "coin", href: "/admin/sales/referrals" },
             { id: "salesPayouts", label: "Sales Payouts", icon: "wallet", href: "/admin/sales/payouts" },
             { id: "salesRules", label: "Commission Rules", icon: "settings", href: "/admin/sales/settings" },
           ],
@@ -204,6 +222,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "coupons", label: "Membership Coupons", icon: "star", href: "/admin/coupons" },
         { id: "trial", label: "Trial Version", icon: "clock", href: "/admin/trial" },
         { id: "pricing", label: "Credits & Commission", icon: "target", href: "/admin/pricing" },
+        { id: "countryPricing", label: "Country Pricing", icon: "globe", href: "/admin/pricing/countries" },
         { id: "access", label: "Access Control", icon: "lock", href: "/admin/access" },
       ],
     },
@@ -217,6 +236,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Content & Support",
       items: [
         { id: "announcements", label: "Announcements", icon: "marketing", href: "/admin/announcements" },
+        { id: "niches", label: "Niches", icon: "target", href: "/admin/niches" },
         { id: "tutorials", label: "Tutorials", icon: "video", href: "/admin/tutorials" },
         { id: "support", label: "Support Desk", icon: "chat", href: "/admin/support" },
       ],
@@ -247,7 +267,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "referral", label: "Referral Link & QR", icon: "qr", href: "/sales/referral" },
         { id: "leads", label: "My Leads", icon: "flag", href: "/sales/leads" },
         { id: "customers", label: "My Clients", icon: "users", href: "/sales/customers" },
-        { id: "commissions", label: "Sales & Commissions", icon: "dirham", href: "/sales/commissions" },
+        { id: "commissions", label: "Sales & Commissions", icon: "coin", href: "/sales/commissions" },
         { id: "record", label: "Report On-site Sale", icon: "plus", href: "/sales/record" },
       ],
     },
@@ -259,6 +279,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "reports", label: "Reports", icon: "reports", href: "/sales/reports" },
       ],
     },
+    { section: "", items: [{ id: "aiMarketing", label: "AI Marketing", icon: "ai", href: "/sales/ai-marketing", tag: "Launching soon" }] },
     {
       section: "Account",
       items: [

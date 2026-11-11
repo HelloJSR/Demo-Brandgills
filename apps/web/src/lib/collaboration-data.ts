@@ -156,6 +156,16 @@ export async function getPublicProfilesByIds(ids: string[]): Promise<
     RLS deliberately (a brand doesn't yet have any relationship with this
     creator to be granted read access through), scoped to only what's needed
     to identify them. */
+/** The creator an offer opened from their card goes to. Only a public creator can be reached this way. */
+export async function findPublicCreatorById(id: string): Promise<{ id: string; username: string | null } | null> {
+  const admin = createAdminClient();
+  const [{ data: person }, { data: creator }] = await Promise.all([
+    admin.from("profiles").select("id, username").eq("id", id).eq("account_type", "creator").maybeSingle(),
+    admin.from("creator_profiles").select("is_public").eq("profile_id", id).maybeSingle(),
+  ]);
+  return person && creator?.is_public ? { id: person.id, username: person.username } : null;
+}
+
 export async function findCreatorByUsername(username: string): Promise<{ id: string; username: string | null } | null> {
   const admin = createAdminClient();
   const { data } = await admin

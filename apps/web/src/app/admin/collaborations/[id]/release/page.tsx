@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { fmtAdmin } from "@/lib/format";
 import { adminReleasePayout } from "../../actions";
 import { loadAdminCollab } from "../load";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { getAdminMoney } from "@/lib/admin/money";
 
 export default async function ReleasePayoutPage({ params }: { params: Promise<{ id: string }> }) {
+  const { fmtAdmin } = await getAdminMoney();
   const { id } = await params;
   const x = await loadAdminCollab(id);
   if (!x.escrowHeld) notFound();

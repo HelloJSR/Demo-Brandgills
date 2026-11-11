@@ -12,10 +12,11 @@ import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, accountLabel, displayName, g
 import { CAMPAIGN_STATUS_TONE, COLLAB_STAGE_TONE } from "@/lib/admin/status";
 import { uploadedDocs, type UploadedDoc } from "@/lib/verification";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
-import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
+import { fmtDate, fmtDateTime } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage, type CreatorProfile, type Profile } from "@brandgills/shared";
 import { changeAccountStatus } from "../actions";
 import { PasswordResetTools } from "@/components/admin/PasswordResetTools";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type TabKey = "overview" | "profile" | "social" | "documents" | "campaigns" | "collaborations" | "wallet" | "credits" | "support" | "activity" | "manage";
 
@@ -79,6 +80,7 @@ const DOC_TONE: Record<UploadedDoc["status"], string> = { submitted: "info", app
 const PRIORITY_TONE: Record<string, string> = { low: "neutral", normal: "info", high: "warning", urgent: "danger" };
 
 export default async function AdminUserDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const { fmtAdmin } = await getAdminMoney();
   const { id } = await params;
   const { tab: tabParam } = await searchParams;
   if (!isUuid(id)) notFound();

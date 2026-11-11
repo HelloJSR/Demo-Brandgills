@@ -76,7 +76,7 @@ export async function sendPasswordResetLink(email: string, opts: { name?: string
     button: { label: "Choose a new password", url: link },
     footer: "The link works once and expires soon. If you didn't ask for this, ignore this e-mail and your password stays the same. BrandGills will never ask you for your password.",
   });
-  const sent = await sendEmail(email, "Reset your BrandGills password", text, html);
+  const sent = await sendEmail(email, "Reset your BrandGills AI password", text, html);
   return sent.error ? { ok: true, emailed: false, email, via: "brandgills", link } : { ok: true, emailed: true, email, via: "brandgills" };
 }
 
@@ -111,6 +111,6 @@ export async function setTemporaryPassword(userId: string): Promise<TempPassword
     button: { label: "Sign in to BrandGills", url: loginUrl },
     footer: "The one-time password stops working once you choose your own. BrandGills will never ask you for your password.",
   });
-  const sent = isEmailProviderConnected() ? await sendEmail(account.email, "Your new BrandGills password", text, html) : { error: "No mail provider" };
+  const sent = isEmailProviderConnected() ? await sendEmail(account.email, "Your new BrandGills AI password", text, html) : { error: "No mail provider" };
   return sent.error ? { ok: true, emailed: false, email: account.email, password } : { ok: true, emailed: true, email: account.email };
 }

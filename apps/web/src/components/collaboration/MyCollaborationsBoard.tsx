@@ -10,9 +10,10 @@ import { NicheFilterDropdown } from "@/components/ui/NicheFilterDropdown";
 import { ALL_LOCATIONS, CountryStateFilter, locationLabel, type LocationValue } from "@/components/ui/CountryStateFilter";
 import { matchesRegion, parseLocation } from "@/lib/geo-regions";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
-import { fmtCurrencyLocalized } from "@/lib/currency";
+import { fmtCurrencyLocalized, localToInr, currencyForCountry } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
-import { CAMPAIGN_PLATFORMS, CAMPAIGN_CATEGORIES } from "@brandgills/shared";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { CAMPAIGN_PLATFORMS } from "@brandgills/shared";
 import type { MyCollabGroup, MyCollabItem } from "@/lib/my-collaborations-data";
 import { CAMPAIGN_TYPE_META } from "@brandgills/shared";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
@@ -23,16 +24,48 @@ import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/C
 const TABS: { key: MyCollabGroup; label: string; icon: IconName; empty: string }[] = [
   { key: "active", label: "Active", icon: "collab", empty: "Collaborations show up here once the agreement is signed by both you and the brand." },
   { key: "completed", label: "Completed", icon: "checkCircle", empty: "Completed collaborations will show up here." },
-  { key: "declined", label: "Declined", icon: "close", empty: "Nothing declined or cancelled." },
+  {
+    key: "cancelled",
+    label: "Cancelled",
+    icon: "close",
+    empty: "Collaborations closed by you, the brand or BrandGills (for example an incomplete collaboration or a missed deadline) show up here.",
+  },
 ];
 
-const TONE: Record<MyCollabGroup, string> = { active: "active", completed: "done", declined: "muted" };
+const TONE: Record<MyCollabGroup, string> = { active: "active", completed: "done", cancelled: "muted" };
 
 const SORT_OPTIONS = [
-  { label: "Latest first", value: "latest" },
-  { label: "Due soonest", value: "due" },
-  { label: "Highest value", value: "value" },
+  { label: "Newest first", value: "latest" },
+  { label: "Oldest first", value: "oldest" },
+  { label: "Deadline: soonest", value: "due" },
+  { label: "Deadline: latest", value: "dueLate" },
+  { label: "Payout: high to low", value: "value" },
+  { label: "Payout: low to high", value: "valueLow" },
 ];
+
+const DEADLINE_OPTIONS = [
+  { value: "", label: "Any deadline" },
+  { value: "overdue", label: "Past deadline" },
+  { value: "week", label: "Due in 7 days" },
+  { value: "month", label: "Due in 30 days" },
+  { value: "none", label: "No deadline" },
+];
+
+const addDays = (iso: string, days: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Deadline window: "overdue" / "week" / "month" / "none", against today's date (YYYY-MM-DD). */
+function inDeadlineWindow(deadline: string | null, win: string, today: string): boolean {
+  if (!win) return true;
+  if (win === "none") return !deadline;
+  if (!deadline) return false;
+  const day = deadline.slice(0, 10);
+  if (win === "overdue") return day < today;
+  return day >= today && day <= addDays(today, win === "week" ? 7 : 30);
+}
 
 function platformsOf(item: MyCollabItem): string[] {
   const all = item.platform ? [...item.platforms, item.platform] : item.platforms;
@@ -41,7 +74,7 @@ function platformsOf(item: MyCollabItem): string[] {
 
 function Due({ item }: { item: MyCollabItem }) {
   if (!item.deadline) return <b>—</b>;
-  if (item.group === "completed" || item.group === "declined") return <b>{fmtDate(item.deadline)}</b>;
+  if (item.group === "completed" || item.group === "cancelled") return <b>{fmtDate(item.deadline)}</b>;
   return (
     <b title={fmtDate(item.deadline)}>
       <DeadlineCountdown to={item.deadline} compact label="left" endedLabel="Past due" />
@@ -49,7 +82,7 @@ function Due({ item }: { item: MyCollabItem }) {
   );
 }
 
-const BADGE_TONE: Record<MyCollabGroup, string> = { active: "gold", completed: "green", declined: "muted" };
+const BADGE_TONE: Record<MyCollabGroup, string> = { active: "gold", completed: "green", cancelled: "muted" };
 const typeLabel = (t: string | null) => (t ? (CAMPAIGN_TYPE_META[t as keyof typeof CAMPAIGN_TYPE_META]?.label.replace(/ Campaign$/, "") ?? t) : null);
 
 function Card({ item, country, saved, onToggleSave }: { item: MyCollabItem; country: string | null; saved: boolean; onToggleSave: () => void }) {
@@ -61,8 +94,8 @@ function Card({ item, country, saved, onToggleSave }: { item: MyCollabItem; coun
       brand={{ name: item.brandName, logoUrl: item.brandAvatarUrl, verified: item.brandVerified }}
       chips={[item.category, typeLabel(item.campaignType)]}
       title={item.title}
-      description={item.description}
-      money={item.amount ? fmtCurrencyLocalized(item.amount, country) : null}
+      description={item.cancelReason ?? item.description}
+      money={item.campaignType === "barter" ? "Barter" : item.amount ? fmtCurrencyLocalized(item.amount, country) : null}
       deadline={live ? item.deadline : null}
       timeText={live ? null : item.deadline ? fmtDate(item.deadline) : null}
       tags={[...item.deliverables, ...item.platforms].map((label) => ({ label }))}
@@ -83,6 +116,7 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
           <span className={`fx-status ${TONE[item.group]}`}>{item.statusLabel}</span>
           <span className="fx-row-brand">{item.brandName}</span>
           {item.category && <span className="fx-row-cat">{item.category}</span>}
+          {item.cancelReason && <span className="fx-row-cat">{item.cancelReason}</span>}
         </div>
         <Link href={item.href} className="fx-row-title">
           {item.title}
@@ -100,7 +134,7 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
       </div>
       <div className="fx-row-stat">
         <small>{item.amountLabel}</small>
-        <b className="gold">{item.amount ? fmtCurrencyLocalized(item.amount, country) : "—"}</b>
+        <b className="gold">{item.campaignType === "barter" ? "Barter" : item.amount ? fmtCurrencyLocalized(item.amount, country) : "—"}</b>
       </div>
       <div className="fx-row-stat">
         <small>Due</small>
@@ -116,7 +150,20 @@ function Row({ item, country }: { item: MyCollabItem; country: string | null }) 
   );
 }
 
-export function MyCollaborationsBoard({ items, initialTab, country }: { items: MyCollabItem[]; initialTab: MyCollabGroup; country: string | null }) {
+export function MyCollaborationsBoard({
+  items,
+  niches,
+  initialTab,
+  country,
+  today,
+}: {
+  niches: string[];
+  items: MyCollabItem[];
+  initialTab: MyCollabGroup;
+  country: string | null;
+  /** YYYY-MM-DD, from the server, for the deadline windows. */
+  today: string;
+}) {
   const [tab, setTab] = useState<MyCollabGroup>(initialTab);
   const [q, setQ] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
@@ -125,11 +172,30 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
   const [sort, setSort] = useState("latest");
   const [view, setView] = useState<"grid" | "list">("grid");
   const { saved, toggle: toggleSaved } = useSavedCollabs();
+  // More filters: paid / barter, deadline window, start dates and payout (typed in the viewer's currency).
+  const [kind, setKind] = useState("");
+  const [deadlineWin, setDeadlineWin] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [minPay, setMinPay] = useState("");
+  const [maxPay, setMaxPay] = useState("");
+  const cur = currencyForCountry(country);
+  const hasMore = !!(kind || deadlineWin || from || to || minPay || maxPay);
+  const clearMore = () => {
+    setKind("");
+    setDeadlineWin("");
+    setFrom("");
+    setTo("");
+    setMinPay("");
+    setMaxPay("");
+  };
+  const minInr = minPay ? localToInr(Number(minPay), country) : null;
+  const maxInr = maxPay ? localToInr(Number(maxPay), country) : null;
 
   const platformOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_PLATFORMS, ...items.flatMap(platformsOf)])), [items]);
   const regions = useMemo(() => new Map(items.map((i) => [i, parseLocation(i.location)])), [items]);
-  // Every niche Instagram supports, plus any other category already on a collaboration.
-  const categoryOptions = useMemo(() => Array.from(new Set([...CAMPAIGN_CATEGORIES.filter((c) => c !== "Other"), ...items.map((i) => i.category).filter((c): c is string => !!c)])).sort((a, b) => a.localeCompare(b)), [items]);
+  // Admin's niches, plus any other category already on a collaboration.
+  const categoryOptions = useMemo(() => Array.from(new Set([...niches, ...items.map((i) => i.category).filter((c): c is string => !!c)])).sort((a, b) => a.localeCompare(b)), [items, niches]);
 
   const query = q.trim().toLowerCase();
   const base = items.filter((i) => {
@@ -137,6 +203,13 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
     if (!matchesRegion(i.location, regions.get(i)!, region)) return false;
     if (categories.length && !categories.includes(i.category ?? "")) return false;
     if (query && !`${i.title} ${i.brandName} ${platformsOf(i).join(" ")} ${i.category ?? ""}`.toLowerCase().includes(query)) return false;
+    if (kind && (i.campaignType === "barter" ? "barter" : "paid") !== kind) return false;
+    if (!inDeadlineWindow(i.deadline, deadlineWin, today)) return false;
+    const started = i.date.slice(0, 10);
+    if (from && started < from) return false;
+    if (to && started > to) return false;
+    if (minInr != null && (i.amount ?? 0) < minInr) return false;
+    if (maxInr != null && (i.amount ?? 0) > maxInr) return false;
     return true;
   });
   const countFor = (g: MyCollabGroup) => base.filter((i) => i.group === g).length;
@@ -144,7 +217,10 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
     .filter((i) => i.group === tab)
     .sort((a, b) => {
       if (sort === "due") return (a.deadline ? new Date(a.deadline).getTime() : Infinity) - (b.deadline ? new Date(b.deadline).getTime() : Infinity);
+      if (sort === "dueLate") return (b.deadline ? new Date(b.deadline).getTime() : -Infinity) - (a.deadline ? new Date(a.deadline).getTime() : -Infinity);
       if (sort === "value") return (b.amount ?? 0) - (a.amount ?? 0);
+      if (sort === "valueLow") return (a.amount ?? 0) - (b.amount ?? 0);
+      if (sort === "oldest") return a.date < b.date ? -1 : 1;
       return a.date < b.date ? 1 : -1;
     });
   const active = TABS.find((t) => t.key === tab)!;
@@ -160,7 +236,9 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
     setPlatforms([]);
     setRegion(ALL_LOCATIONS);
     setCategories([]);
+    clearMore();
   };
+  const filtered = activeFilters.length > 0 || hasMore;
 
   return (
     <div className="fx">
@@ -204,6 +282,28 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
           <CountryStateFilter regions={Array.from(regions.values())} value={region} onChange={setRegion} />
           {categoryOptions.length > 1 && <NicheFilterDropdown options={categoryOptions} selected={categories} onChange={setCategories} />}
         </div>
+
+        <div className="fx-bar-row wrap ag-filters">
+          <div className="ag-filter">
+            <CustomSelect ariaLabel="Type" value={kind} onChange={setKind} options={[{ value: "", label: "Paid & Barter" }, { value: "paid", label: "Paid" }, { value: "barter", label: "Barter" }]} />
+          </div>
+          <div className="ag-filter">
+            <CustomSelect ariaLabel="Deadline" value={deadlineWin} onChange={setDeadlineWin} options={DEADLINE_OPTIONS} />
+          </div>
+          <div className="ag-filter ag-date">
+            <DatePicker name="mc_from" value={from} onChange={setFrom} max={to || undefined} placeholder="Started from" />
+          </div>
+          <div className="ag-filter ag-date">
+            <DatePicker name="mc_to" value={to} onChange={setTo} min={from || undefined} placeholder="Started to" />
+          </div>
+          <input className="ag-amount" type="number" min="0" inputMode="decimal" value={minPay} onChange={(e) => setMinPay(e.target.value)} placeholder={`Min ${cur.code}`} aria-label="Minimum payout" />
+          <input className="ag-amount" type="number" min="0" inputMode="decimal" value={maxPay} onChange={(e) => setMaxPay(e.target.value)} placeholder={`Max ${cur.code}`} aria-label="Maximum payout" />
+          {hasMore && (
+            <button type="button" className="fx-clear" onClick={clearMore}>
+              Clear filters
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="fx-summary">
@@ -227,9 +327,9 @@ export function MyCollaborationsBoard({ items, initialTab, country }: { items: M
           <span className="fx-empty-ic">
             <Icon name={active.icon} size={24} />
           </span>
-          <b>{query || activeFilters.length ? "No matches" : `No ${active.label.toLowerCase()} collaborations`}</b>
-          <p>{query || activeFilters.length ? "Try another search or remove a filter." : active.empty}</p>
-          {activeFilters.length > 0 ? (
+          <b>{filtered ? "No matches" : `No ${active.label.toLowerCase()} collaborations`}</b>
+          <p>{filtered ? "Try another search or remove a filter." : active.empty}</p>
+          {filtered ? (
             <button type="button" className="btn btn-secondary btn-sm" onClick={clearAll}>
               Clear filters
             </button>

@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { COMPANY_NAME, SITE_NAME, fmtStamp } from "@/lib/timezone";
 
 // One printable table report, used by every PDF download in the app: the
 // "PDF" buttons next to the CSV buttons (built in the browser) and the Data
@@ -24,13 +25,20 @@ export interface PdfTableOptions {
   rows: string[][];
   /** Extra note under the table, e.g. when the PDF holds only part of the list. */
   note?: string;
+  /** The BrandGills logo as a data URL (black text, for the white header). */
+  logo?: string | null;
+  /** Registered company name; Admin → Settings → Billing where the caller has it. */
+  company?: string;
+  /** Time zone for the "Generated" time; the device's own when left out. */
+  timeZone?: string;
 }
 
 // jsPDF's built-in fonts only know Western characters; anything else is shown as "?".
 const latin = (s: string) => s.replace(/[^\x20-\x7e\xa0-\xff]/g, "?");
 
 export function buildTablePdf(opts: PdfTableOptions): jsPDF {
-  const { title, lines = [], filters, columns, rows, note } = opts;
+  const { title, lines = [], filters, columns, rows, note, logo, company = COMPANY_NAME, timeZone } = opts;
+  const stamp = fmtStamp(new Date(), timeZone);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
@@ -54,30 +62,51 @@ export function buildTablePdf(opts: PdfTableOptions): jsPDF {
   };
 
   let page = 1;
+  // White header: logo and registered name on the left, when and where it came from on the right.
   const header = (first: boolean) => {
-    doc.setFillColor(...ink);
-    doc.rect(0, 0, W, first ? 64 : 34, "F");
+    const band = first ? 64 : 34;
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, W, band, "F");
     doc.setFillColor(...gold);
-    doc.rect(0, first ? 64 : 34, W, 2, "F");
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(first ? 17 : 11);
-    doc.text("BrandGills", M, first ? 30 : 22);
-    doc.setTextColor(...gold);
-    doc.text(" AI", M + doc.getTextWidth("BrandGills"), first ? 30 : 22);
+    doc.rect(0, band, W, 2, "F");
+    const logoH = first ? 22 : 13;
+    let afterLogo = M;
+    try {
+      if (logo) {
+        doc.addImage(logo, "PNG", M, first ? 14 : 10, logoH * (1200 / 179), logoH, "bg-logo", "FAST");
+        afterLogo = M + logoH * (1200 / 179) + 12;
+      }
+    } catch {
+      afterLogo = M;
+    }
+    if (afterLogo === M) {
+      doc.setTextColor(...ink);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(first ? 17 : 11);
+      doc.text("BrandGills", M, first ? 30 : 22);
+      doc.setTextColor(...gold);
+      doc.text(" AI", M + doc.getTextWidth("BrandGills"), first ? 30 : 22);
+      afterLogo = M + 100;
+    }
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(first ? 10 : 9);
-    doc.setTextColor(210, 214, 220);
-    if (first) doc.text("Report", M, 48);
-    else doc.text(latin(title), M + 92, 22);
-    doc.text(`Generated ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`, W - M, first ? 30 : 22, { align: "right" });
+    doc.setTextColor(...grey);
+    if (first) {
+      doc.setFontSize(9);
+      doc.text(latin(company), M, 52);
+      doc.text(`Generated ${latin(stamp)}`, W - M, 30, { align: "right" });
+      doc.text(SITE_NAME, W - M, 44, { align: "right" });
+    } else {
+      doc.setFontSize(9);
+      doc.text(latin(title), afterLogo, 22);
+      doc.text(`Generated ${latin(stamp)}`, W - M, 22, { align: "right" });
+    }
   };
 
   const footer = () => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...grey);
-    doc.text("BrandGills · confidential: may contain personal data, handle with care", M, H - 18);
+    doc.text(latin(`${SITE_NAME}  ·  ${company}  ·  Confidential: may contain personal data, handle with care`), M, H - 18);
     doc.text(`Page ${page}`, W - M, H - 18, { align: "right" });
   };
 

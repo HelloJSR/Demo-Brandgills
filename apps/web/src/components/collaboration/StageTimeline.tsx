@@ -1,21 +1,56 @@
-import { COLLAB_STAGE_LABEL, COLLAB_STAGE_SEQUENCE, type CollabStage } from "@brandgills/shared";
+import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 import { Icon } from "@/components/icons/Icon";
 
-// The deliverables timeline starts at content submission — everything before
-// it (invitation, agreement, escrow) is already behind the collaboration once
-// it shows up here.
-const START: CollabStage = "content_submission";
-const STEPS = COLLAB_STAGE_SEQUENCE.slice(COLLAB_STAGE_SEQUENCE.indexOf(START));
+// The collaboration's steps from the signed agreement to the end:
+// agreement, the brand's payment, content, approval, payout, done.
+// A step shows its "waiting" name while it's the current one (e.g. "Awaiting Payment").
 
-// Stages that aren't a step themselves sit on the nearest step.
-const STEP_FOR: Partial<Record<CollabStage, CollabStage>> = {
-  content_creation: "content_submission",
-  review: "content_submission",
-  revision: "content_submission",
-  rating: "completion",
-};
+interface Step {
+  done: string;
+  waiting: string;
+}
 
-export function StageTimeline({ stage }: { stage: CollabStage }) {
+function stepsFor(paid: boolean): Step[] {
+  return [
+    { done: "Agreement Signed", waiting: "Agreement" },
+    paid ? { done: "Payment Secured", waiting: "Awaiting Payment" } : { done: "Ready to Start", waiting: "Awaiting Start" },
+    { done: "Content Submitted", waiting: "Content Due" },
+    { done: "Approved", waiting: "Awaiting Approval" },
+    paid ? { done: "Payout Released", waiting: "Payout" } : { done: "Exchange Done", waiting: "Exchange" },
+    { done: "Completed", waiting: "Completion" },
+  ];
+}
+
+/** Which step is current for a stage (6 = everything done). */
+function currentStep(stage: CollabStage): number {
+  switch (stage) {
+    case "invitation":
+    case "application":
+    case "negotiation":
+    case "agreement":
+      return 0;
+    case "scheduling":
+      return 1;
+    case "escrow_funded":
+    case "content_creation":
+      return 2;
+    case "content_submission":
+    case "review":
+    case "revision":
+      return 3;
+    case "approval":
+      return 4;
+    case "payment":
+      return 5;
+    case "completion":
+    case "rating":
+      return 6;
+    default:
+      return 0;
+  }
+}
+
+export function StageTimeline({ stage, paid = true }: { stage: CollabStage; paid?: boolean }) {
   if (stage === "declined" || stage === "cancelled") {
     return (
       <div className="badge badge-danger" style={{ display: "inline-flex" }}>
@@ -24,21 +59,18 @@ export function StageTimeline({ stage }: { stage: CollabStage }) {
     );
   }
 
-  // Before submission starts, the first step is the one up next.
-  const fullIndex = COLLAB_STAGE_SEQUENCE.indexOf(STEP_FOR[stage] ?? stage);
-  const startIndex = COLLAB_STAGE_SEQUENCE.indexOf(START);
-  const currentIndex = Math.max(0, (fullIndex >= 0 ? fullIndex : startIndex) - startIndex);
-
+  const steps = stepsFor(paid);
+  const current = currentStep(stage);
   return (
     <div className="stage-timeline">
-      {STEPS.map((s, i) => {
-        const done = i < currentIndex;
-        const active = i === currentIndex;
+      {steps.map((s, i) => {
+        const done = i < current;
+        const active = i === current;
         return (
-          <div className={`stage-step${done ? " done" : ""}${active ? " active" : ""}`} key={s}>
+          <div className={`stage-step${done ? " done" : ""}${active ? " active" : ""}`} key={s.done}>
             <div className="stage-dot">{done ? <Icon name="check" size={11} /> : i + 1}</div>
-            <div className="stage-label">{COLLAB_STAGE_LABEL[s]}</div>
-            {i < STEPS.length - 1 && <div className="stage-line" />}
+            <div className="stage-label">{active ? s.waiting : s.done}</div>
+            {i < steps.length - 1 && <div className="stage-line" />}
           </div>
         );
       })}

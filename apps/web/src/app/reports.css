@@ -1,0 +1,233 @@
+/* Reports pages (brand and creator): filters, KPI tiles and charts. */
+.rp,
+.rp-scope {
+  --rp-1: #d9b87a;
+  --rp-2: #6ea8fe;
+  --rp-3: #3fb27f;
+  --rp-4: #c084fc;
+  --rp-5: #e2685c;
+  --rp-6: #8e8f89;
+}
+:root[data-theme="light"] :is(.rp, .rp-scope) {
+  --rp-1: #a07a2c;
+  --rp-2: #2563eb;
+  --rp-3: #1d7a46;
+  --rp-4: #7c3aed;
+  --rp-5: #c0392b;
+  --rp-6: #a1a1aa;
+}
+.rp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.rp-filter {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rp-filter.rp-date {
+  width: 160px;
+}
+.rp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rp-kpi {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+}
+.rp-kpi span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.rp-kpi b {
+  font-size: 21px;
+}
+.rp-kpi small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.rp-grid.rp-wide {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.rp-card {
+  min-width: 0;
+  padding: 14px 16px;
+}
+.rp-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+.rp-card > p {
+  margin: 2px 0 10px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.rp-card > p b {
+  color: var(--color-text);
+}
+.rp-best {
+  color: var(--color-gold) !important;
+}
+.rp-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.rp-svg text {
+  fill: var(--color-muted);
+  font-size: 10px;
+}
+.rp-svg .rp-gridline {
+  stroke: var(--color-border);
+}
+.rp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: -4px 0 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.rp-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.rp-donut {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.rp-donut svg {
+  max-width: 140px;
+}
+.rp-legend-list {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rp-legend-list div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.rp-legend-list i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.rp-legend-list span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rp-hbars {
+  display: grid;
+  gap: 8px;
+}
+.rp-hbars div {
+  display: grid;
+  grid-template-columns: minmax(80px, 120px) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.rp-hbars span:first-child {
+  overflow-wrap: anywhere;
+}
+.rp-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--color-surface-alt);
+}
+.rp-track i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--rp-1);
+}
+.rp-table {
+  overflow-x: auto;
+}
+.rp-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.rp-ai {
+  display: grid;
+  gap: 8px;
+}
+.rp-ai div {
+  padding: 10px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.rp-ai b {
+  color: var(--color-text);
+}
+.rp-none {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.rp-empty {
+  display: grid;
+  gap: 4px;
+  padding: 36px 16px;
+  margin-bottom: 14px;
+  text-align: center;
+  color: var(--color-muted);
+}
+.rp-empty b {
+  color: var(--color-text);
+}
+.rp-foot {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+@media (max-width: 1100px) {
+  .rp-grid,
+  .rp-grid.rp-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .rp-filter,
+  .rp-filter.rp-date {
+    flex: 1 1 calc(50% - 8px);
+    width: auto;
+  }
+  .rp-donut {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+}

@@ -1,5 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { getCreatorCampaignBoard } from "@/lib/creator-campaigns-data";
+import { getCreatorCampaignBoard, getCreatorRequests } from "@/lib/creator-campaigns-data";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocation } from "@/lib/geo-regions";
 import { resolvePlaces } from "@/lib/geo-resolve";
@@ -7,17 +7,20 @@ import { haversineKm, isAnywhere } from "@/lib/geo-distance";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CampaignBrowseBoard } from "@/components/campaigns/CampaignBrowseBoard";
 import { pageAccess } from "@/lib/features";
+import { getNicheNames } from "@/lib/niches";
 
 export default async function CreatorCampaignsPage() {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const [{ items }, { data: creatorProfile }] = await Promise.all([
+  const [{ items }, requests, { data: creatorProfile }] = await Promise.all([
     getCreatorCampaignBoard(profile.id),
+    getCreatorRequests(profile.id),
     supabase.from("creator_profiles").select("location").eq("profile_id", profile.id).maybeSingle(),
   ]);
   // New, applied and rejected campaigns only — active and completed ones live in
   // My Collaborations.
-  const browsable = items.filter((i) => i.status === "open" || i.status === "applied" || i.status === "rejected");
+  // An invitation waiting for an answer is under Requests, not Applied.
+  const browsable = items.filter((i) => (i.status === "open" || i.status === "applied" || i.status === "rejected") && i.collabStage !== "invitation");
 
   // Start on the creator's registered country and state (the filter can be
   // widened or changed). Within it, campaigns are ordered by distance from the
@@ -42,7 +45,7 @@ export default async function CreatorCampaignsPage() {
   return (
     <div>
       <PageHeader title="Find Collaborations" sub="Discover new brand collaborations you can apply to." />
-      <CampaignBrowseBoard items={browsable} country={profile.country} defaultRegion={defaultRegion} origin={origin} distances={distances} detailsLocked={detailsLocked} />
+      <CampaignBrowseBoard items={browsable} niches={await getNicheNames()} requests={requests} country={profile.country} defaultRegion={defaultRegion} origin={origin} distances={distances} detailsLocked={detailsLocked} />
     </div>
   );
 }

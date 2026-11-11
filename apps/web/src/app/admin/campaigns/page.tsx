@@ -11,8 +11,9 @@ import { CollabCard } from "@/components/campaigns/CollabCard";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { CAMPAIGN_STATUSES, CAMPAIGN_STATUS_TONE } from "@/lib/admin/status";
-import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
-import { CAMPAIGN_TYPES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
+import { fmtDate } from "@/lib/format";
+import { CAMPAIGN_TYPES, CAMPAIGN_TYPE_META, OFFERED_CAMPAIGN_TYPES } from "@brandgills/shared";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { view?: string; archived?: string; q?: string; status?: string; type?: string; visibility?: string; from?: string; to?: string; page?: string };
 
@@ -35,6 +36,7 @@ interface CampaignRow {
 }
 
 export default async function AdminCampaignsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } = await getAdminMoney();
   const params = await searchParams;
   const page = pageFrom(params.page);
   const q = sanitizeSearch(params.q);
@@ -113,7 +115,7 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
           dates
           selects={[
             { name: "status", label: "Status", options: CAMPAIGN_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
-            { name: "type", label: "Type", options: CAMPAIGN_TYPES.map((t) => ({ value: t, label: CAMPAIGN_TYPE_META[t].label })) },
+            { name: "type", label: "Type", options: OFFERED_CAMPAIGN_TYPES.map((t) => ({ value: t, label: CAMPAIGN_TYPE_META[t].label })) },
             { name: "archived", label: "Archive", options: [{ value: "yes", label: "Archived by brand" }] },
             {
               name: "visibility",

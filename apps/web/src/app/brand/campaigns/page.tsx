@@ -6,27 +6,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/icons/Icon";
-import { CollabCard, SavedHeart } from "@/components/campaigns/CollabCard";
+import { BrandCampaignsBoard } from "@/components/campaigns/BrandCampaignsBoard";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { verifiedBrandIds } from "@/lib/verification";
-import { CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
 import { brandNeedsMembership } from "@/lib/brand-membership";
 import { orgLabel } from "@/lib/portal";
-
-// Status badge colour on the card cover.
-const STATUS_TONE: Record<string, "muted" | "green" | "gold" | "red" | "blue"> = {
-  draft: "muted",
-  published: "blue",
-  applications_open: "green",
-  creator_selection: "gold",
-  negotiation: "gold",
-  agreement_pending: "gold",
-  in_progress: "gold",
-  content_review: "gold",
-  completed: "green",
-  cancelled: "red",
-  archived: "muted",
-};
 
 export default async function BrandCampaignsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view } = await searchParams;
@@ -105,28 +89,27 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
           }
         />
       ) : (
-        <div className="fx-grid">
-          {campaigns.map((c) => {
-            const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
-            return (
-              <CollabCard
-                key={c.id}
-                href={`/brand/campaigns/${c.id}`}
-                coverUrl={c.cover_url}
-                brand={{ name: brandName, logoUrl: brandLogoUrl, verified: brandVerified }}
-                chips={[c.category, CAMPAIGN_TYPE_META[c.campaign_type].label.replace(/ Campaign$/, "")]}
-                title={c.title}
-                description={c.description}
-                money={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : null}
-                deadline={c.application_deadline}
-                tags={[...c.deliverables, ...c.platforms].map((label) => ({ label }))}
-                coverStart={<span className={`cc-badge ${STATUS_TONE[c.status] ?? "muted"}`}>{c.status.replace(/_/g, " ").replace(/^./, (m) => m.toUpperCase())}</span>}
-                coverEnd={c.visibility !== "public" ? <span className="cc-badge muted">{CAMPAIGN_VISIBILITY_META[c.visibility].label}</span> : null}
-                aside={<SavedHeart id={c.id} label={c.title} />}
-              />
-            );
-          })}
-        </div>
+        <BrandCampaignsBoard
+          key={showArchived ? "archived" : "live"}
+          campaigns={campaigns.map((c) => ({
+            id: c.id,
+            title: c.title,
+            description: c.description,
+            cover_url: c.cover_url,
+            category: c.category,
+            campaign_type: c.campaign_type,
+            visibility: c.visibility,
+            status: c.status,
+            budget: c.budget == null ? null : Number(c.budget),
+            creator_slots: c.creator_slots,
+            application_deadline: c.application_deadline,
+            created_at: c.created_at,
+            deliverables: c.deliverables,
+            platforms: c.platforms,
+          }))}
+          brand={{ name: brandName, logoUrl: brandLogoUrl, verified: brandVerified }}
+          country={profile.country}
+        />
       )}
     </div>
   );

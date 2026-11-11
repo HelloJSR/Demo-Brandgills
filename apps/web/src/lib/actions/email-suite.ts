@@ -252,7 +252,7 @@ export async function importCreatorsAsContacts(): Promise<EmailActionState> {
   const c = await ctx();
   if ("error" in c) return { error: c.error };
   const network = await getNetwork(c.profile.id);
-  if (!network.length) return { error: "You haven't unlocked any creators yet. Unlock creators in Discovery first." };
+  if (!network.length) return { error: "You haven't unlocked any creators yet. Unlock creators in Find Creators first." };
   const ids = network.map((n) => n.id).slice(0, 500);
   const [profiles, admin] = [await getPublicProfilesByIds(ids), createAdminClient()];
   const rows: BulkRow[] = [];

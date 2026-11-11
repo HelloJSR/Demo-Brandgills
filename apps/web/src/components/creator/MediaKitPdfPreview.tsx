@@ -302,8 +302,12 @@ export function MediaKitPdfPreview({ data, onClose }: { data: MediaKitPdfData; o
               </>
             )}
 
-            <div className="pdfkit-footer">
-              Generated via BrandGills · {new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+            <div className="pdfkit-footer pdfkit-brand-foot">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-light-text.png" alt="BrandGills AI" />
+              <span>
+                BrandGills Ventures F.Z.E. · brandgills.ai · {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+              </span>
             </div>
           </div>
         </div>

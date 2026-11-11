@@ -38,10 +38,12 @@ function bucket(iso: string): string {
 export function NotificationsBoard({ profileId, rows, prefs }: { profileId: string; rows: Row[]; prefs: NotifPrefs }) {
   const [view, setView] = useState<"all" | "unread">("all");
   const [cat, setCat] = useState<string>("all");
+  const [q, setQ] = useState("");
   const [showPrefs, setShowPrefs] = useState(false);
   const unreadCount = rows.filter((r) => r.unread).length;
   const present = NOTIF_CATEGORIES.filter((c) => rows.some((r) => r.category === c.key));
-  const shown = rows.filter((r) => (view === "all" || r.unread) && (cat === "all" || r.category === cat));
+  const query = q.trim().toLowerCase();
+  const shown = rows.filter((r) => (view === "all" || r.unread) && (cat === "all" || r.category === cat) && (!query || `${r.title} ${r.sub ?? ""}`.toLowerCase().includes(query)));
   const groups: { label: string; items: Row[] }[] = [];
   for (const r of shown) {
     const label = bucket(r.created_at);
@@ -62,6 +64,15 @@ export function NotificationsBoard({ profileId, rows, prefs }: { profileId: stri
               Unread <span className={unreadCount ? "hot" : ""}>{unreadCount}</span>
             </button>
           </div>
+          <label className="fx-search nf-search">
+            <Icon name="search" size={14} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notifications…" aria-label="Search notifications" />
+            {q && (
+              <button type="button" onClick={() => setQ("")} aria-label="Clear search">
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </label>
           <div className="nf-toolbar-right">
             {unreadCount > 0 && (
               <form action={markAllNotificationsRead.bind(null, profileId)}>

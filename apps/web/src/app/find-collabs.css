@@ -539,6 +539,76 @@ b.gold {
 .fx-thumb.empty {
   background: var(--color-surface-alt);
 }
+.fx-row.fx-req-row {
+  grid-template-columns: 72px minmax(0, 1fr) 120px 120px 190px;
+}
+.fx-req-stats {
+  display: contents;
+}
+/* A request has to show what is offered on every screen, so the stats drop to their own line. */
+@media (max-width: 1100px) {
+  .fx-row.fx-req-row {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+  }
+  .fx-row.fx-req-row .fx-thumb {
+    width: 64px;
+    height: 64px;
+  }
+  .fx-req-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 28px;
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .fx-row .fx-req-stats .fx-row-stat {
+    display: flex;
+  }
+  .fx-req-acts {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 560px) {
+  .fx-row.fx-req-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+  .fx-row.fx-req-row .fx-thumb {
+    width: 56px;
+    height: 56px;
+  }
+  .fx-req-acts {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: stretch;
+  }
+  .fx-req-acts .btn {
+    flex: 1;
+  }
+  .fx-req-row .fx-row-title {
+    white-space: normal;
+  }
+}
+/* Find Collaborations: filters keep their full label; the search gives up the room and the bar wraps when short of it. */
+.fx-browse .custom-select {
+  flex-shrink: 0;
+}
+@media (min-width: 1101px) {
+  .fx-bar.fx-inline.fx-browse {
+    flex-wrap: wrap;
+  }
+  .fx-browse.fx-inline .fx-search {
+    flex: 1 1 220px;
+  }
+}
+.fx-req-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .fx-row-main {
   display: flex;
   flex-direction: column;

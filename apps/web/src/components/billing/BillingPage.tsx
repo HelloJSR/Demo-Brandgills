@@ -144,7 +144,7 @@ export async function BillingPage({ profile, portal }: { profile: Profile; porta
         )}
         <div>
           <span className="bl-stat-ic">
-            <Icon name="dirham" size={16} />
+            <Icon name="coin" size={16} />
           </span>
           <small>Platform fees</small>
           <b>{money(overview.totals.feesInr)}</b>

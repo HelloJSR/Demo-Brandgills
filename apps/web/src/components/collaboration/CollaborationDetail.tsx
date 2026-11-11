@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { CREATOR_REQUESTS_LINK } from "@/lib/notification-links";
 import { Icon } from "@/components/icons/Icon";
 import { StageBadge } from "./StageBadge";
 import { StageTimeline } from "./StageTimeline";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { EscrowActionButton } from "./EscrowActionButton";
 import { SubmissionLinkButton } from "./SubmissionLinkButton";
-import { CloseDealForm } from "./CloseDealForm";
+import { CancelCollabForm } from "./CancelCollabForm";
 import { DeliverableAttachments } from "./DeliverableAttachments";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
@@ -15,27 +16,26 @@ import { parseDeliverableTypes } from "@/lib/deliverables";
 import type { CollabStage } from "@brandgills/shared";
 import type { CollabDetail } from "@/lib/collaboration-data";
 
-// Stages in which a creator can still close the deal (mirrors closeDealByCreator).
-const CREATOR_CLOSABLE_STAGES = new Set<CollabStage>(["scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision"]);
+// Before the payment is secured either side can cancel; after it only the creator can ask BrandGills (mirrors the server actions).
+const CANCELLABLE_STAGES = new Set<CollabStage>(["agreement", "scheduling"]);
+const CANCEL_REQUEST_STAGES = new Set<CollabStage>(["escrow_funded", "content_creation", "content_submission", "review", "revision"]);
 
-// Stages after which a content deadline no longer matters.
-const CLOSED_STAGES = new Set<CollabStage>(["approval", "payment", "completion", "rating", "declined", "cancelled"]);
+// The content clock runs only from the brand's payment until the content is approved.
+const CLOCK_STAGES = new Set<CollabStage>(["escrow_funded", "content_creation", "content_submission", "review", "revision"]);
+const BEFORE_PAYMENT = new Set<CollabStage>(["invitation", "application", "negotiation", "agreement", "scheduling"]);
 
 export function CollaborationDetail({
   collab,
   viewerId,
   viewerRole,
   currencyCountry,
-  feePct,
-  brandFeePct = 0,
 }: {
   collab: CollabDetail;
   viewerId: string;
   viewerRole: "creator" | "brand";
   currencyCountry: string | null;
-  /** Platform commission % for this collaboration (admin-configured). */
-  feePct: number;
-  /** Brand fee % — shown to the brand only (added when it secures the funds). */
+  /** Platform fees: passed by the pages but never shown here (they show at checkout and on withdrawal only). */
+  feePct?: number;
   brandFeePct?: number;
 }) {
   const isBrand = viewerRole === "brand";
@@ -44,8 +44,19 @@ export function CollaborationDetail({
     : collab.brand?.business_name || collab.brand?.full_name || "Brand";
 
   const amount = Number(collab.amount ?? 0);
-  // The creator's wallet gets the whole amount; their platform fee is taken when they withdraw.
-  const fee = Math.round(amount * (feePct / 100) * 100) / 100;
+  const paid = amount > 0;
+  const stage = collab.stage as CollabStage;
+  const paymentLabel = !paid
+    ? "Barter: no payment"
+    : BEFORE_PAYMENT.has(stage)
+      ? isBrand
+        ? "Awaiting your payment"
+        : "Awaiting the brand's payment"
+      : stage === "payment" || stage === "completion" || stage === "rating"
+        ? "Released"
+        : stage === "cancelled" || stage === "declined"
+          ? "Cancelled"
+          : "Secured by BrandGills";
 
   const myRating = collab.reviews.find((r) => r.reviewer_id === viewerId);
   const theirRating = collab.reviews.find((r) => r.reviewer_id !== viewerId);
@@ -62,9 +73,15 @@ export function CollaborationDetail({
   return (
     <div>
       <div className="breadcrumb">
-        <Link className="bc-link" href={basePath}>
-          Collaborations
-        </Link>
+        {!isBrand && collab.stage === "invitation" ? (
+          <Link className="bc-link" href={CREATOR_REQUESTS_LINK}>
+            Requests
+          </Link>
+        ) : (
+          <Link className="bc-link" href={basePath}>
+            Collaborations
+          </Link>
+        )}
         <Icon name="chevronRight" size={11} />
         <span>{otherParty}</span>
       </div>
@@ -79,10 +96,16 @@ export function CollaborationDetail({
             </div>
           </div>
           <div className="collab-head-right">
-            {collab.deadline && !CLOSED_STAGES.has(collab.stage) && (
+            {collab.deadline && CLOCK_STAGES.has(stage) && (
               <div className="collab-due">
                 <span>Content due in</span>
                 <DeadlineCountdown to={collab.deadline} endedLabel="Past due" />
+              </div>
+            )}
+            {collab.deadline && paid && BEFORE_PAYMENT.has(stage) && stage !== "invitation" && (
+              <div className="collab-due">
+                <span>Content due in</span>
+                <span className="collab-due-wait">Starts after the payment</span>
               </div>
             )}
             <StageBadge stage={collab.stage} />
@@ -95,30 +118,22 @@ export function CollaborationDetail({
           </div>
         </div>
         <div className="mt-16">
-          <StageTimeline stage={collab.stage} />
+          <StageTimeline stage={collab.stage} paid={paid} />
         </div>
       </div>
 
       <div className="escrow-strip">
         <div>
-          <span>Offer Amount</span>
-          <b>{fmtCurrencyLocalized(amount, currencyCountry)}</b>
+          <span>{paid ? "Offer Amount" : "Collaboration"}</span>
+          <b>{paid ? fmtCurrencyLocalized(amount, currencyCountry) : "Barter"}</b>
         </div>
-        {viewerRole !== "brand" && (
-          <div>
-            <span>Platform Fee on withdrawal ({feePct}%)</span>
-            <b>{fmtCurrencyLocalized(fee, currencyCountry)}</b>
-          </div>
-        )}
-        {viewerRole === "brand" && brandFeePct > 0 && (
-          <div>
-            <span>Your Platform Fee ({brandFeePct}%)</span>
-            <b>{fmtCurrencyLocalized(Math.round(amount * brandFeePct) / 100, currencyCountry)}</b>
-          </div>
-        )}
         <div>
-          <span>{viewerRole === "brand" ? "Creator Receives" : "Paid to your wallet"}</span>
-          <b>{fmtCurrencyLocalized(amount, currencyCountry)}</b>
+          <span>Payment</span>
+          <b>{paymentLabel}</b>
+        </div>
+        <div>
+          <span>Content Deadline</span>
+          <b>{collab.deadline ? fmtDate(collab.deadline) : "To be agreed"}</b>
         </div>
       </div>
 
@@ -136,9 +151,8 @@ export function CollaborationDetail({
               theySigned={theySigned}
               myRating={myRating}
             />
-            {!isBrand && CREATOR_CLOSABLE_STAGES.has(collab.stage) && (
-              <CloseDealForm collaborationId={collab.id} fundsSecured={collab.stage !== "scheduling"} />
-            )}
+            {CANCELLABLE_STAGES.has(stage) && <CancelCollabForm collaborationId={collab.id} mode={isBrand ? "brand" : "creator"} otherParty={otherParty} />}
+            {!isBrand && CANCEL_REQUEST_STAGES.has(stage) && <CancelCollabForm collaborationId={collab.id} mode="request" otherParty={otherParty} />}
           </div>
 
           {collab.agreement && (
@@ -213,6 +227,7 @@ export function CollaborationDetail({
             collab={collab}
             brandName={collab.brand?.business_name || collab.brand?.full_name || "Brand"}
             creatorName={collab.creator?.full_name || collab.creator?.username || "Creator"}
+            viewerRole={viewerRole}
           />
           {theirRating && (
             <div className="card mt-16">
@@ -247,6 +262,8 @@ function StageActions({
   theySigned: boolean;
   myRating?: { rating: number; comment: string | null };
 }) {
+  // A barter carries no money: the funding and payout steps only move the deal on.
+  const noMoney = !(Number(collab.amount ?? 0) > 0);
   const stage: CollabStage = collab.stage;
 
   if (stage === "declined") return <p className="text-sm text-muted">This invitation was declined.</p>;
@@ -266,10 +283,13 @@ function StageActions({
               Decline
             </button>
           </form>
+          <Link href={`/creator/chat/${collab.id}`} className="btn btn-secondary">
+            Send Counter Offer
+          </Link>
         </div>
       );
     }
-    return <p className="text-sm text-muted">Waiting for the creator to respond to your invitation.</p>;
+    return <p className="text-sm text-muted">Waiting for the creator to accept, reject or negotiate your offer. You can send the agreement once it is accepted.</p>;
   }
 
   if (stage === "agreement") {
@@ -298,13 +318,15 @@ function StageActions({
       return (
         <div>
           <p className="text-sm text-muted mb-12">
-            Secure the funds so the creator can start work — they are held securely until you approve the content. If this campaign&apos;s budget is already secured, this collaboration is paid from it and nothing more is deducted from your wallet.
+            {noMoney
+              ? "This is a barter: there is nothing to secure. Let the creator start when you're ready to give the product or service."
+              : "Secure the funds so the creator can start work — they are held securely until you approve the content. If this campaign's budget is already secured, this collaboration is paid from it and nothing more is deducted from your wallet."}
           </p>
-          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label="Secure Funds" pendingLabel="Funding…" />
+          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label={noMoney ? "Let the Creator Start" : "Secure Funds"} pendingLabel={noMoney ? "Starting…" : "Funding…"} />
         </div>
       );
     }
-    return <p className="text-sm text-muted">Waiting for the brand to secure the funds before you start.</p>;
+    return <p className="text-sm text-muted">{noMoney ? "Waiting for the brand to let you start." : "Waiting for the brand to secure the funds before you start."}</p>;
   }
 
   if (stage === "escrow_funded") {
@@ -367,12 +389,12 @@ function StageActions({
     if (isBrand) {
       return (
         <div>
-          <p className="text-sm text-muted mb-12">Content approved — release the payout to complete this collaboration.</p>
-          <EscrowActionButton action={releasePayout.bind(null, collab.id)} label="Release Payout" pendingLabel="Releasing…" />
+          <p className="text-sm text-muted mb-12">{noMoney ? "Content approved — mark this barter collaboration as complete." : "Content approved — release the payout to complete this collaboration."}</p>
+          <EscrowActionButton action={releasePayout.bind(null, collab.id)} label={noMoney ? "Mark as Complete" : "Release Payout"} pendingLabel={noMoney ? "Completing…" : "Releasing…"} />
         </div>
       );
     }
-    return <p className="text-sm text-muted">Your content was approved — payout is on its way.</p>;
+    return <p className="text-sm text-muted">{noMoney ? "Your content was approved — the brand will mark the collaboration complete." : "Your content was approved — payout is on its way."}</p>;
   }
 
   if (stage === "payment" || stage === "completion" || stage === "rating") {

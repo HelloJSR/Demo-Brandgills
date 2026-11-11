@@ -3,7 +3,7 @@
    Loaded last and scoped to #app.shell-admin, so the Creator and Brand
    portals keep their own look.
 
-   Dark : black panels, warm gold gradients, a gold wave in every stat card,
+   Dark : black panels, warm gold gradients, soft gold icon tiles,
           gold-tinted active menu pill, gold primary button.
    Light: the sidebar stays dark, white cards on a soft lavender page,
           pastel stat icons, a dark primary button.
@@ -28,9 +28,10 @@
   --sk-icon-fg: #f2f2ef;
   --sk-wave: 1;
 
-  --sk-primary: linear-gradient(135deg, #7c6538 0%, #b69858 46%, #85693a 100%);
+  /* The same gold fade as the current menu item, on every primary button. */
+  --sk-primary: var(--sk-nav-active);
   --sk-primary-fg: #ffffff;
-  --sk-primary-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+  --sk-primary-shadow: none;
 
   --sk-pill-ok-bg: rgba(34, 197, 94, 0.16);
   --sk-pill-ok-fg: #4ade80;
@@ -395,8 +396,7 @@
 
 /* Dark theme: primary button and selected menu item in the bronze-gold of the design reference. */
 :root:not([data-theme="light"]) #app.shell-admin .btn-gold {
-  border-color: rgba(255, 255, 255, 0.12);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  border-color: var(--sk-nav-active-border);
 }
 :root:not([data-theme="light"]) #app.shell-admin .btn-gold:hover:not(:disabled) {
   background: var(--sk-primary);
@@ -444,18 +444,19 @@
 
 /* Light theme: the logo's gold as a touch, on highlights only. */
 :root[data-theme="light"] #app.shell-admin .nav-item.active {
-  box-shadow: inset 3px 0 0 #d9a856, 0 6px 16px rgba(34, 34, 36, 0.22);
+  background: var(--brand-btn-bg);
+  box-shadow: var(--brand-nav-shadow);
 }
 :root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic-tile,
 :root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic-tile .nav-ic,
 :root[data-theme="light"] #app.shell-admin .nav-item.active .nav-ic {
-  color: #f4c15d;
+  color: #ffffff;
 }
 :root[data-theme="light"] #app.shell-admin :is(.btn-gold, .btn-primary) {
-  box-shadow: 0 8px 18px -8px rgba(34, 34, 36, 0.45), inset 0 -2px 0 #d9a856;
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.45);
 }
 :root[data-theme="light"] #app.shell-admin :is(.tab-item.active, .pill-tab.active, .aud-tab.active, .sa-tabs a.active, .dr-tab-list button.active, .deliv-filter-tabs button.active) {
-  box-shadow: 0 4px 12px rgba(34, 34, 36, 0.2), inset 0 -2px 0 #d9a856;
+  box-shadow: 0 4px 12px rgba(34, 34, 36, 0.2);
 }
 :root[data-theme="light"] #app.shell-admin :is(.adm-kpi-icon, .adm-person-ic, .adm-kpi:nth-child(n) .adm-kpi-icon) {
   background: linear-gradient(145deg, #fbf6e8 0%, #f1e7cc 100%);
@@ -463,7 +464,7 @@
   box-shadow: inset 0 0 0 1px rgba(217, 168, 86, 0.45);
 }
 :root[data-theme="light"] #app.shell-admin .adm-person-bar > i {
-  background: linear-gradient(90deg, #d9a856 0%, #f4c15d 100%);
+  background: #18181b;
 }
 :root[data-theme="light"] #app.shell-admin .adm-hero::after {
   height: 3px;
@@ -492,4 +493,288 @@
 }
 :root[data-theme="light"] #app.shell-admin :is(.adm-form-icon, .fm-hero-icon) {
   box-shadow: inset 0 0 0 1px rgba(217, 168, 86, 0.7), 0 8px 20px rgba(34, 34, 36, 0.22);
+}
+
+/* Dark theme: selected options and tabs that were solid gold use the menu item's gold fade too. */
+:root:not([data-theme="light"]) #app.shell-admin :is(
+  .custom-select-option.selected, .loc-filter-option.selected, .view-toggle button.active, .deliv-filter-tabs button.active,
+  .vr-country.active, .rp-presets a.on, .tv-banner-cta, .drf-pop > button.active, .drf-pop > .drf-pop-apply,
+  .cdc-shortlist-btn.active, .chip-opt:has(input:checked)
+) {
+  background: var(--sk-nav-active);
+  border-color: var(--sk-nav-active-border);
+  color: #ffffff;
+  box-shadow: none;
+}
+:root:not([data-theme="light"]) #app.shell-admin :is(.custom-select-option.selected, .loc-filter-option.selected) {
+  outline: 1px solid var(--sk-nav-active-border);
+  outline-offset: -1px;
+}
+:root:not([data-theme="light"]) #app.shell-admin .loc-filter-option.selected svg {
+  color: #ffffff;
+}
+
+/* ============================================================================
+   Icon tiles, in every portal and both themes: the brand's black gradient with
+   the icon in brand gold. Status icons (success, danger, alerts), social logos
+   and menu icons keep their own colours, so they are not listed here.
+   ========================================================================== */
+#app {
+  --icon-tile-bg: linear-gradient(145deg, #303035 0%, #18181b 52%, #060607 100%);
+  --icon-tile-fg: #d9a856;
+  --icon-tile-border: rgba(217, 168, 86, 0.26);
+}
+#app :is(
+  .fm-hero-icon, .fm-stat-icon, .fm-portal-icon, .fm-module-icon, .pa-module-icon,
+  .adm-form-icon, .adm-kpi-icon, .adm-stat-icon, .adm-summary-icon, .adm-manage-icon, .adm-aud-icon,
+  .admin-workspace-icon, .aus-hero-ic, .aus-kpi-ic, .dch-hero-ic, .dch-kpi-ic, .dcv-file-ic, .dcv-offer-ic,
+  .dr-doc-ic, .dr-type-ic, .dtl-action-ic, .rp-kpi-icon, .rp-quick-icon, .sa-eng-ic, .sa-kpi-ic,
+  .ta-head-ic, .ta-highlight-ic, .ta-kpi-ic, .ta-ov-ic, .tv-portal-icon, .tv-play-icon, .tv-coming-icon,
+  .pw-tools-ic, .fr-preview-ic, .pp-kpi-ic, .pp-ic, .xc-set-ic, .em-auto-ic, .bl-stat-ic,
+  .m-icon-badge, .es-icon, .fx-empty-ic, .nf-empty-ic, .sm-empty-ic, .app-stat-icon, .app-section-icon,
+  .brand-stat-icon, .brand-card-header-icon, .brand-fact-icon, .brand-contact-icon-box, .brand-highlight-icon,
+  .dash-quick-tile-icon, .dash-locked-icon, .db-act-ic, .db-service-ic, .verify-head-icon, .vg-banner-icon, .vg-popup-icon,
+  .psb-ic, .mr-hero-icon, .spr-icon, .reconnect-ic, .idn-ic, .nb-ic, .cs-chip-ic, .cs-coach-ic, .cs-kpi-ic,
+  .gx-tool-ic, .gx-new-ic, .aud-ic, .ern-ic, .cd-deliv-ic, .cd-fit-ic, .kit-share-ic, .mk-cert-ic, .chat-locked-ic,
+  .pfs-stat-ic, .stx-kpi-ic, .agf-sec-ic, .wa-head-ic, .wa-kpi-ic,
+  .adm-queue-row:not(.hot) .adm-queue-icon
+) {
+  background: var(--icon-tile-bg) !important;
+  color: var(--icon-tile-fg) !important;
+  box-shadow: inset 0 0 0 1px var(--icon-tile-border), var(--icon-tile-lift, 0 0 transparent) !important;
+  border-color: transparent !important;
+}
+#app :is(
+  .fm-hero-icon, .fm-stat-icon, .fm-portal-icon, .fm-module-icon, .pa-module-icon,
+  .adm-form-icon, .adm-kpi-icon, .adm-stat-icon, .adm-summary-icon, .adm-manage-icon, .adm-aud-icon,
+  .admin-workspace-icon, .aus-hero-ic, .aus-kpi-ic, .dch-hero-ic, .dch-kpi-ic, .dcv-file-ic, .dcv-offer-ic,
+  .dr-doc-ic, .dr-type-ic, .dtl-action-ic, .rp-kpi-icon, .rp-quick-icon, .sa-eng-ic, .sa-kpi-ic,
+  .ta-head-ic, .ta-highlight-ic, .ta-kpi-ic, .ta-ov-ic, .tv-portal-icon, .tv-play-icon, .tv-coming-icon,
+  .pw-tools-ic, .fr-preview-ic, .pp-kpi-ic, .pp-ic, .xc-set-ic, .em-auto-ic, .bl-stat-ic,
+  .m-icon-badge, .es-icon, .fx-empty-ic, .nf-empty-ic, .sm-empty-ic, .app-stat-icon, .app-section-icon,
+  .brand-stat-icon, .brand-card-header-icon, .brand-fact-icon, .brand-contact-icon-box, .brand-highlight-icon,
+  .dash-quick-tile-icon, .dash-locked-icon, .db-act-ic, .db-service-ic, .verify-head-icon, .vg-banner-icon, .vg-popup-icon,
+  .psb-ic, .mr-hero-icon, .spr-icon, .reconnect-ic, .idn-ic, .nb-ic, .cs-chip-ic, .cs-coach-ic, .cs-kpi-ic,
+  .gx-tool-ic, .gx-new-ic, .aud-ic, .ern-ic, .cd-deliv-ic, .cd-fit-ic, .kit-share-ic, .mk-cert-ic, .chat-locked-ic,
+  .pfs-stat-ic, .stx-kpi-ic, .agf-sec-ic, .wa-head-ic, .wa-kpi-ic,
+  .adm-queue-row:not(.hot) .adm-queue-icon
+) :is(svg, path, circle, rect, line, polyline, polygon, .nav-ic) {
+  color: var(--icon-tile-fg) !important;
+}
+
+/* ============================================================================
+   Primary buttons and selected controls, in every portal: the same look as the
+   current menu item. Dark theme gets the gold fade, light theme the charcoal
+   grain, both with white text and a gold icon. Dialogs render outside #app, so
+   they are named beside it.
+   ========================================================================== */
+:root {
+  --brand-btn-bg: linear-gradient(90deg, rgba(150, 118, 62, 0.78) 0%, rgba(112, 90, 52, 0.46) 46%, rgba(64, 54, 38, 0.22) 100%);
+  --brand-btn-border: rgba(201, 167, 106, 0.32);
+  --brand-btn-fg: #ffffff;
+  --brand-btn-ic: #d9b87a;
+  --brand-btn-shadow: none;
+  --brand-nav-shadow: none;
+}
+:root[data-theme="light"] {
+  --brand-btn-bg: linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%);
+  --brand-btn-border: transparent;
+  --brand-btn-ic: #ffffff;
+  --brand-btn-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.45);
+  --brand-nav-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+:is(#app, .cfm-box, .drw-panel) :is(
+  .btn-gold, .btn-primary, .cs-btn-gold, .db-btn.primary, .cc-btn:not(.is-quiet), .pp-primary, .tv-banner-cta,
+  .drf-pop > .drf-pop-apply, .gx-btn:not(.ghost), .gx-send, .xc-btn.gold, .hs-new, .lp-resume button.go, .wh-tip button.go,
+  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button,
+  .custom-select-option.selected, .loc-filter-option.selected, .chip-opt:has(input:checked),
+  .date-picker-day.selected, .date-picker-cell.selected, .view-toggle button.active, .deliv-filter-tabs button.active,
+  .cdc-shortlist-btn.active,
+  .vr-country.active, .rp-presets a.on, .drf-pop > button.active, .gx-filters button.active, .gx-group-tabs button.active,
+  .nf-tabs button.active, .mca-seg2 button.on, .nb-ticks button.active, .pfs-tabs button.active, .pfs-view button.active,
+  .pfs-act:hover, .agf-seg button.on, .wa-tabs a.active, .wa-seg button.on, .wa-pills button.on, .wa-modes button.on, .wa-pill-btn.on
+) {
+  background: var(--brand-btn-bg) !important;
+  border-color: var(--brand-btn-border) !important;
+  color: var(--brand-btn-fg) !important;
+  box-shadow: var(--brand-btn-shadow) !important;
+  text-shadow: none !important;
+}
+:is(#app, .cfm-box, .drw-panel) :is(
+  .btn-gold, .btn-primary, .cs-btn-gold, .db-btn.primary, .cc-btn:not(.is-quiet), .pp-primary, .tv-banner-cta,
+  .drf-pop > .drf-pop-apply, .gx-btn:not(.ghost), .gx-send, .xc-btn.gold, .hs-new, .lp-resume button.go, .wh-tip button.go,
+  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button
+):hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+:is(#app, .cfm-box, .drw-panel) :is(
+  .btn-gold, .btn-primary, .cs-btn-gold, .db-btn.primary, .cc-btn:not(.is-quiet), .pp-primary, .tv-banner-cta,
+  .drf-pop > .drf-pop-apply, .gx-btn:not(.ghost), .gx-send, .xc-btn.gold, .hs-new, .lp-resume button.go, .wh-tip button.go,
+  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button,
+  .custom-select-option.selected, .loc-filter-option.selected, .chip-opt:has(input:checked),
+  .date-picker-day.selected, .date-picker-cell.selected, .view-toggle button.active, .deliv-filter-tabs button.active,
+  .cdc-shortlist-btn.active,
+  .vr-country.active, .rp-presets a.on, .drf-pop > button.active, .gx-filters button.active, .gx-group-tabs button.active,
+  .nf-tabs button.active, .mca-seg2 button.on, .nb-ticks button.active, .pfs-tabs button.active, .pfs-view button.active,
+  .pfs-act:hover, .agf-seg button.on, .wa-tabs a.active, .wa-seg button.on, .wa-pills button.on, .wa-modes button.on, .wa-pill-btn.on
+) :is(svg, .nav-ic) {
+  color: var(--brand-btn-ic) !important;
+}
+
+/* Count pills that sat white on gold: black with the gold number, so they read on any button. */
+#app :is(.fx-tabs button.active span, .fx-tabs a.active span, .fx-filter-btn span, .plat-filter.tdd .custom-select-option.selected span.tdd-count) {
+  background: var(--icon-tile-bg) !important;
+  color: var(--icon-tile-fg) !important;
+}
+
+/* The current menu item in the Creator, Brand, Agency and Sales portals, as in Admin. */
+#app:not(.shell-admin) .sidebar .nav-item.active {
+  background: var(--brand-btn-bg);
+  border-color: var(--brand-btn-border);
+  color: var(--brand-btn-fg);
+  box-shadow: var(--brand-nav-shadow);
+}
+#app:not(.shell-admin) .sidebar .nav-item.active .label {
+  color: var(--brand-btn-fg);
+}
+#app:not(.shell-admin) .sidebar .nav-item.active .nav-ic-tile {
+  background: transparent;
+  box-shadow: none;
+  color: var(--brand-btn-ic);
+}
+#app:not(.shell-admin) .sidebar .nav-item.active :is(.nav-ic-tile .nav-ic, .nav-ic) {
+  color: var(--brand-btn-ic);
+}
+#app:not(.shell-admin) .sidebar .nav-item.active .nav-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+/* Admin light theme: gold is charcoal there, so the marks painted with it carry white text. */
+:root[data-theme="light"] #app.shell-admin :is(.tv-crown, .tv-variant.win .tv-vl, .tv-step.next .n, .mp-badge, .ag-av, .chat-focus-mark, .cd-fit-pill.ok, .cd-step-dot) {
+  color: #ffffff;
+}
+
+/* ============================================================================
+   Dark theme cards, in every portal: the soft gold fade of the admin Total Users
+   card. Variants that show a state (selected, on, tinted) keep their own colour.
+   ========================================================================== */
+:root:not([data-theme="light"]) #app {
+  --panel-grad: linear-gradient(160deg, color-mix(in srgb, #b99a5e 9%, #111113), #111113 75%);
+}
+:root:not([data-theme="light"]) #app :is(
+  .card:not(.aud, .ern), .section-card, .adm-card, .adm-panel, .adm-kpi, .adm-stat-strip, .adm-form-card, .adm-summary, .admin-workspace,
+  .metric-card, .table-wrap, .fm-module, .fx-extras, .fm-stat, .dch-kpi, .dch-panel, .dct-stats > div, .dcv, .sp-step, .sm-card, .sm-stats > div,
+  .dr-side, .dr-main, .dr-type-card:not(.current), .sa-kpi, .sa-card, .ta-card, .pa-how > div, .pa-module, .rp-kpi, .rp-card, .rp-quick > div, .pw-tools,
+  .tv-card, .tv-model:not(.on), .tv-timeline, .tv-canvas, .tv-ax-mod, .tv-ax-how, .tv-ax-sum, .tv-ax-basics, .fr-earn-stats > div, .fd-stats, .fd-card,
+  .aus-kpi, .aus-panel, .ann-card, .sales-example, .access-controls, .ai-ta-panel, .ai-ta-result, .bl-stats > div, .bl-act, .cr-kpi, .agv-item, .cc,
+  .chat-stats-strip, .creator-profile-shell, .creator-stat, .creator-stat-strip, .bp-stat, .xc-set:not(.on), .xc-panel, .fx-card, .wl-hero, .wl-tile, .hs-quick-tile, .hs-tickets,
+  .social-account-card, .deliverable-box, .campaign-brief-card, .cbc-stat-tile, .agreement-card, .creator-disco-card, .creator-disco-compact, .deliv-card, .deliv-kanban-col, .deliv-calendar,
+  .event-grid-card, .event-card, .event-kanban-card, .camp-card, .camp-detail-statrow > div, .wa-template-card:not(.active), .mk-rate-stats, .dash-quick-tile, .dash-social-tile,
+  .chat-offer-card, .campaign-details-card, .agr-statrow > div, .agr-signer, .chat-agreement-card, .credit-pkg-card, .credit-rate-item, .mr-tile, .mp-card,
+  .idn-panel, .dup-stat, .dup-group, .mca-card, .mca-kpi, .mca-panel, .mca-wiz, .mca-inbox, .nb-stats > div, .nb-list, .pfs-stats > div, .pfs-card, .pfs-list, .pfs-banner,
+  .pp-kpi, .pp-card, .pp-panel, .stx-kpi:not(.is-gold), .stx-card, .agf-card, .agf-sec, .ln-cont, .ln-next, .tu-sect, .ln-vcard, .lr-stats > div, .lr-course, .lr-win,
+  .wa-card, .wa-kpi, .wa-inbox, .wa-tile:not(.on), .wa-stat, .wa-growth, .wa-side, .db-card, .db-stat, .cs-card, .cs-kpi, .isc, .inv-summary > div, .gx-panel,
+  .adm-hero, .pa-save, .ta-kpi, .ta-stats > div, .dr-kpi, .dr-table, .aus-hero-meter, .adm-toggle-row, .fm-portal-tab:not(.active), .tv-ax-always, .tv-ax-whob:not(.on), .sales-chain-node, .fd-tip,
+  .cdc-stats, .camp-quickrow, .invite-picker, .format-detail-block, .application-row, .chat-offer-form, .offer-campaign-brief, .stripe-return, .mr-period, .cd-countdown, .cd-stat, .mk-cert,
+  .deliverable-box-submitted, .rate-card, .partner-row, .nf-prefs-card, .fx-row, .pfs-collab, .stx-rates, .lh-why, .tu-note, .tu-capbox, .wa-head, .wa-hero, .wa-preset:not(.on), .wa-ab, .wa-sample, .wa-recipient-preview
+) {
+  background: var(--panel-grad);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* Dark theme: every stat card and icon tile looks like the admin Total Users card. */
+:root:not([data-theme="light"]) #app {
+  --icon-tile-bg: rgba(185, 154, 94, 0.18);
+  --icon-tile-fg: #b99a5e;
+  --icon-tile-border: transparent;
+  --sk-wave: 0;
+}
+:root:not([data-theme="light"]) #app.shell-console .adm-person[class*="tone-"] {
+  --kpi: #b99a5e;
+}
+:root:not([data-theme="light"]) #app :is(.adm-kpi, .adm-stat-strip, .adm-panel) {
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+:root:not([data-theme="light"]) #app .adm-kpi:hover {
+  border-color: #b99a5e;
+}
+@media (min-width: 461px) {
+  :root:not([data-theme="light"]) #app .adm-kpi {
+    padding: 16px 18px;
+  }
+  :root:not([data-theme="light"]) #app .adm-kpi .adm-kpi-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  :root:not([data-theme="light"]) #app .adm-kpi .adm-kpi-label {
+    font-size: 12.5px;
+    color: var(--color-muted);
+  }
+  :root:not([data-theme="light"]) #app .adm-kpi .adm-kpi-value {
+    font-size: 30px;
+  }
+}
+:root:not([data-theme="light"]) #app :is(.adm-stat-icon, .sa-eng-ic, .rp-kpi-icon, .cd-fit-ic, .chat-locked-ic, .es-icon, .fx-empty-ic, .app-stat-icon, .app-section-icon, .brand-stat-icon, .brand-fact-icon, .brand-highlight-icon, .vg-popup-icon, .nf-empty-ic) {
+  border-radius: 10px !important;
+}
+:root:not([data-theme="light"]) #app .metric-card .m-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+/* Light theme icons, in every panel: black icons on a silver tile, black round icons in
+   stat strips, and plain dark menu icons. */
+:root[data-theme="light"] #app {
+  --icon-tile-bg: linear-gradient(145deg, #ffffff 0%, #e9e9ec 55%, #c9c9ce 100%);
+  --icon-tile-fg: #18181b;
+  --icon-tile-border: rgba(24, 24, 27, 0.1);
+  --icon-tile-lift: 0 2px 5px rgba(24, 24, 27, 0.14);
+}
+:root[data-theme="light"] #app :is(.adm-person-ic, .adm-kpi-icon, .adm-person-ic svg, .adm-kpi-icon svg) {
+  color: var(--icon-tile-fg) !important;
+}
+:root[data-theme="light"] #app :is(.adm-person-ic, .adm-kpi .adm-kpi-icon, .adm-kpi:nth-child(n) .adm-kpi-icon) {
+  background: var(--icon-tile-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--icon-tile-border), var(--icon-tile-lift) !important;
+}
+:root[data-theme="light"] #app .wallet-chip .coin {
+  background: var(--icon-tile-bg);
+  color: var(--icon-tile-fg) !important;
+  box-shadow: inset 0 0 0 1px var(--icon-tile-border);
+}
+:root[data-theme="light"] #app .adm-stat-icon {
+  background: radial-gradient(circle at 32% 26%, #6b6b70 0%, #2a2a2d 42%, #060607 100%) !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+}
+:root[data-theme="light"] #app .adm-stat-icon :is(svg, path, circle, rect, line, polyline, polygon, .nav-ic) {
+  color: #ffffff !important;
+}
+:root[data-theme="light"] #app.shell-console .adm-person[class*="tone-"] {
+  --kpi: #18181b;
+}
+:root[data-theme="light"] #app .adm-person-bar > i {
+  background: #18181b;
+}
+:root[data-theme="light"] #app .sidebar .nav-item:not(.active):not(:hover) .nav-ic-tile {
+  background: transparent;
+  box-shadow: none;
+  color: #3f3f46;
+}
+:root[data-theme="light"] #app .sidebar .nav-item:not(.active):not(:hover) :is(.nav-ic-tile .nav-ic, .nav-ic) {
+  color: #3f3f46;
+}
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active) .nav-ic-tile {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active) .nav-ic-tile,
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active) .nav-ic-tile .nav-ic {
+  color: #18181b;
 }

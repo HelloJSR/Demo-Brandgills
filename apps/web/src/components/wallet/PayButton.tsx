@@ -20,7 +20,6 @@ export function PayButton({
   label,
   disabled,
   className = "btn btn-gold btn-sm",
-  coupon,
 }: {
   purpose: PaymentPurpose;
   /** Credit package id / membership plan id. */
@@ -30,8 +29,6 @@ export function PayButton({
   label: string;
   disabled?: boolean;
   className?: string;
-  /** A membership coupon code to apply; the server checks it again and prices the order. */
-  coupon?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -40,18 +37,46 @@ export function PayButton({
   const [reviewOpen, setReviewOpen] = useState(false);
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  // A membership coupon, typed here and applied to this order only; the server checks it and prices the order.
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<string | undefined>();
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
 
   async function openReview() {
     setMessage(null);
     setSummary(null);
     setReviewError(null);
+    setCouponInput("");
+    setCoupon(undefined);
+    setCouponError(null);
     setReviewOpen(true);
     try {
-      const res = await previewPayment(purpose, reference, amountLocal, coupon);
+      const res = await previewPayment(purpose, reference, amountLocal);
       if ("error" in res) setReviewError(res.error);
       else setSummary(res);
     } catch {
       setReviewError("Couldn't load the order summary. Please try again.");
+    }
+  }
+
+  /** Prices the order again with this coupon (or without one). A code that doesn't work leaves the order as it is. */
+  async function repriceWith(code: string | undefined) {
+    setCouponError(null);
+    setCouponBusy(true);
+    try {
+      const res = await previewPayment(purpose, reference, amountLocal, code);
+      if ("error" in res) {
+        setCouponError(res.error);
+        return;
+      }
+      setSummary(res);
+      setCoupon(code);
+      setCouponInput("");
+    } catch {
+      setCouponError("Couldn't check this coupon. Please try again.");
+    } finally {
+      setCouponBusy(false);
     }
   }
 
@@ -127,10 +152,53 @@ export function PayButton({
               </div>
             </div>
 
+            {purpose === "membership" && (!summary.free || coupon) && (
+              <div className="pay-coupon">
+                {coupon ? (
+                  <div className="pay-coupon-on">
+                    <Icon name="checkCircle" size={15} />
+                    <span>
+                      Coupon <b>{coupon}</b> applied
+                    </span>
+                    <button type="button" className="pay-coupon-remove" disabled={couponBusy || busy} onClick={() => repriceWith(undefined)}>
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <label htmlFor={`pay-coupon-${reference}`}>Have a coupon code?</label>
+                    <div className="pay-coupon-row">
+                      <input
+                        id={`pay-coupon-${reference}`}
+                        value={couponInput}
+                        placeholder="Enter code"
+                        autoComplete="off"
+                        onChange={(e) => {
+                          setCouponError(null);
+                          setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && couponInput.length >= 3 && !couponBusy) {
+                            e.preventDefault();
+                            void repriceWith(couponInput);
+                          }
+                        }}
+                      />
+                      <button type="button" className="btn btn-secondary" disabled={couponBusy || busy || couponInput.length < 3} onClick={() => repriceWith(couponInput)}>
+                        {couponBusy ? "Checking…" : "Apply"}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {couponError && <div className="pay-coupon-err">{couponError}</div>}
+              </div>
+            )}
+
             <div className="pay-summary-total">
               <span>{summary.free ? "Total" : "Total payable"}</span>
               <strong>{summary.free ? "Free" : summary.totalLocal}</strong>
             </div>
+            {summary.notice && <div className="pay-summary-note">{summary.notice}</div>}
             {!summary.free && summary.chargedInDifferentCurrency && (
               <div className="pay-summary-note">
                 Payments in your currency aren&apos;t available yet, so your card is charged in {summary.chargeCurrency} ({summary.totalLocal}). Your bank may add its own conversion fee.
@@ -153,7 +221,7 @@ export function PayButton({
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setReviewOpen(false)}>
                 Cancel
               </button>
-              <button type="button" className="btn btn-gold" disabled={busy} onClick={pay}>
+              <button type="button" className="btn btn-gold" disabled={busy || couponBusy} onClick={pay}>
                 {busy ? "Opening secure payment…" : summary.free ? "Activate plan" : "Continue to payment"}
               </button>
             </div>

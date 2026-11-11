@@ -8,9 +8,21 @@ import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
 import type { ChatCampaignBrief, ChatAgreementSummary } from "@/lib/chat-data";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { findContactDetails, hideIdentity } from "@/lib/creator-privacy";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
+
+/** Shows as soon as a phone number, e-mail, link or @handle is typed into a term. */
+function ContactWarning({ text }: { text: string }) {
+  const [first] = findContactDetails(text);
+  if (!first) return null;
+  return (
+    <div className="agr-contact-warn">
+      <Icon name="shield" size={13} /> Remove &quot;{first}&quot;. Contact details aren&apos;t allowed in an agreement.
+    </div>
+  );
+}
 
 export function SendAgreementModal({
   collaborationId,
@@ -36,7 +48,8 @@ export function SendAgreementModal({
   const defaultScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaignTitle ? ` for the ${campaignTitle} campaign` : ""}${campaignBrief?.platforms.length ? ` on ${campaignBrief.platforms.join(", ")}` : ""}.`;
   const [scopeOfWork, setScopeOfWork] = useState(agreement?.scopeOfWork || defaultScopeOfWork);
   const [amount, setAmount] = useState(agreement?.amount ? String(inrToLocal(agreement.amount, country)) : "");
-  const [deliverablesText, setDeliverablesText] = useState(agreement?.deliverablesText || campaignBrief?.deliverablesSummary || "");
+  // What the brand offered and the creator accepted; it isn't typed again here.
+  const deliverablesText = hideIdentity(agreement?.deliverablesText || campaignBrief?.deliverablesSummary || "", []) ?? "";
   const [paymentTerms, setPaymentTerms] = useState(agreement?.paymentTerms ?? "");
   const [usageRights, setUsageRights] = useState(agreement?.usageRights ?? "");
   const [additionalTerms, setAdditionalTerms] = useState(agreement?.additionalTerms ?? "");
@@ -50,7 +63,8 @@ export function SendAgreementModal({
 
   const wasSentBefore = !!agreement?.sentAt;
   const needsSignature = !agreement?.signedBrandAt;
-  const canSubmit = !needsSignature || !!signatureFile;
+  const hasContactDetails = [scopeOfWork, paymentTerms, usageRights, additionalTerms].some((t) => findContactDetails(t).length > 0);
+  const canSubmit = (!needsSignature || !!signatureFile) && !hasContactDetails;
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -82,8 +96,6 @@ export function SendAgreementModal({
             </div>
           </div>
 
-          {state?.error && <div className="auth-error mb-16">{state.error}</div>}
-
           <div className="agr-section">
             <div className="agr-section-num">01</div>
             <div className="agr-section-body">
@@ -97,6 +109,7 @@ export function SendAgreementModal({
                 value={scopeOfWork}
                 onChange={(e) => setScopeOfWork(e.target.value)}
               />
+              <ContactWarning text={scopeOfWork} />
               {campaignBrief && (
                 <div className="agr-modal-facts">
                   {campaignBrief.followerTier && (
@@ -123,16 +136,8 @@ export function SendAgreementModal({
             <div className="agr-section-num">02</div>
             <div className="agr-section-body">
               <h3>Deliverables</h3>
-              <div className="agr-section-tag editable">Editable</div>
-              <AiTextarea
-                name="deliverables_text"
-                form="send-agreement-form"
-                className="agr-edit-field"
-                rows={3}
-                placeholder="Deliverables to be confirmed between both parties."
-                value={deliverablesText}
-                onChange={(e) => setDeliverablesText(e.target.value)}
-              />
+              <div className="agr-section-tag">From the accepted offer · can&apos;t be edited here</div>
+              <p className="agr-fixed-text">{deliverablesText || "Not specified in the offer."}</p>
             </div>
           </div>
 
@@ -141,6 +146,12 @@ export function SendAgreementModal({
             <div className="agr-section-body">
               <h3>Payment Terms</h3>
               <div className="agr-section-tag editable">Editable</div>
+              {campaignBrief?.campaignType === "barter" ? (
+                <p className="agr-fixed-text" style={{ marginBottom: 8 }}>
+                  Barter: no money changes hands.{campaignBrief.barterOffer ? ` In exchange: ${campaignBrief.barterOffer}` : ""}
+                </p>
+              ) : (
+              <>
               <p style={{ marginBottom: 0 }}>Secured by BrandGills and released through the platform&apos;s secure payout on approval.</p>
               <div className="agr-edit-amount-row">
                 <span>Total fee ({currencyForCountry(country).code})</span>
@@ -155,6 +166,8 @@ export function SendAgreementModal({
                   required
                 />
               </div>
+              </>
+              )}
               <AiTextarea
                 name="payment_terms"
                 form="send-agreement-form"
@@ -164,6 +177,7 @@ export function SendAgreementModal({
                 value={paymentTerms}
                 onChange={(e) => setPaymentTerms(e.target.value)}
               />
+              <ContactWarning text={paymentTerms} />
             </div>
           </div>
 
@@ -181,6 +195,7 @@ export function SendAgreementModal({
                 value={usageRights}
                 onChange={(e) => setUsageRights(e.target.value)}
               />
+              <ContactWarning text={usageRights} />
             </div>
           </div>
 
@@ -201,6 +216,7 @@ export function SendAgreementModal({
                 value={additionalTerms}
                 onChange={(e) => setAdditionalTerms(e.target.value)}
               />
+              <ContactWarning text={additionalTerms} />
             </div>
           </div>
 
@@ -240,10 +256,11 @@ export function SendAgreementModal({
 
         <form id="send-agreement-form" ref={formRef} onSubmit={handleSubmit} className="agr-modal-footer">
           <input type="hidden" name="collaboration_id" value={collaborationId} />
+          {state?.error && <div className="auth-error agr-footer-error">{state.error}</div>}
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-gold" disabled={pending || !canSubmit} title={!canSubmit ? "Sign the agreement first" : undefined}>
+          <button type="submit" className="btn btn-gold" disabled={pending || !canSubmit} title={hasContactDetails ? "Remove the contact details first" : !canSubmit ? "Sign the agreement first" : undefined}>
             <Icon name="send" size={14} /> {pending ? "Sending…" : wasSentBefore ? "Resend Agreement" : "Send Agreement"}
           </button>
         </form>

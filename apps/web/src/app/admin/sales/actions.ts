@@ -1,6 +1,6 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
+import { newReferralCode } from "@/lib/sales-agents";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -80,11 +80,8 @@ async function saveTarget(
 // referral codes, commission rules, targets, and the approve → pay
 // commission workflow. Team (multi-level) overrides: lib/sales-commission.ts.
 
-function newCode(): string {
-  // 8 chars, no easily-confused characters.
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join("");
-}
+// Referral codes come from the member's username or first name (lib/sales-agents.ts).
+const newCode = (name?: string | null, attempt = 0) => newReferralCode(name, attempt);
 
 /**
  * Resolves the sponsor picked in a form — either chosen from the member list
@@ -122,7 +119,7 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
   if (target !== null && !(target >= 0)) return { error: "Target must be 0 or more." };
 
   const service = createAdminClient();
-  const { data: member } = await service.from("profiles").select("id, account_type, referral_code, referred_by, metadata").eq("id", userId).single();
+  const { data: member } = await service.from("profiles").select("id, account_type, referral_code, referred_by, metadata, username, full_name").eq("id", userId).single();
   if (!member || member.account_type !== "sales") return { error: "Not a sales team member." };
 
   const update: Record<string, unknown> = { sales_commission_pct: pct };
@@ -141,9 +138,22 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     update.referred_by = sponsor.id;
   }
 
+  // The member's own client discount (or back to the platform default).
+  if (formData.has("discount_mode")) {
+    const mode = String(formData.get("discount_mode") ?? "default");
+    const raw = Number(String(formData.get("discount_value") ?? "").trim());
+    const meta = { ...((update.metadata as Record<string, unknown> | undefined) ?? (member.metadata as Record<string, unknown> | null) ?? {}) };
+    if (mode === "percent" || mode === "fixed") {
+      if (!(raw >= 0)) return { error: "Enter the discount amount." };
+      if (mode === "percent" && raw > 90) return { error: "A percentage discount can be at most 90%." };
+      meta.referral_discount = { type: mode, value: mode === "fixed" ? fromAdmin(raw) : raw };
+    } else delete meta.referral_discount;
+    update.metadata = meta;
+  }
+
   const needsCode = !member.referral_code || regenerate;
   for (let i = 0; i < 5; i++) {
-    if (needsCode) update.referral_code = newCode();
+    if (needsCode) update.referral_code = newCode(member.username || member.full_name, i);
     const { error } = await service.from("profiles").update(update).eq("id", userId);
     if (!error) break;
     if (!needsCode || error.code !== "23505" || i === 4) return { error: error.message };
@@ -228,7 +238,7 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
         mobile,
         country: place.country,
         metadata: { state: place.state, city: place.city, location: place.text },
-        referral_code: newCode(),
+        referral_code: newCode(fullName, i),
         sales_commission_pct: pct,
         referred_by: sponsor.id,
       })

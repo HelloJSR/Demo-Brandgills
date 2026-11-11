@@ -82,7 +82,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
         <MetricCard label="Total accounts" value={all.length} icon="users" note={`${active(all)} active clients`} />
         <MetricCard label="Direct accounts" value={direct.length} icon="target" note={`${active(direct)} active · ${money(earned(direct))} earned`} />
         <MetricCard label="Network accounts" value={network.length} icon="sales" note={`${active(network)} active · ${NETWORK_DEPTH} team levels`} />
-        <MetricCard label="Commission earned" value={money(earned(all))} icon="dirham" note={`${money(earned(network))} from Team Sales`} />
+        <MetricCard label="Commission earned" value={money(earned(all))} icon="coin" note={`${money(earned(network))} from Team Sales`} />
       </div>
 
       <div className="tabs scx-tabs">

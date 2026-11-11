@@ -178,7 +178,7 @@ export function MarketingHub({
                         </button>
                       ) : (
                         <Link href={discoveryHref} className="btn btn-secondary btn-sm">
-                          <Icon name="users" size={13} /> Open Creator Discovery
+                          <Icon name="users" size={13} /> Open Find Creators
                         </Link>
                       )}
                     </>

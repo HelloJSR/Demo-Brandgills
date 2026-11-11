@@ -10,10 +10,11 @@ import { SectionCard, StatusBadge, FilterBar } from "@/components/admin/AdminUi"
 import { displayName, getProfilesMap, dateRange } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
-import { fmtAdmin, fmtDate, nowMs } from "@/lib/format";
+import { fmtDate, nowMs } from "@/lib/format";
 import type { Coupon } from "@/lib/coupons";
 import { deleteCoupon, setCouponActive } from "./actions";
 import { AUDIENCE_OPTIONS } from "./fields";
+import { getAdminMoney } from "@/lib/admin/money";
 
 interface Redemption {
   id: string;
@@ -27,7 +28,7 @@ interface Redemption {
 
 const AUDIENCE_LABEL = Object.fromEntries(AUDIENCE_OPTIONS.map((a) => [a.key, a.label]));
 
-function offerText(c: Coupon): string {
+function offerText(c: Coupon, fmtAdmin: (inr: number) => string): string {
   if (c.discount_type === "flat") return `${fmtAdmin(Number(c.discount_value))} off`;
   return `${Number(c.discount_value)}% off${c.max_discount_inr ? ` (up to ${fmtAdmin(Number(c.max_discount_inr))})` : ""}`;
 }
@@ -45,6 +46,7 @@ function statusOf(c: Coupon, now: number): { tone: string; label: string } {
 type Search = { from?: string; to?: string; range?: string };
 
 export default async function AdminCouponsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, moneyIcon } = await getAdminMoney();
   const params = await searchParams;
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const supabase = await createClient();
@@ -71,7 +73,7 @@ export default async function AdminCouponsPage({ searchParams }: { searchParams:
       <div className="grid grid-4 mb-16">
         <MetricCard label="Coupons" value={list.length} icon="loyalty" note={`${list.filter((c) => statusOf(c, now).label === "Live").length} live`} />
         <MetricCard label="Times used" value={list.reduce((n, c) => n + c.redeemed_count, 0)} icon="users" />
-        <MetricCard label="Discount given" value={fmtAdmin(used.reduce((n, r) => n + Number(r.discount_inr), 0))} icon="dirham" note="Last 200 uses" />
+        <MetricCard label="Discount given" value={fmtAdmin(used.reduce((n, r) => n + Number(r.discount_inr), 0))} icon={moneyIcon} note="Last 200 uses" />
         <MetricCard label="Revenue with coupons" value={fmtAdmin(used.reduce((n, r) => n + Number(r.paid_inr), 0))} icon="wallet" note="After discount" />
       </div>
 
@@ -100,7 +102,7 @@ export default async function AdminCouponsPage({ searchParams }: { searchParams:
                 </div>
               ),
             },
-            { label: "Discount", render: (c) => offerText(c), nowrap: true },
+            { label: "Discount", render: (c) => offerText(c, fmtAdmin), nowrap: true },
             { label: "For", render: (c) => c.audiences.map((a) => AUDIENCE_LABEL[a] ?? a).join(", ") },
             { label: "Plans", render: (c) => (c.plan_ids.length ? c.plan_ids.map((id) => planName.get(id) ?? "Plan").join(", ") : "All plans") },
             { label: "Used", render: (c) => `${c.redeemed_count}${c.max_redemptions !== null ? ` / ${c.max_redemptions}` : ""}`, align: "right" as const, nowrap: true },

@@ -122,13 +122,9 @@ export function CompareModal({ creators, country, onClose }: { creators: Discove
                 <td />
                 {creators.map((c) => (
                   <td key={c.id}>
-                    {c.unlocked ? (
-                      <Link href={`/brand/collaborations/new?creator=${c.username ?? ""}`} className="btn btn-gold btn-sm">
-                        <Icon name="send" size={12} /> Send offer
-                      </Link>
-                    ) : (
-                      <span className="text-muted text-sm">Unlock to send an offer</span>
-                    )}
+                    <Link href={c.unlocked ? `/brand/collaborations/new?creator=${c.username ?? ""}` : `/brand/collaborations/new?to=${c.id}`} className="btn btn-gold btn-sm">
+                      <Icon name="send" size={12} /> Send offer
+                    </Link>
                   </td>
                 ))}
               </tr>

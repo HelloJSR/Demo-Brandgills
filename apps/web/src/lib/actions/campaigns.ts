@@ -1,6 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CREATOR_REQUESTS_LINK } from "@/lib/notification-links";
+import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
+import { inviteBlockReason } from "@/lib/campaign-invite-rules";
+import { summarizeContentRequirements } from "@/lib/chat-data";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,15 +12,17 @@ import { notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { countWordsOf } from "@/lib/markdown-lite";
 import { imageSize } from "@/lib/image-size";
-import { CAMPAIGN_BANNER_LABEL, bannerSizeError } from "@/lib/campaign-banner";
-import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
+import { bannerSizeError } from "@/lib/campaign-banner";
+import { MIN_CHARGE_INR, fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { brandFeePctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { brandNeedsMembership, MEMBERSHIP_REQUIRED_MESSAGE } from "@/lib/brand-membership";
 import { checkPlanLimit } from "@/lib/plan-limits";
+import { parseScheduleInput, visitTimeText } from "@/lib/campaign-schedule";
+import { countryName } from "@/lib/geo-regions";
 import {
-  CAMPAIGN_TYPES,
+  OFFERED_CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
   CAMPAIGN_CONTENT_FORMATS,
   CONTENT_FORMAT_FIELDS,
@@ -32,7 +38,8 @@ import {
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
 
-export type ActionState = { error?: string; success?: string } | undefined;
+/** `topUpLocal`: the wallet is short; pay this much (the brand's own currency) and post again. */
+export type ActionState = { error?: string; success?: string; topUpLocal?: number } | undefined;
 
 function revalidateCampaigns() {
   revalidatePath("/brand/campaigns");
@@ -60,15 +67,14 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const categoryOther = String(formData.get("category_other") ?? "").trim().slice(0, 80);
   // "Other": the brand's own wording becomes the niche.
   const category = categoryChoice === "Other" ? categoryOther : categoryChoice;
-  const customTypeDetails = String(formData.get("custom_type_details") ?? "").trim().slice(0, 300);
   const budgetRaw = String(formData.get("budget") ?? "").trim();
+  // Barter: no money, the brand describes the product or service instead.
+  const barterOffer = String(formData.get("barter_offer") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   const slotsRaw = String(formData.get("creator_slots") ?? "").trim();
   const location = String(formData.get("location") ?? "").trim();
   const followerTier = String(formData.get("follower_tier") ?? "").trim();
   const executionMode = String(formData.get("execution_mode") ?? "").trim();
   const visitLocation = String(formData.get("visit_location") ?? "").trim();
-  const visitDate = String(formData.get("visit_date") ?? "").trim();
-  const visitTime = String(formData.get("visit_time") ?? "").trim();
   const startDate = String(formData.get("start_date") ?? "").trim();
   const deadline = String(formData.get("application_deadline") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -97,13 +103,13 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     ...(audienceMinFemaleRaw ? { audience_min_female_pct: Number(audienceMinFemaleRaw) } : {}),
     ...(audienceAgeBands.length ? { audience_age_bands: audienceAgeBands } : {}),
     ...(audienceLocations.length ? { audience_locations: audienceLocations } : {}),
+    ...(campaignType === "barter" ? { barter_offer: barterOffer } : {}),
   };
 
-  if (!CAMPAIGN_TYPES.includes(campaignType)) return { error: "Choose a campaign type." };
+  if (!(OFFERED_CAMPAIGN_TYPES as readonly CampaignBriefType[]).includes(campaignType)) return { error: "Choose Paid or Barter as the campaign type." };
   if (!title) return { error: "Enter a campaign title." };
   if (categoryChoice === "Other" && !categoryOther) return { error: "You picked Other — tell us your category." };
   if (!category) return { error: "Choose a category." };
-  if (campaignType === "custom" && !customTypeDetails) return { error: "You picked a custom campaign — describe it." };
   // Counted without formatting marks — same as the editor's live count.
   const descriptionWordCount = countWordsOf(description);
   if (descriptionWordCount < CAMPAIGN_DESCRIPTION_MIN_WORDS || descriptionWordCount > CAMPAIGN_DESCRIPTION_MAX_WORDS) {
@@ -114,30 +120,59 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const localBudget = Number(budgetRaw);
   const walletBalance = profile.wallet_balance ?? 0;
   const budget =
-    localBudget <= inrToLocal(walletBalance, profile.country)
-      ? Math.min(localToInr(localBudget, profile.country), walletBalance)
-      : localToInr(localBudget, profile.country);
-  if (!budget || budget <= 0) return { error: "Enter a valid campaign budget." };
+    campaignType !== "paid"
+      ? 0
+      : localBudget <= inrToLocal(walletBalance, profile.country)
+        ? Math.min(localToInr(localBudget, profile.country), walletBalance)
+        : localToInr(localBudget, profile.country);
+  if (campaignType === "paid" && (!budget || budget <= 0)) return { error: "Enter a valid campaign budget." };
+  if (campaignType === "barter" && barterOffer.length < 3) return { error: "Describe what creators get in exchange." };
   const creatorSlots = Math.max(1, Math.round(Number(slotsRaw) || 1));
   if (platforms.length === 0) return { error: "Select at least one platform." };
   if (!location) return { error: "Enter a campaign location." };
+  // A campaign runs in the brand's own registered country (or online, anywhere).
+  const isRemote = /^(remote|online|anywhere|worldwide|global)$/i.test(location);
+  if (!isRemote && profile.country) {
+    const home = countryName(profile.country).toLowerCase();
+    if (!location.toLowerCase().endsWith(home)) return { error: `Pick a state and city in ${countryName(profile.country)}, your registered country.` };
+  }
   if (!followerTier) return { error: "Choose a follower requirement." };
   if (!startDate) return { error: "Choose a start date." };
-  if (!deadline) return { error: "Choose an application deadline." };
+  if (!deadline) return { error: "Choose a deliverable deadline." };
+  // A day of leeway: the brand's "today" can still be yesterday on the server's clock.
+  const earliest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  if (startDate < earliest) return { error: "The start date can't be in the past." };
+  if (deadline < startDate) return { error: "The deliverable deadline can't be before the start date." };
   if (deliverables.length === 0) return { error: "Select at least one required content format." };
   if (!EXECUTION_MODES.some((m) => m.value === executionMode)) return { error: "Choose an execution / delivery mode." };
-  if (executionMode === "onsite" && (!visitLocation || !visitDate || !visitTime)) {
-    return { error: "On-site visits need a location, date and time." };
-  }
+  if (executionMode === "onsite" && isRemote) return { error: "A remote campaign is online promotion only. Choose Product Shipment / Online, or untick Remote for an on-site visit." };
+  if (executionMode === "onsite" && !visitLocation) return { error: "Enter where creators visit you." };
+  // How the campaign runs (one day / chosen dates / weekly) and, on-site, when creators can visit.
+  const timing = parseScheduleInput({
+    mode: String(formData.get("schedule_mode") ?? ""),
+    dates: formData.getAll("schedule_dates").map(String),
+    weekdays: formData.getAll("schedule_weekdays").map(String),
+    slotsJson: String(formData.get("visit_slots") ?? ""),
+    startDate,
+    deadline,
+    earliest,
+    onsite: executionMode === "onsite",
+  });
+  if ("error" in timing) return { error: timing.error };
+  eligibility.schedule = timing.schedule;
+  if (timing.slots.length) eligibility.visit_slots = timing.slots;
+  // The day creators come in, when there is a single one to name (older screens read these two).
+  const visitDate = timing.schedule.mode === "single" ? startDate : timing.schedule.mode === "dates" ? (timing.schedule.dates?.[0] ?? null) : null;
+  const visitTime = visitTimeText(timing.slots, timing.schedule);
 
   let coverUrl: string | null = null;
   const coverFile = formData.get("cover_photo");
   if (coverFile instanceof File && coverFile.size > 0) {
     if (!coverFile.type.startsWith("image/")) return { error: "Cover photo must be an image file." };
-    if (coverFile.size > 5 * 1024 * 1024) return { error: "Cover photo must be under 5MB." };
-    // Banners have one fixed size so they show whole on every card and page.
+    if (coverFile.size > 5 * 1024 * 1024) return { error: "The banner is too large. Upload the photo again and crop it." };
+    // The form crops every banner to the 2:1 frame, so it shows whole on every card and page.
     const size = imageSize(new Uint8Array(await coverFile.arrayBuffer()));
-    if (!size) return { error: `Couldn't read this image's size — upload a PNG, JPG or WebP banner of ${CAMPAIGN_BANNER_LABEL}.` };
+    if (!size) return { error: "Couldn't read this banner. Upload a PNG, JPG or WebP photo and crop it again." };
     const sizeError = bannerSizeError(size.width, size.height);
     if (sizeError) return { error: sizeError };
     const ext = coverFile.name.split(".").pop() || "jpg";
@@ -170,8 +205,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const toSecure = Math.round((budget + brandFee) * 100) / 100;
   if (campaignType === "paid") {
     if (walletBalance < toSecure) {
+      // Straight to payment for the gap (whole units, never below what a card can be charged).
+      const short = toSecure - walletBalance;
       return {
-        error: `Insufficient wallet balance. This brief needs ${fmtCurrencyLocalized(toSecure, profile.country)} secured${brandFee > 0 ? ` (${fmtCurrencyLocalized(budget, profile.country)} budget + ${fmtCurrencyLocalized(brandFee, profile.country)} platform fee)` : ""} — you have ${fmtCurrencyLocalized(walletBalance, profile.country)}. Top up from Wallet.`,
+        topUpLocal: Math.ceil(inrToLocal(Math.max(short, MIN_CHARGE_INR), profile.country)),
+        error: `Your wallet is short by ${fmtCurrencyLocalized(short, profile.country)} to post this campaign.`,
       };
     }
   }
@@ -210,7 +248,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     .insert({
       brand_id: profile.id,
       title,
-      description: (campaignType === "custom" ? `Custom campaign — ${customTypeDetails}\n\n${description}` : description) || null,
+      description: description || null,
       campaign_type: campaignType,
       visibility,
       status: visibility === "private" ? "draft" : "applications_open",
@@ -306,6 +344,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
         amount: payoutPerCreator,
         status: "draft",
         deliverables_text: deliverables.join(", ") || null,
+        ...(campaignType === "barter" ? { payment_terms: `Barter, no money changes hands. In exchange: ${barterOffer}` } : {}),
       });
       await supabase.from("chat_threads").insert({
         campaign_id: campaign.id,
@@ -317,7 +356,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
         category: "collaboration",
         title: "New campaign invitation",
         sub: `${profile.business_name || profile.full_name || "A brand"} invited you to "${title}".`,
-        link: `/creator/collaborations/${collab.id}`,
+        link: CREATOR_REQUESTS_LINK,
       });
     }
   }
@@ -358,4 +397,97 @@ export async function startCampaignDuplicate(campaignId: string, _prev: ActionSt
   const gate = await gateActionFeature(profile.id, "brand.campaign_duplicate");
   if (!gate.ok) return { error: gate.error };
   redirect(`/brand/campaigns/new?from=${encodeURIComponent(campaignId)}`);
+}
+
+// -----------------------------------------------------------------------
+// Brand, from a chat: invite the same creator to another of its live
+// campaigns. Same invitation a campaign sends when it's posted (offer,
+// draft agreement, its own chat), counted against the plan's limit.
+// -----------------------------------------------------------------------
+export async function inviteCreatorToCampaign(campaignId: string, creatorId: string): Promise<{ error: string } | { collaborationId: string }> {
+  const profile = await getCurrentProfile();
+  if (profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "Only brands can invite creators." };
+  const supabase = await createClient();
+
+  const { data: campaign } = await supabase
+    .from("campaigns")
+    .select("id, brand_id, title, status, archived_at, campaign_type, budget, creator_slots, platforms, deliverables, content_requirements, application_deadline, eligibility")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (!campaign || campaign.brand_id !== profile.id) return { error: "Campaign not found." };
+
+  const [hidden, { data: unlocked }, { data: existing }, { data: applied }, { data: active }] = await Promise.all([
+    isCreatorHiddenFromBrands(creatorId),
+    supabase.from("creator_unlocks").select("creator_id").eq("brand_id", profile.id).eq("creator_id", creatorId).maybeSingle(),
+    supabase.from("collaborations").select("id, stage").eq("campaign_id", campaign.id).eq("creator_id", creatorId),
+    supabase.from("campaign_applications").select("id").eq("campaign_id", campaign.id).eq("creator_id", creatorId).maybeSingle(),
+    supabase.from("collaborations").select("id, stage").eq("campaign_id", campaign.id),
+  ]);
+  // lib/campaign-invite-rules.ts: the same rules the tests check.
+  const blocked = inviteBlockReason({
+    campaign,
+    brandId: profile.id,
+    creatorHidden: hidden,
+    unlocked: !!unlocked,
+    creatorStages: (existing ?? []).map((c) => c.stage),
+    applied: !!applied,
+    campaignStages: (active ?? []).map((c) => c.stage),
+  });
+  if (blocked) return { error: blocked };
+
+  // The plan's cap first, so nothing is charged for an invite the plan doesn't allow.
+  const limit = await checkPlanLimit(profile.id, "brand.campaign_invite");
+  if (!limit.ok) return { error: limit.error };
+  const gate = await gateActionFeature(profile.id, "brand.campaign_invite");
+  if (!gate.ok) return { error: gate.error };
+
+  const isBarter = campaign.campaign_type === "barter";
+  const barterOffer = (campaign.eligibility as { barter_offer?: string } | null)?.barter_offer;
+  const amount = isBarter ? 0 : Math.round(Number(campaign.budget ?? 0) / Math.max(1, campaign.creator_slots));
+  const { data: collab, error } = await supabase
+    .from("collaborations")
+    .insert({
+      campaign_id: campaign.id,
+      brand_id: profile.id,
+      creator_id: creatorId,
+      stage: "invitation",
+      amount,
+      deadline: campaign.application_deadline ?? null,
+      platform: campaign.platforms?.[0] ?? null,
+    })
+    .select("id")
+    .single();
+  if (error || !collab) return { error: error?.message ?? "Couldn't send the invitation." };
+
+  await supabase.from("agreements").insert({
+    collaboration_id: collab.id,
+    amount,
+    status: "draft",
+    deliverables_text: summarizeContentRequirements(campaign.deliverables ?? [], campaign.content_requirements ?? []) || null,
+    ...(isBarter ? { payment_terms: `Barter, no money changes hands.${barterOffer ? ` In exchange: ${barterOffer}` : ""}` } : {}),
+  });
+  const { data: thread } = await supabase
+    .from("chat_threads")
+    .insert({ campaign_id: campaign.id, collaboration_id: collab.id, brand_id: profile.id, creator_id: creatorId })
+    .select("id")
+    .single();
+  if (thread) {
+    await supabase.from("chat_messages").insert({
+      thread_id: thread.id,
+      sender_id: null,
+      type: "system",
+      body: `${profile.business_name || profile.full_name || "The brand"} invited you to "${campaign.title}". Accept, decline or send a counter offer.`,
+    });
+  }
+  await notifyProfile(creatorId, {
+    category: "collaboration",
+    title: "New campaign invitation",
+    sub: `${profile.business_name || profile.full_name || "A brand"} invited you to "${campaign.title}".`,
+    link: CREATOR_REQUESTS_LINK,
+  });
+  revalidatePath("/brand/chat");
+  revalidatePath("/creator/chat");
+  revalidatePath("/creator/campaigns");
+  revalidatePath("/brand/collaborations");
+  return { collaborationId: collab.id };
 }

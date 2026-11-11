@@ -8,10 +8,11 @@ import { parsePlanLimits, type PlanUsageRow } from "@/lib/plan-limits";
 import { hasActiveMembership } from "@/lib/brand-membership";
 import { fmtDate } from "@/lib/format";
 import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
-import { referralDiscountFor } from "@/lib/referral";
+import { referralDiscountFor, referralDiscountText } from "@/lib/referral";
 import type { MembershipPlan, Profile } from "@brandgills/shared";
 import { planAudiencesFor } from "@/lib/plan-audience";
 import { nowMs } from "@/lib/format";
+import { plansForCountry } from "@/lib/country-pricing";
 
 /** The brand's membership: where it stands, how much of the plan is used, and the plans to choose from. */
 export async function MembershipRequired({ profile, usage = [] }: { profile: Profile; usage?: PlanUsageRow[] }) {
@@ -21,7 +22,7 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
     getPlatformSettings(),
     referralDiscountFor(profile),
   ]);
-  const list = (plans ?? []) as MembershipPlan[];
+  const list = await plansForCountry((plans ?? []) as MembershipPlan[], profile.country, profile.membership_plan);
   const isCreator = profile.account_type === "creator";
   const active = hasActiveMembership(profile);
   const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - nowMs()) / 86_400_000)) : null;
@@ -80,7 +81,7 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
             <Icon name="checkCircle" size={18} />
           </span>
           <div>
-            <b>{referral.pct}% off your first membership</b>
+            <b>{referralDiscountText(referral, profile.country)} off your first membership</b>
             <small>
               You joined with {referral.agent}&apos;s referral code <span className="mr-referral-code">{referral.code}</span>. The discount is taken off at checkout.
             </small>

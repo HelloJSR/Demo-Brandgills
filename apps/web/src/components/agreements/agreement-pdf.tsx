@@ -15,6 +15,10 @@ export interface AgreementPdfSigner {
 }
 
 export interface AgreementPdfData {
+  /** Registered company printed under the logo. */
+  company?: string;
+  /** No fee: the creator gets a product or service. */
+  barter?: boolean;
   contractId: string;
   campaignTitle: string;
   brandName: string;
@@ -30,11 +34,14 @@ export interface AgreementPdfData {
   usageRights: string | null;
   additionalTerms: string | null;
   signers: AgreementPdfSigner[];
+  /** Registered names and licence / permit numbers of both parties. */
+  legal?: { brandName: string; brandLicense: string | null; creatorName: string; creatorPermit: string | null };
 }
 
 /** Section headings, in order — PdfViewer builds its outline from these. */
 export function agreementSections(d: Pick<AgreementPdfData, "additionalTerms">): string[] {
   return [
+    "Parties & Legal Details",
     "Scope of Work",
     "Deliverables",
     "Payment Terms",
@@ -77,6 +84,7 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
   const { Document, Page, View, Text, Image, StyleSheet, Font, pdf } = await import("@react-pdf/renderer");
   // Contracts read better unhyphenated.
   Font.registerHyphenationCallback((word) => [word]);
+  const logo = await toDataUrl("/brand/logo-dark-text.png");
 
   // Signature URLs are short-lived signed URLs; inline them so a slow or
   // expired fetch drops just the image instead of failing the whole PDF.
@@ -93,6 +101,8 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
     // top, not bottom: react-pdf drops bottom-anchored fixed nodes on padded pages. A4 is 842pt tall.
     foot: { position: "absolute", top: 798, left: 56, right: 56, flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.5, borderTopColor: LINE, paddingTop: 6, fontFamily: "Helvetica", fontSize: 7.5, color: MUTED },
     brand: { fontFamily: "Helvetica-Bold", fontSize: 8, color: GOLD, textAlign: "center", marginBottom: 8 },
+    logo: { width: 134, height: 20, alignSelf: "center", marginBottom: 6, objectFit: "contain" },
+    company: { fontFamily: "Helvetica", fontSize: 7.5, color: MUTED, textAlign: "center", marginBottom: 10 },
     title: { fontFamily: "Times-Bold", fontSize: 22, lineHeight: 1.2, textAlign: "center", marginBottom: 6 },
     subtitle: { fontSize: 11, textAlign: "center", color: MUTED },
     refLabel: { fontFamily: "Helvetica", fontSize: 7.5, color: MUTED, textAlign: "center", marginTop: 10 },
@@ -164,11 +174,13 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
           <Text>{data.contractId}</Text>
         </View>
         <View style={st.foot} fixed>
-          <Text>Agreement created {pdfText(data.createdAt)} · Generated via BrandGills</Text>
+          <Text>{pdfText(`Agreement created ${data.createdAt} · ${data.company ?? "BrandGills Ventures F.Z.E."} · brandgills.ai`)}</Text>
           <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
         </View>
 
-        <Text style={st.brand}>BRANDGILLS · CREATOR COMMERCE</Text>
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML <img> */}
+        {logo ? <Image src={logo} style={st.logo} /> : <Text style={st.brand}>BRANDGILLS AI</Text>}
+        <Text style={st.company}>{pdfText(data.company ?? "BrandGills Ventures F.Z.E.")}</Text>
         <Text style={st.title}>Content Collaboration Agreement</Text>
         <Text style={st.subtitle}>{pdfText(data.campaignTitle)}</Text>
         <Text style={st.refLabel}>Agreement Reference</Text>
@@ -191,6 +203,11 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
         </View>
         <View style={st.rule} />
 
+        <Section title="Parties & Legal Details" tag="From each party's verified profile and documents">
+          <P>{`Brand: ${data.legal?.brandName ?? data.brandName}${data.legal?.brandLicense ? ` · ${data.legal.brandLicense}` : " · Licence number not provided"}`}</P>
+          <P>{`Creator: ${data.legal?.creatorName ?? data.creatorName}${data.legal?.creatorPermit ? ` · ${data.legal.creatorPermit}` : " · Influencer permit number not provided"}`}</P>
+        </Section>
+
         <FlowSection title="Scope of Work">
           {[...paras(data.scopeOfWork), ...paras(data.campaignDescription)].map((p, i) => (
             <P key={i}>{p}</P>
@@ -202,10 +219,14 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
         </Section>
 
         <Section title="Payment Terms">
-          <Text style={st.p}>
-            Total fee: <Text style={st.b}>{pdfText(data.amount)}</Text>, secured by BrandGills and released through the platform&apos;s secure payout on
-            approval.
-          </Text>
+          {data.barter ? (
+            <Text style={st.p}>Barter: no money changes hands under this agreement.</Text>
+          ) : (
+            <Text style={st.p}>
+              Total fee: <Text style={st.b}>{pdfText(data.amount)}</Text>, secured by BrandGills and released through the platform&apos;s secure payout on
+              approval.
+            </Text>
+          )}
           {paras(data.paymentTerms).map((p, i) => (
             <P key={i}>{p}</P>
           ))}

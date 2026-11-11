@@ -9,12 +9,14 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { StatusBadge } from "@/components/admin/AdminUi";
 import { DealChatViewer } from "@/components/admin/DealChatViewer";
 import { Icon } from "@/components/icons/Icon";
-import { fmtAdmin, fmtDateTime, initialsOf } from "@/lib/format";
+import { fmtDateTime, initialsOf } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 import { setChatLock } from "../../collaborations/actions";
+import { getAdminMoney } from "@/lib/admin/money";
 
 // Admin → Deal Chats → one conversation, in full.
 export default async function AdminDealChatPage({ params }: { params: Promise<{ id: string }> }) {
+  const { fmtAdmin } = await getAdminMoney();
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const admin = await getCurrentProfile();

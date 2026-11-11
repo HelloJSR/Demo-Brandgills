@@ -10,8 +10,9 @@ import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/
 import { planFits } from "@/lib/plan-audience";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { stripeConfigured } from "@/lib/stripe";
-import { activateMembership } from "@/lib/membership";
+import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { checkCoupon } from "@/lib/coupons";
+import { countryPrice } from "@/lib/country-pricing";
 import { gateActionFeature } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -35,7 +36,9 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   if (!pkg) return { error: "Select a credit package." };
   if (!planFits({ audience: pkg.audience ?? "all" }, profile)) return { error: "This credit package isn't available for your account type." };
   // With Stripe connected a paid pack is only added after the payment is verified (lib/actions/payments.ts).
-  if (stripeConfigured() && pkg.priceInr > 0) return { error: "Please pay online to buy this pack." };
+  const price = await countryPrice("credits", pkg.id, Number(pkg.priceInr), profile.country);
+  if (price.hidden) return { error: "This credit package isn't available in your country." };
+  if (stripeConfigured() && price.priceInr > 0) return { error: "Please pay online to buy this pack." };
 
   const { error } = await supabase.from("credit_transactions").insert({
     profile_id: profile.id,
@@ -43,7 +46,7 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
     description: `Purchased ${pkg.credits} credits`,
     amount: pkg.credits,
     direction: "credit",
-    price_inr: pkg.priceInr,
+    price_inr: price.priceInr,
   });
   if (error) return { error: error.message };
 
@@ -234,13 +237,16 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
 // -----------------------------------------------------------------------
 export async function subscribeMembership(planId: string, couponCode: string | undefined, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
-  const { data: plan } = await createAdminClient().from("membership_plans").select("id, price_inr").eq("id", planId).maybeSingle();
-  if (stripeConfigured() && plan && Number(plan.price_inr) > 0) return { error: "Please pay online to choose this plan." };
+  const { data: plan } = await createAdminClient().from("membership_plans").select("id, name, price_inr").eq("id", planId).maybeSingle();
+  const price = plan ? await countryPrice("membership", plan.id, Number(plan.price_inr), profile.country) : null;
+  if (price?.hidden && profile.membership_plan !== plan?.name) return { error: "This plan isn't available in your country." };
+  if (stripeConfigured() && price && price.priceInr > 0) return { error: "Please pay online to choose this plan." };
   // No payment gateway (demo activation): a coupon still works, the plan is just activated at the lower price.
-  if (couponCode && plan) {
-    const check = await checkCoupon(profile, couponCode, plan);
+  if (couponCode && plan && price) {
+    const check = await checkCoupon(profile, couponCode, { ...plan, price_inr: price.priceInr });
     if (!check.ok) return { error: check.error };
-    return activateMembership(profile, planId, check.finalInr, undefined, { id: check.coupon.id, code: check.coupon.code, originalInr: check.originalInr, discountInr: check.discountInr });
+    const upgrade = await upgradeCreditFor(profile, plan.name, price.priceInr);
+    return activateMembership(profile, planId, Math.max(0, check.finalInr - (upgrade?.creditInr ?? 0)), undefined, { id: check.coupon.id, code: check.coupon.code, originalInr: check.originalInr, discountInr: check.discountInr });
   }
   return activateMembership(profile, planId);
 }

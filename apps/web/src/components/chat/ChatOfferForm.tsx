@@ -17,6 +17,7 @@ export function ChatOfferForm({
   suggestedAmount,
   suggestedDeadline,
   country,
+  label = "Make an Offer",
 }: {
   collaborationId: string;
   currencySymbol: string;
@@ -24,6 +25,7 @@ export function ChatOfferForm({
   suggestedAmount: number | null;
   suggestedDeadline: string | null;
   country: string | null;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState<ActionState, FormData>(sendChatOffer, undefined);
@@ -60,7 +62,7 @@ export function ChatOfferForm({
             setOpen(true);
           }}
         >
-          <Icon name="send" size={13} /> Make an Offer
+          <Icon name="send" size={13} /> {label}
         </button>
       </div>
     );

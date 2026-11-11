@@ -1,4 +1,4 @@
-/* Brand → Creator Discovery card footer: "Unlock" and "Send Offer" always sit
+/* Brand → Find Creators card footer: "View Profile" and "Send Offer" always sit
    side by side. Wide card: rate on the left, both buttons on the right. Narrow
    card: the rate moves above and the two buttons share the row half and half. */
 
@@ -21,7 +21,7 @@
   .creator-disco-card .cdc-footer > div:first-child {
     width: 100%;
   }
-  /* Two equal halves (Unlock is wrapped in a div for its error line). */
+  /* Two equal halves. */
   .creator-disco-card .cdc-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -45,5 +45,62 @@
   }
   .creator-disco-card .cdc-actions .btn svg {
     display: none;
+  }
+}
+
+/* Creator profile before unlocking: what is hidden, and how to see it. */
+.mk-lock-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.mk-lock-note > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.mk-lock-note b {
+  font-size: 13.5px;
+}
+.mk-lock-note p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.mk-lock-note-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+  color: var(--color-gold);
+}
+.mk-about p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.mk-about p:last-child {
+  margin-bottom: 0;
+}
+
+/* Find Creators: a card never gets too narrow for its stats and two buttons. */
+.discovery-main .grid-4 {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+}
+.discovery-main .cdc-stats b {
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .discovery-main .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -141,7 +141,8 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
         </div>
       </div>
 
-      {/* Quote */}
+      {/* Quote: a barter has no rate to counter */}
+      {context.payoutLocal !== null && (
       <div className="field">
         <label htmlFor="quote">Your Quote ({cur}) — optional</label>
         <input id="quote" name="quote" type="number" min="0" value={quote} onChange={(e) => setQuote(e.target.value)} placeholder={context.payoutLabel ? `Leave blank to accept ${context.payoutLabel}` : "Leave blank to accept the listed payout"} />
@@ -157,6 +158,7 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
         )}
         <div className="hint">Only fill this in if you want to counter-propose a different rate.</div>
       </div>
+      )}
 
       {/* Pitch */}
       <div className="field">

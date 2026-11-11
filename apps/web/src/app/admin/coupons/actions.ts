@@ -30,7 +30,8 @@ export async function saveCoupon(couponId: string | null, _prev: AdminActionStat
   const type = String(formData.get("discount_type") ?? "percent");
   const rawValue = Number(formData.get("discount_value"));
   const capRaw = String(formData.get("max_discount") ?? "").trim();
-  const audiences = COUPON_AUDIENCES.filter((a) => formData.get(`aud_${a}`) === "on");
+  const chosenAudiences = String(formData.get("coupon_audience") ?? "").split(",");
+  const audiences = COUPON_AUDIENCES.filter((a) => chosenAudiences.includes(a));
   const planIds = formData.getAll("plan_ids").map(String).filter((id) => UUID.test(id));
   const maxRaw = String(formData.get("max_redemptions") ?? "").trim();
   const perUser = Math.round(Number(formData.get("per_user_limit") || 1));
@@ -44,7 +45,7 @@ export async function saveCoupon(couponId: string | null, _prev: AdminActionStat
   if (type === "percent" && rawValue > 100) return { error: "A percentage can't be more than 100." };
   if (capRaw && type === "percent" && !(Number(capRaw) > 0)) return { error: "The maximum discount must be more than 0 (or leave it blank)." };
   const capInr = type === "percent" && capRaw ? fromAdmin(Number(capRaw)) : null;
-  if (!audiences.length) return { error: "Choose who can use it: creators, brands, agencies or any mix." };
+  if (!audiences.length) return { error: "Choose who the coupon is for." };
   const maxRedemptions = maxRaw ? Math.round(Number(maxRaw)) : null;
   if (maxRedemptions !== null && !(maxRedemptions > 0)) return { error: "The total uses limit must be 1 or more (or leave it blank for unlimited)." };
   if (!(perUser >= 1)) return { error: "Uses per person must be at least 1." };

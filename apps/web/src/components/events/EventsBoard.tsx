@@ -155,7 +155,18 @@ function EventRow({ e, registered, basePath, past }: { e: PlatformEvent; registe
   );
 }
 
-export function EventsBoard({ events, registeredIds, basePath }: { events: PlatformEvent[]; registeredIds: Set<string>; basePath: string }) {
+export function EventsBoard({
+  events,
+  registeredIds,
+  basePath,
+  showRegistered = true,
+}: {
+  events: PlatformEvent[];
+  registeredIds: Set<string>;
+  basePath: string;
+  /** The "Registered" tab (the Sales panel doesn't have one). */
+  showRegistered?: boolean;
+}) {
   const [tab, setTab] = useState<Tab>("upcoming");
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
@@ -181,7 +192,7 @@ export function EventsBoard({ events, registeredIds, basePath }: { events: Platf
     .sort((a, b) => (sort === "latest" ? (a.start_at < b.start_at ? 1 : -1) : a.start_at < b.start_at ? -1 : 1));
   const tabs: { key: Tab; label: string }[] = [
     { key: "upcoming", label: "Upcoming" },
-    { key: "registered", label: "Registered" },
+    ...(showRegistered ? [{ key: "registered" as const, label: "Registered" }] : []),
     { key: "past", label: "Past" },
   ];
 

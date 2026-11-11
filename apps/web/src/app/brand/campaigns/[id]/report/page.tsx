@@ -11,7 +11,7 @@ import { fmtDate, fmtNumber } from "@/lib/format";
 
 const STAGE_LABEL: Record<string, string> = {
   agreement: "Agreement",
-  scheduling: "Scheduling",
+  scheduling: "Awaiting Payment",
   escrow_funded: "Funds secured",
   content_creation: "Creating content",
   content_submission: "Content submitted",

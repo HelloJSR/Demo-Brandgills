@@ -95,10 +95,10 @@ export function SalesTeamBoard({
     .sort((a, b) => b.month - a.month)
     .slice(0, 5);
   const activity = (() => {
-    const ev: { key: string; when: string; label: string; text: string; icon: "dirham" | "users" | "mail"; who: TeamAgent }[] = [];
+    const ev: { key: string; when: string; label: string; text: string; icon: "coin" | "users" | "mail"; who: TeamAgent }[] = [];
     for (const m of agents) {
       const s = m.sales[0];
-      if (s) ev.push({ key: `${m.id}-s`, when: s.date, label: s.dateLabel, text: `sold ${s.item}${s.customer ? ` to ${s.customer}` : ""} · ${cur.symbol}${Math.round(s.amount * cur.perInr).toLocaleString(cur.locale)}`, icon: "dirham", who: m });
+      if (s) ev.push({ key: `${m.id}-s`, when: s.date, label: s.dateLabel, text: `sold ${s.item}${s.customer ? ` to ${s.customer}` : ""} · ${cur.symbol}${Math.round(s.amount * cur.perInr).toLocaleString(cur.locale)}`, icon: "coin", who: m });
       ev.push({ key: `${m.id}-j`, when: m.joined, label: m.joinedLabel, text: m.status === "invited" ? "was added — awaiting first login" : "joined the team", icon: m.status === "invited" ? "mail" : "users", who: m });
     }
     return ev.sort((a, b) => (a.when < b.when ? 1 : -1)).slice(0, 7);
@@ -263,7 +263,7 @@ export function SalesTeamBoard({
         <div className="stx-kpi is-gold">
           <div className="stx-kpi-top">
             <span className="stx-kpi-ic">
-              <Icon name="dirham" size={15} />
+              <Icon name="coin" size={15} />
             </span>
             <small>Your Team Sales</small>
           </div>
@@ -651,7 +651,7 @@ export function SalesTeamBoard({
                     {sel.sales.map((s) => (
                       <li key={s.id}>
                         <span className="stx-sale-ic">
-                          <Icon name="dirham" size={13} />
+                          <Icon name="coin" size={13} />
                         </span>
                         <span>
                           <b>{s.customer || s.item}</b>

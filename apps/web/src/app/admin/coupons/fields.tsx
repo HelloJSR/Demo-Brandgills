@@ -1,5 +1,6 @@
 import { FormSection } from "@/components/admin/AdminFormPage";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { CouponAudienceFields, type CouponPlanOption } from "@/components/admin/CouponAudienceFields";
 import type { Coupon } from "@/lib/coupons";
 
 export const AUDIENCE_OPTIONS: { key: "creator" | "brand" | "agency"; label: string; hint: string }[] = [
@@ -10,7 +11,7 @@ export const AUDIENCE_OPTIONS: { key: "creator" | "brand" | "agency"; label: str
 
 const dateValue = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
 
-export function CouponFields({ coupon, plans }: { coupon?: Coupon; plans: { id: string; name: string; audience: string }[] }) {
+export function CouponFields({ coupon, plans }: { coupon?: Coupon; plans: CouponPlanOption[] }) {
   const audiences = coupon?.audiences ?? ["creator", "brand", "agency"];
   return (
     <>
@@ -53,33 +54,8 @@ export function CouponFields({ coupon, plans }: { coupon?: Coupon; plans: { id: 
         </div>
       </FormSection>
 
-      <FormSection title="Who can use it" hint="Pick the kinds of account, and optionally the plans it works on.">
-        <div className="adm-check-grid">
-          {AUDIENCE_OPTIONS.map((a) => (
-            <label className="adm-toggle-row" key={a.key}>
-              <input type="checkbox" name={`aud_${a.key}`} defaultChecked={audiences.includes(a.key)} />
-              <div>
-                <b>{a.label}</b>
-                <span>{a.hint}</span>
-              </div>
-            </label>
-          ))}
-        </div>
-        <div className="field" style={{ marginTop: 14 }}>
-          <label>Plans</label>
-          <div className="adm-check-grid">
-            {plans.map((p) => (
-              <label className="adm-toggle-row" key={p.id}>
-                <input type="checkbox" name="plan_ids" value={p.id} defaultChecked={coupon?.plan_ids.includes(p.id)} />
-                <div>
-                  <b>{p.name}</b>
-                  <span>{p.audience === "creator" ? "Creator plan" : p.audience === "brand" ? "Brand plan" : p.audience === "agency" ? "Agency plan" : "All accounts"}</span>
-                </div>
-              </label>
-            ))}
-          </div>
-          <div className="hint">Tick none to let the coupon work on every plan.</div>
-        </div>
+      <FormSection title="Who can use it" hint="Choose who the coupon is for. Only the plans those accounts can buy are listed.">
+        <CouponAudienceFields audiences={audiences} planIds={coupon?.plan_ids ?? []} plans={plans} />
       </FormSection>
 
       <FormSection title="Limits & dates">

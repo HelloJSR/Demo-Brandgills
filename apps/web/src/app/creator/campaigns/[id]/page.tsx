@@ -14,6 +14,7 @@ import { unlockCampaignBrand } from "@/lib/actions/access";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { readSchedule, readVisitSlots, scheduleLine, scheduleShort, visitLines } from "@/lib/campaign-schedule";
 import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
@@ -41,7 +42,12 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
   const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
   const money = (n: number | null) => fmtCurrencyLocalized(n, profile.country);
   const isPaid = c.campaign_type === "paid";
+  const barterOffer = (c.eligibility as { barter_offer?: string } | null)?.barter_offer ?? null;
   const onsite = c.execution_mode === "onsite";
+  // How it runs (one day / chosen dates / weekly) and when the brand can host a visit.
+  const schedule = readSchedule(c.eligibility?.schedule);
+  const runs = scheduleLine(schedule, c.start_date, c.application_deadline);
+  const visits = visitLines(readVisitSlots(c.eligibility?.visit_slots), schedule);
   const typeMeta = CAMPAIGN_TYPE_META[c.campaign_type];
 
   const steps: { icon: IconName; title: string; sub: string }[] = [
@@ -105,8 +111,8 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
       {/* ---- Key numbers ---- */}
       <div className="cd-stats">
         <div className="cd-stat gold">
-          <span>{isPaid ? "Your payout" : "Reward"}</span>
-          <b>{isPaid || payoutPerCreator ? money(payoutPerCreator) : (typeMeta?.sub ?? "—")}</b>
+          <span>{isPaid ? "Your payout" : "In exchange"}</span>
+          <b>{isPaid ? money(payoutPerCreator) : (barterOffer ?? typeMeta?.sub ?? "—")}</b>
           <small>per creator</small>
         </div>
         <div className="cd-stat">
@@ -117,7 +123,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
         <div className="cd-stat">
           <span>Starts</span>
           <b>{c.start_date ? fmtDate(c.start_date) : "TBD"}</b>
-          <small>{onsite ? "On-site visit" : "Remote / shipped"}</small>
+          <small>{scheduleShort(schedule) ?? (onsite ? "On-site visit" : "Remote / shipped")}</small>
         </div>
         <div className="cd-stat">
           <span>Creator slots</span>
@@ -231,17 +237,33 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
                 </div>
                 <div>
                   <Icon name="calendar" size={15} />
-                  <span>Date</span>
-                  <b>{c.visit_date ? fmtDate(c.visit_date) : "To be scheduled"}</b>
+                  <span>Dates</span>
+                  <b>{runs ?? (c.visit_date ? fmtDate(c.visit_date) : "To be scheduled")}</b>
                 </div>
                 <div>
                   <Icon name="clock" size={15} />
-                  <span>Time</span>
-                  <b>{c.visit_time || "To be scheduled"}</b>
+                  <span>When you can visit</span>
+                  <b>
+                    {visits.length ? (
+                      <span className="cdm-visits">
+                        {visits.map((v) => (
+                          <span key={v}>{v}</span>
+                        ))}
+                      </span>
+                    ) : (
+                      c.visit_time || "To be scheduled"
+                    )}
+                  </b>
                 </div>
               </div>
             ) : (
-              <p className="camp-desc">Create from anywhere — the brand ships any product you need, or shares assets online. Addresses and timelines are confirmed in the agreement.</p>
+              <p className="camp-desc">
+                {runs && (
+                  <>
+                    <b>Dates:</b> {runs}.{" "}
+                  </>
+                )}
+                Create from anywhere — the brand ships any product you need, or shares assets online. Addresses and timelines are confirmed in the agreement.</p>
             )}
           </section>
 
@@ -270,8 +292,8 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
         {/* ---- Sidebar ---- */}
         <div className="camp-detail-sidebar">
           <div className="card cd-cta-card">
-            <div className="camp-opportunity-payout">{isPaid || payoutPerCreator ? money(payoutPerCreator) : (typeMeta?.label ?? "Collaboration")}</div>
-            <div className="camp-opportunity-sub">{isPaid ? "Estimated payout per creator" : (typeMeta?.sub ?? "")}</div>
+            <div className="camp-opportunity-payout">{isPaid ? money(payoutPerCreator) : (typeMeta?.label ?? "Collaboration")}</div>
+            <div className="camp-opportunity-sub">{isPaid ? "Estimated payout per creator" : (barterOffer ?? typeMeta?.sub ?? "")}</div>
             {c.application_deadline && item.status === "open" && (
               <div className="cd-countdown">
                 <span>Applications close in</span>

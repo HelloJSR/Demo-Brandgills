@@ -1,7 +1,6 @@
 import { BankTransferTopup, type BankTopupRow } from "@/components/wallet/BankTransferTopup";
 import { bankAccountOf } from "@/lib/bank-account";
 import Link from "next/link";
-import { parsePlanLimits } from "@/lib/plan-limits";
 import { Icon } from "@/components/icons/Icon";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -12,13 +11,13 @@ import { WithdrawSection } from "@/components/wallet/WithdrawSection";
 import { WalletTabs, type WalletTab } from "@/components/wallet/WalletTabs";
 import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { MembershipPlans } from "@/components/wallet/MembershipPlans";
+import { TxHistory } from "@/components/finance/TxHistory";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
+import { packagesForCountry } from "@/lib/country-pricing";
 import { accessRulesFor } from "@/lib/access";
 import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
-import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { expireCredits } from "@/lib/credits";
-import { accessCost, type CreditRateSheetItem, type MembershipPlan, type WithdrawalRequest } from "@brandgills/shared";
+import { accessCost, type CreditRateSheetItem, type WithdrawalRequest } from "@brandgills/shared";
 import { planAudiencesFor } from "@/lib/plan-audience";
 
 const WITHDRAWAL_STATUS_TONE: Record<WithdrawalRequest["status"], string> = {
@@ -44,11 +43,11 @@ interface CreditTxRow {
   created_at: string;
 }
 
-export async function WalletPage() {
+/** "wallet": money in and out. "credits": My Credits (buy credits, credit history). */
+export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credits" } = {}) {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
-  const planAudiences = planAudiencesFor(profile);
   // Stripe connected? Then top-ups, credit packs and paid plans go through checkout.
   const payments = { enabled: stripeConfigured(), test: stripeIsTest() };
   // Brands: their recent bank-transfer top-ups (migration 0074; none before it is run).
@@ -66,19 +65,19 @@ export async function WalletPage() {
   // Write off expired credits first so the balance and history below are current.
   const expiry = await expireCredits(profile.id);
   const credits = Math.max(0, (profile.credits ?? 0) - expiry.expired);
-  const [{ data: transactions }, { data: creditTx }, { data: withdrawals }, settings, packages, { data: plans }] = await Promise.all([
+  const [{ data: transactions }, { data: creditTx }, { data: withdrawals }, settings, packages] = await Promise.all([
     supabase
       .from("wallet_transactions")
       .select("id, type, description, amount, direction, created_at")
       .eq("profile_id", profile.id)
       .order("created_at", { ascending: false })
-      .limit(50),
+      .limit(500),
     supabase
       .from("credit_transactions")
       .select("id, type, description, amount, direction, created_at")
       .eq("profile_id", profile.id)
       .order("created_at", { ascending: false })
-      .limit(50),
+      .limit(500),
     isCreator
       ? (async () => {
           // platform_fee / net_amount arrive with migration 0057; read without them until it has run.
@@ -98,8 +97,7 @@ export async function WalletPage() {
         })()
       : Promise.resolve({ data: [] as WithdrawalRequest[] }),
     getPlatformSettings(),
-    getCreditPackages().then((list) => list.filter((p) => planAudiencesFor(profile).includes(p.audience ?? "all"))),
-    supabase.from("membership_plans").select("*").eq("active", true).in("audience", planAudiences).order("sort_order"),
+    getCreditPackages().then((list) => packagesForCountry(list.filter((p) => planAudiencesFor(profile).includes(p.audience ?? "all")), profile.country)),
   ]);
   // Live rate sheet built from the admin's Access Control settings.
   const a = await accessRulesFor(profile.id);
@@ -111,7 +109,7 @@ export async function WalletPage() {
         { label: "Apply to a Campaign", credits: accessCost(a.campaign_apply) },
         ...chatUnlock,
       ]
-    : [{ label: "Unlock a Creator (Discovery / Invite)", credits: accessCost(a.creator_profile) }, ...chatUnlock];
+    : [{ label: "Unlock a Creator (Find Creators / Invite)", credits: accessCost(a.creator_profile) }, ...chatUnlock];
   const membershipDaysLeft = daysUntil(profile.membership_expires_at);
   const membershipActive = membershipDaysLeft !== null;
 
@@ -176,83 +174,87 @@ export async function WalletPage() {
         ]),
     { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm payments={payments} country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
     {
-      key: "membership",
-      label: "Membership",
-      icon: "loyalty",
-      content: (
-        <MembershipPlans
-          payments={payments}
-          highlights={Object.fromEntries(((plans ?? []) as MembershipPlan[]).map((p) => [p.id, planHighlights(parsePlanAccess(p.access), settings, parsePlanLimits(p.access))]))}
-          plans={(plans ?? []) as MembershipPlan[]}
-          country={profile.country}
-          currentPlan={membershipActive ? profile.membership_plan : null}
-          daysLeft={membershipDaysLeft}
-        />
-      ),
-    },
-    {
       key: "history",
       label: "History",
       icon: "list",
       content: (
-        <div className="wl-history">
-          <div className="card">
-            <div className="card-header">
-              <h3>Wallet Transactions</h3>
-            </div>
-            <DataTable
-              columns={[
-                { label: "Date", render: (r: WalletTxRow) => fmtDate(r.created_at) },
-                { label: "Type", render: (r) => (heldTxIds.has(r.id) ? "withdrawal · on hold" : r.type) },
-                { label: "Description", render: (r) => (heldTxIds.has(r.id) ? "Withdrawal requested — on hold until BrandGills approves it (returned if declined)" : r.description) },
-                {
-                  label: "Amount",
-                  render: (r) =>
-                    heldTxIds.has(r.id) ? (
-                      <span style={{ color: "var(--color-warning)" }} title="Reserved for your pending withdrawal">
-                        {fmtCurrencyLocalized(r.amount, profile.country)} <small>on hold</small>
-                      </span>
-                    ) : (
-                      <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
-                        {r.direction === "credit" ? "+" : "-"}
-                        {fmtCurrencyLocalized(r.amount, profile.country)}
-                      </span>
-                    ),
-                },
-              ]}
-              rows={rows}
-              emptyTitle="No transactions yet"
-              emptyDesc="Wallet top-ups, secured holds and collaboration payouts will show up here."
-            />
-          </div>
-          <div className="card">
-            <div className="card-header">
-              <h3>Credit History</h3>
-            </div>
-            <DataTable
-              columns={[
-                { label: "Date", render: (r: CreditTxRow) => fmtDate(r.created_at) },
-                { label: "Type", render: (r) => r.type.replace(/_/g, " ") },
-                { label: "Description", render: (r) => r.description },
-                {
-                  label: "Credits",
-                  render: (r) => (
-                    <span style={{ color: r.direction === "credit" ? "var(--color-success)" : "var(--color-danger)" }}>
-                      {r.direction === "credit" ? "+" : "-"}
-                      {r.amount}
-                    </span>
-                  ),
-                },
-              ]}
-              rows={creditRows}
-              emptyTitle="No credit activity yet"
-              emptyDesc="Credit purchases and usage will show up here."
-            />
-          </div>
-        </div>
+        <TxHistory
+          kind="money"
+          country={profile.country}
+          title="Wallet Transactions"
+          emptyTitle="No transactions yet"
+          emptyDesc="Wallet top-ups, secured holds and collaboration payouts will show up here."
+          rows={rows.map((r) => ({
+            id: r.id,
+            date: r.created_at,
+            type: heldTxIds.has(r.id) ? "withdrawal_on_hold" : r.type,
+            description: heldTxIds.has(r.id) ? "Withdrawal requested — on hold until BrandGills approves it (returned if declined)" : r.description,
+            amount: Number(r.amount),
+            direction: r.direction,
+            note: heldTxIds.has(r.id) ? "on hold" : null,
+          }))}
+        />
       ),
     },
   ];
+  const creditTabs: WalletTab[] = [
+    tabs.find((t) => t.key === "credits")!,
+    {
+      key: "creditHistory",
+      label: "Credit history",
+      icon: "list",
+      content: (
+        <TxHistory
+          kind="credits"
+          country={profile.country}
+          title="Credit History"
+          emptyTitle="No credit activity yet"
+          emptyDesc="Credit purchases and usage will show up here."
+          rows={creditRows.map((r) => ({ id: r.id, date: r.created_at, type: r.type, description: r.description, amount: Number(r.amount), direction: r.direction }))}
+        />
+      ),
+    },
+  ];
+  const shownTabs = view === "credits" ? creditTabs : tabs.filter((t) => t.key !== "credits");
+  const creditsIn = creditRows.filter((r) => r.direction === "credit").reduce((n, r) => n + Number(r.amount), 0);
+  const creditsUsed = creditRows.filter((r) => r.direction === "debit").reduce((n, r) => n + Number(r.amount), 0);
+
+  if (view === "credits") {
+    return (
+      <div className="wl">
+        <section className="wl-hero">
+          <div className="wl-hero-main">
+            <span className="db-eyebrow">My Credits</span>
+            <div className="wl-balance">{credits.toLocaleString("en-US")} credits</div>
+            <p>{isCreator ? "Credits reveal brands, apply to campaigns and unlock AI tools." : "Credits unlock creators, campaign invites and AI tools."}</p>
+            {expiry.nextAmount > 0 && expiry.nextExpiresAt && (
+              <p className="wl-hold">
+                <Icon name="clock" size={13} /> {expiry.nextAmount} credits expire on {fmtDate(expiry.nextExpiresAt)}.
+              </p>
+            )}
+          </div>
+          <div className="wl-hero-tiles">
+            <div className="wl-tile">
+              <Icon name="trendUp" size={18} />
+              <b>{creditsIn.toLocaleString("en-US")}</b>
+              <span>Added</span>
+            </div>
+            <div className="wl-tile">
+              <Icon name="ai" size={18} />
+              <b>{creditsUsed.toLocaleString("en-US")}</b>
+              <span>Used</span>
+            </div>
+            <div className="wl-tile">
+              <Icon name="loyalty" size={18} />
+              <b>{membershipActive ? profile.membership_plan || "Member" : "None"}</b>
+              <span>{membershipActive ? `Until ${fmtDate(profile.membership_expires_at!)}` : "Subscription"}</span>
+            </div>
+          </div>
+        </section>
+        <WalletTabs tabs={shownTabs} />
+      </div>
+    );
+  }
 
   return (
     <div className="wl">
@@ -267,6 +269,9 @@ export async function WalletPage() {
             </p>
           )}
           <div className="wl-hero-actions">
+            <Link href={isCreator ? "/creator/credits" : "/brand/credits"} className="db-btn ghost sm">
+              <Icon name="ai" size={13} /> My Credits
+            </Link>
             {isCreator && (
               <Link href="/creator/wallet/invoices" className="db-btn ghost sm">
                 <Icon name="list" size={13} /> Invoices
@@ -292,7 +297,7 @@ export async function WalletPage() {
           </div>
         </div>
       </section>
-      <WalletTabs tabs={tabs} />
+      <WalletTabs tabs={shownTabs} />
     </div>
   );
 }

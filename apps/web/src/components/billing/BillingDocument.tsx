@@ -113,12 +113,16 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={branding.logo_url} alt="" crossOrigin="anonymous" style={{ height: 38, borderRadius: 10 }} />
                 ) : (
-                  <span className="bdx-logo-mark">{platformName.slice(0, 1).toUpperCase()}</span>
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/brand/logo-dark-text.png" alt="BrandGills AI" style={{ height: 30, width: "auto" }} />
                 )}
-                <span>
-                  {platformName}
-                  <i>.</i>
-                </span>
+                {/* The BrandGills logo already carries the name. */}
+                {branding.logo_url && (
+                  <span>
+                    {platformName}
+                    <i>.</i>
+                  </span>
+                )}
               </div>
               <b>{seller}</b>
               {billing.address && <small style={{ whiteSpace: "pre-line" }}>{billing.address}</small>}
@@ -300,7 +304,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
             </div>
             <div className="bdx-bottom">
               <span>{general.support_email ? `Questions? ${general.support_email}` : `Thank you for using ${platformName}.`}</span>
-              <span>Account {accountId}</span>
+              <span>brandgills.ai · Account {accountId}</span>
               <span>Page 1 of 1</span>
             </div>
           </footer>

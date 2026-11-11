@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getNicheNames } from "@/lib/niches";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -57,7 +58,8 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         followerTier: source.follower_tier ?? "",
         campaignType: source.campaign_type,
         visibility: source.visibility,
-        budget: source.budget ? String(Math.round(inrToLocal(Number(source.budget), profile.country))) : "",
+        budget: source.campaign_type === "paid" && source.budget ? String(Math.round(inrToLocal(Number(source.budget), profile.country))) : "",
+        barterOffer: (source.eligibility as { barter_offer?: string } | null)?.barter_offer ?? "",
         slots: String(source.creator_slots ?? 1),
         platforms: source.platforms ?? [],
         formats: source.deliverables ?? [],
@@ -97,6 +99,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         </p>
       )}
       <CreateCampaignForm
+        niches={await getNicheNames()}
         prefill={prefill}
         currencySymbol={currency.symbol}
         creators={creators}

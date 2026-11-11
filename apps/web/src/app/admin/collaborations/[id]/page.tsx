@@ -11,7 +11,7 @@ import { DetailsTable, SectionCard, StatusBadge } from "@/components/admin/Admin
 import { displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data";
 import { AGREEMENT_STATUS_TONE, COLLAB_STAGE_TONE, DELIVERABLE_STATUS_TONE } from "@/lib/admin/status";
 import { brandFeePctFor, commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
-import { fmtDate, fmtDateTime, fmtAdmin } from "@/lib/format";
+import { fmtDate, fmtDateTime } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 import { setChatLock } from "../actions";
 import { getCurrentProfile } from "@/lib/auth/require-role";
@@ -20,6 +20,7 @@ import { logAdminAction } from "@/lib/admin/audit";
 import { DealChatViewer } from "@/components/admin/DealChatViewer";
 
 import { CLOSED_STAGES, ESCROW_HELD_STAGES } from "./load";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type TabKey = "overview" | "agreements" | "deliverables" | "payments" | "chat" | "actions";
 
@@ -53,6 +54,7 @@ interface PaymentRow {
 }
 
 export default async function AdminCollaborationDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const { fmtAdmin, moneyIcon } = await getAdminMoney();
   const { id } = await params;
   const { tab: tabParam } = await searchParams;
   if (!isUuid(id)) notFound();
@@ -420,7 +422,7 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
       <div className="grid grid-4 mb-16">
         <MetricCard label="Agreed Amount" value={fmtAdmin(amount)} icon="wallet" note={escrowHeld ? "Funds secured" : "Funds not secured yet"} />
         <MetricCard label={`Creator fee (${pct}%, on withdrawal)`} value={fmtAdmin(fee)} icon="target" />
-        <MetricCard label="Paid to the creator's wallet" value={fmtAdmin(amount)} icon="dirham" />
+        <MetricCard label="Paid to the creator's wallet" value={fmtAdmin(amount)} icon={moneyIcon} />
         <MetricCard label="Deadline" value={c.deadline ? fmtDate(c.deadline) : "Not set"} icon="clock" note={`Updated ${fmtDate(c.updated_at)}`} />
       </div>
 

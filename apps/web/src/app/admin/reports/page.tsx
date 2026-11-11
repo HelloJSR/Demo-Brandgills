@@ -8,8 +8,9 @@ import { dateRange, humanize } from "@/lib/admin/data";
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope";
 import { ROLE_LABEL } from "@/lib/nav-config";
-import { fmtAdmin, nowMs } from "@/lib/format";
+import { nowMs } from "@/lib/format";
 import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { from?: string; to?: string; range?: string };
 type Row = [string, number | string, ...(number | string)[]];
@@ -38,6 +39,7 @@ function ReportTable({ title, headers, rows, filename }: { title: string; header
 // finance, memberships, credits, marketing and AI — for any date range,
 // each exportable to CSV (opens directly in Excel).
 export default async function AdminReportsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin } = await getAdminMoney();
   const params = await searchParams;
   const defaultFrom = new Date(nowMs() - 29 * 86_400_000).toISOString().slice(0, 10);
   const from = params.from || defaultFrom;

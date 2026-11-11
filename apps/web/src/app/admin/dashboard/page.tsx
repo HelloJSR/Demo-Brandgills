@@ -10,7 +10,8 @@ import { StatusBadge } from "@/components/admin/AdminUi";
 import { AreaChart, Donut, Sparkline } from "@/components/admin/AdminCharts";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ROLE_LABEL } from "@/lib/nav-config";
-import { fmtAdmin, fmtDate, fmtRelativeTime, initialsOf, nowMs } from "@/lib/format";
+import { fmtDate, fmtRelativeTime, initialsOf, nowMs } from "@/lib/format";
+import { getAdminMoney } from "@/lib/admin/money";
 
 const ROLE_COLORS: Record<string, string> = {
   creator: "var(--rc-creator, #d9a856)",
@@ -28,6 +29,7 @@ function pctChange(now: number, before: number): { label: string; up: boolean } 
 }
 
 export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; from?: string; to?: string; range?: string }> }) {
+  const { fmtAdmin, moneyIcon } = await getAdminMoney();
   const { denied, from, to, range } = await searchParams;
   const { fromIso, toIso } = dateRange(from, to);
   const profile = await getCurrentProfile();
@@ -81,7 +83,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       : { icon: "checkCircle", tone: "success", text: "Every review queue is clear." },
   );
   if (data.finance.commission > 0) {
-    insights.push({ icon: "dirham", tone: "gold", text: `${fmtAdmin(data.finance.commission)} earned in platform fees on ${fmtAdmin(data.finance.payoutsReleased)} of creator payouts.` });
+    insights.push({ icon: moneyIcon, tone: "gold", text: `${fmtAdmin(data.finance.commission)} earned in platform fees on ${fmtAdmin(data.finance.payoutsReleased)} of creator payouts.` });
   }
   if (health.pending.length > 0) {
     insights.push({
@@ -107,7 +109,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const kpis = [
     { label: "Live Campaigns", value: data.campaigns.live.toLocaleString("en-IN"), icon: "campaigns" as IconName, note: `${data.campaigns.total} total · ${data.campaigns.completed} completed` },
     { label: "Active Collaborations", value: data.collaborations.active.toLocaleString("en-IN"), icon: "collab" as IconName, note: `${data.collaborations.completed} completed` },
-    { label: "Platform Revenue", value: fmtAdmin(data.finance.commission), icon: "dirham" as IconName, note: "Commission on payouts" },
+    { label: "Platform Revenue", value: fmtAdmin(data.finance.commission), icon: moneyIcon as IconName, note: "Commission on payouts" },
     { label: data.memberships.sold ? "Memberships Sold" : "Active Memberships", value: data.memberships.count.toLocaleString("en-IN"), icon: "loyalty" as IconName, note: data.memberships.sold ? "Bought in this period" : "Plans running right now" },
   ];
 

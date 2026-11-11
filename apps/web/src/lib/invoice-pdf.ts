@@ -168,6 +168,7 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
   doc.setTextColor(...grey);
   doc.text(`This ${isInvoice ? "invoice" : "receipt"} was issued electronically by ${latin(i.seller.company)} and is valid without a signature.`, M, H - 46);
   doc.text(`Questions about this ${isInvoice ? "invoice" : "payment"}? Write to ${i.seller.supportEmail}`, M, H - 32);
+  doc.text(`brandgills.ai  ·  ${latin(i.seller.company)}`, W - M, H - 32, { align: "right" });
 
   return Buffer.from(doc.output("arraybuffer"));
 }

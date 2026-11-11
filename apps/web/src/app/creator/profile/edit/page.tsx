@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getNicheNames } from "@/lib/niches";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -38,7 +39,7 @@ export default async function EditCreatorProfilePage() {
         }
       />
       <div className="card">
-        <ProfileForm creatorProfile={creatorProfile ?? null} country={profile.country} displayName={profile.full_name || profile.username || ""} username={profile.username} />
+        <ProfileForm niches={await getNicheNames()} creatorProfile={creatorProfile ?? null} country={profile.country} displayName={profile.full_name || profile.username || ""} username={profile.username} />
       </div>
       <CertificationsEditor initial={creatorProfile?.certifications ?? []} />
       <ChangePasswordCard />

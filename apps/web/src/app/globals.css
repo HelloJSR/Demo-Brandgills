@@ -4106,6 +4106,28 @@ input:-webkit-autofill:focus {
   color: var(--color-gold-light);
   margin-bottom: 10px;
 }
+/* Create Campaign: "Selected dates" list and schedule / visit-time messages */
+.cc-date-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.cc-date-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cc-date-item > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.cc-field-error {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
 
 /* Invite-only creator picker, embedded in Create Campaign form */
 .invite-picker {
@@ -4285,9 +4307,113 @@ input:-webkit-autofill:focus {
    the whole form. Collapses to a single stacked column on narrow screens. */
 .cc-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
   gap: 28px;
   align-items: start;
+}
+/* Preview tucked away: the form takes the room, a slim "Show Preview" tab stays. */
+.cc-layout.preview-hidden {
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.cc-preview-collapsed {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 44px;
+  padding: 14px 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-gold-light);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease-premium), background 0.15s var(--ease-premium);
+}
+.cc-preview-collapsed:hover {
+  border-color: var(--color-gold);
+  background: var(--color-surface-alt);
+}
+.cc-preview-collapsed span {
+  writing-mode: vertical-rl;
+}
+.cc-live-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--color-border-strong);
+}
+.cc-live-preview-head .cc-live-preview-label {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cc-live-preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cc-live-preview-tools .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+/* Full-page preview: the card creators browse, next to the whole brief. */
+.cc-full-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background);
+}
+.cc-full-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.cc-full-preview-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  color: var(--color-gold-light);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cc-full-preview-body {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 820px);
+  justify-content: center;
+  align-items: start;
+  gap: 28px;
+  padding: 28px 24px 56px;
+}
+.cc-full-preview-card {
+  position: sticky;
+  top: 0;
+}
+.cc-full-preview-card .campaign-brief-card {
+  box-shadow: var(--shadow-lg);
+}
+.cc-full-preview-doc {
+  padding: 32px;
 }
 .cc-form-col {
   min-width: 0;
@@ -4322,11 +4448,35 @@ input:-webkit-autofill:focus {
   box-shadow: var(--shadow-lg);
 }
 @media (max-width: 980px) {
-  .cc-layout {
+  .cc-layout,
+  .cc-layout.preview-hidden {
     grid-template-columns: 1fr;
   }
   .cc-preview-col {
     position: static;
+  }
+  .cc-preview-collapsed {
+    position: static;
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 14px;
+  }
+  .cc-preview-collapsed span {
+    writing-mode: horizontal-tb;
+  }
+  .cc-full-preview-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 16px 40px;
+  }
+  .cc-full-preview-card {
+    position: static;
+  }
+  .cc-full-preview-doc {
+    padding: 20px 16px;
+  }
+  .cc-full-preview-bar {
+    padding: 12px 16px;
   }
 }
 @media (max-width: 640px) {
@@ -9905,6 +10055,46 @@ small,
   color: var(--color-text);
   font-weight: 600;
 }
+/* Chat: the campaign card's button and the full "Campaign Details" popup */
+.campaign-details-open {
+  width: 100%;
+  margin-top: 12px;
+}
+.chat-context-campaign-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.cdm-cover {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  margin-bottom: 18px;
+  border-radius: var(--radius);
+}
+.cdm-text {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.cdm-gap {
+  margin-top: 8px;
+}
+.cdm-visits {
+  display: grid;
+  gap: 4px;
+}
+.cdm-visits span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cdm-visits svg {
+  color: var(--color-gold);
+  flex-shrink: 0;
+}
 .campaign-deliverables-list {
   display: flex;
   flex-direction: column;
@@ -10488,6 +10678,62 @@ small,
 .agr-modal-facts svg {
   color: var(--color-gold);
 }
+.agr-contact-warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+.agr-contact-warn svg {
+  flex: none;
+}
+.agr-footer-error {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.agr-legal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.agr-legal > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.agr-legal span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.agr-legal b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.agr-legal small {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .agr-legal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.agr-fixed-text {
+  margin: 0;
+  white-space: pre-line;
+}
 .agr-section-tag.editable {
   background: var(--color-gold-soft);
   color: var(--color-gold-light);
@@ -10620,6 +10866,53 @@ small,
 }
 
 /* "Collaboration Agreement" chat card — ChatThreadView */
+/* Chat: signed, waiting for the brand's payment (brand gets the pay button) */
+.chat-pay-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius);
+  background: var(--color-gold-soft);
+}
+.chat-pay-card-ic {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-gold);
+}
+.chat-pay-card-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.chat-pay-card-text b {
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+.chat-pay-card-text span {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.chat-pay-card form {
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .chat-pay-card {
+    flex-wrap: wrap;
+  }
+  .chat-pay-card form,
+  .chat-pay-card form .btn {
+    width: 100%;
+  }
+}
 .chat-agreement-card {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-gold);
@@ -11682,6 +11975,15 @@ tr.drw-row:focus-visible {
 .pay-summary-line + .pay-summary-line { border-top: 1px solid var(--color-border); }
 .pay-summary-line > span:first-child { color: var(--color-muted); }
 .pay-summary-line b { text-align: right; }
+.pay-coupon { margin-top: 12px; }
+.pay-coupon label { display: block; margin-bottom: 6px; color: var(--color-muted); font-size: 12.5px; font-weight: 600; }
+.pay-coupon-row { display: flex; gap: 8px; }
+.pay-coupon-row input { flex: 1; min-width: 0; letter-spacing: 0.04em; }
+.modal .pay-coupon-row .btn { flex: none; width: auto; }
+.pay-coupon-on { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--color-success-bg); color: var(--color-success); font-size: 13px; }
+.pay-coupon-on span { flex: 1; min-width: 0; }
+.pay-coupon-remove { padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pay-coupon-err { margin-top: 6px; color: var(--color-danger); font-size: 12.5px; }
 .pay-summary-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 14px; border-radius: var(--radius); background: var(--color-neutral-bg); font-size: 13px; font-weight: 600; }
 .pay-summary-total strong { color: var(--color-gold-light); font-size: 23px; }
 .pay-summary-note { margin-top: 8px; color: var(--color-muted); font-size: 11.5px; }
@@ -11939,68 +12241,6 @@ tr.drw-row:focus-visible {
 .mp-price span {
   font-size: 13px;
   color: var(--color-muted);
-}
-.mp-price .mp-was {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-muted);
-  text-decoration: line-through;
-}
-.mp-coupon-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -4px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--color-success);
-}
-.mp-coupon-line.off {
-  font-weight: 500;
-  color: var(--color-muted);
-}
-.mp-coupon {
-  margin-bottom: 14px;
-}
-.mp-coupon-form {
-  display: grid;
-  gap: 6px;
-  max-width: 420px;
-}
-.mp-coupon-form label {
-  font-size: 13px;
-  font-weight: 700;
-}
-.mp-coupon-form > div {
-  display: flex;
-  gap: 8px;
-}
-.mp-coupon-form input {
-  flex: 1;
-  min-width: 0;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.mp-coupon-err {
-  font-size: 12.5px;
-  color: var(--color-danger);
-}
-.mp-coupon-on {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--color-success) 45%, transparent);
-  border-radius: 8px;
-  font-size: 13.5px;
-  color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 10%, transparent);
-}
-.mp-coupon-on span {
-  flex: 1;
-  min-width: 200px;
-  color: var(--color-text);
 }
 .mp-credits {
   display: inline-flex;
@@ -12496,3 +12736,7 @@ textarea.is-invalid,
   /* The menu button moves into the tab bar ("More"). */
   #app.has-tabbar:not(.app-focus) .mobile-menu-btn { display: none !important; }
 }
+
+/* Media kit PDF: BrandGills logo and company in the footer. */
+.pdfkit-brand-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pdfkit-brand-foot img { display: block; height: 18px; width: auto; }

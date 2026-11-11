@@ -11,7 +11,8 @@ import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 import { amountParam, collabIdsForProfiles, matchProfileIds } from "@/lib/admin/filters";
 import { AGREEMENT_STATUS_TONE } from "@/lib/admin/status";
-import { contractIdFor, fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { contractIdFor, fmtDate } from "@/lib/format";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { q?: string; status?: string; signature?: string; min_amount?: string; max_amount?: string; from?: string; to?: string; page?: string };
 
@@ -32,6 +33,7 @@ interface AgreementRow {
 // Central agreement repository (§4.8 "Maintain a centralized repository of
 // all agreements for future reference, audits, and reporting").
 export default async function AdminAgreementsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE, fromAdmin } = await getAdminMoney();
   const params = await searchParams;
   const page = pageFrom(params.page);
   const { fromIso, toIso } = dateRange(params.from, params.to);
@@ -46,8 +48,8 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.status && STATUSES.includes(params.status)) query = query.eq("status", params.status);
-  const minAmount = amountParam(params.min_amount);
-  const maxAmount = amountParam(params.max_amount);
+  const minAmount = amountParam(params.min_amount, fromAdmin);
+  const maxAmount = amountParam(params.max_amount, fromAdmin);
   if (minAmount != null) query = query.gte("amount", minAmount);
   if (maxAmount != null) query = query.lte("amount", maxAmount);
   if (params.signature === "brand_pending") query = query.is("signed_brand_at", null);

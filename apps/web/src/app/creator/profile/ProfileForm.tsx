@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { updateCreatorProfile, type ActionState } from "./actions";
 import { FieldCount, FormSectionTitle, LockedField, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
 import { AudienceFields, ChipsField, SegmentedField, SwitchField } from "@/components/ui/ProfileFormFields";
-import { CAMPAIGN_CATEGORIES, CAMPAIGN_LANGUAGES } from "@brandgills/shared";
+import { CAMPAIGN_LANGUAGES } from "@brandgills/shared";
 import { countryName } from "@/lib/geo-regions";
 import { LocationChips, LocationSelect } from "@/components/ui/LocationSelect";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
@@ -12,7 +12,6 @@ import type { CreatorProfile } from "@brandgills/shared";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { CREATOR_ABOUT_TEMPLATES } from "@/lib/editor-templates";
 
-const CATEGORY_SUGGESTIONS = CAMPAIGN_CATEGORIES.filter((c) => c !== "Other");
 
 
 // Locked fields are changed by the admin: this opens a pre-filled support ticket.
@@ -26,11 +25,14 @@ const ABOUT_TIPS = [
 ];
 
 export function ProfileForm({
+  niches,
   creatorProfile,
   country,
   displayName = "",
   username = null,
 }: {
+  /** Admin → Niches: suggested when choosing categories. */
+  niches: string[];
   creatorProfile: CreatorProfile | null;
   country: string | null;
   /** Shown in the live header at the top of the form. */
@@ -121,7 +123,7 @@ export function ProfileForm({
           name="categories"
           label="Categories"
           initial={creatorProfile?.categories ?? []}
-          suggestions={CATEGORY_SUGGESTIONS}
+          suggestions={niches}
           max={5}
           placeholder="Beauty, Technology, Food"
           hint="Type and press Enter, or tap a suggestion. Brands filter creators by these."

@@ -92,6 +92,7 @@ const NOTIF_CATEGORY_META: Record<string, { label: string; icon: IconName; tone:
   message: { label: "Messages", icon: "chat", tone: "info" },
   announcement: { label: "Announcements", icon: "marketing", tone: "gold" },
   support: { label: "Support", icon: "info", tone: "info" },
+  account: { label: "Account", icon: "shield", tone: "gold" },
   // Admin-only pending-task categories (see app/admin/layout.tsx).
   approvals: { label: "Approvals", icon: "checkCircle", tone: "gold" },
   verifications: { label: "Verifications", icon: "shield", tone: "info" },
@@ -116,6 +117,8 @@ export interface ShellNotification {
   sub: string | null;
   unread: boolean;
   time: string;
+  /** Opens this page instead of the category's. */
+  link?: string | null;
 }
 
 export interface ShellBranding {
@@ -427,13 +430,13 @@ function AppShellInner({
           </Link>
         )}
         <nav className="sidebar-nav">
-          {sections.map((sec) => {
+          {sections.map((sec, secIndex) => {
             // Admin: groups fold away; the group holding the current page
             // always stays open.
             const holdsActive = sec.items.some((i) => i.href === activeHref);
             const folded = isAdmin && !collapsed && !!sec.section && !holdsActive && foldedSections.includes(sec.section);
             return (
-            <div key={sec.section || "_"} className={consoleChrome ? `nav-group${folded ? " folded" : ""}` : undefined}>
+            <div key={sec.section || `_${secIndex}`} className={consoleChrome ? `nav-group${folded ? " folded" : ""}` : undefined}>
               {sec.section &&
                 (consoleChrome ? (
                   <button
@@ -621,7 +624,7 @@ function AppShellInner({
             {!consoleChrome && (
               <>
                 {credits !== undefined && (
-                  <Link href={`/${base}/wallet`} className="wallet-chip credits-chip" title="Credits balance — used for unlocks and AI tools">
+                  <Link href={`/${base}/credits`} className="wallet-chip credits-chip" title="Credits balance — used for unlocks and AI tools">
                     <span className="coin">
                       <Icon name="ai" size={13} />
                     </span>
@@ -701,7 +704,7 @@ function AppShellInner({
                       ) : (
                         filteredNotifs.map((n) => {
                           const meta = NOTIF_CATEGORY_META[n.category] ?? { label: n.category, icon: "notification" as IconName, tone: "gold" };
-                          const href = role === "sales" ? `/sales/${n.category === "payment" ? "commissions" : "notifications"}` : `/${base}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
+                          const href = n.link ? n.link : role === "sales" ? `/sales/${n.category === "payment" ? "commissions" : "notifications"}` : `/${base}/${NOTIF_CATEGORY_LINK[n.category] ?? "notifications"}`;
                           return (
                             <div key={n.id} className={`notif-panel-card${n.unread ? " unread" : ""}`}>
                               <span className={`notif-panel-icon tone-${meta.tone}`}>
@@ -774,9 +777,14 @@ function AppShellInner({
                         <Icon name="creators" size={15} /> My Profile
                       </Link>
                       {role !== "sales" && (
-                        <Link href={`/${base}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
-                          <Icon name="wallet" size={15} /> Wallet & Billing
-                        </Link>
+                        <>
+                          <Link href={`/${base}/wallet`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                            <Icon name="wallet" size={15} /> Wallet
+                          </Link>
+                          <Link href={`/${base}/credits`} className="menu-item" onClick={() => setOpenPanel(null)}>
+                            <Icon name="ai" size={15} /> My Credits
+                          </Link>
+                        </>
                       )}
                       <Link href={`/${base}/support`} className="menu-item" onClick={() => setOpenPanel(null)}>
                         <Icon name="info" size={15} /> Help & Support

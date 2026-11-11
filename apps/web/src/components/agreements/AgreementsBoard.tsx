@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { currencyForCountry, localToInr } from "@/lib/currency";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate, truncateWords } from "@/lib/format";
@@ -43,10 +45,39 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
   const [sort, setSort] = useState("newest");
   const [q, setQ] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
+  // More filters: type, platform, who still has to sign, dates and amount (typed in the viewer's currency).
+  const [kind, setKind] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [signer, setSigner] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [minAmount, setMinAmount] = useState("");
+  const [maxAmount, setMaxAmount] = useState("");
+  const platforms = Array.from(new Set(agreements.flatMap((a) => (a.platform ?? "").split(",").map((p) => p.trim()).filter(Boolean)))).sort();
+  const cur = currencyForCountry(country);
+  const hasMore = !!(kind || platform || signer || from || to || minAmount || maxAmount);
+  const clearMore = () => {
+    setKind("");
+    setPlatform("");
+    setSigner("");
+    setFrom("");
+    setTo("");
+    setMinAmount("");
+    setMaxAmount("");
+  };
 
   const mySignaturePending = (a: AgreementRow) => a.displayStatus === "awaiting_signature" && !(viewerIsCreator ? a.signedCreatorAt : a.signedBrandAt);
   const query = q.trim().toLowerCase();
-  const searched = agreements.filter((a) => !query || `${a.otherPartyName} ${a.campaignTitle ?? ""} ${a.contractId}`.toLowerCase().includes(query));
+  const theirSignaturePending = (a: AgreementRow) => a.displayStatus === "awaiting_signature" && !(viewerIsCreator ? a.signedBrandAt : a.signedCreatorAt);
+  const minInr = minAmount ? localToInr(Number(minAmount), country) : null;
+  const maxInr = maxAmount ? localToInr(Number(maxAmount), country) : null;
+  const searched = agreements
+    .filter((a) => !query || `${a.otherPartyName} ${a.campaignTitle ?? ""} ${a.contractId}`.toLowerCase().includes(query))
+    .filter((a) => !kind || (kind === "barter" ? !(Number(a.amount) > 0) : Number(a.amount) > 0))
+    .filter((a) => !platform || (a.platform ?? "").split(",").map((p) => p.trim()).includes(platform))
+    .filter((a) => !signer || (signer === "me" ? mySignaturePending(a) : theirSignaturePending(a)))
+    .filter((a) => (!from || a.createdAt.slice(0, 10) >= from) && (!to || a.createdAt.slice(0, 10) <= to))
+    .filter((a) => (minInr === null || Number(a.amount) >= minInr) && (maxInr === null || Number(a.amount) <= maxInr));
   const matches = (a: AgreementRow, t: Tab) => (t === "all" ? true : t === "mine" ? mySignaturePending(a) : a.displayStatus === t);
   const tabs: { key: Tab; label: string }[] = [
     { key: "all", label: "All" },
@@ -125,6 +156,32 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
             </button>
           </div>
         </div>
+        <div className="fx-bar-row wrap ag-filters">
+          <div className="ag-filter">
+            <CustomSelect ariaLabel="Type" value={kind} onChange={setKind} options={[{ value: "", label: "Paid & Barter" }, { value: "paid", label: "Paid" }, { value: "barter", label: "Barter" }]} />
+          </div>
+          {platforms.length > 1 && (
+            <div className="ag-filter">
+              <CustomSelect ariaLabel="Platform" value={platform} onChange={setPlatform} options={[{ value: "", label: "All platforms" }, ...platforms.map((p) => ({ value: p, label: p }))]} />
+            </div>
+          )}
+          <div className="ag-filter">
+            <CustomSelect ariaLabel="Who has to sign" value={signer} onChange={setSigner} options={[{ value: "", label: "Anyone to sign" }, { value: "me", label: "Waiting for me" }, { value: "them", label: `Waiting for the ${partyLabel.toLowerCase()}` }]} />
+          </div>
+          <div className="ag-filter ag-date">
+            <DatePicker name="ag_from" value={from} onChange={setFrom} max={to || undefined} placeholder="Created from" />
+          </div>
+          <div className="ag-filter ag-date">
+            <DatePicker name="ag_to" value={to} onChange={setTo} min={from || undefined} placeholder="Created to" />
+          </div>
+          <input className="ag-amount" type="number" min="0" inputMode="decimal" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} placeholder={`Min ${cur.code}`} aria-label="Minimum amount" />
+          <input className="ag-amount" type="number" min="0" inputMode="decimal" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder={`Max ${cur.code}`} aria-label="Maximum amount" />
+          {hasMore && (
+            <button type="button" className="fx-clear" onClick={clearMore}>
+              Clear filters
+            </button>
+          )}
+        </div>
         <div className="fx-bar-row wrap">
           <div className="fx-tabs" role="tablist">
             {tabs.map((t) => {
@@ -145,8 +202,8 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
           <span className="fx-empty-ic">
             <Icon name="agreement" size={24} />
           </span>
-          <b>{query ? "No matches" : "No agreements here"}</b>
-          <p>{query ? "Try another search." : "Agreements appear here once a negotiation is accepted."}</p>
+          <b>{query || hasMore ? "No matches" : "No agreements here"}</b>
+          <p>{query || hasMore ? "Try another search or clear the filters." : "Agreements appear here once a negotiation is accepted."}</p>
         </div>
       ) : view === "grid" ? (
         <div className="fx-grid">
@@ -175,7 +232,7 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
                 <div className="fx-money">
                   <div>
                     <small>Amount</small>
-                    <b className="gold">{fmtCurrencyLocalized(a.amount, country)}</b>
+                    <b className="gold">{(Number(a.amount) > 0 ? fmtCurrencyLocalized(a.amount, country) : "Barter")}</b>
                   </div>
                   <div>
                     <small>Deadline</small>
@@ -210,7 +267,7 @@ export function AgreementsBoard({ agreements, country, basePath, partyLabel }: {
               </div>
               <div className="fx-row-stat">
                 <small>Amount</small>
-                <b className="gold">{fmtCurrencyLocalized(a.amount, country)}</b>
+                <b className="gold">{(Number(a.amount) > 0 ? fmtCurrencyLocalized(a.amount, country) : "Barter")}</b>
               </div>
               <div className="fx-row-stat">
                 <small>Deadline</small>

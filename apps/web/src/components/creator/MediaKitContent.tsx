@@ -23,6 +23,10 @@ export interface MediaKitData {
   onTimeRate: { pct: number | null; total: number };
   /** Omitted on the public media kit. */
   membershipPlan?: string | null;
+  /** Brand's view only: the creator's own intro (cleaned while they're locked). */
+  about?: string | null;
+  /** Brand's view only: deals across all brands. */
+  pastCollabs?: { total: number; completed: number; inProgress: number };
 }
 
 /** `country` is the VIEWER's country (the creator on their own kit, the brand
@@ -45,7 +49,7 @@ export function MediaKitContent({
   /** The creator's own kit: Services & pricing can be added to / edited / removed right here. */
   editableServices?: boolean;
 }) {
-  const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan } = data;
+  const { name, creatorProfile, portfolioItems, services, reviews, onTimeRate, membershipPlan, about, pastCollabs } = data;
   const accounts = data.socialAccounts;
   const followers = totalFollowers(accounts);
   const engagement = weightedEngagement(accounts);
@@ -121,6 +125,58 @@ export function MediaKitContent({
           <small>Flexible campaign bundles</small>
         </div>
       </div>
+
+      {pastCollabs && (
+        <section className="mk-section">
+          <div className="mk-section-head">
+            <div>
+              <span>TRACK RECORD</span>
+              <h2>Past collaborations</h2>
+            </div>
+            <p>Deals this creator has taken on through BrandGills.</p>
+          </div>
+          <div className="mk-rate-stats">
+            <div>
+              <span>Total collaborations</span>
+              <b>{fmtNumber(pastCollabs.total)}</b>
+              <small>Agreed with brands</small>
+            </div>
+            <div>
+              <span>Completed</span>
+              <b>{fmtNumber(pastCollabs.completed)}</b>
+              <small>Delivered and closed</small>
+            </div>
+            <div>
+              <span>In progress</span>
+              <b>{fmtNumber(pastCollabs.inProgress)}</b>
+              <small>Running right now</small>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {(about || (pastCollabs && (creatorProfile?.languages?.length ?? 0) > 0)) && (
+        <section className="mk-section">
+          <div className="mk-section-head">
+            <div>
+              <span>ABOUT</span>
+              <h2>About this creator</h2>
+            </div>
+          </div>
+          <div className="card mk-about">
+            {about && <p>{about}</p>}
+            {(creatorProfile?.languages?.length ?? 0) > 0 && (
+              <div className="flex gap-8" style={{ flexWrap: "wrap" }}>
+                {creatorProfile?.languages.map((l) => (
+                  <span className="badge badge-neutral" key={l}>
+                    {l}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="mk-section">
         <div className="mk-section-head">

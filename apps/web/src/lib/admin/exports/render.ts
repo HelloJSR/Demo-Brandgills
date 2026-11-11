@@ -1,5 +1,6 @@
 import "server-only";
 import { buildTablePdf } from "@/lib/pdf-table";
+import { PDF_LOGO_PNG_BASE64 } from "@/lib/email-logo";
 import { formatCell, type Cell, type ExportColumn, type Row } from "@/lib/admin/exports/meta";
 
 // The two download formats of Admin → Data Export. CSV opens in Excel / Google
@@ -24,11 +25,14 @@ export function buildCsv(columns: ExportColumn[], rows: Row[]): string {
 
 export const PDF_MAX_ROWS = 1500;
 
-export function buildPdf(opts: { title: string; filters: string[]; columns: ExportColumn[]; rows: Row[]; total: number; capped: boolean; generatedBy: string }): Buffer {
-  const { title, filters, columns, rows, total, capped, generatedBy } = opts;
+export function buildPdf(opts: { title: string; filters: string[]; columns: ExportColumn[]; rows: Row[]; total: number; capped: boolean; generatedBy: string; company?: string; timeZone?: string }): Buffer {
+  const { title, filters, columns, rows, total, capped, generatedBy, company, timeZone } = opts;
   const shown = rows.slice(0, PDF_MAX_ROWS);
   const doc = buildTablePdf({
     title,
+    logo: `data:image/png;base64,${PDF_LOGO_PNG_BASE64}`,
+    company,
+    timeZone,
     lines: [`${total.toLocaleString("en-US")} record${total === 1 ? "" : "s"}${capped ? " (the first 20,000 matching the filters)" : ""} · exported by ${generatedBy}`],
     filters,
     columns: columns.map((c) => ({ label: c.label, right: c.kind === "money" || c.kind === "number", w: c.w })),

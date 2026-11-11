@@ -18,6 +18,7 @@ export function SalesCommissionForm({
   directPct,
   overridePcts,
   referralDiscountPct,
+  more,
   currency,
   redirectTo,
   cancelHref,
@@ -26,6 +27,8 @@ export function SalesCommissionForm({
   directPct: number;
   overridePcts: number[];
   referralDiscountPct: number;
+  /** Discount type and fixed amount, referral cookie, recurring commission and the stay-active rule (amounts in the admin currency). */
+  more: { discountType: "percent" | "fixed"; discountFixed: number; cookieDays: number; recurringPct: number; inactiveDays: number; inactiveMinSale: number };
   currency: string;
   redirectTo?: string;
   cancelHref?: string;
@@ -33,6 +36,8 @@ export function SalesCommissionForm({
   const [state, formAction, pending] = useActionState<AdminActionState, FormData>(action, undefined);
   const [direct, setDirect] = useState(String(directPct));
   const [levels, setLevels] = useState<string[]>(overridePcts.map(String));
+  const [discountType, setDiscountType] = useState(more.discountType);
+  const [inactiveDays, setInactiveDays] = useState(String(more.inactiveDays));
   const router = useRouter();
   useEffect(() => {
     if (state?.success && redirectTo) router.push(redirectTo);
@@ -88,11 +93,75 @@ export function SalesCommissionForm({
       </div>
       </FormSection>
 
-      <FormSection title="Referral discount" hint="What a client saves when they sign up with a sales member's referral code.">
+      <FormSection title="Referral discount" hint="What a client saves when they sign up with a sales member's referral code. A member can have their own discount (Team Members → the member).">
       <div className="field">
-        <label htmlFor="referral_discount_pct">Discount on the client&apos;s first paid membership (%)</label>
-        <input id="referral_discount_pct" name="referral_discount_pct" type="number" min="0" max="90" step="0.5" defaultValue={referralDiscountPct} />
-        <div className="hint">Applied once, at checkout, for creators, brands and agencies who joined with a referral code. 0 turns it off. The seller&apos;s commission is worked out on the discounted price.</div>
+        <label>Discount type</label>
+        <div className="radio-card-group is-two">
+          {(["percent", "fixed"] as const).map((t) => (
+            <label className="radio-card" key={t}>
+              <input type="radio" name="referral_discount_type" value={t} checked={discountType === t} onChange={() => setDiscountType(t)} />
+              <div className="rc-row">
+                <div className="rc-icon">
+                  <Icon name={t === "percent" ? "target" : "dirham"} size={17} />
+                </div>
+                <div>
+                  <div className="rc-title">{t === "percent" ? "Percentage (%)" : `Fixed amount (${currency})`}</div>
+                  <div className="rc-sub">{t === "percent" ? "e.g. 10% off the first membership" : `e.g. ${currency} 50 off the first membership`}</div>
+                </div>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+      {discountType === "percent" ? (
+        <div className="field">
+          <label htmlFor="referral_discount_pct">Discount on the client&apos;s first paid membership (%)</label>
+          <input id="referral_discount_pct" name="referral_discount_pct" type="number" min="0" max="90" step="0.5" defaultValue={referralDiscountPct} />
+          <input type="hidden" name="referral_discount_fixed" value={more.discountFixed} />
+        </div>
+      ) : (
+        <div className="field">
+          <label htmlFor="referral_discount_fixed">Discount on the client&apos;s first paid membership ({currency})</label>
+          <input id="referral_discount_fixed" name="referral_discount_fixed" type="number" min="0" step="1" defaultValue={more.discountFixed} />
+          <input type="hidden" name="referral_discount_pct" value={referralDiscountPct} />
+        </div>
+      )}
+      <div className="hint">Applied once, at checkout, for creators, brands and agencies who joined with a referral code. 0 turns it off. The seller&apos;s commission is worked out on the discounted price.</div>
+      </FormSection>
+
+      <FormSection title="Recurring commission" hint="Monthly and yearly plans renew. Each time a client the member brought in renews, the member earns this % of the renewal, as long as they stay active.">
+      <div className="field">
+        <label htmlFor="recurring_commission_pct">Commission on every renewal (%)</label>
+        <input id="recurring_commission_pct" name="recurring_commission_pct" type="number" min="0" max="100" step="0.1" defaultValue={more.recurringPct} />
+        <div className="hint">The first payment earns the direct commission above; renewals earn this. 0 turns recurring commission off. Recurring on-site sales reported by members use the same %.</div>
+      </div>
+      </FormSection>
+
+      <FormSection title="Staying active" hint="A member keeps earning recurring commission only while they keep bringing in new direct sales.">
+      <div className="field">
+        <label htmlFor="inactive_after_days">A member must make a new direct sale every</label>
+        <select id="inactive_after_days" name="inactive_after_days" value={inactiveDays} onChange={(e) => setInactiveDays(e.target.value)}>
+          <option value="0">Off: everyone stays active</option>
+          <option value="30">30 days</option>
+          <option value="60">60 days</option>
+          <option value="90">90 days</option>
+        </select>
+      </div>
+      {inactiveDays !== "0" && (
+        <div className="field">
+          <label htmlFor="inactive_min_sale">Minimum new sales in that time ({currency}, optional)</label>
+          <input id="inactive_min_sale" name="inactive_min_sale" type="number" min="0" step="1" defaultValue={more.inactiveMinSale} />
+          <div className="hint">0 = any one new sale is enough. Renewals don&apos;t count; only new clients and new on-site sales. An inactive member keeps their first-sale commissions but earns nothing on renewals until they make the next sale.</div>
+        </div>
+      )}
+      {inactiveDays === "0" && <input type="hidden" name="inactive_min_sale" value={more.inactiveMinSale} />}
+      </FormSection>
+
+      <FormSection title="Referral link" hint="When someone opens a member's link or QR code, their device remembers the code for this long, so it's filled in even if they sign up later.">
+      <div className="field">
+        <label htmlFor="referral_cookie_days">Remember the referral code for (days)</label>
+        <input id="referral_cookie_days" name="referral_cookie_days" type="number" min="1" max="365" step="1" defaultValue={more.cookieDays} />
+        <div className="hint">Saved in a cookie on the visitor&apos;s phone or computer. If they sign up within this many days, the member gets the client.</div>
       </div>
       </FormSection>
 

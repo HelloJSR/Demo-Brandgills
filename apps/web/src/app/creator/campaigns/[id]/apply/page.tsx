@@ -21,7 +21,8 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
   if (item.brandLocked) redirect(`/creator/campaigns/${id}`);
 
   const campaign = item.campaign;
-  const payoutPerCreator = campaign.budget ? Math.round(Number(campaign.budget) / Math.max(1, campaign.creator_slots)) : null;
+  // A barter has no payout, so there is nothing to quote against.
+  const payoutPerCreator = campaign.campaign_type === "paid" && campaign.budget ? Math.round(Number(campaign.budget) / Math.max(1, campaign.creator_slots)) : null;
   const currency = currencyForCountry(profile.country);
   const applyFee = accessCost(await getAccessRule("campaign_apply", profile.id));
 

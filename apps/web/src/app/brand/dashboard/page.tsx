@@ -3,6 +3,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getBrandDashboardData } from "./data";
 import { CountrySettingCard } from "@/components/account/CountrySettingCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { hiddenAiMarketingRedirect } from "@/lib/ai-marketing";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDateRange, fmtRelativeTime } from "@/lib/format";
 import { orgLabel } from "@/lib/portal";
@@ -87,8 +88,8 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
             <Link href="/brand/campaigns/new" className="db-btn primary">
               Post a campaign brief <Icon name="arrowRight" size={15} />
             </Link>
-            <Link href="/brand/collaborations/new" className="db-btn ghost">
-              Invite a creator <Icon name="plus" size={14} />
+            <Link href="/brand/discovery" className="db-btn ghost">
+              Find creators <Icon name="arrowRight" size={14} />
             </Link>
           </div>
           <div className="db-avail">
@@ -186,7 +187,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
       <section className="db-section">
         <SectionHead eyebrow="What you can do" title="Your" accent="studio" />
         <div className="db-services">
-          {STUDIO.map((s) => (
+          {STUDIO.filter((s) => !hiddenAiMarketingRedirect(s.href)).map((s) => (
             <Link href={s.href} className="db-card db-service" key={s.href}>
               <span className="db-service-ic">
                 <Icon name={s.icon} size={24} />
@@ -217,8 +218,8 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
           <div className="db-empty">
             <Icon name="collab" size={20} />
             <span>No active collaborations yet.</span>
-            <Link href="/brand/collaborations/new" className="db-btn primary sm">
-              Invite a creator
+            <Link href="/brand/discovery" className="db-btn primary sm">
+              Find creators
             </Link>
           </div>
         ) : (

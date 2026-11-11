@@ -8,22 +8,23 @@ import { DataTable } from "@/components/ui/DataTable";
 import { DateCell, MoneyCell, PersonCell } from "@/components/ui/cells";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { Icon } from "@/components/icons/Icon";
-import { fmtAdmin as fmtCurrency, fmtDate } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { markSalesPayoutPaid, markWithdrawalPaid, rejectSalesPayout, rejectWithdrawal } from "./actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { dateRange } from "@/lib/admin/data";
 import { getLocationScope, intersectIds } from "@/lib/admin/location";
 import { amountParam, matchProfileIds } from "@/lib/admin/filters";
-import { ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { WithdrawalRequest } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { bankAccountOf } from "@/lib/bank-account";
 import { BankDetails } from "@/components/billing/BankDetails";
+import { getAdminMoney } from "@/lib/admin/money";
 
 type Search = { q?: string; status?: string; method?: string; min_amount?: string; from?: string; to?: string };
 
 export default async function AdminWithdrawalsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { fmtAdmin: fmtCurrency, ADMIN_CURRENCY_CODE, fromAdmin } = await getAdminMoney();
   await requireRole("admin");
   const params = await searchParams;
   const supabase = await createClient();
@@ -32,7 +33,7 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
   const creatorIds = intersectIds(await matchProfileIds(params.q), geo.ids);
   /** Adds the creator's country to the select list when a location is picked in the top bar. */
   const sel = (cols: string) => (geo.country ? `${cols}, profiles!inner(country)` : cols);
-  const minAmount = amountParam(params.min_amount);
+  const minAmount = amountParam(params.min_amount, fromAdmin);
   const filtered = <T extends { eq: (c: string, v: string) => T; in: (c: string, v: string[]) => T; gte: (c: string, v: string | number) => T; lte: (c: string, v: string) => T }>(q: T): T => {
     let out = q;
     if (params.status && ["pending", "paid", "rejected"].includes(params.status)) out = out.eq("status", params.status);

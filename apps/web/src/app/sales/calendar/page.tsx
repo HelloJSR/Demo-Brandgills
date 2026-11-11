@@ -10,7 +10,7 @@ export default async function SalesCalendarPage() {
   return (
     <div>
       <PageHeader title="Events" sub="Meet brands and creators in person or online. All event dates and registration links are published by BrandGills Admin." />
-      <EventsBoard events={events} registeredIds={registeredIds} basePath="/sales/calendar" />
+      <EventsBoard events={events} registeredIds={registeredIds} basePath="/sales/calendar" showRegistered={false} />
     </div>
   );
 }

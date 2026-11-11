@@ -1,7 +1,7 @@
 import { AdminFormPage } from "@/components/admin/AdminFormPage";
 import { SalesCommissionForm } from "@/components/admin/SalesCommissionForm";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { ADMIN_CURRENCY_CODE, toAdmin } from "@/lib/format";
 import { savePlatformSettings } from "../../settings/actions";
 
 export default async function SalesCommissionSettingsPage() {
@@ -19,6 +19,14 @@ export default async function SalesCommissionSettingsPage() {
         directPct={settings.sales.default_commission_pct}
         overridePcts={settings.sales.override_pcts}
         referralDiscountPct={settings.sales.referral_discount_pct}
+        more={{
+          discountType: settings.sales.referral_discount_type,
+          discountFixed: toAdmin(settings.sales.referral_discount_fixed_inr),
+          cookieDays: settings.sales.referral_cookie_days,
+          recurringPct: settings.sales.recurring_commission_pct,
+          inactiveDays: settings.sales.inactive_after_days,
+          inactiveMinSale: toAdmin(settings.sales.inactive_min_sale_inr),
+        }}
         currency={ADMIN_CURRENCY_CODE}
         redirectTo="/admin/sales/tree"
         cancelHref="/admin/sales"

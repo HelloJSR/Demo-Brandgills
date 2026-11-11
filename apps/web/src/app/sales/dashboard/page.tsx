@@ -11,6 +11,8 @@ import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { REPEAT_SALE_MARKERS, salesActivityFor } from "@/lib/sales-activity";
 
 const STATUS_TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
 
@@ -19,6 +21,13 @@ export default async function SalesDashboardPage() {
   const location = await getSalesLocation();
   const ctx = scopeSalesContext(await getSalesContext(me), location);
   const s = salesSummary(ctx);
+  // Recurring income: renewals of clients they brought in, and recurring on-site months.
+  const settings = await getPlatformSettings();
+  const activity = await salesActivityFor(me.id, settings);
+  const recurringPct = Number(settings.sales.recurring_commission_pct) || 0;
+  const recurringRows = ctx.sales.filter((x) => x.level === 0 && isLive(x) && REPEAT_SALE_MARKERS.some((m) => String(x.item_label ?? "").includes(m)));
+  const recurringMonth = recurringRows.filter((x) => x.created_at.slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((n, x) => n + Number(x.commission_amount ?? 0), 0);
+  const recurringAll = recurringRows.reduce((n, x) => n + Number(x.commission_amount ?? 0), 0);
   const money = (n: number | null) => (n == null ? "—" : fmtCurrencyLocalized(n, me.country));
   const series = monthlySeries(ctx, 6);
   const firstName = (me.full_name || "there").split(" ")[0];
@@ -28,7 +37,7 @@ export default async function SalesDashboardPage() {
     { label: "Referral sign-ups", value: String(s.referrals), note: `${s.leads} lead${s.leads === 1 ? "" : "s"} yet to buy`, icon: "users" },
     { label: "Confirmed sales", value: String(s.confirmed), note: `${s.cancelled} cancelled · ${s.conversion != null ? `${s.conversion}% conversion` : "no sign-ups yet"}`, icon: "checkCircle" },
     { label: "Sales revenue", value: money(s.revenue), note: `This month ${money(s.monthRevenue)}`, icon: "trendUp" },
-    { label: "Commission earned", value: money(s.earned), note: `${money(s.teamEarned)} from your team`, icon: "dirham" },
+    { label: "Commission earned", value: money(s.earned), note: `${money(s.teamEarned)} from your team`, icon: "coin" },
   ];
   const stats: { label: string; value: string; icon: IconName }[] = [
     { label: "Pending", value: money(s.pending), icon: "clock" },
@@ -102,6 +111,46 @@ export default async function SalesDashboardPage() {
           </Link>
         </div>
       </section>
+
+      {recurringPct > 0 && (
+        <section className="adm-panel sp-recurring">
+          <div className="sp-recurring-head">
+            <span className="sp-recurring-ic">
+              <Icon name="refresh" size={16} />
+            </span>
+            <div>
+              <b>Recurring commission · {recurringPct}% every month</b>
+              <span>
+                Each time a client you brought in renews their monthly or yearly plan, and each month of a recurring on-site sale, you earn {recurringPct}% of it
+                {activity.ruleOn ? `, as long as you make a new direct sale every ${activity.windowDays} days${activity.minInr ? ` (at least ${money(activity.minInr)})` : ""}` : ""}.
+              </span>
+            </div>
+            {activity.ruleOn && <span className={`badge badge-${activity.active ? "success" : "danger"}`}>{activity.active ? "Active" : "Inactive"}</span>}
+          </div>
+          <div className="sp-recurring-stats">
+            <div>
+              <small>This month</small>
+              <b>{money(recurringMonth)}</b>
+            </div>
+            <div>
+              <small>All time</small>
+              <b>{money(recurringAll)}</b>
+            </div>
+            <div>
+              <small>Paying clients</small>
+              <b>{new Set(recurringRows.map((x) => x.customer_id ?? x.customer_name)).size}</b>
+            </div>
+          </div>
+          {activity.ruleOn && (
+            <p className={`sp-recurring-note${activity.active ? "" : " warn"}`}>
+              <Icon name={activity.active ? "checkCircle" : "warning"} size={13} />{" "}
+              {activity.active
+                ? `You're active: ${activity.summary}.`
+                : `Recurring commission is paused: ${activity.summary}. Make a new direct sale to start earning it again.`}
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="adm-kpis">
         {kpis.map((k) => (

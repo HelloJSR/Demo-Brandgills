@@ -102,7 +102,7 @@ export function CountryStateFilter({ regions, value, onChange, hideCounts }: { r
         type="button"
         key={key}
         className={`custom-select-option loc-filter-option${on ? " selected" : ""}${count === 0 && !on ? " empty" : ""}`}
-        onClick={drill ?? (() => choose(target))}
+        onClick={drill ? () => { onChange(target); drill(); } : () => choose(target)}
       >
         {text}
         {count !== null && <em>{count}</em>}

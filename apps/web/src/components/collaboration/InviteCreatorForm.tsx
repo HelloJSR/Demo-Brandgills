@@ -13,12 +13,15 @@ export function InviteCreatorForm({
   availableCredits,
   unlockCost,
   defaultUsername,
+  lockedCreator,
   currencyCode,
 }: {
   availableCredits: number;
   /** Credits charged the first time this brand works with a creator (admin-configured). */
   unlockCost: number;
   defaultUsername?: string;
+  /** Opened from a creator's card before unlocking: the offer goes to them by id, their username stays hidden. */
+  lockedCreator?: { id: string; name: string };
   /** The brand's own currency — the offer is typed in it (stored in INR). */
   currencyCode: string;
 }) {
@@ -26,6 +29,11 @@ export function InviteCreatorForm({
   const [selectedFormats, setSelectedFormats] = useState<string[]>([]);
   const [paymentPreset, setPaymentPreset] = useState(PAYMENT_TERMS_PRESETS[0]);
   const [usagePreset, setUsagePreset] = useState(USAGE_RIGHTS_PRESETS[0]);
+  // A deadline can't be in the past.
+  const [today] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
 
   function toggleFormat(format: string) {
     setSelectedFormats((prev) => (prev.includes(format) ? prev.filter((f) => f !== format) : [...prev, format]));
@@ -46,13 +54,22 @@ export function InviteCreatorForm({
           <h4>Who is this invitation for?</h4>
         </div>
         <div className="field-grid">
-          <div className="field">
-            <label htmlFor="creator_username">
-              Creator Username <span className="req">*</span>
-            </label>
-            <input id="creator_username" name="creator_username" type="text" placeholder="@ananya.creates" defaultValue={defaultUsername} required />
-            <div className="hint">Ask the creator for their BrandGills username, or find it on their media kit link.</div>
-          </div>
+          {lockedCreator ? (
+            <div className="field">
+              <label htmlFor="creator_locked">Creator</label>
+              <input id="creator_locked" type="text" value={lockedCreator.name} readOnly />
+              <input type="hidden" name="creator_id" value={lockedCreator.id} />
+              <div className="hint">Their name and username are shown once this offer is sent.</div>
+            </div>
+          ) : (
+            <div className="field">
+              <label htmlFor="creator_username">
+                Creator Username <span className="req">*</span>
+              </label>
+              <input id="creator_username" name="creator_username" type="text" placeholder="@ananya.creates" defaultValue={defaultUsername} required />
+              <div className="hint">Ask the creator for their BrandGills username, or find it on their media kit link.</div>
+            </div>
+          )}
           <div className="field">
             <label htmlFor="platform">
               Platform <span className="req">*</span>
@@ -141,7 +158,7 @@ export function InviteCreatorForm({
             <label htmlFor="deadline">
               Deadline <span className="req">*</span>
             </label>
-            <DatePicker id="deadline" name="deadline" required />
+            <DatePicker id="deadline" name="deadline" min={today} required />
           </div>
           <div className="field">
             <label htmlFor="payment_terms_preset">Payment Terms</label>

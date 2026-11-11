@@ -16,7 +16,9 @@ const TERMINAL_STAGES = new Set(["declined", "cancelled", "completion", "rating"
 
 const SORT_OPTIONS = [
   { label: "Most Recent", value: "recent" },
-  { label: "Brand: A to Z", value: "az" },
+  { label: "Unread first", value: "unread" },
+  { label: "Oldest first", value: "oldest" },
+  { label: "Name: A to Z", value: "az" },
 ];
 
 export function ChatSidebar({ conversations, stats, basePath }: { conversations: ChatConversation[]; stats: ChatStats; basePath: string }) {
@@ -25,12 +27,13 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
   const agency = isAgencyPath(rawPathname);
   const pathname = toBrandPath(rawPathname);
   const { query: search, setQuery: setSearch } = useGlobalSearch();
-  const [tab, setTab] = useState<"all" | "open" | "closed">("all");
+  const [tab, setTab] = useState<"all" | "unread" | "open" | "closed">("all");
   const [sort, setSort] = useState("recent");
 
   const filtered = useMemo(() => {
     const rows = conversations.filter((c) => {
       const isTerminal = TERMINAL_STAGES.has(c.stage);
+      if (tab === "unread" && !c.unread) return false;
       if (tab === "open" && isTerminal) return false;
       if (tab === "closed" && !isTerminal) return false;
       if (search) {
@@ -41,6 +44,12 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
     });
     return [...rows].sort((a, b) => {
       if (sort === "az") return a.otherPartyName.localeCompare(b.otherPartyName);
+      if (sort === "unread" && a.unread !== b.unread) return a.unread ? -1 : 1;
+      if (sort === "oldest") {
+        const ao = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : Infinity;
+        const bo = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : Infinity;
+        return ao - bo;
+      }
       const at = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
       const bt = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
       return bt - at;
@@ -68,6 +77,9 @@ export function ChatSidebar({ conversations, stats, basePath }: { conversations:
         <div className="deliv-filter-tabs mb-8">
           <button type="button" className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>
             All ({conversations.length})
+          </button>
+          <button type="button" className={tab === "unread" ? "active" : ""} onClick={() => setTab("unread")}>
+            Unread ({conversations.filter((c) => c.unread).length})
           </button>
           <button type="button" className={tab === "open" ? "active" : ""} onClick={() => setTab("open")}>
             Open ({conversations.filter((c) => !TERMINAL_STAGES.has(c.stage)).length})

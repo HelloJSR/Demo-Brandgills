@@ -1,4 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { notificationLink } from "@/lib/notification-links";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolvePrefs } from "@/lib/notification-prefs";
@@ -21,7 +22,7 @@ export async function NotificationsPage() {
   return (
     <NotificationsBoard
       profileId={profile.id}
-      rows={notifications ?? []}
+      rows={(notifications ?? []).map((n) => ({ ...n, link_route: notificationLink(n.title, n.link_route) }))}
       prefs={resolvePrefs(prefsRow.error ? null : prefsRow.data?.notification_prefs)}
     />
   );

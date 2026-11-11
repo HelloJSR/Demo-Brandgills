@@ -205,7 +205,7 @@ export const COLLAB_STAGE_LABEL: Record<CollabStage, string> = {
   application: "Applied",
   negotiation: "Negotiating",
   agreement: "Agreement Pending",
-  scheduling: "Scheduling",
+  scheduling: "Awaiting Payment",
   escrow_funded: "Funds Secured",
   content_creation: "Content Creation",
   content_submission: "Content Submitted",
@@ -278,7 +278,7 @@ export interface CreditRateSheetItem {
   credits: number;
 }
 export const CREDIT_RATE_SHEET: CreditRateSheetItem[] = [
-  { label: "Unlock a Creator (Discovery / Invite)", credits: UNLOCK_CREATOR_CREDITS },
+  { label: "Unlock a Creator (Find Creators / Invite)", credits: UNLOCK_CREATOR_CREDITS },
   { label: "Apply to a Campaign", credits: 0 },
   { label: "Live Media Kit Link", credits: 0 },
 ];
@@ -307,6 +307,9 @@ export const CAMPAIGN_TYPES = [
   "custom",
 ] as const;
 export type CampaignBriefType = (typeof CAMPAIGN_TYPES)[number];
+
+/** What a brand can choose for a new campaign. The other types stay above for campaigns already created with them. */
+export const OFFERED_CAMPAIGN_TYPES = ["paid", "barter"] as const satisfies readonly CampaignBriefType[];
 
 export const CAMPAIGN_TYPE_META: Record<CampaignBriefType, { label: string; sub: string }> = {
   paid: { label: "Paid Campaign", sub: "Monetary payout" },
@@ -535,6 +538,31 @@ export interface CampaignEligibility {
   audience_min_female_pct?: number | null;
   audience_age_bands?: string[];
   audience_locations?: string[];
+  /** Barter campaigns: the product or service creators get instead of money. */
+  barter_offer?: string;
+  /** How the campaign runs: one day (the start date), chosen dates, or the same weekdays every week. */
+  schedule?: CampaignSchedule;
+  /** On-site campaigns: when the brand can host creators. Days only for weekly campaigns; otherwise the hours apply to the campaign dates. */
+  visit_slots?: VisitSlot[];
+}
+
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+export type CampaignScheduleMode = "single" | "dates" | "weekly";
+
+export interface CampaignSchedule {
+  mode: CampaignScheduleMode;
+  /** "dates": the chosen days, YYYY-MM-DD, sorted. */
+  dates?: string[];
+  /** "weekly": the days it runs each week. */
+  weekdays?: Weekday[];
+}
+
+export interface VisitSlot {
+  days: Weekday[];
+  /** 24-hour "HH:MM". */
+  from: string;
+  to: string;
 }
 
 export const SERVICE_CATEGORIES = ["Reel", "Story", "Highlight", "Post", "Live Post", "Shoutout", "Custom"] as const;
@@ -725,7 +753,15 @@ export function verificationDocsFor(map: VerificationDocMap, country: string | n
   return (c && map[c]) || map.default || [];
 }
 
+export interface NicheItem {
+  name: string;
+  /** Hidden niches can't be picked any more; what already uses them keeps the label. */
+  hidden: boolean;
+}
+
 export interface PlatformSettings {
+  /** Admin → Niches. */
+  niches: { items: NicheItem[] };
   general: {
     platform_name: string;
     support_email: string;
@@ -818,6 +854,18 @@ export interface PlatformSettings {
      * up with a sales member's referral code. 0 = no referral discount.
      */
     referral_discount_pct: number;
+    /** "percent" uses referral_discount_pct; "fixed" takes referral_discount_fixed_inr off instead. */
+    referral_discount_type: "percent" | "fixed";
+    /** Fixed referral discount, INR. */
+    referral_discount_fixed_inr: number;
+    /** How many days a referral link is remembered on the visitor's device (cookie). */
+    referral_cookie_days: number;
+    /** % the seller earns on each renewal (monthly / yearly) of a client they brought in, while they stay active. */
+    recurring_commission_pct: number;
+    /** A member stays active by making a new direct sale every this many days (30, 60 or 90). 0 = no rule. */
+    inactive_after_days: number;
+    /** Optional: the new direct sales in that window must add up to at least this much (INR). 0 = any sale. */
+    inactive_min_sale_inr: number;
   };
   /** Feature access matrix — one entry per page/action feature (see FEATURE_CATALOG). Missing = free. */
   features: Record<string, FeatureConfig>;
@@ -896,9 +944,9 @@ export const ACCESS_RULES: Record<AccessRuleKey, AccessRuleMeta> = {
     portal: "brand",
     title: "Creator identity & full profile",
     description:
-      "Brands see a creator's stats but not who they are. Unlocking reveals the @handle, full media kit and social links, and allows invites/offers. Choose extra details to hide below.",
+      "Brands can open any creator's profile and see their stats, rates and past work, but not who they are. Unlocking reveals the name, @handle and social links. Choose extra details to hide below.",
     per: "creator",
-    appliesTo: ["Creator Discovery", "Creator profile / media kit", "Campaign invites", "Accepting applications", "Invite a Creator"],
+    appliesTo: ["Find Creators", "Creator profile / media kit", "Campaign invites", "Accepting applications", "Send Offer"],
   },
   chat_contact: {
     portal: "both",
@@ -1217,11 +1265,11 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
     },
     {
       id: "discovery",
-      title: "Creator Discovery",
+      title: "Find Creators",
       icon: "discovery",
       items: [
         { key: "brand.discovery", title: "Search creators", description: "Browse and filter creators.", kind: "page", href: "/brand/discovery" },
-        { key: "rule.creator_profile", title: "Unlock creator identity & full profile", description: "Reveal the @handle, full media kit and social links; needed to invite.", kind: "rule", rule: "creator_profile" },
+        { key: "rule.creator_profile", title: "Unlock creator identity & full profile", description: "Reveal the name, @handle and social links. Charged once per creator, also when an offer is sent.", kind: "rule", rule: "creator_profile" },
       ],
     },
     {
@@ -1238,7 +1286,8 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       title: "Collaborations & Chat",
       icon: "collab",
       items: [
-        { key: "brand.invite", title: "Invite a creator", description: "Start a 1-on-1 collaboration with a creator.", kind: "action" },
+        { key: "brand.invite", title: "Send an offer", description: "Send a creator an offer from Find Creators.", kind: "action" },
+        { key: "brand.campaign_invite", title: "Invite to another campaign", description: "From the chat, invite a creator to another of your live campaigns.", kind: "action" },
         { key: "brand.chat_offer", title: "Send an offer in chat", description: "Propose budget, deliverables and deadline.", kind: "action" },
         { key: "brand.chat_file", title: "Share files in chat", description: "Attach briefs, product sheets and references.", kind: "action" },
         { key: "brand.agreements", title: "Agreements, secured funds & approvals", description: "Send agreements, secure funds and approve deliverables.", kind: "core" },
@@ -1319,6 +1368,7 @@ export const FEATURE_EXTRAS: FeatureExtra[] = [
 export const PLAN_LIMITS: Record<string, { noun: string; portal: FeaturePortal }> = {
   "brand.campaign_create": { noun: "campaigns", portal: "brand" },
   "rule.creator_profile": { noun: "creator profiles unlocked", portal: "brand" },
+  "brand.campaign_invite": { noun: "campaign invites", portal: "brand" },
   "rule.campaign_apply": { noun: "campaign applications", portal: "creator" },
   "brand.marketing_whatsapp": { noun: "WhatsApp messages", portal: "brand" },
   "brand.marketing_email": { noun: "marketing emails", portal: "brand" },
@@ -1382,6 +1432,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     bank_name: "Wio Bank",
     bank_address: "Etihad Airways Centre 5th Floor, Abu Dhabi, UAE",
   },
+  niches: { items: CAMPAIGN_CATEGORIES.filter((c) => c !== "Other").map((name) => ({ name, hidden: false })) },
   verification: DEFAULT_VERIFICATION_DOCS,
   commission: { default_pct: PLATFORM_FEE_PCT, brand_pct: 0, by_campaign_type: {} },
   payouts: { min_withdrawal_inr: 0, withdrawal_fee_pct: 0, withdrawal_fee_flat_inr: 0, sales_min_payout_inr: 0, sales_fee_pct: 0, sales_fee_flat_inr: 0 },
@@ -1398,7 +1449,17 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     free_monthly_limit: 20,
   },
   notifications: { email: true, whatsapp: false, sms: false, push: false },
-  sales: { default_commission_pct: 10, override_pcts: [], referral_discount_pct: 10 },
+  sales: {
+    default_commission_pct: 10,
+    override_pcts: [],
+    referral_discount_pct: 10,
+    referral_discount_type: "percent",
+    referral_discount_fixed_inr: 0,
+    referral_cookie_days: 30,
+    recurring_commission_pct: 5,
+    inactive_after_days: 0,
+    inactive_min_sale_inr: 0,
+  },
   access: DEFAULT_ACCESS,
   features: {},
   feature_extras: { added: [] },
@@ -1412,6 +1473,8 @@ export function mergePlatformSettings(stored: unknown): PlatformSettings {
   for (const key of Object.keys(DEFAULT_PLATFORM_SETTINGS) as (keyof PlatformSettings)[]) {
     out[key] = { ...DEFAULT_PLATFORM_SETTINGS[key], ...(s[key] ?? {}) };
   }
+  const storedNiches = (s.niches as { items?: unknown } | undefined)?.items;
+  if (!Array.isArray(storedNiches)) out.niches = DEFAULT_PLATFORM_SETTINGS.niches;
   // Access rules are one level deeper — merge each rule on its own so a
   // newly added rule (or field) always has its default.
   const storedAccess = (s.access ?? {}) as Partial<Record<AccessRuleKey, Partial<AccessRuleConfig>>>;

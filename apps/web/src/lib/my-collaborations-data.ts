@@ -7,7 +7,7 @@ import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
 // cancelled after signing. Invitations and applications still being
 // negotiated live in Find Collaborations, the chat and Agreements.
 
-export type MyCollabGroup = "active" | "completed" | "declined";
+export type MyCollabGroup = "active" | "completed" | "cancelled";
 
 export interface MyCollabItem {
   key: string;
@@ -37,13 +37,15 @@ export interface MyCollabItem {
   deadline: string | null;
   href: string;
   cta: string;
+  /** Cancelled only: who closed it and why, when we know ("Closed by you: …", "Cancelled by BrandGills: …", "Deadline passed"). */
+  cancelReason: string | null;
 }
 
 const COMPLETED = new Set<CollabStage>(["payment", "completion", "rating"]);
 const CLOSED = new Set<CollabStage>(["declined", "cancelled"]);
 
 function collabGroup(stage: CollabStage): MyCollabGroup {
-  if (CLOSED.has(stage)) return "declined";
+  if (CLOSED.has(stage)) return "cancelled";
   if (COMPLETED.has(stage)) return "completed";
   return "active";
 }
@@ -51,8 +53,49 @@ function collabGroup(stage: CollabStage): MyCollabGroup {
 const CTA: Record<MyCollabGroup, string> = {
   active: "Open",
   completed: "View",
-  declined: "View",
+  cancelled: "View",
 };
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+
+/** Why each cancelled collaboration closed: the creator's own note in the chat, or BrandGills' notice to the creator. */
+async function cancelReasons(supabase: Db, creatorId: string, ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!ids.length) return out;
+  const [{ data: threads }, { data: notes }] = await Promise.all([
+    supabase.from("chat_threads").select("id, collaboration_id").in("collaboration_id", ids),
+    supabase
+      .from("notifications")
+      .select("title, sub, link_route")
+      .eq("profile_id", creatorId)
+      .ilike("title", "%cancelled%")
+      .in(
+        "link_route",
+        ids.map((id) => `/creator/collaborations/${id}`),
+      ),
+  ]);
+  for (const n of notes ?? []) {
+    const id = String(n.link_route ?? "").split("/").pop();
+    if (id && !out.has(id)) out.set(id, `Cancelled by BrandGills${n.sub ? `: ${n.sub}` : ""}`);
+  }
+  const collabByThread = new Map((threads ?? []).map((t) => [t.id, t.collaboration_id as string]));
+  if (collabByThread.size) {
+    const { data: msgs } = await supabase
+      .from("chat_messages")
+      .select("thread_id, body")
+      .in("thread_id", Array.from(collabByThread.keys()))
+      .eq("type", "system");
+    for (const m of msgs ?? []) {
+      const id = collabByThread.get(m.thread_id);
+      const body = String(m.body ?? "");
+      const mine = body.match(/^The creator closed this deal: "([\s\S]*?)"/)?.[1];
+      const brands = body.match(/^The brand cancelled this collaboration: "([\s\S]*?)"/)?.[1];
+      if (id && mine) out.set(id, `Cancelled by you: ${mine}`);
+      else if (id && brands) out.set(id, `Cancelled by the brand: ${brands}`);
+    }
+  }
+  return out;
+}
 
 export async function getMyCollaborations(creatorId: string): Promise<MyCollabItem[]> {
   const supabase = await createClient();
@@ -96,6 +139,12 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
         }),
   ]);
   const campaignById = new Map((campaignRows ?? []).map((c) => [c.id, c]));
+  const reasonById = await cancelReasons(
+    supabase,
+    creatorId,
+    rows.filter((r) => CLOSED.has(r.stage as CollabStage)).map((r) => r.id),
+  );
+  const today = new Date().toISOString().slice(0, 10);
 
   const items: MyCollabItem[] = rows.map((c) => {
     const brand = brandById.get(c.brand_id);
@@ -123,6 +172,10 @@ export async function getMyCollaborations(creatorId: string): Promise<MyCollabIt
       deadline: c.deadline,
       href: `/creator/collaborations/${c.id}`,
       cta: CTA[group],
+      cancelReason:
+        group === "cancelled"
+          ? (reasonById.get(c.id) ?? (c.stage === "declined" ? "Declined" : c.deadline && c.deadline.slice(0, 10) < today ? "Deadline passed" : null))
+          : null,
     };
   });
 

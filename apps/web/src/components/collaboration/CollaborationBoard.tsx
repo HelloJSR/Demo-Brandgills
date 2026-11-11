@@ -63,13 +63,17 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "active", label: "Active" },
   { key: "payment", label: "Payment" },
   { key: "completed", label: "Completed" },
-  { key: "declined", label: "Declined" },
+  // Declined offers and collaborations cancelled by either side or BrandGills.
+  { key: "declined", label: "Cancelled" },
 ];
 
 const SORT_OPTIONS = [
   { label: "Newest First", value: "newest" },
+  { label: "Oldest First", value: "oldest" },
   { label: "Amount: High to Low", value: "amount_high" },
+  { label: "Amount: Low to High", value: "amount_low" },
   { label: "Deadline: Soonest", value: "deadline_soon" },
+  { label: "Deadline: Latest", value: "deadline_late" },
 ];
 
 export function CollaborationBoard({ rows, basePath, country }: { rows: CollaborationRow[]; basePath: string; country: string | null }) {
@@ -92,8 +96,17 @@ export function CollaborationBoard({ rows, basePath, country }: { rows: Collabor
       }
       return true;
     });
+    // Rows arrive newest first.
+    const order = new Map(rows.map((r, i) => [r.id, i]));
     return [...filteredRows].sort((a, b) => {
+      if (sort === "oldest") return (order.get(b.id) ?? 0) - (order.get(a.id) ?? 0);
       if (sort === "amount_high") return Number(b.amount ?? 0) - Number(a.amount ?? 0);
+      if (sort === "amount_low") return Number(a.amount ?? 0) - Number(b.amount ?? 0);
+      if (sort === "deadline_late") {
+        const ad = a.deadline ? new Date(a.deadline).getTime() : -Infinity;
+        const bd = b.deadline ? new Date(b.deadline).getTime() : -Infinity;
+        return bd - ad;
+      }
       if (sort === "deadline_soon") {
         const ad = a.deadline ? new Date(a.deadline).getTime() : Infinity;
         const bd = b.deadline ? new Date(b.deadline).getTime() : Infinity;

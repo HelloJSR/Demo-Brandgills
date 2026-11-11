@@ -326,6 +326,9 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
           <h2>Credits &amp; Commission</h2>
           <p>What users pay for credits, and how BrandGills earns on every collaboration.</p>
         </div>
+        <Link href="/admin/pricing/countries" className="pp-btn">
+          <Icon name="globe" size={15} /> Country Pricing
+        </Link>
         <button type="button" className="pp-primary" onClick={openNew}>
           <Icon name="plus" size={15} /> New package
         </button>

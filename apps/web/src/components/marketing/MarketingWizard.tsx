@@ -96,7 +96,7 @@ export function MarketingWizard({
   const next = () => {
     const err: Record<string, string> = {};
     if (step === 0 && count === 0) err.audience = "No creators match these filters. Widen the audience.";
-    if (step === 0 && audience.network === 0) err.audience = "Your network is empty. Unlock creators in Creator Discovery first.";
+    if (step === 0 && audience.network === 0) err.audience = "Your network is empty. Unlock creators in Find Creators first.";
     if (step === 1) {
       if (email && !subject.trim()) err.subject = "Add a subject line.";
       if (!body.trim()) err.body = "Write the message.";
@@ -217,7 +217,7 @@ export function MarketingWizard({
                       </div>
                     </div>
                   )}
-                  {audience.network === 0 && <Warn>Your network is empty. Unlock creators in Creator Discovery, then come back to message them.</Warn>}
+                  {audience.network === 0 && <Warn>Your network is empty. Unlock creators in Find Creators, then come back to message them.</Warn>}
                   {errors.audience && <div className="mca-err">{errors.audience}</div>}
                 </>
               )}

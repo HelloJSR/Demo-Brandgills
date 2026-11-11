@@ -325,8 +325,12 @@ const CHARGE_CURRENCIES = new Set([
 /** What a user's card is actually charged in: their own currency when we can charge it, otherwise AED. */
 export function chargeCurrencyFor(country: string | null | undefined): CurrencyInfo {
   const own = currencyForCountry(country);
-  return CHARGE_CURRENCIES.has(own.code) && own.decimals === 2 ? own : CURRENCIES.AE;
+  // Rupees are shown without paise, but Stripe takes them with two decimals like the others.
+  return CHARGE_CURRENCIES.has(own.code) && (own.decimals === 2 || own.code === "INR") ? own : CURRENCIES.AE;
 }
+
+/** Stripe won't take less than about USD 0.50 in any currency. */
+export const MIN_CHARGE_INR = 60;
 
 export function currencyForCountry(country: string | null | undefined): CurrencyInfo {
   return CURRENCIES[(country || DEFAULT_COUNTRY).toUpperCase()] ?? CURRENCIES[DEFAULT_COUNTRY];

@@ -5,13 +5,19 @@ import Link from "next/link";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot } from "@/lib/actions/collaboration";
+import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot, respondToInvitation, fundEscrow } from "@/lib/actions/collaboration";
+import { EscrowActionButton } from "@/components/collaboration/EscrowActionButton";
 import { createClient } from "@/lib/supabase/client";
 import { StageBadge } from "@/components/collaboration/StageBadge";
 import { ChatLockedComposer } from "@/components/chat/ChatLockedComposer";
+import { ChatOfferForm } from "@/components/chat/ChatOfferForm";
+import { ChatCampaignInvite } from "@/components/chat/ChatCampaignInvite";
+import type { InviteCampaignOption } from "@/lib/campaign-invite-data";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { AudioMessagePlayer } from "@/components/chat/AudioMessagePlayer";
 import { SendAgreementModal } from "@/components/chat/SendAgreementModal";
+import { CampaignDetailsModal } from "@/components/chat/CampaignDetailsModal";
+import { scheduleShort, visitLines } from "@/lib/campaign-schedule";
 import { Icon } from "@/components/icons/Icon";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -28,6 +34,10 @@ const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, 
 // composer here is a UX nicety on top of that real enforcement, not a
 // replacement for it.
 const CLOSED_STAGES = new Set(["completion", "rating", "declined", "cancelled"]);
+// The brand's payment is secured from here on (same list the server checks before opening the chat).
+const FUNDED_STAGES = new Set(["escrow_funded", "content_creation", "content_submission", "review", "revision", "approval", "payment", "completion", "rating"]);
+// No content clock before the work can start.
+const BEFORE_PAYMENT_STAGES = new Set(["invitation", "application", "negotiation", "agreement", "scheduling"]);
 
 export interface ReplyTarget {
   id: string;
@@ -80,7 +90,9 @@ export function ChatThreadView({
   viewerName,
   viewerRole,
   country,
+  currencySymbol,
   contactLock,
+  inviteCampaigns,
 }: {
   thread: ChatThreadDetail;
   viewerId: string;
@@ -90,6 +102,8 @@ export function ChatThreadView({
   currencySymbol: string;
   /** Access Control: contact-detail hiding state for this chat. */
   contactLock?: ChatContactState;
+  /** Brand only: its other live campaigns this creator can be invited to. */
+  inviteCampaigns?: InviteCampaignOption[];
 }) {
   const collabBasePath = viewerRole === "brand" ? "/brand/collaborations" : "/creator/collaborations";
   // Messages open only once the agreement carries both signatures; until then
@@ -99,6 +113,18 @@ export function ChatThreadView({
   const agreementSent = !!thread.agreement?.sentAt;
   const campaignHref = thread.campaignId ? (viewerRole === "brand" ? "/brand/campaigns" : `/creator/campaigns/${thread.campaignId}`) : null;
   const isClosed = CLOSED_STAGES.has(thread.stage);
+  // Signed by both, but a paid deal's chat waits for the brand to secure the payment (barter opens on signing).
+  const paymentPending = agreementSigned && !isClosed && Number(thread.amount ?? 0) > 0 && !FUNDED_STAGES.has(thread.stage);
+  const chatOpen = agreementSigned && !paymentPending;
+  const payButton =
+    paymentPending && viewerRole === "brand" ? (
+      <EscrowActionButton
+        action={fundEscrow.bind(null, thread.collaborationId)}
+        label="Secure Payment & Open Chat"
+        pendingLabel="Securing payment…"
+        className="btn btn-gold btn-sm"
+      />
+    ) : null;
   const router = useRouter();
   const [panelOpen, setPanelOpen] = useState(true);
   // Phones: the profile / progress panel is a full-screen sheet opened from the header.
@@ -107,6 +133,8 @@ export function ChatThreadView({
   const listHref = pathname.replace(/\/chat\/.*$/, "/chat");
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
   const [showSendAgreement, setShowSendAgreement] = useState(false);
+  // The full campaign brief, opened from the campaign card, the top strip or the side panel.
+  const [showCampaign, setShowCampaign] = useState(false);
   const [messages, addOptimisticMessage] = useOptimistic<OptimisticChatMessageRow[], OptimisticChatMessageRow>(
     thread.messages,
     (state, newMessage) => [...state, newMessage],
@@ -140,7 +168,72 @@ export function ChatThreadView({
     };
   }, [thread.threadId, router]);
 
+  // Step by step: the brand's offer, then the creator accepts, rejects or negotiates.
+  // Only once the terms are accepted can the brand send the agreement (the server checks this too).
+  const invitationOpen = thread.stage === "invitation";
+  const counterOffered = invitationOpen && viewerRole === "brand" && messages.some((m) => m.type === "offer" && m.sender_id !== viewerId);
+  const brandCanSendAgreement = viewerRole === "brand" && !invitationOpen;
+
   let lastDay = "";
+
+  // The campaign this deal is about, pinned as the first card of the chat (like the
+  // agreement card), so the creator sees what was offered without leaving the chat.
+  const brief = thread.campaignBrief;
+  const briefBarter = brief?.campaignType === "barter";
+  const briefVisits = brief ? visitLines(brief.visitSlots ?? [], brief.schedule ?? null) : [];
+  const briefDeliverables = brief ? (brief.contentRequirements?.length ? brief.contentRequirements.map((r) => r.format).join(", ") : brief.deliverablesSummary) : null;
+  const campaignCard = brief && (
+    <div className={`chat-bubble-row${viewerRole === "brand" ? " mine" : ""}`}>
+      <div className="chat-bubble-wrap">
+        <div className="campaign-details-card">
+          <div className="campaign-details-header">
+            <Icon name="campaigns" size={13} />
+            <span>{viewerRole === "brand" ? "Campaign sent" : `Campaign from ${thread.otherPartyName}`}</span>
+          </div>
+          <div className="campaign-details-title">{brief.title}</div>
+          <table className="campaign-details-table">
+            <tbody>
+              <tr>
+                <th>{briefBarter ? "In exchange" : "Offer"}</th>
+                <td>{briefBarter ? brief.barterOffer || "Product / service" : fmtCurrencyLocalized(thread.amount, country)}</td>
+              </tr>
+              <tr>
+                <th>Deliverables</th>
+                <td>{briefDeliverables || "—"}</td>
+              </tr>
+              <tr>
+                <th>Dates</th>
+                <td>{scheduleShort(brief.schedule ?? null) ?? (brief.startDate ? `From ${fmtDate(brief.startDate)}` : "Agreed with the brand")}</td>
+              </tr>
+              {brief.executionMode === "onsite" && (
+                <tr>
+                  <th>Visit</th>
+                  <td>
+                    {briefVisits.length ? (
+                      <span className="cdm-visits">
+                        {briefVisits.map((v) => (
+                          <span key={v}>{v}</span>
+                        ))}
+                      </span>
+                    ) : (
+                      brief.visitTime || "To be scheduled"
+                    )}
+                  </td>
+                </tr>
+              )}
+              <tr>
+                <th>Deadline</th>
+                <td>{thread.deadline ? fmtDate(thread.deadline) : brief.applicationDeadline ? fmtDate(brief.applicationDeadline) : "TBD"}</td>
+              </tr>
+            </tbody>
+          </table>
+          <button type="button" className="btn btn-gold btn-sm campaign-details-open" onClick={() => setShowCampaign(true)}>
+            <Icon name="eye" size={13} /> View Campaign Details
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -180,13 +273,19 @@ export function ChatThreadView({
           <div className="chat-context-strip-fields">
             <div>
               <span>Agreed Value</span>
-              <b>{fmtCurrencyLocalized(thread.amount, country)}</b>
+              <b>{thread.campaignBrief?.campaignType === "barter" ? "Barter" : fmtCurrencyLocalized(thread.amount, country)}</b>
             </div>
             <div>
               <span>Deadline</span>
               <b>{thread.deadline ? fmtDate(thread.deadline) : "TBD"}</b>
             </div>
-            {thread.deadline && !DUE_CLOSED_STAGES.has(thread.stage) && (
+            {thread.deadline && paymentPending && (
+              <div className="chat-due">
+                <span>Content due in</span>
+                <b>Starts after payment</b>
+              </div>
+            )}
+            {thread.deadline && !DUE_CLOSED_STAGES.has(thread.stage) && !paymentPending && !BEFORE_PAYMENT_STAGES.has(thread.stage) && (
               <div className="chat-due">
                 <span>Content due in</span>
                 <b>
@@ -195,14 +294,21 @@ export function ChatThreadView({
               </div>
             )}
           </div>
-          {campaignHref && (
-            <Link href={campaignHref} className="card-link">
+          {brief ? (
+            <button type="button" className="card-link chat-context-campaign-btn" onClick={() => setShowCampaign(true)}>
               View Campaign <Icon name="chevronRight" size={11} />
-            </Link>
+            </button>
+          ) : (
+            campaignHref && (
+              <Link href={campaignHref} className="card-link">
+                View Campaign <Icon name="chevronRight" size={11} />
+              </Link>
+            )
           )}
         </div>
 
         <div className="chat-log">
+          {campaignCard}
           {messages.length === 0 ? (
             <div className="text-sm text-muted" style={{ padding: "12px 0" }}>
               No messages yet — say hello to {thread.otherPartyName}.
@@ -420,6 +526,11 @@ export function ChatThreadView({
                         </tr>
                       </tbody>
                     </table>
+                    {brief && (
+                      <button type="button" className="btn btn-secondary btn-sm campaign-details-open" onClick={() => setShowCampaign(true)}>
+                        <Icon name="eye" size={13} /> View Campaign Details
+                      </button>
+                    )}
                     {timeFooterBlock}
                   </div>
                 );
@@ -520,39 +631,110 @@ export function ChatThreadView({
               </div>
             )}
             <div className="chat-quick-actions-row">
-              {agreementSigned && thread.campaignBrief && (
+              {chatOpen && thread.campaignBrief && (
                 <form action={shareCampaignSnapshot.bind(null, thread.collaborationId)}>
                   <button type="submit" className="btn btn-secondary btn-sm">
                     <Icon name="campaigns" size={13} /> Share Campaign Details
                   </button>
                 </form>
               )}
-              {viewerRole === "brand" && (
+              {viewerRole === "creator" && invitationOpen && (
+                <>
+                  <form action={respondToInvitation.bind(null, thread.collaborationId, true)}>
+                    <button type="submit" className="btn btn-gold btn-sm">
+                      <Icon name="check" size={13} /> Accept
+                    </button>
+                  </form>
+                  <form action={respondToInvitation.bind(null, thread.collaborationId, false)}>
+                    <button type="submit" className="btn btn-secondary btn-sm">
+                      <Icon name="close" size={13} /> Decline
+                    </button>
+                  </form>
+                  <ChatOfferForm
+                    collaborationId={thread.collaborationId}
+                    currencySymbol={currencySymbol}
+                    campaignBrief={thread.campaignBrief}
+                    suggestedAmount={thread.amount}
+                    suggestedDeadline={thread.deadline}
+                    country={country}
+                    label="Send Counter Offer"
+                  />
+                </>
+              )}
+              {counterOffered && (
+                <ChatOfferForm
+                  collaborationId={thread.collaborationId}
+                  currencySymbol={currencySymbol}
+                  campaignBrief={thread.campaignBrief}
+                  suggestedAmount={thread.amount}
+                  suggestedDeadline={thread.deadline}
+                  country={country}
+                  label="Send New Offer"
+                />
+              )}
+              {viewerRole === "brand" && inviteCampaigns && inviteCampaigns.length > 0 && (
+                <ChatCampaignInvite creatorId={thread.otherPartyId} creatorName={thread.otherPartyName} campaigns={inviteCampaigns} />
+              )}
+              {brandCanSendAgreement && (
                 <button type="button" className={`btn btn-sm ${agreementSigned ? "btn-secondary" : "btn-gold"}`} onClick={() => setShowSendAgreement(true)}>
                   <Icon name="agreement" size={13} /> {agreementSent && !agreementSigned ? "Edit & Resend Agreement" : "Send Agreement"}
                 </button>
               )}
             </div>
 
-            {!agreementSigned ? (
+            {paymentPending && (
+              <div className="chat-pay-card">
+                <span className="chat-pay-card-ic">
+                  <Icon name="shield" size={18} />
+                </span>
+                <div className="chat-pay-card-text">
+                  <b>{viewerRole === "brand" ? "Secure the payment to open the chat" : `Waiting for ${thread.otherPartyName} to secure the payment`}</b>
+                  <span>
+                    {viewerRole === "brand"
+                      ? `The agreement is signed. Pay the agreed ${fmtCurrencyLocalized(thread.amount, country)} to BrandGills: it is held safely and released to ${thread.otherPartyName} only after you approve the content. The chat opens as soon as it's done.`
+                      : `The agreement is signed. ${thread.otherPartyName} now secures the agreed ${fmtCurrencyLocalized(thread.amount, country)} with BrandGills, and the chat opens as soon as it's done. You'll get a notification.`}
+                  </span>
+                </div>
+                {payButton}
+              </div>
+            )}
+            {paymentPending ? (
+              <ChatLockedComposer
+                viewerRole={viewerRole}
+                partnerName={thread.otherPartyName}
+                waitingForPayment
+                payAction={payButton}
+                status={
+                  viewerRole === "brand"
+                    ? "BrandGills holds the payment and releases it to the creator after you approve the content."
+                    : "BrandGills holds the payment for you, so it's safe to start once the chat opens."
+                }
+              />
+            ) : !agreementSigned ? (
               <ChatLockedComposer
                 viewerRole={viewerRole}
                 partnerName={thread.otherPartyName}
                 status={
                   viewerRole === "brand"
-                    ? !agreementSent
+                    ? !brandCanSendAgreement
+                      ? counterOffered
+                        ? `${thread.otherPartyName} sent a counter offer. Accept it, reject it or send a new offer. You can send the agreement once the terms are accepted.`
+                        : `Waiting for ${thread.otherPartyName} to accept, reject or negotiate your offer. You can send the agreement once it is accepted.`
+                      : !agreementSent
                       ? "You haven't sent the agreement yet — send it to get started."
                       : iSigned
                         ? "You've signed — waiting for the creator to sign."
                         : "The agreement has been sent — sign it too. Chat opens once you both have signed."
-                    : !agreementSent
+                    : invitationOpen
+                      ? "Reply to this offer first: accept, decline or send a counter offer. The brand sends the agreement after you accept."
+                      : !agreementSent
                       ? "The brand hasn't sent the agreement yet. You'll be able to sign it as soon as they do."
                       : iSigned
                         ? "You've signed — waiting for the brand to sign."
                         : "The brand has sent you the agreement — review and sign it to open the chat."
                 }
                 agreementHref={agreementSent && !iSigned && thread.agreement ? `/${viewerRole}/agreements/${thread.agreement.id}` : null}
-                onSendAgreement={viewerRole === "brand" ? () => setShowSendAgreement(true) : undefined}
+                onSendAgreement={brandCanSendAgreement ? () => setShowSendAgreement(true) : undefined}
                 sendLabel={agreementSent ? "Edit & Resend Agreement" : "Send Agreement"}
               />
             ) : (
@@ -584,6 +766,17 @@ export function ChatThreadView({
           agreement={thread.agreement}
           country={country}
           onClose={() => setShowSendAgreement(false)}
+        />
+      )}
+
+      {showCampaign && brief && (
+        <CampaignDetailsModal
+          brief={brief}
+          brandName={viewerRole === "brand" ? viewerName : thread.otherPartyName}
+          amount={thread.amount}
+          deadline={thread.deadline}
+          country={country}
+          onClose={() => setShowCampaign(false)}
         />
       )}
 
@@ -636,7 +829,7 @@ export function ChatThreadView({
           <div className="chat-progress-list mb-16">
             <div className="chat-progress-step done">
               <span>Agreed Value</span>
-              <b style={{ marginLeft: "auto" }}>{fmtCurrencyLocalized(thread.amount, country)}</b>
+              <b style={{ marginLeft: "auto" }}>{thread.campaignBrief?.campaignType === "barter" ? "Barter" : fmtCurrencyLocalized(thread.amount, country)}</b>
             </div>
             <div className="chat-progress-step done">
               <span>Deadline</span>
@@ -644,10 +837,23 @@ export function ChatThreadView({
             </div>
           </div>
 
-          {campaignHref && (
-            <Link href={campaignHref} className="btn btn-gold btn-sm chat-context-view-campaign">
-              View Full Campaign <Icon name="external" size={12} />
-            </Link>
+          {brief ? (
+            <button
+              type="button"
+              className="btn btn-gold btn-sm chat-context-view-campaign"
+              onClick={() => {
+                setSheetOpen(false);
+                setShowCampaign(true);
+              }}
+            >
+              View Full Campaign <Icon name="eye" size={12} />
+            </button>
+          ) : (
+            campaignHref && (
+              <Link href={campaignHref} className="btn btn-gold btn-sm chat-context-view-campaign">
+                View Full Campaign <Icon name="external" size={12} />
+              </Link>
+            )
           )}
 
           <div className="card-header" style={{ padding: 0, marginBottom: 6 }}>

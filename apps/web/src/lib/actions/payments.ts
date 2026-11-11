@@ -5,9 +5,10 @@ import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages } from "@/lib/platform-settings";
-import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
-import { activateMembership } from "@/lib/membership";
-import { discounted, referralDiscountFor } from "@/lib/referral";
+import { MIN_CHARGE_INR, chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
+import { countryPrice } from "@/lib/country-pricing";
+import { activateMembership, upgradeCreditFor } from "@/lib/membership";
+import { applyReferralDiscount, referralDiscountFor, referralDiscountText } from "@/lib/referral";
 import { checkCoupon, normalizeCouponCode, type RedeemedCoupon } from "@/lib/coupons";
 import { createCheckoutSession, stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { fulfilCheckout } from "@/lib/payment-fulfil";
@@ -30,8 +31,7 @@ export type StartPaymentResult =
 
 export type ConfirmPaymentResult = { error: string } | { success: string };
 
-// Stripe won't take less than about USD 0.50 in any currency.
-const MIN_INR = 60;
+const MIN_INR = MIN_CHARGE_INR;
 const MAX_INR = 10_000_000;
 
 type Profile = Awaited<ReturnType<typeof getCurrentProfile>>;
@@ -48,7 +48,11 @@ interface PricedOrder {
   freePlanId?: string;
   /** The membership coupon applied, counted once the plan is active. */
   coupon?: RedeemedCoupon;
-  /** Wallet top-ups charge exactly what the user typed, in their own currency. */
+  /** A plain sentence shown under the total. */
+  notice?: string;
+  /** Part of the price was already paid for the plan being upgraded from. */
+  upgraded?: boolean;
+  /** Charged exactly, in the user's own currency: a wallet top-up as typed, or a country's own price with no discount. */
   typedLocal?: number;
 }
 
@@ -76,8 +80,11 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     const pkg = (await getCreditPackages()).find((p) => p.id === reference);
     if (!pkg) return { error: "Select a credit package." };
     if (!planFits({ audience: pkg.audience ?? "all" }, profile)) return { error: "This credit package isn't available for your account type." };
+    const price = await countryPrice("credits", pkg.id, Number(pkg.priceInr), profile.country);
+    if (price.hidden) return { error: "This credit package isn't available in your country." };
     return {
-      amountInr: Number(pkg.priceInr),
+      amountInr: price.priceInr,
+      typedLocal: price.local ?? undefined,
       description: `${pkg.credits} credits`,
       item: `${pkg.credits} credits`,
       kind: "Credit pack",
@@ -92,16 +99,19 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     if (!plan || !plan.active) return { error: "This plan isn't available." };
     const audienceOk = planFits(plan, profile);
     if (!audienceOk) return { error: "This plan isn't available for your account type." };
+    const price = await countryPrice("membership", plan.id, Number(plan.price_inr), profile.country);
+    // Someone already on a plan can still renew it after it is hidden in their country.
+    if (price.hidden && profile.membership_plan !== plan.name) return { error: "This plan isn't available in your country." };
     const lines = [
       { label: "Plan", value: plan.name },
       { label: "Valid for", value: `${plan.duration_days} days` },
     ];
     if (Number(plan.credits_included) > 0) lines.push({ label: "Credits included", value: String(plan.credits_included) });
-    let amountInr = Number(plan.price_inr);
+    let amountInr = price.priceInr;
     // A membership coupon (Admin → Membership Coupons). It replaces the referral discount: the member gets one or the other.
     let coupon: RedeemedCoupon | undefined;
     if (normalizeCouponCode(couponCode)) {
-      const check = await checkCoupon(profile, String(couponCode), plan);
+      const check = await checkCoupon(profile, String(couponCode), { ...plan, price_inr: price.priceInr });
       if (!check.ok) return { error: check.error };
       coupon = { id: check.coupon.id, code: check.coupon.code, originalInr: check.originalInr, discountInr: check.discountInr };
       lines.push({ label: "Plan price", value: fmtCurrencyLocalized(amountInr, profile.country) });
@@ -111,19 +121,29 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     // Referral discount on a referred client's first paid membership.
     const referral = !coupon && amountInr > 0 ? await referralDiscountFor(profile) : null;
     if (referral) {
-      const after = discounted(amountInr, referral.pct);
+      const after = applyReferralDiscount(amountInr, referral);
       lines.push({ label: "Plan price", value: fmtCurrencyLocalized(amountInr, profile.country) });
-      lines.push({ label: `Referral discount (${referral.pct}% · code ${referral.code})`, value: `−${fmtCurrencyLocalized(amountInr - after, profile.country)}` });
+      lines.push({ label: `Referral discount (${referral.kind === "percent" ? `${referral.pct}% · ` : ""}code ${referral.code})`, value: `−${fmtCurrencyLocalized(amountInr - after, profile.country)}` });
       amountInr = after;
+    }
+    // Upgrading: the unused part of the current plan comes off. The new plan starts today; days left don't carry over.
+    const upgrade = await upgradeCreditFor(profile, plan.name, price.priceInr);
+    if (upgrade) {
+      if (!coupon && !referral) lines.push({ label: "Plan price", value: fmtCurrencyLocalized(amountInr, profile.country) });
+      lines.push({ label: `Unused ${upgrade.fromPlan} (${upgrade.daysLeft} day${upgrade.daysLeft === 1 ? "" : "s"} left)`, value: `−${fmtCurrencyLocalized(upgrade.creditInr, profile.country)}` });
+      amountInr = Math.max(0, amountInr - upgrade.creditInr);
     }
     return {
       amountInr,
+      notice: upgrade ? `Your new plan starts today and runs for ${plan.duration_days} days. The unused part of ${upgrade.fromPlan} has been taken off the price.` : undefined,
+      upgraded: !!upgrade,
       description: `${plan.name} membership`,
       item: `${plan.name} membership`,
       kind: "Membership",
       lines,
       freePlanId: amountInr <= 0 ? plan.id : undefined,
       coupon,
+      typedLocal: amountInr === price.priceInr ? (price.local ?? undefined) : undefined,
     };
   }
   return { error: "Unknown payment type." };
@@ -152,6 +172,7 @@ export interface PaymentSummary {
   /** The currency the card is charged in (AED when the user's own isn't supported). */
   chargeCurrency: string;
   chargedInDifferentCurrency: boolean;
+  notice?: string;
   free: boolean;
   test: boolean;
   payer: string;
@@ -178,8 +199,9 @@ export async function previewPayment(purpose: PaymentPurpose, reference: string,
     totalLocal: charge.display,
     totalInr: fmtCurrencyLocalized(amountInr, "IN"),
     chargeCurrency: charge.code,
-    // True only when the user's own currency can't be charged and INR is used instead.
+    // True only when the user's own currency can't be charged and AED is used instead.
     chargedInDifferentCurrency: charge.code !== currencyForCountry(profile.country).code,
+    notice: priced.notice,
     free: amountInr <= 0,
     test: stripeIsTest(),
     payer: profile.full_name ?? profile.business_name ?? profile.username ?? "Your account",
@@ -211,7 +233,7 @@ export async function startPayment(purpose: PaymentPurpose, reference: string, a
   let amountInr = priced.amountInr;
   // A free plan needs no payment.
   if (priced.freePlanId) {
-    const res = await activateMembership(profile, priced.freePlanId, priced.coupon ? 0 : undefined, undefined, priced.coupon);
+    const res = await activateMembership(profile, priced.freePlanId, priced.coupon || priced.upgraded ? 0 : undefined, undefined, priced.coupon);
     return "error" in res ? { error: res.error } : { done: res.success };
   }
 

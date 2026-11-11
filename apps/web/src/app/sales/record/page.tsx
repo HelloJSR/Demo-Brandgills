@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { reportOnsiteSale } from "@/lib/actions/sales";
 import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
+import { Icon } from "@/components/icons/Icon";
 
 // §4.22: track sales from the BrandGills On-Site Service website too.
 export default async function SalesRecordPage() {
@@ -13,6 +14,7 @@ export default async function SalesRecordPage() {
   const [ctx, settings] = await Promise.all([getSalesContext(me), getPlatformSettings()]);
   const currency = currencyForCountry(me.country);
   const pct = Number(me.sales_commission_pct ?? settings.sales.default_commission_pct);
+  const recurringPct = Number(settings.sales.recurring_commission_pct) || 0;
   const reported = ctx.sales.filter((s) => s.level === 0 && s.source === "onsite").slice(0, 5);
 
   return (
@@ -43,6 +45,38 @@ export default async function SalesRecordPage() {
             <div className="field">
               <label htmlFor="amount">Sale amount ({currency.code})</label>
               <input id="amount" name="amount" type="number" min="1" step="0.01" required />
+              <div className="hint">For a recurring sale, the amount the client pays each month.</div>
+            </div>
+          </div>
+          <div className="field">
+            <label>Sale type</label>
+            <div className="radio-card-group is-two">
+              <label className="radio-card">
+                <input type="radio" name="sale_type" value="one_time" defaultChecked required />
+                <div className="rc-row">
+                  <div className="rc-icon">
+                    <Icon name="checkCircle" size={17} />
+                  </div>
+                  <div>
+                    <div className="rc-title">One-time</div>
+                    <div className="rc-sub">Paid once. You earn {pct}% of it.</div>
+                  </div>
+                </div>
+              </label>
+              <label className="radio-card">
+                <input type="radio" name="sale_type" value="recurring" required />
+                <div className="rc-row">
+                  <div className="rc-icon">
+                    <Icon name="refresh" size={17} />
+                  </div>
+                  <div>
+                    <div className="rc-title">Recurring monthly</div>
+                    <div className="rc-sub">
+                      The client pays every month. You earn {pct}% now, then {recurringPct}% of each month&apos;s payment while you stay active.
+                    </div>
+                  </div>
+                </div>
+              </label>
             </div>
           </div>
         </FormSection>
