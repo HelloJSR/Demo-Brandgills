@@ -764,6 +764,7 @@ export function ChatThreadView({
           campaignTitle={thread.campaignTitle}
           campaignBrief={thread.campaignBrief}
           agreement={thread.agreement}
+          deadline={thread.deadline}
           country={country}
           onClose={() => setShowSendAgreement(false)}
         />

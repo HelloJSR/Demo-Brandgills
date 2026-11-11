@@ -576,6 +576,67 @@ export interface InvoiceFormat {
   footer: string;
   extras: InvoiceExtraField[];
 }
+// ---------------------------------------------------------------------------
+// Agreement templates (Admin → Agreement Templates). Every new agreement starts
+// from the matching template; the admin decides which parts a brand may change.
+// Built-in parts keep their own columns on the agreement (scope_of_work,
+// payment_terms, usage_rights, additional_terms); "custom" parts are the
+// admin's own sections. A sent agreement keeps a copy of its layout.
+// ---------------------------------------------------------------------------
+export type AgreementSectionKey = "scope" | "deliverables" | "payment" | "usage" | "additional" | "custom";
+export interface AgreementTemplateSection {
+  id: string;
+  key: AgreementSectionKey;
+  title: string;
+  /** Text with auto-fill words like {brand}. Payment: the line printed above the brand's own payment terms. */
+  text: string;
+  brand_edit: boolean;
+}
+export type AgreementUseFor = "all" | "paid" | "barter" | "direct";
+export const AGREEMENT_USE_FOR: { value: AgreementUseFor; label: string }[] = [
+  { value: "all", label: "All collaborations" },
+  { value: "paid", label: "Paid campaigns" },
+  { value: "barter", label: "Barter campaigns" },
+  { value: "direct", label: "Direct invitations" },
+];
+export interface AgreementTemplate {
+  id: string;
+  name: string;
+  use_for: AgreementUseFor;
+  title: string;
+  footer: string;
+  sections: AgreementTemplateSection[];
+}
+/** Words the admin can type in any section; each agreement fills in the real details. */
+export const AGREEMENT_FILL_WORDS: { key: string; label: string }[] = [
+  { key: "brand", label: "Brand name" },
+  { key: "creator", label: "Creator name" },
+  { key: "campaign", label: "Campaign" },
+  { key: "amount", label: "Total fee" },
+  { key: "deadline", label: "Deadline" },
+];
+export const STANDARD_AGREEMENT: AgreementTemplate = {
+  id: "standard",
+  name: "Standard agreement",
+  use_for: "all",
+  title: "Content Collaboration Agreement",
+  footer: "",
+  sections: [
+    { id: "scope", key: "scope", title: "Scope of Work", text: 'This agreement is entered into between {brand} ("Brand") and {creator} ("Creator") for the creation and publication of sponsored content for {campaign}.', brand_edit: true },
+    { id: "deliverables", key: "deliverables", title: "Deliverables", text: "", brand_edit: false },
+    { id: "payment", key: "payment", title: "Payment Terms", text: "Total fee: {amount}, secured by BrandGills and released through the platform's secure payout on approval.", brand_edit: true },
+    { id: "usage", key: "usage", title: "Content Usage Rights", text: "", brand_edit: true },
+    { id: "additional", key: "additional", title: "Additional Terms & Conditions", text: "", brand_edit: true },
+    {
+      id: "compliance",
+      key: "custom",
+      title: "Compliance & Cancellation",
+      text: "All sponsored content must carry clear disclosure (e.g. #Ad or Paid Partnership) in line with applicable advertising standards. The Creator retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader license.\n\nEither party may cancel before content is delivered with written notice through the platform; funds already secured are refunded to the Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the agreed terms are not met, and BrandGills' determination on the release of secured funds is final.\n\nThis agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.",
+      brand_edit: false,
+    },
+  ],
+};
+
 export const DEFAULT_INVOICE_FORMAT: InvoiceFormat = {
   title: "Invoice",
   company: "",
@@ -826,13 +887,15 @@ export interface PlatformSettings {
   };
   /** Admin → Verifications → Document requirements, per country. */
   verification: Record<VerificationAudience, VerificationDocMap>;
-  /** Seller details printed on platform invoices. */
   /** Invoice layout (Admin → Finance → Invoices → Invoice Settings): a default, and changes for single countries. */
   invoice: {
     format: InvoiceFormat;
     /** ISO country code → only the settings that differ from the default. */
     countries: Record<string, Partial<InvoiceFormat>>;
   };
+  /** Admin → Agreement Templates. Empty = the standard agreement. */
+  agreements: { templates: AgreementTemplate[] };
+  /** Seller details printed on platform invoices. */
   billing: {
     company_name: string;
     address: string;
@@ -1473,6 +1536,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
   invoice: { format: DEFAULT_INVOICE_FORMAT, countries: {} },
+  agreements: { templates: [] },
   billing: {
     company_name: "",
     address: "",

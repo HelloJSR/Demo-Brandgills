@@ -72,7 +72,14 @@ export default async function AdminAgreementsPage({ searchParams }: { searchPara
 
   return (
     <div>
-      <PageHeader title="Agreements" />
+      <PageHeader
+        title="Agreements"
+        actions={
+          <Link href="/admin/agreements/templates" className="btn btn-gold">
+            Agreement Templates
+          </Link>
+        }
+      />
       <div className="grid grid-4 mb-16">
         <MetricCard label="All Agreements" value={all.length} icon="agreement" />
         <MetricCard label="Signed" value={signed.length} icon="checkCircle" note={fmtAdmin(signed.reduce((s, a) => s + Number(a.amount), 0))} />

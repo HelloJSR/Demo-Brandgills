@@ -191,6 +191,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "campaigns", label: "Campaigns", icon: "campaigns", href: "/admin/campaigns" },
         { id: "collaborations", label: "Collaborations", icon: "collab", href: "/admin/collaborations" },
+        { id: "agreementTemplates", label: "Agreement Templates", icon: "agreement", href: "/admin/agreements/templates" },
         { id: "social", label: "Social Analytics", icon: "social", href: "/admin/social" },
         { id: "googleReviews", label: "Google Reviews", icon: "google", href: "/admin/google-reviews" },
       ],

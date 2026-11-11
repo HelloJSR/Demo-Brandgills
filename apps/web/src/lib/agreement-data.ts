@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getPartyLegalDetails, type PartyLegalDetails } from "@/lib/legal-details";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { contractIdFor } from "@/lib/format";
+import { loadAgreementLayout } from "@/lib/agreement-layout";
+import type { AgreementTemplate } from "@brandgills/shared";
 
 export type AgreementDisplayStatus = "draft" | "awaiting_signature" | "active" | "completed" | "rejected" | "cancelled";
 
@@ -175,6 +177,8 @@ export interface AgreementDetail {
   termsUpdatedAt: string[];
   versions: AgreementVersion[];
   legal: PartyLegalDetails;
+  /** Admin → Agreement Templates: the sections, heading and footer of this agreement. */
+  layout: AgreementTemplate;
 }
 
 export async function getAgreementDetail(agreementId: string, viewerId: string): Promise<AgreementDetail | null> {
@@ -208,7 +212,7 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
 
   const [profilesById, { data: campaign }, legal] = await Promise.all([
     getPublicProfilesByIds([collab.brand_id, collab.creator_id]),
-    collab.campaign_id ? supabase.from("campaigns").select("title, description, start_date").eq("id", collab.campaign_id).maybeSingle() : Promise.resolve({ data: null }),
+    collab.campaign_id ? supabase.from("campaigns").select("title, description, start_date, campaign_type").eq("id", collab.campaign_id).maybeSingle() : Promise.resolve({ data: null }),
     getPartyLegalDetails(collab.brand_id, collab.creator_id),
   ]);
 
@@ -247,6 +251,7 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
 
   const brandName = brand?.business_name || brand?.full_name || "A brand";
   const creatorName = creator?.full_name || creator?.username || "Creator";
+  const layout = await loadAgreementLayout(supabase, agreement, { campaign_id: collab.campaign_id, campaignType: campaign?.campaign_type });
   const fallbackScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaign?.title ? ` for the ${campaign.title} campaign` : ""}${collab.platform ? ` on ${collab.platform}` : ""}.`;
 
   return {
@@ -282,5 +287,6 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     termsUpdatedAt,
     versions,
     legal,
+    layout,
   };
 }

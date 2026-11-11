@@ -1,4 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
+import { STANDARD_AGREEMENT, type AgreementTemplate } from "@brandgills/shared";
+import { fillAgreementText } from "@/lib/agreement-template";
 
 // The agreement as a real, text-based PDF (selectable, searchable, sharp at
 // any zoom) built in the browser with @react-pdf/renderer. AgreementDetailView
@@ -36,20 +38,20 @@ export interface AgreementPdfData {
   signers: AgreementPdfSigner[];
   /** Registered names and licence / permit numbers of both parties. */
   legal?: { brandName: string; brandLicense: string | null; creatorName: string; creatorPermit: string | null };
+  /** Admin → Agreement Templates: sections in order, heading and footer. */
+  layout?: AgreementTemplate;
+  /** Pre-formatted deadline for the {deadline} auto-fill word. */
+  deadline?: string | null;
+}
+
+/** The template sections this agreement prints (an empty "Additional terms" is left out). */
+function printedSections(d: Pick<AgreementPdfData, "additionalTerms" | "layout">) {
+  return (d.layout ?? STANDARD_AGREEMENT).sections.filter((s) => s.key !== "additional" || !!d.additionalTerms?.trim());
 }
 
 /** Section headings, in order — PdfViewer builds its outline from these. */
-export function agreementSections(d: Pick<AgreementPdfData, "additionalTerms">): string[] {
-  return [
-    "Parties & Legal Details",
-    "Scope of Work",
-    "Deliverables",
-    "Payment Terms",
-    "Content Usage Rights",
-    ...(d.additionalTerms ? ["Additional Terms & Conditions"] : []),
-    "Compliance & Cancellation",
-    "Electronic Signatures",
-  ];
+export function agreementSections(d: Pick<AgreementPdfData, "additionalTerms" | "layout">): string[] {
+  return ["Parties & Legal Details", ...printedSections(d).map((s) => s.title), "Electronic Signatures"];
 }
 
 // The built-in PDF fonts only cover WinAnsi (Latin-1 + a few typographic
@@ -134,6 +136,8 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
 
   const sections = agreementSections(data);
   const n = (title: string) => String(sections.indexOf(title) + 1).padStart(2, "0");
+  const layout = data.layout ?? STANDARD_AGREEMENT;
+  const fill = (s: string) => fillAgreementText(s, { brand: data.brandName, creator: data.creatorName, campaign: data.campaignTitle, amount: data.amount, deadline: data.deadline ?? null });
   const paras = (s: string | null | undefined) =>
     pdfText(s ?? "")
       .split(/\n{2,}/)
@@ -170,7 +174,7 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
     <Document title={`Agreement ${data.contractId}`} author="BrandGills" subject={pdfText(data.campaignTitle)} creator="BrandGills" producer="BrandGills">
       <Page size="A4" style={st.page}>
         <View style={st.runHead} fixed>
-          <Text>BrandGills · Content Collaboration Agreement</Text>
+          <Text>{pdfText(`BrandGills · ${layout.title}`)}</Text>
           <Text>{data.contractId}</Text>
         </View>
         <View style={st.foot} fixed>
@@ -181,7 +185,7 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
         {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML <img> */}
         {logo ? <Image src={logo} style={st.logo} /> : <Text style={st.brand}>BRANDGILLS AI</Text>}
         <Text style={st.company}>{pdfText(data.company ?? "BrandGills Ventures F.Z.E.")}</Text>
-        <Text style={st.title}>Content Collaboration Agreement</Text>
+        <Text style={st.title}>{pdfText(layout.title)}</Text>
         <Text style={st.subtitle}>{pdfText(data.campaignTitle)}</Text>
         <Text style={st.refLabel}>Agreement Reference</Text>
         <Text style={st.ref}>{data.contractId}</Text>
@@ -208,54 +212,52 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
           <P>{`Creator: ${data.legal?.creatorName ?? data.creatorName}${data.legal?.creatorPermit ? ` · ${data.legal.creatorPermit}` : " · Influencer permit number not provided"}`}</P>
         </Section>
 
-        <FlowSection title="Scope of Work">
-          {[...paras(data.scopeOfWork), ...paras(data.campaignDescription)].map((p, i) => (
-            <P key={i}>{p}</P>
-          ))}
-        </FlowSection>
-
-        <Section title="Deliverables">
-          <P>{paras(data.deliverablesText).join("\n") || "Deliverables to be confirmed between both parties."}</P>
-        </Section>
-
-        <Section title="Payment Terms">
-          {data.barter ? (
-            <Text style={st.p}>Barter: no money changes hands under this agreement.</Text>
-          ) : (
-            <Text style={st.p}>
-              Total fee: <Text style={st.b}>{pdfText(data.amount)}</Text>, secured by BrandGills and released through the platform&apos;s secure payout on
-              approval.
-            </Text>
-          )}
-          {paras(data.paymentTerms).map((p, i) => (
-            <P key={i}>{p}</P>
-          ))}
-        </Section>
-
-        <Section title="Content Usage Rights">
-          <P>{paras(data.usageRights).join("\n") || "Usage rights to be confirmed between both parties before content goes live."}</P>
-        </Section>
-
-        {data.additionalTerms && (
-          <FlowSection title="Additional Terms & Conditions" tag={`Added by ${data.brandName}`}>
-            {paras(data.additionalTerms).map((p, i) => (
-              <P key={i}>{p}</P>
-            ))}
-          </FlowSection>
-        )}
-
-        <FlowSection title="Compliance & Cancellation" tag="BrandGills standard terms · fixed for every agreement">
-          <P>
-            All sponsored content must carry clear disclosure (e.g. #Ad or Paid Partnership) in line with applicable advertising standards. The Creator
-            retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader license.
-          </P>
-          <P>
-            Either party may cancel before content is delivered with written notice through the platform; funds already secured are refunded to the
-            Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the agreed terms are
-            not met, and BrandGills&apos; determination on the release of secured funds is final.
-          </P>
-          <P>This agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.</P>
-        </FlowSection>
+        {printedSections(data).map((s) => {
+          if (s.key === "scope")
+            return (
+              <FlowSection key={s.id} title={s.title}>
+                {[...paras(data.scopeOfWork), ...paras(data.campaignDescription)].map((p, i) => (
+                  <P key={i}>{p}</P>
+                ))}
+              </FlowSection>
+            );
+          if (s.key === "deliverables")
+            return (
+              <Section key={s.id} title={s.title}>
+                <P>{paras(data.deliverablesText).join("\n") || "Deliverables to be confirmed between both parties."}</P>
+              </Section>
+            );
+          if (s.key === "payment")
+            return (
+              <Section key={s.id} title={s.title}>
+                {data.barter ? <P>Barter: no money changes hands under this agreement.</P> : paras(fill(s.text)).map((p, i) => <P key={`l${i}`}>{p}</P>)}
+                {paras(data.paymentTerms).map((p, i) => (
+                  <P key={i}>{p}</P>
+                ))}
+              </Section>
+            );
+          if (s.key === "usage")
+            return (
+              <Section key={s.id} title={s.title}>
+                <P>{paras(data.usageRights).join("\n") || "Usage rights to be confirmed between both parties before content goes live."}</P>
+              </Section>
+            );
+          if (s.key === "additional")
+            return (
+              <FlowSection key={s.id} title={s.title} tag={s.brand_edit ? `Added by ${data.brandName}` : undefined}>
+                {paras(data.additionalTerms).map((p, i) => (
+                  <P key={i}>{p}</P>
+                ))}
+              </FlowSection>
+            );
+          return (
+            <FlowSection key={s.id} title={s.title} tag={s.brand_edit ? undefined : "BrandGills standard terms · fixed for every agreement"}>
+              {paras(fill(s.text)).map((p, i) => (
+                <P key={i}>{p}</P>
+              ))}
+            </FlowSection>
+          );
+        })}
 
         <Section title="Electronic Signatures">
           <View style={st.signers}>
@@ -278,7 +280,7 @@ export async function buildAgreementPdf(data: AgreementPdfData): Promise<Blob> {
             ))}
           </View>
         </Section>
-
+        {layout.footer && <Text style={st.p}>{pdfText(fill(layout.footer))}</Text>}
       </Page>
     </Document>
   );

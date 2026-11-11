@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { sendAgreement, type ActionState } from "@/lib/actions/collaboration";
 import { SignaturePad } from "@/components/agreements/SignaturePad";
 import { Icon } from "@/components/icons/Icon";
-import { FOLLOWER_TIERS, EXECUTION_MODES } from "@brandgills/shared";
+import { FOLLOWER_TIERS, EXECUTION_MODES, STANDARD_AGREEMENT } from "@brandgills/shared";
+import { fillAgreementText } from "@/lib/agreement-template";
+import { fmtDate } from "@/lib/format";
 import type { ChatCampaignBrief, ChatAgreementSummary } from "@/lib/chat-data";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { AiTextarea } from "@/components/ai/AiTextarea";
@@ -31,6 +33,7 @@ export function SendAgreementModal({
   campaignTitle,
   campaignBrief,
   agreement,
+  deadline,
   country,
   onClose,
 }: {
@@ -40,19 +43,37 @@ export function SendAgreementModal({
   campaignTitle: string | null;
   campaignBrief: ChatCampaignBrief | null;
   agreement: ChatAgreementSummary | null;
+  /** For the {deadline} auto-fill word. */
+  deadline?: string | null;
   /** Viewer country — the fee is typed in their currency (stored in INR). */
   country: string | null;
   onClose: () => void;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(sendAgreement, undefined);
-  const defaultScopeOfWork = `This agreement is entered into between ${brandName} ("Brand") and ${creatorName} ("Creator") for the creation and publication of sponsored content${campaignTitle ? ` for the ${campaignTitle} campaign` : ""}${campaignBrief?.platforms.length ? ` on ${campaignBrief.platforms.join(", ")}` : ""}.`;
-  const [scopeOfWork, setScopeOfWork] = useState(agreement?.scopeOfWork || defaultScopeOfWork);
+  // Admin → Agreement Templates: which sections there are, and which ones the brand may change.
+  const layout = agreement?.layout ?? STANDARD_AGREEMENT;
+  const sec = (key: string) => layout.sections.find((x) => x.key === key);
+  const isBarter = campaignBrief?.campaignType === "barter";
   const [amount, setAmount] = useState(agreement?.amount ? String(inrToLocal(agreement.amount, country)) : "");
+  const cur = currencyForCountry(country);
+  const fill = (text: string) =>
+    fillAgreementText(text, {
+      brand: brandName,
+      creator: creatorName,
+      campaign: campaignTitle,
+      amount: isBarter ? "Barter" : Number(amount) > 0 ? `${cur.symbol}${Number(amount).toLocaleString(cur.locale, { maximumFractionDigits: cur.decimals })}` : "the agreed fee",
+      deadline: deadline ? fmtDate(deadline) : null,
+    });
+  const [scopeOfWork, setScopeOfWork] = useState(() => agreement?.scopeOfWork || fill(sec("scope")?.text ?? ""));
   // What the brand offered and the creator accepted; it isn't typed again here.
   const deliverablesText = hideIdentity(agreement?.deliverablesText || campaignBrief?.deliverablesSummary || "", []) ?? "";
   const [paymentTerms, setPaymentTerms] = useState(agreement?.paymentTerms ?? "");
-  const [usageRights, setUsageRights] = useState(agreement?.usageRights ?? "");
-  const [additionalTerms, setAdditionalTerms] = useState(agreement?.additionalTerms ?? "");
+  const [usageRights, setUsageRights] = useState(() => agreement?.usageRights ?? fill(sec("usage")?.text ?? ""));
+  const [additionalTerms, setAdditionalTerms] = useState(() => agreement?.additionalTerms ?? fill(sec("additional")?.text ?? ""));
+  // The admin's own sections a brand may change, by section id.
+  const [custom, setCustom] = useState<Record<string, string>>(() =>
+    Object.fromEntries(layout.sections.filter((x) => x.key === "custom" && x.brand_edit).map((x) => [x.id, fill(x.text)])),
+  );
   const [signatureFile, setSignatureFile] = useState<File | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -63,7 +84,10 @@ export function SendAgreementModal({
 
   const wasSentBefore = !!agreement?.sentAt;
   const needsSignature = !agreement?.signedBrandAt;
-  const hasContactDetails = [scopeOfWork, paymentTerms, usageRights, additionalTerms].some((t) => findContactDetails(t).length > 0);
+  const edited = layout.sections.flatMap((x) =>
+    !x.brand_edit ? [] : x.key === "scope" ? [scopeOfWork] : x.key === "payment" ? [paymentTerms] : x.key === "usage" ? [usageRights] : x.key === "additional" ? [additionalTerms] : x.key === "custom" ? [custom[x.id] ?? ""] : [],
+  );
+  const hasContactDetails = edited.some((t) => findContactDetails(t).length > 0);
   const canSubmit = (!needsSignature || !!signatureFile) && !hasContactDetails;
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -85,7 +109,7 @@ export function SendAgreementModal({
           <div className="agr-doc-brand">BrandGills · Creator Commerce</div>
           <div className="agr-doc-title">
             <div>
-              <h2>Content Collaboration Agreement</h2>
+              <h2>{layout.title}</h2>
               <div className="text-sm text-muted">{campaignTitle || "Custom Collaboration"}</div>
             </div>
             <div className="agr-doc-ref">
@@ -96,154 +120,175 @@ export function SendAgreementModal({
             </div>
           </div>
 
-          <div className="agr-section">
-            <div className="agr-section-num">01</div>
-            <div className="agr-section-body">
-              <h3>Scope of Work</h3>
-              <div className="agr-section-tag editable">Editable</div>
-              <AiTextarea
-                name="scope_of_work"
-                form="send-agreement-form"
-                className="agr-edit-field"
-                rows={3}
-                value={scopeOfWork}
-                onChange={(e) => setScopeOfWork(e.target.value)}
-              />
-              <ContactWarning text={scopeOfWork} />
-              {campaignBrief && (
-                <div className="agr-modal-facts">
-                  {campaignBrief.followerTier && (
-                    <span>
-                      <Icon name="users" size={11} /> {FOLLOWER_LABEL[campaignBrief.followerTier] ?? campaignBrief.followerTier}
-                    </span>
+          {layout.sections.map((sec, i) => {
+            const num = String(i + 1).padStart(2, "0");
+            const tag = (editable: boolean, fixedNote = "Set by BrandGills · can't be edited") => (
+              <div className={`agr-section-tag${editable ? " editable" : ""}`}>{editable ? "Editable" : fixedNote}</div>
+            );
+            let body: ReactNode = null;
+            if (sec.key === "scope") {
+              body = (
+                <>
+                  {tag(sec.brand_edit)}
+                  {sec.brand_edit ? (
+                    <>
+                      <AiTextarea name="scope_of_work" form="send-agreement-form" className="agr-edit-field" rows={3} value={scopeOfWork} onChange={(e) => setScopeOfWork(e.target.value)} />
+                      <ContactWarning text={scopeOfWork} />
+                    </>
+                  ) : (
+                    <p className="agr-fixed-text">{fill(sec.text)}</p>
                   )}
-                  {campaignBrief.executionMode && (
-                    <span>
-                      <Icon name="target" size={11} /> {EXECUTION_LABEL[campaignBrief.executionMode] ?? campaignBrief.executionMode}
-                    </span>
+                  {campaignBrief && (
+                    <div className="agr-modal-facts">
+                      {campaignBrief.followerTier && (
+                        <span>
+                          <Icon name="users" size={11} /> {FOLLOWER_LABEL[campaignBrief.followerTier] ?? campaignBrief.followerTier}
+                        </span>
+                      )}
+                      {campaignBrief.executionMode && (
+                        <span>
+                          <Icon name="target" size={11} /> {EXECUTION_LABEL[campaignBrief.executionMode] ?? campaignBrief.executionMode}
+                        </span>
+                      )}
+                      {campaignBrief.location && (
+                        <span>
+                          <Icon name="globe" size={11} /> {campaignBrief.location}
+                        </span>
+                      )}
+                    </div>
                   )}
-                  {campaignBrief.location && (
-                    <span>
-                      <Icon name="globe" size={11} /> {campaignBrief.location}
-                    </span>
+                </>
+              );
+            } else if (sec.key === "deliverables") {
+              body = (
+                <>
+                  <div className="agr-section-tag">From the accepted offer · can&apos;t be edited here</div>
+                  <p className="agr-fixed-text">{deliverablesText || "Not specified in the offer."}</p>
+                </>
+              );
+            } else if (sec.key === "payment") {
+              body = (
+                <>
+                  {tag(sec.brand_edit)}
+                  {isBarter ? (
+                    <p className="agr-fixed-text" style={{ marginBottom: 8 }}>
+                      Barter: no money changes hands.{campaignBrief?.barterOffer ? ` In exchange: ${campaignBrief.barterOffer}` : ""}
+                    </p>
+                  ) : (
+                    <>
+                      {sec.text && <p style={{ marginBottom: 0, whiteSpace: "pre-line" }}>{fill(sec.text)}</p>}
+                      <div className="agr-edit-amount-row">
+                        <span>Total fee ({currencyForCountry(country).code})</span>
+                        <input type="number" name="amount" form="send-agreement-form" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+                      </div>
+                    </>
                   )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="agr-section">
-            <div className="agr-section-num">02</div>
-            <div className="agr-section-body">
-              <h3>Deliverables</h3>
-              <div className="agr-section-tag">From the accepted offer · can&apos;t be edited here</div>
-              <p className="agr-fixed-text">{deliverablesText || "Not specified in the offer."}</p>
-            </div>
-          </div>
-
-          <div className="agr-section">
-            <div className="agr-section-num">03</div>
-            <div className="agr-section-body">
-              <h3>Payment Terms</h3>
-              <div className="agr-section-tag editable">Editable</div>
-              {campaignBrief?.campaignType === "barter" ? (
-                <p className="agr-fixed-text" style={{ marginBottom: 8 }}>
-                  Barter: no money changes hands.{campaignBrief.barterOffer ? ` In exchange: ${campaignBrief.barterOffer}` : ""}
-                </p>
+                  {sec.brand_edit && (
+                    <>
+                      <AiTextarea
+                        name="payment_terms"
+                        form="send-agreement-form"
+                        className="agr-edit-field"
+                        rows={2}
+                        placeholder="Any additional payment terms (e.g. milestone split, currency notes)."
+                        value={paymentTerms}
+                        onChange={(e) => setPaymentTerms(e.target.value)}
+                      />
+                      <ContactWarning text={paymentTerms} />
+                    </>
+                  )}
+                </>
+              );
+            } else if (sec.key === "usage") {
+              body = (
+                <>
+                  {tag(sec.brand_edit)}
+                  {sec.brand_edit ? (
+                    <>
+                      <AiTextarea
+                        name="usage_rights"
+                        form="send-agreement-form"
+                        className="agr-edit-field"
+                        rows={3}
+                        placeholder="Usage rights to be confirmed between both parties before content goes live."
+                        value={usageRights}
+                        onChange={(e) => setUsageRights(e.target.value)}
+                      />
+                      <ContactWarning text={usageRights} />
+                    </>
+                  ) : (
+                    <p className="agr-fixed-text">{fill(sec.text) || "Usage rights to be confirmed between both parties before content goes live."}</p>
+                  )}
+                </>
+              );
+            } else if (sec.key === "additional") {
+              if (!sec.brand_edit && !sec.text) return null;
+              body = sec.brand_edit ? (
+                <>
+                  <div className="agr-section-tag editable">Editable · your own clauses, added on top</div>
+                  <p style={{ marginBottom: 8 }}>
+                    Add anything specific to this collaboration — usage restrictions, exclusivity, revision rounds, etc. This is appended to the agreement;
+                    it never replaces the scope or terms above.
+                  </p>
+                  <AiTextarea
+                    name="additional_terms"
+                    form="send-agreement-form"
+                    rows={4}
+                    placeholder="e.g. Two rounds of revisions included. Content must not mention competitor brands."
+                    value={additionalTerms}
+                    onChange={(e) => setAdditionalTerms(e.target.value)}
+                  />
+                  <ContactWarning text={additionalTerms} />
+                </>
               ) : (
-              <>
-              <p style={{ marginBottom: 0 }}>Secured by BrandGills and released through the platform&apos;s secure payout on approval.</p>
-              <div className="agr-edit-amount-row">
-                <span>Total fee ({currencyForCountry(country).code})</span>
-                <input
-                  type="number"
-                  name="amount"
-                  form="send-agreement-form"
-                  min="1"
-                  step="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  required
-                />
+                <>
+                  {tag(false)}
+                  <p className="agr-fixed-text">{fill(sec.text)}</p>
+                </>
+              );
+            } else {
+              body = sec.brand_edit ? (
+                <>
+                  {tag(true)}
+                  <AiTextarea
+                    name={`custom_${sec.id}`}
+                    form="send-agreement-form"
+                    className="agr-edit-field"
+                    rows={4}
+                    value={custom[sec.id] ?? ""}
+                    onChange={(e) => setCustom((c) => ({ ...c, [sec.id]: e.target.value }))}
+                  />
+                  <ContactWarning text={custom[sec.id] ?? ""} />
+                </>
+              ) : (
+                <>
+                  {tag(false, "BrandGills standard terms · fixed for every agreement")}
+                  {fill(sec.text)
+                    .split(/\n{2,}/)
+                    .filter((p) => p.trim())
+                    .map((p, n, all) => (
+                      <p key={n} style={{ whiteSpace: "pre-line", ...(n === all.length - 1 ? { marginBottom: 0 } : {}) }}>
+                        {p}
+                      </p>
+                    ))}
+                </>
+              );
+            }
+            const last = i === layout.sections.length - 1;
+            return (
+              <div key={sec.id} className="agr-section" style={last ? { borderBottom: 0, marginBottom: needsSignature ? 24 : 0, paddingBottom: needsSignature ? 20 : 0 } : undefined}>
+                <div className="agr-section-num">{num}</div>
+                <div className="agr-section-body">
+                  <h3>{sec.title}</h3>
+                  {body}
+                </div>
               </div>
-              </>
-              )}
-              <AiTextarea
-                name="payment_terms"
-                form="send-agreement-form"
-                className="agr-edit-field"
-                rows={2}
-                placeholder="Any additional payment terms (e.g. milestone split, currency notes)."
-                value={paymentTerms}
-                onChange={(e) => setPaymentTerms(e.target.value)}
-              />
-              <ContactWarning text={paymentTerms} />
-            </div>
-          </div>
-
-          <div className="agr-section">
-            <div className="agr-section-num">04</div>
-            <div className="agr-section-body">
-              <h3>Content Usage Rights</h3>
-              <div className="agr-section-tag editable">Editable</div>
-              <AiTextarea
-                name="usage_rights"
-                form="send-agreement-form"
-                className="agr-edit-field"
-                rows={3}
-                placeholder="Usage rights to be confirmed between both parties before content goes live."
-                value={usageRights}
-                onChange={(e) => setUsageRights(e.target.value)}
-              />
-              <ContactWarning text={usageRights} />
-            </div>
-          </div>
-
-          <div className="agr-section">
-            <div className="agr-section-num">05</div>
-            <div className="agr-section-body">
-              <h3>Additional Terms &amp; Conditions</h3>
-              <div className="agr-section-tag editable">Editable · your own clauses, added on top</div>
-              <p style={{ marginBottom: 8 }}>
-                Add anything specific to this collaboration — usage restrictions, exclusivity, revision rounds, etc. This is appended to the agreement;
-                it never replaces the scope or terms above.
-              </p>
-              <AiTextarea
-                name="additional_terms"
-                form="send-agreement-form"
-                rows={4}
-                placeholder="e.g. Two rounds of revisions included. Content must not mention competitor brands."
-                value={additionalTerms}
-                onChange={(e) => setAdditionalTerms(e.target.value)}
-              />
-              <ContactWarning text={additionalTerms} />
-            </div>
-          </div>
-
-          <div className="agr-section" style={{ borderBottom: 0, marginBottom: needsSignature ? 24 : 0, paddingBottom: needsSignature ? 20 : 0 }}>
-            <div className="agr-section-num">06</div>
-            <div className="agr-section-body">
-              <h3>Compliance &amp; Cancellation</h3>
-              <div className="agr-section-tag">BrandGills standard terms · fixed for every agreement</div>
-              <p>
-                All sponsored content must carry clear disclosure (e.g. #Ad or Paid Partnership) in line with applicable advertising standards. The
-                Creator retains ownership of the underlying account and content; the Brand receives the usage rights defined above and no broader
-                license.
-              </p>
-              <p>
-                Either party may cancel before content is delivered with written notice through the platform; funds already secured are refunded to
-                the Brand only if no approved deliverable has been submitted. Either party may raise a dispute through BrandGills support if the agreed
-                terms are not met, and BrandGills&apos; determination on the release of secured funds is final.
-              </p>
-              <p style={{ marginBottom: 0 }}>
-                This agreement is governed by the BrandGills Platform Terms of Service, which take precedence over any conflicting term above.
-              </p>
-            </div>
-          </div>
+            );
+          })}
 
           {needsSignature && (
             <div className="agr-section" style={{ borderBottom: 0, marginBottom: 0, paddingBottom: 0 }}>
-              <div className="agr-section-num">07</div>
+              <div className="agr-section-num">{String(layout.sections.length + 1).padStart(2, "0")}</div>
               <div className="agr-section-body">
                 <h3>Your Signature</h3>
                 <div className="agr-section-tag">Required · sign to enable sending</div>

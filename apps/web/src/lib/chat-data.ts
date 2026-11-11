@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, CONTENT_FORMAT_FIELDS, type CollabStage, type CampaignSchedule, type VisitSlot } from "@brandgills/shared";
 import { readSchedule, readVisitSlots } from "@/lib/campaign-schedule";
+import { loadAgreementLayout } from "@/lib/agreement-layout";
+import type { AgreementTemplate } from "@brandgills/shared";
 import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
 
 // Mirrors the summary applications.ts builds when auto-composing an
@@ -350,6 +352,8 @@ export interface ChatAgreementSummary {
   sentAt: string | null;
   signedBrandAt: string | null;
   signedCreatorAt: string | null;
+  /** Admin → Agreement Templates: the sections this agreement is built from. */
+  layout: AgreementTemplate;
 }
 
 export interface ChatThreadDetail {
@@ -512,8 +516,12 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     .map(({ label, url, sourceLabel }) => ({ label, url, sourceLabel }));
 
   const campaignBrief = campaign ? buildCampaignBrief(campaign) : null;
-  const agreement: ChatAgreementSummary | null = agreementRow
+  const layout = agreementRow
+    ? await loadAgreementLayout(supabase, agreementRow, { campaign_id: collab.campaign_id, campaignType: (campaign as { campaign_type?: string | null } | null)?.campaign_type })
+    : null;
+  const agreement: ChatAgreementSummary | null = agreementRow && layout
     ? {
+        layout,
         id: agreementRow.id,
         amount: Number(agreementRow.amount),
         scopeOfWork: agreementRow.scope_of_work,

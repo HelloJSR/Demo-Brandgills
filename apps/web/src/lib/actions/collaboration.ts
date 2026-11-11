@@ -21,6 +21,10 @@ import { gateActionFeature } from "@/lib/features";
 import { checkPlanLimit } from "@/lib/plan-limits";
 import { getAccessRule } from "@/lib/access";
 import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
+import { loadAgreementLayout } from "@/lib/agreement-layout";
+import { fillAgreementText } from "@/lib/agreement-template";
+import { getPublicProfilesByIds } from "@/lib/collaboration-data";
+import { fmtDate } from "@/lib/format";
 
 /** `topUpLocal`: too little in the wallet; pay this much (the user's own currency) to carry on. */
 export type ActionState = { error?: string; success?: string; topUpLocal?: number } | undefined;
@@ -587,7 +591,7 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
   const collaborationId = String(formData.get("collaboration_id") ?? "");
   const { data: collab } = await supabase
     .from("collaborations")
-    .select("id, brand_id, creator_id, campaign_id, stage")
+    .select("id, brand_id, creator_id, campaign_id, stage, deadline")
     .eq("id", collaborationId)
     .maybeSingle();
   if (!collab || collab.brand_id !== profile.id) return { error: "Only the brand can send this agreement." };
@@ -596,7 +600,7 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
 
   const { data: agreement } = await supabase
     .from("agreements")
-    .select("id, amount, status, signed_brand_at, deliverables_text")
+    .select("id, amount, status, signed_brand_at, signed_creator_at, deliverables_text")
     .eq("collaboration_id", collaborationId)
     .maybeSingle();
   if (!agreement) return { error: "No agreement found for this collaboration yet." };
@@ -606,26 +610,47 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
 
   const amountRaw = String(formData.get("amount") ?? "").trim();
   // A barter has no fee: the creator gets the product or service instead.
-  const { data: campaignRow } = collab.campaign_id ? await supabase.from("campaigns").select("campaign_type").eq("id", collab.campaign_id).maybeSingle() : { data: null };
+  const { data: campaignRow } = collab.campaign_id ? await supabase.from("campaigns").select("campaign_type, title").eq("id", collab.campaign_id).maybeSingle() : { data: null };
   const isBarter = campaignRow?.campaign_type === "barter";
   // A typed fee is in the brand's own currency; stored in INR.
   const amount = isBarter ? 0 : amountRaw ? localToInr(Number(amountRaw), profile.country) : Number(agreement.amount);
   if (!isBarter && (!amount || amount <= 0)) return { error: "Enter a valid contract amount." };
-  const scopeOfWork = String(formData.get("scope_of_work") ?? "").trim();
+  // Admin → Agreement Templates: parts the brand may not change keep the template's text.
+  const layout = await loadAgreementLayout(supabase, agreement, { campaign_id: collab.campaign_id, campaignType: campaignRow?.campaign_type });
+  const creatorPublic = (await getPublicProfilesByIds([collab.creator_id])).get(collab.creator_id);
+  const fill = (text: string) =>
+    fillAgreementText(text, {
+      brand: profile.business_name || profile.full_name || "Brand",
+      creator: creatorPublic?.full_name || creatorPublic?.username || "Creator",
+      campaign: campaignRow?.title ?? null,
+      amount: isBarter ? "Barter" : fmtCurrencyLocalized(amount, profile.country),
+      deadline: collab.deadline ? fmtDate(collab.deadline) : null,
+    });
+  const part = (key: string) => layout.sections.find((x) => x.key === key);
+  const typed = (key: string, field: string) => {
+    const s = part(key);
+    if (!s) return "";
+    return s.brand_edit ? String(formData.get(field) ?? "").trim() : key === "payment" ? "" : fill(s.text).trim();
+  };
+  const scopeOfWork = typed("scope", "scope_of_work");
+  const customParts = layout.sections
+    .filter((x) => x.key === "custom")
+    .map((x) => ({ ...x, text: x.brand_edit ? String(formData.get(`custom_${x.id}`) ?? "").trim().slice(0, 6000) : x.text }));
   // Deliverables aren't typed here: they are what the brand offered and the creator accepted.
   let deliverablesText = (agreement.deliverables_text ?? "").trim();
   if (!deliverablesText && collab.campaign_id) {
     const { data: campaign } = await supabase.from("campaigns").select("deliverables, content_requirements").eq("id", collab.campaign_id).maybeSingle();
     deliverablesText = summarizeContentRequirements(campaign?.deliverables ?? [], campaign?.content_requirements ?? []);
   }
-  const paymentTerms = String(formData.get("payment_terms") ?? "").trim();
-  const usageRights = String(formData.get("usage_rights") ?? "").trim();
-  const additionalTerms = String(formData.get("additional_terms") ?? "").trim();
+  const paymentTerms = typed("payment", "payment_terms");
+  const usageRights = typed("usage", "usage_rights");
+  const additionalTerms = typed("additional", "additional_terms");
   const contactError = contactDetailsError({
     "Scope of Work": scopeOfWork,
     "Payment Terms": paymentTerms,
     "Content Usage Rights": usageRights,
     "Additional Terms": additionalTerms,
+    ...Object.fromEntries(customParts.filter((x) => x.brand_edit).map((x) => [x.title, x.text])),
   });
   if (contactError) return { error: contactError };
 
@@ -657,6 +682,12 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
   }
   const { error } = await supabase.from("agreements").update(update).eq("id", agreement.id);
   if (error) return { error: error.message };
+  // Keep the layout it was sent with, so later template changes don't alter it
+  // (best-effort: before migration 0084 the column doesn't exist yet).
+  await supabase
+    .from("agreements")
+    .update({ template: { ...layout, sections: layout.sections.map((x) => (x.key === "custom" ? customParts.find((y) => y.id === x.id) ?? x : x)) } })
+    .eq("id", agreement.id);
 
   // Version history: snapshot the terms exactly as sent (best-effort — a
   // missing table only means no history is kept).

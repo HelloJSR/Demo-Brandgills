@@ -8,6 +8,9 @@ import { logAdminAction } from "@/lib/admin/audit";
 import { invalidatePlatformSettings } from "@/lib/platform-settings";
 import { CAMPAIGN_TYPES, DEFAULT_INVOICE_FORMAT, MAX_OVERRIDE_LEVELS, mergePlatformSettings, type InvoiceFormat, type PlatformSettings } from "@brandgills/shared";
 import { cleanInvoiceFormat } from "@/lib/invoice-format";
+import { cleanAgreementTemplates } from "@/lib/agreement-template";
+import { contactDetailsError } from "@/lib/creator-privacy";
+import { AGREEMENT_USE_FOR } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fromAdmin } from "@/lib/format";
 
@@ -27,6 +30,25 @@ const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 // or an error message string.
 function parseSection(section: Section, fd: FormData): object | string {
   switch (section) {
+    case "agreements": {
+      // Admin → Agreement Templates sends every template as JSON.
+      let raw: unknown;
+      try {
+        raw = JSON.parse(text(fd, "agreements_json") || "[]");
+      } catch {
+        return "Couldn't read the templates. Refresh and try again.";
+      }
+      const templates = cleanAgreementTemplates(raw);
+      if (!templates.length) return "Keep at least one template.";
+      const used = new Set<string>();
+      for (const t of templates) {
+        if (used.has(t.use_for)) return `Two templates are set for "${AGREEMENT_USE_FOR.find((u) => u.value === t.use_for)?.label}". Choose a different use for one of them.`;
+        used.add(t.use_for);
+        const bad = contactDetailsError(Object.fromEntries(t.sections.map((s) => [`"${s.title}" in ${t.name}`, s.text])));
+        if (bad) return bad;
+      }
+      return { templates };
+    }
     case "invoice": {
       // Admin → Finance → Invoices → Invoice Settings sends the whole layout as JSON.
       let raw: { format?: Partial<InvoiceFormat>; countries?: Record<string, Partial<InvoiceFormat>> };

@@ -155,6 +155,8 @@ export function AgreementDetailView({
       paymentTerms: agr.paymentTerms,
       usageRights: agr.usageRights,
       additionalTerms: agr.additionalTerms,
+      layout: agr.layout,
+      deadline: agr.deadline ? fmtDate(agr.deadline) : null,
       signers: [
         {
           label: "For the Brand",
@@ -398,7 +400,9 @@ export function AgreementDetailView({
             sentAt: agr.sentAt,
             signedBrandAt: agr.signedBrandAt,
             signedCreatorAt: agr.signedCreatorAt,
+            layout: agr.layout,
           }}
+          deadline={agr.deadline}
           onClose={() => setShowEditSend(false)}
         />
       )}

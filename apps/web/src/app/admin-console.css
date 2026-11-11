@@ -6663,3 +6663,36 @@
 .invset-foot { margin-top: 14px; font-size: 11.5px; color: #85858c; }
 @media (max-width: 1100px) { .invset-layout { grid-template-columns: minmax(0, 1fr); } .invset-paper-scroll { position: static; } }
 @media (max-width: 620px) { .invset-countries, .invset-layout { padding-left: 14px; padding-right: 14px; } }
+
+/* Admin → Agreement Templates (shares the Invoice Settings frame). */
+.agrset-layout { grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); }
+.agrset-add { border-style: dashed; justify-content: center; }
+.agrset-sec { border: 1px solid var(--color-border); border-radius: 8px; margin-bottom: 8px; background: var(--color-surface-alt); }
+.agrset-sec.open { border-color: var(--color-gold); }
+.agrset-sec-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: none; color: var(--color-text); text-align: left; cursor: pointer; }
+.agrset-sec-head b { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agrset-num { font-size: 11px; font-weight: 700; color: var(--color-muted); }
+.agrset-tag { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: var(--color-neutral-bg); color: var(--color-text-secondary); }
+.agrset-tag.edit { background: var(--color-gold-soft); color: var(--color-gold); }
+.agrset-sec-body { padding: 4px 12px 12px; border-top: 1px solid var(--color-border); }
+.agrset-sec-body .field { margin-top: 10px; }
+.agrset-sec-foot { display: flex; gap: 14px; justify-content: flex-end; margin-top: 10px; }
+.agrset-sec-foot .invset-link:disabled { opacity: 0.4; cursor: default; }
+.agrset-add-row { display: grid; gap: 8px; margin-top: 10px; }
+.agrset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.agrset-chip { padding: 4px 9px; border: 1px solid var(--color-border-strong); border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--color-gold); background: var(--color-surface-alt); }
+/* The sample agreement is always on white paper, in both themes. */
+.agrset-paper { width: 680px; min-height: 760px; margin: 0 auto; padding: 40px 44px; background: #fff; color: #1b1b1f; border: 1px solid var(--color-border); border-radius: 6px; font-family: Georgia, "Times New Roman", serif; font-size: 13px; line-height: 1.55; }
+.agrset-eyebrow { font-family: inherit; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #8b6a23; font-weight: 700; }
+.agrset-paper h3 { margin: 8px 0 2px; font-size: 24px; color: #1b1b1f; }
+.agrset-camp { color: #55555c; margin-bottom: 18px; }
+.agrset-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-bottom: 22px; border-top: 1px solid #e6e6ea; border-bottom: 1px solid #e6e6ea; }
+.agrset-meta div { padding: 10px 10px 10px 0; font-size: 12px; }
+.agrset-meta span { display: block; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #85858c; font-weight: 700; margin-bottom: 3px; }
+.agrset-p-sec { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid #eeeef1; }
+.agrset-p-num { font-weight: 700; color: #8b6a23; }
+.agrset-p-sec h4 { margin: 0 0 4px; font-size: 14px; color: #1b1b1f; }
+.agrset-p-sec p { margin: 0; white-space: pre-line; color: #33333a; }
+.agrset-p-sec em { color: #85858c; }
+.agrset-foot { margin-top: 16px; font-size: 11.5px; color: #85858c; }
+@media (max-width: 1100px) { .agrset-layout { grid-template-columns: minmax(0, 1fr); } }
