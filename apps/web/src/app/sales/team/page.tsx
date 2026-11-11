@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { SalesTeamBoard } from "@/components/sales/team/SalesTeamBoard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { countryName } from "@/lib/geo-regions";
+import { isTeamSale } from "@brandgills/shared";
 import type { AgentStatus, TeamAgent, TeamSponsor } from "@/components/sales/team/team-types";
 
 // §4.22 "Sales Team Leaders — monitor team sales, targets, performance".
@@ -83,7 +84,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
         dateLabel: fmtDate(x.created_at),
         status: x.status,
       })),
-      earnedFrom: ctx.sales.filter((s) => s.level > 0 && s.earned_from_id === t.id && isLive(s)).reduce((a, b) => a + Number(b.commission_amount), 0),
+      earnedFrom: ctx.sales.filter((s) => isTeamSale(s) && s.earned_from_id === t.id && isLive(s)).reduce((a, b) => a + Number(b.commission_amount), 0),
       loginSentLabel: details?.login_sent_at ? fmtDate(details.login_sent_at) : null,
     };
   });

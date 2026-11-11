@@ -10,6 +10,9 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import { SalesTargetFields } from "@/components/admin/SalesTargetFields";
 import { countryName } from "@/lib/geo-regions";
+import { Icon } from "@/components/icons/Icon";
+import { FranchiseRoleFields } from "@/components/admin/FranchiseRoleFields";
+import { franchiseFormData } from "@/lib/franchise";
 import { salesActivityFor } from "@/lib/sales-activity";
 
 export default async function EditSalesMemberPage({ params }: { params: Promise<{ id: string }> }) {
@@ -18,7 +21,7 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
   const supabase = await createClient();
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
-  const [settings, { data: members }, { data: target }] = await Promise.all([
+  const [settings, { data: members }, { data: target }, franchise] = await Promise.all([
     getPlatformSettings(),
     supabase
       .from("profiles")
@@ -26,7 +29,9 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
       .eq("account_type", "sales")
       .order("created_at"),
     supabase.from("sales_targets").select("target_amount, note, banner_url").eq("sales_id", id).eq("period_start", monthStart).maybeSingle(),
+    franchiseFormData(),
   ]);
+  const role = franchise.holders.find((h) => h.profileId === id);
   const all = members ?? [];
   const m = all.find((x) => x.id === id);
   if (!m) notFound();
@@ -66,10 +71,20 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
             <LocationSelect name="location" id="sm-loc" required defaultValue={locationText} defaultCountry={m.country} />
           </div>
         </FormSection>
+        <FormSection title="Role" hint="A Franchise Partner also earns a % on every sale by the other sales members in their state or country. Their own commission below stays as it is.">
+          {franchise.missing ? (
+            <div className="alert-banner" style={{ margin: 0 }}>
+              <Icon name="info" size={14} />
+              <span>Run migration 0080_franchise_partners.sql in Supabase to use Franchise Partner roles.</span>
+            </div>
+          ) : (
+            <FranchiseRoleFields selfId={m.id} role={role?.kind ?? null} country={role?.country} state={role?.state} pct={role?.pct} holders={franchise.holders} members={franchise.members} />
+          )}
+        </FormSection>
         <FormSection title="Commission & target">
           <div className="adm-fields-2">
             <div className="field">
-              <label htmlFor="commission_pct">Commission %</label>
+              <label htmlFor="commission_pct">Own commission %</label>
               <input
                 id="commission_pct"
                 name="commission_pct"
@@ -80,7 +95,7 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
                 defaultValue={m.sales_commission_pct ?? ""}
                 placeholder={`${settings.sales.default_commission_pct}% (default)`}
               />
-              <div className="hint">Blank = the default rate from Commission rules.</div>
+              <div className="hint">On their own sales, as today. Blank = the default rate from Commission rules.</div>
             </div>
             <div className="field">
               <label htmlFor="target">

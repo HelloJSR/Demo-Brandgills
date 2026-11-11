@@ -1,5 +1,5 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext, isLive, salesSummary } from "@/lib/sales-portal";
+import { countsForTarget, getSalesContext, isLive, salesSummary } from "@/lib/sales-portal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
@@ -15,9 +15,9 @@ export default async function SalesTargetsPage() {
   const s = salesSummary(ctx);
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
 
-  // Achievement per month = own confirmed direct sales in that month.
+  // Achievement per month = own confirmed direct sales in that month (plus, for a Franchise Partner, the other sales in their area).
   const achieved = (period: string) =>
-    ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.created_at.slice(0, 7) === period.slice(0, 7)).reduce((a, b) => a + Number(b.sale_amount), 0);
+    ctx.sales.filter((x) => countsForTarget(x) && isLive(x) && x.created_at.slice(0, 7) === period.slice(0, 7)).reduce((a, b) => a + Number(b.sale_amount), 0);
   const rows = ctx.targets.map((t) => ({ ...t, achieved: achieved(t.period) }));
   const pctOf = (r: { amount: number; achieved: number }) => (r.amount ? Math.round((r.achieved / r.amount) * 100) : 0);
   const isCurrent = (period: string) => period.slice(0, 7) === new Date().toISOString().slice(0, 7);
@@ -25,14 +25,17 @@ export default async function SalesTargetsPage() {
   const hit = rows.filter((r) => r.amount > 0 && r.achieved >= r.amount).length;
   const now = new Date();
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-  const perDay = s.target && s.target > s.monthRevenue ? (s.target - s.monthRevenue) / Math.max(1, daysLeft) : 0;
+  const perDay = s.target && s.target > s.targetAchieved ? (s.target - s.targetAchieved) / Math.max(1, daysLeft) : 0;
 
   return (
     <div>
-      <PageHeader title="Targets" sub="Monthly sales targets set by the admin, and how you're tracking against them." />
+      <PageHeader
+        title="Targets"
+        sub={ctx.franchise ? "Monthly targets set by the admin. As a Franchise Partner, every sale in your area counts toward yours." : "Monthly sales targets set by the admin, and how you're tracking against them."}
+      />
       <div className="grid grid-4 mb-16">
         <MetricCard label="This month's target" value={s.target ? money(s.target) : "Not set"} icon="target" />
-        <MetricCard label="Achieved so far" value={money(s.monthRevenue)} icon="trendUp" note={s.targetPct != null ? `${s.targetPct}% of target` : undefined} />
+        <MetricCard label="Achieved so far" value={money(s.targetAchieved)} icon="trendUp" note={s.targetPct != null ? `${s.targetPct}% of target` : undefined} />
         <MetricCard label="Needed per day" value={s.target ? (perDay > 0 ? money(perDay) : "Target reached") : "—"} icon="clock" note={`${daysLeft} day${daysLeft === 1 ? "" : "s"} left this month`} />
         <MetricCard label="Targets hit" value={`${hit} / ${rows.length}`} icon="checkCircle" />
       </div>
@@ -44,7 +47,7 @@ export default async function SalesTargetsPage() {
           <div className="adm-panel mb-16 st-offer">
             {current.banner && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="st-offer-banner" src={current.banner} alt="Offer for completing this month's target" />
+              <img className="st-offer-banner" src={current.banner} alt="Reward for reaching this month's target" />
             )}
             {current.note && (
               <div className="st-offer-note">
@@ -62,7 +65,7 @@ export default async function SalesTargetsPage() {
             <div>
               <h3>This month</h3>
               <p>
-                {money(s.monthRevenue)} of {money(s.target)}
+                {money(s.targetAchieved)} of {money(s.target)}
               </p>
             </div>
             <b className="sp-big-pct">{s.targetPct}%</b>
@@ -96,7 +99,7 @@ export default async function SalesTargetsPage() {
             { label: "Result", render: (r) => <ResultBadge pct={pctOf(r)} current={isCurrent(r.period)} /> },
           ]}
           drawer={(r) => {
-            const monthSales = ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.created_at.slice(0, 7) === r.period.slice(0, 7));
+            const monthSales = ctx.sales.filter((x) => countsForTarget(x) && isLive(x) && x.created_at.slice(0, 7) === r.period.slice(0, 7));
             return {
               title: monthLabel(r.period),
               sub: <ResultBadge pct={pctOf(r)} current={isCurrent(r.period)} />,

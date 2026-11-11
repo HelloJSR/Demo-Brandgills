@@ -11,12 +11,13 @@ import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
 import { recordSaleWithOverrides, wouldCreateSponsorLoop } from "@/lib/sales-commission";
-import { REFERRAL_ITEM_TYPES, type ReferralItemType } from "@brandgills/shared";
+import { FRANCHISE_LABEL, REFERRAL_ITEM_TYPES, adminCanAccess, type ReferralItemType } from "@brandgills/shared";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fmtAdmin, fromAdmin } from "@/lib/format";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { isMobileTaken, mobileDigits } from "@/lib/mobile";
 import { STATES_BY_COUNTRY, parseLocation } from "@/lib/geo-regions";
+import { franchiseArea, franchiseTitle, parseFranchiseForm, saveFranchiseRole, type FranchiseInput } from "@/lib/franchise";
 
 // ---------------------------------------------------------------------------
 // A sales member's location (country and state are required) and their monthly
@@ -76,6 +77,80 @@ async function saveTarget(
   return error ? { error: error.message.includes("note") || error.message.includes("banner_url") ? "Targets need migration 0077 (note and banner) in Supabase." : error.message } : null;
 }
 
+// ---------------------------------------------------------------------------
+// The Role section: State / Country Franchise Partner (lib/franchise.ts).
+// ---------------------------------------------------------------------------
+const FRANCHISE_PATHS = ["/admin/users/state-partners", "/admin/users/country-partners", "/admin/users/sales"];
+
+/** Saves a member's franchise role, logs it, and tells the people it affects. Returns an error message or null. */
+async function applyFranchiseRole(adminId: string, userId: string, input: FranchiseInput): Promise<string | null> {
+  const result = await saveFranchiseRole(userId, input, adminId);
+  if ("error" in result) return result.error;
+  const { before, replaced } = result;
+  const after = input.kind ? { kind: input.kind, country: input.country, state: input.state, commission_pct: input.pct } : null;
+  const same = before && after && before.kind === after.kind && before.country === after.country && (before.state ?? null) === after.state && Number(before.commission_pct) === after.commission_pct;
+  if (same || (!before && !after)) return null;
+
+  await logAdminAction(adminId, after ? "sales.franchise_set" : "sales.franchise_remove", {
+    targetUserId: userId,
+    entityType: "franchise_partner",
+    entityId: userId,
+    metadata: { before: before ? { kind: before.kind, country: before.country, state: before.state, pct: Number(before.commission_pct) } : null, after, replaced: replaced?.profile_id ?? null },
+  });
+  if (after) {
+    await notifyUser(userId, {
+      category: "account",
+      title: `You're now the ${franchiseTitle(after)}`,
+      sub: `You earn ${after.commission_pct}% on every sale by the sales members in ${franchiseArea(after)} — on top of your own commission.`,
+      link: "/sales/commissions",
+    });
+  } else if (before) {
+    await notifyUser(userId, { category: "account", title: "Franchise role removed", sub: `You're no longer the ${franchiseTitle(before)}. Your own commission is unchanged.`, link: "/sales/dashboard" });
+  }
+  if (replaced) {
+    await logAdminAction(adminId, "sales.franchise_remove", { targetUserId: replaced.profile_id, entityType: "franchise_partner", entityId: replaced.profile_id, notes: "Area moved to another member", metadata: { before: { kind: replaced.kind, country: replaced.country, state: replaced.state, pct: Number(replaced.commission_pct) }, to: userId } });
+    await notifyUser(replaced.profile_id, { category: "account", title: "Franchise role moved", sub: `${franchiseArea(replaced)} has a new ${FRANCHISE_LABEL[replaced.kind]}. Your own commission and earnings so far are unchanged.`, link: "/sales/dashboard" });
+  }
+  for (const p of FRANCHISE_PATHS) revalidatePath(p);
+  return null;
+}
+
+/** Franchise roles are commission, so only admins who can manage Sales (finance, super) change them. */
+const canManageFranchise = (admin: { admin_role?: string | null }) => adminCanAccess((admin.admin_role ?? null) as Parameters<typeof adminCanAccess>[0], "/admin/sales");
+
+/** Franchise Partners page → "Add": give an existing sales member a State or Country area. */
+export async function assignFranchisePartner(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  if (!canManageFranchise(admin)) return { error: "Only Finance admins can change franchise roles." };
+  const memberId = String(formData.get("member_id") ?? "");
+  if (!memberId) return { error: "Choose the sales member." };
+  const { data: member } = await createAdminClient().from("profiles").select("id, account_type").eq("id", memberId).maybeSingle();
+  if (!member || member.account_type !== "sales") return { error: "That isn't a sales team member." };
+  const input = parseFranchiseForm(formData);
+  if (!input || "error" in input) return { error: input?.error ?? "Choose the role." };
+  if (!input.kind) return { error: "Choose State or Country Franchise Partner." };
+  const targetRaw = String(formData.get("target") ?? "").trim();
+  const target = targetRaw === "" ? null : fromAdmin(Number(targetRaw));
+  if (target !== null && !(target >= 0)) return { error: "Target must be 0 or more." };
+  const error = await applyFranchiseRole(admin.id, memberId, input);
+  if (error) return { error };
+  // This month's target, with its reward image and notes (counts every sale in their area).
+  const targetError = await saveTarget(createAdminClient(), memberId, { target, formData });
+  if (targetError) return { error: `Role saved, but the target wasn't: ${targetError.error}` };
+  revalidatePath("/admin/sales");
+  // From the drawer on the Franchise Partners page: stay there (it closes the drawer itself).
+  if (formData.get("stay") === "1") return { success: `Saved — ${FRANCHISE_LABEL[input.kind]} for ${franchiseArea(input)}.` };
+  redirect(`/admin/users/${input.kind}-partners?saved=1`);
+}
+
+/** Takes away a member's franchise role. They stay a sales member with their own commission. */
+export async function removeFranchiseRole(userId: string, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  if (!canManageFranchise(admin)) return { error: "Only Finance admins can change franchise roles." };
+  const error = await applyFranchiseRole(admin.id, userId, { kind: null });
+  return error ? { error } : { success: "Franchise role removed — they're a sales member with their own commission." };
+}
+
 // Sales team administration (§4.22): members + their sponsor (upline),
 // referral codes, commission rules, targets, and the approve → pay
 // commission workflow. Team (multi-level) overrides: lib/sales-commission.ts.
@@ -117,6 +192,8 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
   // Money is entered in the admin currency (AED); stored in INR.
   const target = targetRaw === "" ? null : fromAdmin(Number(targetRaw));
   if (target !== null && !(target >= 0)) return { error: "Target must be 0 or more." };
+  const franchise = parseFranchiseForm(formData);
+  if (franchise && "error" in franchise) return { error: franchise.error };
 
   const service = createAdminClient();
   const { data: member } = await service.from("profiles").select("id, account_type, referral_code, referred_by, metadata, username, full_name").eq("id", userId).single();
@@ -161,6 +238,10 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
 
   const targetError = await saveTarget(service, userId, { target, formData });
   if (targetError) return { error: targetError.error };
+  if (franchise) {
+    const franchiseError = await applyFranchiseRole(admin.id, userId, franchise);
+    if (franchiseError) return { error: `Saved, except the role: ${franchiseError}` };
+  }
 
   await logAdminAction(admin.id, "sales.member_update", {
     targetUserId: userId,
@@ -207,6 +288,8 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   if (target !== null && !(target >= 0)) return { error: "Target must be 0 or more." };
   const sponsor = await resolveSponsor(formData);
   if ("error" in sponsor) return { error: sponsor.error };
+  const franchise = parseFranchiseForm(formData);
+  if (franchise && "error" in franchise) return { error: franchise.error };
   // Optional: set a temporary password here instead of e-mailing an invite
   // (e.g. testing on localhost, or no e-mail access). They can change it
   // later from Profile & Payouts.
@@ -250,6 +333,10 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
 
   const targetError = await saveTarget(service, userId, { target, formData });
   if (targetError) return { error: `Member added, but the target wasn't saved: ${targetError.error}` };
+  if (franchise?.kind) {
+    const franchiseError = await applyFranchiseRole(admin.id, userId, franchise);
+    if (franchiseError) return { error: `Member added, but the franchise role wasn't saved: ${franchiseError}` };
+  }
 
   if (sponsor.id) {
     await notifyUser(sponsor.id, {
@@ -386,7 +473,7 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
   revalidatePath("/admin/sales");
   revalidatePath("/admin/sales/tree");
   revalidatePath("/admin/sales/referrals");
-  return { success: `${rule.title}.${voided ? ` ${voided} Team Sales commission${voided === 1 ? "" : "s"} also ${status}.` : ""}` };
+  return { success: `${rule.title}.${voided ? ` ${voided} Team Sales / franchise commission${voided === 1 ? "" : "s"} also ${status}.` : ""}` };
 }
 
 // -----------------------------------------------------------------------

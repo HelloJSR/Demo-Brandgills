@@ -13,9 +13,13 @@ import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { SalesStatusToggle } from "@/components/admin/SalesStatusToggle";
 import { DrawerRow, DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { fmtDate, fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
-import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
+import { fmtDate } from "@/lib/format";
+import { REFERRAL_STATUSES, isTeamSale, saleKindLabel, type FranchiseKind, type ReferralSale } from "@brandgills/shared";
+import { franchiseTitle, listFranchisePartners } from "@/lib/franchise";
 import { resendSalesInvite, setReferralStatus } from "./actions";
+import { getAdminMoney } from "@/lib/admin/money";
+import { getLocationScope } from "@/lib/admin/location";
+import { idsInScope } from "@/lib/admin/geo-scope";
 
 export type Search = { tab?: string; status?: string; sales?: string; q?: string; from?: string; to?: string; range?: string; page?: string; add?: string; added?: string };
 
@@ -60,6 +64,7 @@ interface MemberRow {
 }
 
 export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: Search }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } = await getAdminMoney();
   const page = pageFrom(params.page);
   const supabase = await createClient();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString().slice(0, 10);
@@ -87,20 +92,28 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
   const { fromIso, toIso } = dateRange(params.from, params.to);
   if (fromIso) salesQuery = salesQuery.gte("created_at", fromIso);
   if (toIso) salesQuery = salesQuery.lte("created_at", toIso);
+  // The top-bar location: a sale belongs to its customer's place, a member to their own place or to where they sold.
+  const placeIds = await idsInScope(await getLocationScope());
+  const inPlace = placeIds ? new Set(placeIds) : null;
+  if (placeIds) salesQuery = salesQuery.in("customer_id", placeIds);
 
-  const [settings, { data: members }, { data: allSales }, { data: referred }, { data: targets }, { data: sales, count }] = await Promise.all([
+  const [settings, { data: members }, { data: allSales }, { data: referred }, { data: targets }, { data: sales, count }, franchise] = await Promise.all([
     getPlatformSettings(),
     supabase.from("profiles").select("*").eq("account_type", "sales").order("created_at"),
-    supabase.from("referral_sales").select("sales_id, status, sale_amount, commission_amount, level, created_at").limit(10000),
+    supabase.from("referral_sales").select("*").limit(10000),
     // Customers (creators/brands) who signed up through a member's link.
-    supabase.from("profiles").select("referred_by").not("referred_by", "is", null).neq("account_type", "sales").limit(10000),
+    supabase.from("profiles").select("id, referred_by").not("referred_by", "is", null).neq("account_type", "sales").limit(10000),
     supabase.from("sales_targets").select("sales_id, target_amount").eq("period_start", monthStart),
     salesQuery,
+    listFranchisePartners(),
   ]);
+  const franchiseOf = new Map(franchise.rows.map((p) => [p.profile_id, p]));
 
-  const memberRows = (members ?? []) as MemberRow[];
+  const placeSales = ((allSales ?? []) as { sales_id: string; customer_id: string | null }[]).filter((s) => !inPlace || (!!s.customer_id && inPlace.has(s.customer_id)));
+  const soldHere = new Set(placeSales.map((s) => s.sales_id));
+  const memberRows = ((members ?? []) as MemberRow[]).filter((m) => !inPlace || inPlace.has(m.id) || soldHere.has(m.id));
   const authInfo = await getAuthInfoMap(memberRows.map((m) => m.id));
-  const saleStats = (allSales ?? []) as { sales_id: string; status: string; sale_amount: number; commission_amount: number; level: number; created_at: string }[];
+  const saleStats = placeSales as unknown as { sales_id: string; status: string; sale_amount: number; commission_amount: number; level: number; franchise_kind?: FranchiseKind | null; created_at: string }[];
   const memberById = new Map(memberRows.map((m) => [m.id, m]));
   const childrenOf = memberRows.reduce<Map<string | null, MemberRow[]>>((acc, m) => {
     const parent = m.referred_by && memberById.has(m.referred_by) ? m.referred_by : null;
@@ -108,7 +121,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
     return acc;
   }, new Map());
   const teamSize = (id: string): number => (childrenOf.get(id) ?? []).reduce((s, c) => s + 1 + teamSize(c.id), 0);
-  const referredCount = ((referred ?? []) as { referred_by: string }[]).reduce<Record<string, number>>((acc, r) => {
+  const referredCount = ((referred ?? []) as { id: string; referred_by: string }[]).filter((r) => !inPlace || inPlace.has(r.id)).reduce<Record<string, number>>((acc, r) => {
     acc[r.referred_by] = (acc[r.referred_by] ?? 0) + 1;
     return acc;
   }, {});
@@ -127,7 +140,8 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
       sales: ownSales.length,
       pending: sumBy(mine.filter((s) => s.status === "pending" || s.status === "approved"), "commission_amount"),
       paid: sumBy(mine.filter((s) => s.status === "paid"), "commission_amount"),
-      teamEarned: sumBy(mine.filter((s) => s.level > 0 && ["pending", "approved", "paid"].includes(s.status)), "commission_amount"),
+      teamEarned: sumBy(mine.filter((s) => isTeamSale(s) && ["pending", "approved", "paid"].includes(s.status)), "commission_amount"),
+      franchiseEarned: sumBy(mine.filter((s) => !!s.franchise_kind && ["pending", "approved", "paid"].includes(s.status)), "commission_amount"),
       monthRevenue: sumBy(monthSales, "sale_amount"),
     };
   };
@@ -317,6 +331,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
               <tbody>
                 {memberRows.map((m) => {
                   const st = perMember(m.id);
+                  const fr = franchiseOf.get(m.id);
                   const target = targetBy.get(m.id);
                   const auth = authInfo.get(m.id);
                   const invitePending = !!auth && !auth.confirmed;
@@ -370,6 +385,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                               items={[
                                 { label: "Own sales", value: String(st.sales) },
                                 { label: "Earned from team", value: fmtAdmin(st.teamEarned) },
+                                ...(fr ? [{ label: "Franchise commission", value: `${fmtAdmin(st.franchiseEarned)} (${fr.commission_pct}% · ${franchiseTitle(fr)})` }] : []),
                                 { label: "Commission due", value: fmtAdmin(st.pending) },
                                 { label: "Commission paid", value: fmtAdmin(st.paid) },
                                 { label: "This month", value: fmtAdmin(st.monthRevenue) },
@@ -420,6 +436,11 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                               {displayName(m)}
                             </Link>
                             <small>{auth?.email ?? "—"}</small>
+                            {fr && (
+                              <span className="fr-badge" title={`${fr.commission_pct}% on every sale in the area`}>
+                                <Icon name={fr.kind === "state" ? "flag" : "globe"} size={11} /> {franchiseTitle(fr)}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -550,7 +571,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                 render: (s) =>
                   s.level > 0 ? (
                     <span title={s.earned_from_id ? `Sold by ${displayName(people.get(s.earned_from_id))}` : undefined}>
-                      <StatusBadge tone="gold">Team L{s.level}</StatusBadge>
+                      <StatusBadge tone="gold">{saleKindLabel(s)}</StatusBadge>
                     </span>
                   ) : (
                     <StatusBadge tone="info">Direct</StatusBadge>
@@ -582,7 +603,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
               sub: (
                 <>
                   <StatusBadge tone={REFERRAL_TONE[s.status]}>{humanize(s.status)}</StatusBadge>
-                  {s.level > 0 ? <StatusBadge tone="gold">Team L{s.level}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>}
+                  {s.level > 0 ? <StatusBadge tone="gold">{saleKindLabel(s)}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>}
                 </>
               ),
               body: (
@@ -592,7 +613,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                       items={[
                         { label: "Reference ID", value: saleRef(s) },
                         { label: "Sales member", value: displayName(people.get(s.sales_id)) },
-                        { label: "Sold by (for Team Sales)", value: s.earned_from_id ? displayName(people.get(s.earned_from_id)) : null },
+                        { label: s.franchise_kind ? "Sold by (in their area)" : "Sold by (for Team Sales)", value: s.earned_from_id ? displayName(people.get(s.earned_from_id)) : null },
                         { label: "Customer", value: s.customer_id ? displayName(people.get(s.customer_id)) : s.customer_name || "—" },
                         { label: "Website", value: s.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
                         { label: "Product type", value: humanize(s.item_type) },

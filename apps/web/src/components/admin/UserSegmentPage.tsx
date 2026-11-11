@@ -11,8 +11,10 @@ import { City, State } from "country-state-city";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
-import { fmtAdmin, fmtDate, fmtNumber, initialsOf, nowMs, toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { fmtDate, fmtNumber, initialsOf, nowMs } from "@/lib/format";
 import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgills/shared";
+import { franchiseTitle, listFranchisePartners, type FranchisePartner } from "@/lib/franchise";
+import { getAdminMoney } from "@/lib/admin/money";
 
 // Admin → All Users → Creators / Brands & Agencies / Sales. One page per side
 // of the platform: segment KPIs, status chips, search and a table with the
@@ -102,6 +104,7 @@ function Avatar({ name, url, square }: { name: string; url?: string | null; squa
 }
 
 export async function UserSegmentPage({ segment, searchParams }: { segment: UserSegment; searchParams: Promise<Search> }) {
+  const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE, moneyIcon } = await getAdminMoney();
   const params = await searchParams;
   const meta = META[segment];
   const page = pageFrom(params.page);
@@ -211,6 +214,8 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
   const nicheById = new Map<string, { categories: string[]; location: string | null }>();
   const campaignsById = new Map<string, number>();
   const salesById = new Map<string, { sales: number; amount: number; commission: number; customers: number }>();
+  // Sales members who are also a State / Country Franchise Partner.
+  const franchiseById = new Map<string, FranchisePartner>(segment === "sales" ? (await listFranchisePartners()).rows.map((p) => [p.profile_id, p]) : []);
 
   if (segment === "creators") {
     const [{ count: verified }, { data: cps }, { data: socials }] = await Promise.all([
@@ -239,7 +244,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
       supabase.from("referral_sales").select("commission_amount, status").in("status", ["approved", "paid"]).limit(10000),
     ]);
     const earned = ((allSales ?? []) as { commission_amount: number }[]).reduce((n, s) => n + Number(s.commission_amount ?? 0), 0);
-    extraKpi = { label: "Commission earned", value: fmtAdmin(earned), icon: "dirham", href: "/admin/sales" };
+    extraKpi = { label: "Commission earned", value: fmtAdmin(earned), icon: moneyIcon, href: "/admin/sales" };
     for (const s of (sales ?? []) as { sales_id: string; sale_amount: number; commission_amount: number; status: string }[]) {
       const e = salesById.get(s.sales_id) ?? { sales: 0, amount: 0, commission: 0, customers: 0 };
       if (s.status !== "rejected" && s.status !== "cancelled") {
@@ -405,6 +410,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                   )}
                   {segment === "sales" && (
                     <>
+                      <th>Role</th>
                       <th>Referral code</th>
                       <th className="num">Customers</th>
                       <th className="num">Sales</th>
@@ -475,6 +481,15 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
 
                       {segment === "sales" && (
                         <>
+                          <td>
+                            {franchiseById.get(r.id) ? (
+                              <span className="fr-badge">
+                                <Icon name={franchiseById.get(r.id)?.kind === "state" ? "flag" : "globe"} size={11} /> {franchiseTitle(franchiseById.get(r.id) as FranchisePartner)}
+                              </span>
+                            ) : (
+                              <span className="aus-muted">Sales member</span>
+                            )}
+                          </td>
                           <td>{r.referral_code ? <code className="aus-code">{r.referral_code}</code> : <span className="aus-muted">—</span>}</td>
                           <td className="num">
                             <b>{s?.customers ?? 0}</b>

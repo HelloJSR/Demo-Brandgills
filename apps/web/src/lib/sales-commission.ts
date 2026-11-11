@@ -2,7 +2,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { notifyUser } from "@/lib/admin/notify";
 import { fmtForProfile } from "@/lib/profile-currency";
-import type { ReferralItemType } from "@brandgills/shared";
+import { franchiseEarnersFor } from "@/lib/franchise";
+import { countryName } from "@/lib/geo-regions";
+import type { FranchiseKind, ReferralItemType } from "@brandgills/shared";
 
 // Multi-level Sales Team commission (admin-configured):
 //   level 0 — the member who made the sale earns their direct %
@@ -13,6 +15,8 @@ import type { ReferralItemType } from "@brandgills/shared";
 // sells: D gets direct, C gets L1, B gets L2 and A gets nothing.
 // Rows start "pending" and go through approve → paid, except sales paid
 // through a verified online payment, which start "approved".
+// Franchise Partners (lib/franchise.ts) of the seller's state and country
+// also earn their % of the sale: rows with franchise_kind set, level 1.
 
 export interface SaleInput {
   salesId: string;
@@ -37,6 +41,7 @@ export interface RecordedSale {
   saleId?: string;
   directCommission?: number;
   overrides: { salesId: string; level: number; amount: number }[];
+  franchise?: { salesId: string; kind: FranchiseKind; amount: number }[];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -47,7 +52,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
 
   const { data: seller } = await service
     .from("profiles")
-    .select("id, account_type, full_name, business_name, sales_commission_pct, referred_by")
+    .select("id, account_type, full_name, business_name, sales_commission_pct, referred_by, country, metadata")
     .eq("id", input.salesId)
     .maybeSingle();
   if (!seller || seller.account_type !== "sales") return { error: "Not a sales team member.", overrides: [] };
@@ -128,6 +133,38 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
     uplineId = upline.referred_by;
   }
 
+  // State / Country Franchise Partners of the seller's area earn their % too (on top of the above).
+  const franchise: RecordedSale["franchise"] = [];
+  for (const partner of await franchiseEarnersFor(seller)) {
+    const amount = round2((input.saleAmount * partner.commission_pct) / 100);
+    const where = partner.kind === "state" && partner.state ? partner.state : countryName(partner.country);
+    const { error: franchiseError } = await service.from("referral_sales").insert({
+      sales_id: partner.profile_id,
+      customer_id: input.customerId ?? null,
+      customer_name: input.customerName ?? null,
+      source: input.source,
+      item_type: input.itemType,
+      item_label: `${input.itemLabel} — ${partner.kind === "state" ? "State" : "Country"} Franchise (${where}, sold by ${sellerName})`,
+      sale_amount: input.saleAmount,
+      commission_pct: partner.commission_pct,
+      commission_amount: amount,
+      level: 1,
+      franchise_kind: partner.kind,
+      ...initial,
+      source_sale_id: base.id,
+      earned_from_id: seller.id,
+      created_by: input.createdBy ?? null,
+    });
+    if (franchiseError) continue;
+    franchise.push({ salesId: partner.profile_id, kind: partner.kind, amount });
+    await notifyUser(partner.profile_id, {
+      category: "payment",
+      title: `Franchise commission earned (${where})`,
+      sub: `${sellerName} made a sale — ${await fmtForProfile(partner.profile_id, amount)} ${stateText}.`,
+      link: "/sales/commissions",
+    });
+  }
+
   await notifyUser(seller.id, {
     category: "payment",
     title: "New sale recorded",
@@ -135,7 +172,7 @@ export async function recordSaleWithOverrides(input: SaleInput): Promise<Recorde
     link: "/sales/dashboard",
   });
 
-  return { saleId: base.id, directCommission, overrides };
+  return { saleId: base.id, directCommission, overrides, franchise };
 }
 
 /** True if making `sponsorId` the sponsor of `memberId` would create a loop. */

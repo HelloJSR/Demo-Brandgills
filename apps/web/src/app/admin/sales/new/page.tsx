@@ -9,12 +9,16 @@ import { addSalesMember } from "../actions";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import { SalesTargetFields } from "@/components/admin/SalesTargetFields";
+import { FranchiseRoleFields } from "@/components/admin/FranchiseRoleFields";
+import { franchiseFormData } from "@/lib/franchise";
 
-export default async function AddSalesMemberPage() {
+export default async function AddSalesMemberPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+  const { role } = await searchParams;
   const supabase = await createClient();
-  const [settings, { data: members }] = await Promise.all([
+  const [settings, { data: members }, franchise] = await Promise.all([
     getPlatformSettings(),
     supabase.from("profiles").select("id, full_name, business_name, username, referral_code").eq("account_type", "sales").order("created_at"),
+    franchiseFormData(),
   ]);
 
   return (
@@ -75,11 +79,22 @@ export default async function AddSalesMemberPage() {
             </div>
           </div>
         </FormSection>
+        <FormSection title="Role" hint="A Franchise Partner also earns a % on every sale by the other sales members in their state or country. Their own commission below stays as it is.">
+          {franchise.missing ? (
+            <div className="alert-banner" style={{ margin: 0 }}>
+              <Icon name="info" size={14} />
+              <span>Run migration 0080_franchise_partners.sql in Supabase to use Franchise Partner roles.</span>
+            </div>
+          ) : (
+            <FranchiseRoleFields role={role === "state" || role === "country" ? role : null} holders={franchise.holders} members={franchise.members} />
+          )}
+        </FormSection>
         <FormSection title="Commission & target">
           <div className="adm-fields-2">
             <div className="field">
-              <label htmlFor="commission_pct">Commission %</label>
+              <label htmlFor="commission_pct">Own commission %</label>
               <input id="commission_pct" name="commission_pct" type="number" min="0" max="100" step="0.1" placeholder={`${settings.sales.default_commission_pct} (default)`} />
+              <div className="hint">On their own sales — the same as for every sales member.</div>
             </div>
             <div className="field">
               <label htmlFor="target">Monthly target ({ADMIN_CURRENCY_CODE})</label>

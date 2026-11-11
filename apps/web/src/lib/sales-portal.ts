@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { BUSINESS_TYPE_LABEL, businessTypeOf, type Profile, type ReferralSale } from "@brandgills/shared";
+import { BUSINESS_TYPE_LABEL, businessTypeOf, isFranchiseSale, isTeamSale, type FranchiseKind, type Profile, type ReferralSale } from "@brandgills/shared";
 
 // Sales portal data (§4.22). The member's own sales/targets are read with
 // their session (RLS: owner reads own). Their downline, the customers who
@@ -91,6 +91,8 @@ export function commissionStatusLabel(status: string): string {
 
 const LIVE = ["pending", "approved", "paid"];
 export const isLive = (s: { status: string }) => LIVE.includes(s.status);
+/** A target counts the member's own sales — and, for a Franchise Partner, the other sales in their area. */
+export const countsForTarget = (s: Pick<ReferralSale, "level" | "franchise_kind">) => s.level === 0 || isFranchiseSale(s);
 export const monthStartIso = () => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString().slice(0, 10);
 
 async function origin(): Promise<string> {
@@ -103,13 +105,15 @@ export const getSalesContext = cache(async (me: Profile) => {
   const supabase = await createClient();
   const admin = createAdminClient();
 
-  const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base, settings] = await Promise.all([
+  const [{ data: sales }, { data: targets }, { data: members }, { data: customerRows }, base, settings, { data: franchiseRow }] = await Promise.all([
     supabase.from("referral_sales").select("*").eq("sales_id", me.id).order("created_at", { ascending: false }).limit(5000),
     supabase.from("sales_targets").select("period_start, target_amount, note, banner_url").eq("sales_id", me.id).order("period_start", { ascending: false }).limit(24),
     admin.from("profiles").select("id, full_name, business_name, username, status, referral_code, referred_by, created_at, mobile, sales_commission_pct").eq("account_type", "sales").limit(5000),
     admin.from("profiles").select("id, full_name, business_name, username, account_type, status, created_at, membership_plan, metadata, country").eq("referred_by", me.id).neq("account_type", "sales").order("created_at", { ascending: false }).limit(5000),
     origin(),
     getPlatformSettings(),
+    // Their State / Country Franchise Partner role (migration 0080; a missing table just means none).
+    supabase.from("franchise_partners").select("kind, country, state, commission_pct").eq("profile_id", me.id).maybeSingle(),
   ]);
 
   // Downline: walk sponsor links down from the viewer.
@@ -135,7 +139,7 @@ export const getSalesContext = cache(async (me: Profile) => {
   // (their recruits, and their recruits' recruits), plus any other member the
   // viewer has already earned an override from.
   const overridePcts = settings.sales.override_pcts ?? [];
-  const earnedFrom = new Set(mySales.filter((s) => s.level > 0 && s.earned_from_id).map((s) => s.earned_from_id as string));
+  const earnedFrom = new Set(mySales.filter((s) => isTeamSale(s) && s.earned_from_id).map((s) => s.earned_from_id as string));
   const networkAgents = team.filter((t) => t.depth <= NETWORK_DEPTH || earnedFrom.has(t.id));
 
   const monthStart = monthStartIso();
@@ -204,7 +208,7 @@ export const getSalesContext = cache(async (me: Profile) => {
 
   const agentById = new Map(team.map((t) => [t.id, t]));
   const liveTeamSales = ((teamSales ?? []) as TeamSaleLite[]).filter(isLive);
-  const overrides = mySales.filter((s) => s.level > 0 && isLive(s));
+  const overrides = mySales.filter((s) => isTeamSale(s) && isLive(s));
   const networkCustomers: ReferredCustomer[] = ((networkRows ?? []) as CustomerRow[]).map((c) => {
     const agent = c.referred_by ? agentById.get(c.referred_by) : undefined;
     const bought = liveTeamSales.filter((s) => s.customer_id === c.id && s.sales_id === c.referred_by);
@@ -235,6 +239,7 @@ export const getSalesContext = cache(async (me: Profile) => {
     customers,
     networkCustomers,
     overridePcts,
+    franchise: franchiseRow ? { kind: franchiseRow.kind as FranchiseKind, country: franchiseRow.country as string, state: (franchiseRow.state as string | null) ?? null, pct: Number(franchiseRow.commission_pct) } : null,
   };
 });
 
@@ -280,6 +285,7 @@ export function salesSummary(ctx: SalesContext) {
   const monthStart = monthStartIso();
   const monthRevenue = sum(confirmed.filter((s) => s.created_at >= monthStart), "sale_amount");
   const target = ctx.targets.find((t) => t.period === monthStart)?.amount ?? null;
+  const targetAchieved = sum(ctx.sales.filter((s) => countsForTarget(s) && isLive(s) && s.created_at >= monthStart), "sale_amount");
   return {
     referrals: ctx.customers.length,
     leads: ctx.customers.length - buyers,
@@ -292,10 +298,13 @@ export function salesSummary(ctx: SalesContext) {
     approved: sum(by("approved"), "commission_amount"),
     paid: sum(by("paid"), "commission_amount"),
     rejected: sum(by("rejected"), "commission_amount"),
-    teamEarned: sum(ctx.sales.filter((s) => s.level > 0 && isLive(s)), "commission_amount"),
+    teamEarned: sum(ctx.sales.filter((s) => isTeamSale(s) && isLive(s)), "commission_amount"),
+    franchiseEarned: sum(ctx.sales.filter((s) => isFranchiseSale(s) && isLive(s)), "commission_amount"),
+    franchiseMonth: sum(ctx.sales.filter((s) => isFranchiseSale(s) && isLive(s) && s.created_at >= monthStart), "commission_amount"),
     monthRevenue,
     target,
-    targetPct: target ? Math.min(999, Math.round((monthRevenue / target) * 100)) : null,
+    targetAchieved,
+    targetPct: target ? Math.min(999, Math.round((targetAchieved / target) * 100)) : null,
   };
 }
 

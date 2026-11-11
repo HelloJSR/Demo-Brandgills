@@ -1633,8 +1633,21 @@ export interface ReferralSale {
   source_sale_id: string | null;
   /** For override rows: the downline member who made the sale. */
   earned_from_id: string | null;
+  /** Set on a Franchise Partner's commission (migration 0080); null for own and team commission. */
+  franchise_kind?: FranchiseKind | null;
   note: string | null;
   created_at: string;
   approved_at: string | null;
   paid_at: string | null;
 }
+
+/** State Franchise Partner (one state) or Country Franchise Partner (one country). */
+export type FranchiseKind = "state" | "country";
+export const FRANCHISE_LABEL: Record<FranchiseKind, string> = { state: "State Franchise Partner", country: "Country Franchise Partner" };
+/** A Franchise Partner's commission on someone else's sale in their area. */
+export const isFranchiseSale = (s: Pick<ReferralSale, "franchise_kind">) => !!s.franchise_kind;
+/** A sponsor's Team Sales override (level 1+, not franchise). */
+export const isTeamSale = (s: Pick<ReferralSale, "level" | "franchise_kind">) => s.level > 0 && !s.franchise_kind;
+/** "Direct", "Team L2" or "State franchise" — the short label for a commission row. */
+export const saleKindLabel = (s: Pick<ReferralSale, "level" | "franchise_kind">) =>
+  s.franchise_kind ? `${s.franchise_kind === "state" ? "State" : "Country"} franchise` : s.level > 0 ? `Team L${s.level}` : "Direct";

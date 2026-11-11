@@ -10,12 +10,18 @@ import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { PAGE_SIZE, humanize, pageFrom, dateRange } from "@/lib/admin/data";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
-import { REFERRAL_STATUSES, type ReferralSale } from "@brandgills/shared";
+import { REFERRAL_STATUSES, isFranchiseSale, isTeamSale, saleKindLabel, type ReferralSale } from "@brandgills/shared";
 import { getSalesPayoutOverview } from "@/lib/sales-payouts";
 import { SalesPayoutRequestCard } from "@/components/sales/SalesPayoutRequestCard";
 
 type Search = { status?: string; kind?: string; source?: string; from?: string; to?: string; range?: string; page?: string };
 const TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
+
+/** Direct / Team L1 / State franchise. */
+function kindBadge(r: ReferralSale, direct = "Direct") {
+  if (r.level === 0) return <StatusBadge tone="info">{direct}</StatusBadge>;
+  return <StatusBadge tone="gold">{saleKindLabel(r)}</StatusBadge>;
+}
 
 // Sales, referral, transaction and commission history (§4.22).
 export default async function SalesCommissionsPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -36,13 +42,14 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
   if (fromIso) list = list.filter((r) => r.created_at >= fromIso);
   if (toIso) list = list.filter((r) => r.created_at <= toIso);
   if (params.kind === "direct") list = list.filter((r) => r.level === 0);
-  if (params.kind === "team") list = list.filter((r) => r.level > 0);
+  if (params.kind === "team") list = list.filter(isTeamSale);
+  if (params.kind === "franchise") list = list.filter(isFranchiseSale);
   if (params.source === "platform" || params.source === "onsite") list = list.filter((r) => r.source === params.source);
   const rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div>
-      <PageHeader title="Sales & Commissions" sub="Every sale credited to you and every Team Sales commission, with where its commission is in the approve → pay flow." />
+      <PageHeader title="Sales & Commissions" sub={`Every sale credited to you and every Team Sales${ctx.franchise ? " and franchise" : ""} commission, with where its commission is in the approve → pay flow.`} />
       <SalesPayoutRequestCard
         availableLabel={money(payout.available)}
         feeLabel={payout.fee > 0 ? money(payout.fee) : null}
@@ -89,6 +96,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               options: [
                 { value: "direct", label: "My own sales" },
                 { value: "team", label: "Team Sales" },
+                ...(ctx.franchise || ctx.sales.some(isFranchiseSale) ? [{ value: "franchise", label: "Franchise commission" }] : []),
               ],
             },
             {
@@ -107,7 +115,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               rows={list.map((r) => [
                 fmtDate(r.created_at),
                 r.item_label,
-                r.level ? `Team L${r.level}` : "Direct",
+                saleKindLabel(r),
                 r.source === "onsite" ? "On-site" : "AI Platform",
                 r.customer_name ?? "",
                 money(Number(r.sale_amount)),
@@ -136,7 +144,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
                 </div>
               ),
             },
-            { label: "Type", render: (r) => (r.level ? <StatusBadge tone="gold">Team L{r.level}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>) },
+            { label: "Type", render: (r) => kindBadge(r) },
             { label: "Sale", render: (r) => money(Number(r.sale_amount)) },
             { label: "Commission", render: (r) => `${money(Number(r.commission_amount))} (${r.commission_pct}%)` },
             {
@@ -152,13 +160,13 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
           ]}
           drawer={(r) => {
             const source = r.source_sale_id ? ctx.sales.find((x) => x.id === r.source_sale_id) : null;
-            const soldBy = r.earned_from_id ? ctx.team.find((t) => t.id === r.earned_from_id)?.name ?? "A team member" : null;
+            const soldBy = r.earned_from_id ? ctx.team.find((t) => t.id === r.earned_from_id)?.name ?? (isFranchiseSale(r) ? "A sales member in your area" : "A team member") : null;
             return {
               title: r.item_label,
               sub: (
                 <>
                   <StatusBadge tone={TONE[r.status] ?? "neutral"}>{commissionStatusLabel(r.status)}</StatusBadge>
-                  {r.level ? <StatusBadge tone="gold">Team L{r.level}</StatusBadge> : <StatusBadge tone="info">Direct sale</StatusBadge>}
+                  {kindBadge(r, "Direct sale")}
                 </>
               ),
               body: (

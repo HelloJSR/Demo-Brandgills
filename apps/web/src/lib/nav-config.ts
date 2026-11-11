@@ -175,6 +175,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
             { id: "usersBrands", label: "Brands / Agencies", icon: "building", href: "/admin/users/brands" },
             { id: "usersCreators", label: "Creators", icon: "creators", href: "/admin/users/creators" },
             { id: "usersSales", label: "Sales", icon: "sales", href: "/admin/users/sales" },
+            { id: "usersStatePartners", label: "State Franchise Partners", icon: "flag", href: "/admin/users/state-partners" },
+            { id: "usersCountryPartners", label: "Country Franchise Partners", icon: "globe", href: "/admin/users/country-partners" },
           ],
         },
         { id: "approvals", label: "Brand Verification", icon: "checkCircle", href: "/admin/approvals" },

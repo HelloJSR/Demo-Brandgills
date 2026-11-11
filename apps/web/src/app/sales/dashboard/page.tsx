@@ -11,6 +11,7 @@ import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
+import { FRANCHISE_LABEL, isFranchiseSale, saleKindLabel } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { REPEAT_SALE_MARKERS, salesActivityFor } from "@/lib/sales-activity";
 
@@ -37,7 +38,7 @@ export default async function SalesDashboardPage() {
     { label: "Referral sign-ups", value: String(s.referrals), note: `${s.leads} lead${s.leads === 1 ? "" : "s"} yet to buy`, icon: "users" },
     { label: "Confirmed sales", value: String(s.confirmed), note: `${s.cancelled} cancelled · ${s.conversion != null ? `${s.conversion}% conversion` : "no sign-ups yet"}`, icon: "checkCircle" },
     { label: "Sales revenue", value: money(s.revenue), note: `This month ${money(s.monthRevenue)}`, icon: "trendUp" },
-    { label: "Commission earned", value: money(s.earned), note: `${money(s.teamEarned)} from your team`, icon: "coin" },
+    { label: "Commission earned", value: money(s.earned), note: `${money(s.teamEarned)} from your team${ctx.franchise ? ` · ${money(s.franchiseEarned)} franchise` : ""}`, icon: "coin" },
   ];
   const stats: { label: string; value: string; icon: IconName }[] = [
     { label: "Pending", value: money(s.pending), icon: "clock" },
@@ -46,6 +47,12 @@ export default async function SalesDashboardPage() {
     { label: "Rejected", value: money(s.rejected), icon: "close" },
     { label: "Team size", value: String(ctx.team.length), icon: "sales" },
   ];
+
+  // A Franchise Partner's earnings on the other sales in their state or country.
+  const monthKey = new Date().toISOString().slice(0, 7);
+  const franchiseRows = ctx.sales.filter((x) => isFranchiseSale(x) && isLive(x));
+  const franchiseMonthRows = franchiseRows.filter((x) => x.created_at.slice(0, 7) === monthKey);
+  const franchiseArea = ctx.franchise ? (ctx.franchise.kind === "state" && ctx.franchise.state ? `${ctx.franchise.state}, ${countryName(ctx.franchise.country)}` : countryName(ctx.franchise.country)) : null;
 
   const clients = ctx.customers.slice(0, 6);
   const byType = (t: string) => ctx.sales.filter((x) => x.level === 0 && isLive(x) && x.item_type === t).length;
@@ -149,6 +156,46 @@ export default async function SalesDashboardPage() {
                 : `Recurring commission is paused: ${activity.summary}. Make a new direct sale to start earning it again.`}
             </p>
           )}
+        </section>
+      )}
+
+      {ctx.franchise && (
+        <section className="adm-panel fr-earn">
+          <div className="fr-earn-head">
+            <span className="fr-preview-ic">
+              <Icon name={ctx.franchise.kind === "state" ? "flag" : "globe"} size={16} />
+            </span>
+            <div>
+              <span className="fr-earn-eyebrow">Franchise earnings</span>
+              <b>
+                You&apos;re the {FRANCHISE_LABEL[ctx.franchise.kind]} for {franchiseArea}
+              </b>
+              <span>
+                You earn {ctx.franchise.pct}% on every sale by the other sales members in {franchiseArea} — on top of your own commission.
+              </span>
+            </div>
+            <Link href="/sales/commissions?kind=franchise" className="btn btn-secondary btn-sm">
+              See all <Icon name="chevronRight" size={12} />
+            </Link>
+          </div>
+          <div className="fr-earn-stats">
+            <div>
+              <span>Area sales · this month</span>
+              <b>{money(franchiseMonthRows.reduce((a, b) => a + Number(b.sale_amount), 0))}</b>
+            </div>
+            <div>
+              <span>Franchise earnings · this month</span>
+              <b className="fr-gold">{money(s.franchiseMonth)}</b>
+            </div>
+            <div>
+              <span>Franchise earnings · all time</span>
+              <b>{money(s.franchiseEarned)}</b>
+            </div>
+            <div>
+              <span>Sales counted · this month</span>
+              <b>{franchiseMonthRows.length}</b>
+            </div>
+          </div>
         </section>
       )}
 
@@ -386,7 +433,7 @@ export default async function SalesDashboardPage() {
           emptyDesc="Share your referral link — memberships bought through it are added automatically."
           columns={[
             { label: "Item", render: (r) => <b>{r.item_label}</b> },
-            { label: "Type", render: (r) => (r.level > 0 ? <StatusBadge tone="gold">Team L{r.level}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>) },
+            { label: "Type", render: (r) => (r.level > 0 ? <StatusBadge tone="gold">{saleKindLabel(r)}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>) },
             { label: "Sale", render: (r) => money(Number(r.sale_amount)) },
             { label: "Commission", render: (r) => money(Number(r.commission_amount)) },
             { label: "When", render: (r) => fmtRelativeTime(r.created_at) },
@@ -399,7 +446,7 @@ export default async function SalesDashboardPage() {
               <DetailSection title="Sale">
                 <DetailList
                   items={[
-                    { label: "Type", value: r.level > 0 ? `Team Sales · level ${r.level}` : "Your own sale" },
+                    { label: "Type", value: isFranchiseSale(r) ? `Franchise commission (${saleKindLabel(r)})` : r.level > 0 ? `Team Sales · level ${r.level}` : "Your own sale" },
                     { label: "Customer", value: r.customer_name || "—" },
                     { label: "Website", value: r.source === "onsite" ? "On-site Service Website" : "BrandGills AI Platform" },
                     { label: "Sale amount", value: money(Number(r.sale_amount)) },
