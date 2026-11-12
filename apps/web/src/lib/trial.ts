@@ -327,8 +327,17 @@ export async function runTrialJobs(db: Db): Promise<number> {
     if (!plan) continue;
     const cfg = plan.config;
     const base = portalBase(plan.portal);
-    const { data } = await db.from("profiles").select("id, full_name, business_name, username, metadata, avatar_url, membership_expires_at").eq("membership_plan", plan.name).gt("membership_expires_at", new Date(now).toISOString()).limit(1000);
-    const people = (data ?? []) as { id: string; full_name: string | null; business_name: string | null; username: string | null; metadata: Record<string, unknown> | null; avatar_url: string | null; membership_expires_at: string }[];
+    const { data } = await db.from("profiles").select("id, full_name, business_name, username, metadata, membership_expires_at").eq("membership_plan", plan.name).gt("membership_expires_at", new Date(now).toISOString()).limit(1000);
+    const rows = (data ?? []) as { id: string; full_name: string | null; business_name: string | null; username: string | null; metadata: Record<string, unknown> | null; membership_expires_at: string }[];
+    // Photos live on creator_profiles / brand_profiles, not on profiles.
+    const ids = rows.map((r) => r.id);
+    const [{ data: cps }, { data: bps }] = ids.length
+      ? await Promise.all([db.from("creator_profiles").select("profile_id, avatar_url").in("profile_id", ids), db.from("brand_profiles").select("profile_id, logo_url").in("profile_id", ids)])
+      : [{ data: [] }, { data: [] }];
+    const photo = new Map<string, string>();
+    for (const b of (bps ?? []) as { profile_id: string; logo_url: string | null }[]) if (b.logo_url) photo.set(b.profile_id, b.logo_url);
+    for (const p of (cps ?? []) as { profile_id: string; avatar_url: string | null }[]) if (p.avatar_url) photo.set(p.profile_id, p.avatar_url);
+    const people = rows.map((r) => ({ ...r, avatar_url: photo.get(r.id) ?? null }));
     const act = await trialActivity(people, plan);
 
     for (const p of people) {

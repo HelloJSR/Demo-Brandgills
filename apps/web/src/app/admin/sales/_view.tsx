@@ -14,7 +14,7 @@ import { SalesStatusToggle } from "@/components/admin/SalesStatusToggle";
 import { DrawerRow, DetailList, DetailSection } from "@/components/ui/DrawerRow";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDate } from "@/lib/format";
-import { REFERRAL_STATUSES, isTeamSale, saleKindLabel, type FranchiseKind, type ReferralSale } from "@brandgills/shared";
+import { REFERRAL_STATUSES, businessTypeOf, isTeamSale, saleKindLabel, type FranchiseKind, type ReferralSale } from "@brandgills/shared";
 import { franchiseTitle, listFranchisePartners } from "@/lib/franchise";
 import { resendSalesInvite, setReferralStatus } from "./actions";
 import { getAdminMoney } from "@/lib/admin/money";
@@ -150,7 +150,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
   // plus each member's own sales (customer, item, region) for the hover summary and the
   // details panel.
   type TreeSaleRow = { id: string; sales_id: string; customer_id: string | null; customer_name: string | null; source: string; item_label: string; sale_amount: number; status: TreeSale["status"]; created_at: string };
-  type CustomerRow = { id: string; account_type: string; business_type: string | null; country: string | null; metadata: Record<string, unknown> | null; full_name: string | null; business_name: string | null; username: string | null };
+  type CustomerRow = { id: string; account_type: string; country: string | null; metadata: Record<string, unknown> | null; full_name: string | null; business_name: string | null; username: string | null };
   const [photos, treeSales] = tab === "tree"
     ? await Promise.all([
         getPhotosMap(memberRows.map((m) => m.id)),
@@ -167,7 +167,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
   const customerIds = Array.from(new Set(treeSales.map((t) => t.customer_id).filter((id): id is string => !!id)));
   const customers = new Map<string, CustomerRow>();
   for (let i = 0; i < customerIds.length; i += 300) {
-    const { data } = await supabase.from("profiles").select("id, account_type, business_type, country, metadata, full_name, business_name, username").in("id", customerIds.slice(i, i + 300));
+    const { data } = await supabase.from("profiles").select("id, account_type, country, metadata, full_name, business_name, username").in("id", customerIds.slice(i, i + 300));
     for (const c of (data ?? []) as CustomerRow[]) customers.set(c.id, c);
   }
   const salesBySeller = treeSales.reduce<Map<string, TreeSaleRow[]>>((acc, t) => acc.set(t.sales_id, [...(acc.get(t.sales_id) ?? []), t]), new Map());
@@ -184,7 +184,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
   };
   const toTreeSale = (t: TreeSaleRow): TreeSale => {
     const c = t.customer_id ? customers.get(t.customer_id) : undefined;
-    const type = !c ? (t.source === "onsite" ? "On-site" : "Customer") : c.account_type === "creator" ? "Creator" : c.business_type === "agency" ? "Agency" : "Brand";
+    const type = !c ? (t.source === "onsite" ? "On-site" : "Customer") : c.account_type === "creator" ? "Creator" : c.account_type === "agency" || businessTypeOf(c.metadata) === "agency" ? "Agency" : "Brand";
     return {
       ref: saleRef(t),
       customer: t.customer_name || (c ? displayName(c) : "Customer"),

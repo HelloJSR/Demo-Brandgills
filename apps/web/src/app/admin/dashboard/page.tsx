@@ -109,7 +109,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const kpis = [
     { label: "Live Campaigns", value: data.campaigns.live.toLocaleString("en-IN"), icon: "campaigns" as IconName, note: `${data.campaigns.total} total · ${data.campaigns.completed} completed` },
     { label: "Active Collaborations", value: data.collaborations.active.toLocaleString("en-IN"), icon: "collab" as IconName, note: `${data.collaborations.completed} completed` },
-    { label: "Platform Revenue", value: fmtAdmin(data.finance.commission), icon: moneyIcon as IconName, note: "Commission on payouts" },
+    { label: "Platform Revenue", value: fmtAdmin(data.finance.commission), icon: moneyIcon as IconName, note: "Fees, credit packs and memberships" },
     { label: data.memberships.sold ? "Memberships Sold" : "Active Memberships", value: data.memberships.count.toLocaleString("en-IN"), icon: "loyalty" as IconName, note: data.memberships.sold ? "Bought in this period" : "Plans running right now" },
   ];
 

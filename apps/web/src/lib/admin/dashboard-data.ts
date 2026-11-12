@@ -195,6 +195,16 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
   // Fees charged to brands (net of those returned on cancelled deals) count as platform revenue too.
   const { data: brandFeeRows } = await inRange(txBase("amount, type").in("type", ["brand_platform_fee", "brand_fee_refund"])).limit(5000);
   const brandFeeNet = ((brandFeeRows ?? []) as { amount: number; type: string }[]).reduce((s, r) => s + (r.type === "brand_platform_fee" ? Number(r.amount) : -Number(r.amount)), 0);
+  // Same sources as Admin → Reports, so both pages show the same Platform Revenue:
+  // the creator fee on withdrawals, credit packs and memberships sold count too.
+  const ownerRows = <C extends string>(table: string, cols: C) => byOwner(supabase.from(table).select(owned(cols, "profiles!inner(country)")), "profiles.country", "profile_id");
+  const [{ data: withdrawalFeeRows }, { data: creditRows }, { data: membershipRows }] = await Promise.all([
+    inRange(txBase("platform_fee").eq("type", "withdrawal").gt("platform_fee", 0)).limit(20000),
+    inRange(ownerRows("credit_transactions", "price_inr").eq("type", "credit_purchase")).limit(20000),
+    inRange(ownerRows("membership_subscriptions", "price_inr")).limit(20000),
+  ]);
+  const priceSum = (rows: unknown) => ((rows ?? []) as { price_inr: number | null }[]).reduce((s, r) => s + Number(r.price_inr ?? 0), 0);
+  const platformRevenue = sum(payouts, "platform_fee") + sum(withdrawalFeeRows as { platform_fee: number | null }[] | null, "platform_fee") + brandFeeNet + priceSum(creditRows) + priceSum(membershipRows);
 
   return {
     period: { ranged, label, from: fromIso, to: toIso },
@@ -203,7 +213,7 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     collaborations: { active: collabsActive, completed: (doneCollabs ?? []).length, gmv: sum(doneCollabs) },
     finance: {
       // Creator fee: on paid withdrawals now (older payouts held it back at release).
-      commission: sum(payouts, "platform_fee") + sum(withdrawals, "platform_fee") + brandFeeNet,
+      commission: platformRevenue,
       escrowDeposits: sum(escrow),
       payoutsReleased: sum(payouts),
       withdrawalsPaid: sum(withdrawals),

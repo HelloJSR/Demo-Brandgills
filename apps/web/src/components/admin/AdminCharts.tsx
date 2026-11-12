@@ -218,7 +218,7 @@ export function BarChart({
               const h = (v / max) * plotH;
               const x = gi * groupW + (groupW - barW * series.length) / 2 + si * barW;
               return (
-                <rect key={`${gi}-${si}`} x={x} y={PAD.top + plotH - h} width={barW - 2} height={Math.max(0, h)} rx="2" fill={series[si].color}>
+                <rect key={`${gi}-${si}`} x={x} y={PAD.top + plotH - h} width={Math.max(1, barW - 2)} height={Math.max(0, h)} rx="2" fill={series[si].color}>
                   <title>{`${d.label} · ${series[si].label}: ${format(v)}`}</title>
                 </rect>
               );

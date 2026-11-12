@@ -81,12 +81,12 @@ export async function getPhotosMap(ids: (string | null | undefined)[]): Promise<
   if (unique.length === 0) return new Map();
   const supabase = await createClient();
   const [{ data: people }, { data: brands }] = await Promise.all([
-    supabase.from("profiles").select("id, avatar_url").in("id", unique),
+    supabase.from("creator_profiles").select("profile_id, avatar_url").in("profile_id", unique),
     supabase.from("brand_profiles").select("profile_id, logo_url").in("profile_id", unique),
   ]);
   const map = new Map<string, string>();
   for (const b of (brands ?? []) as { profile_id: string; logo_url: string | null }[]) if (b.logo_url) map.set(b.profile_id, b.logo_url);
-  for (const p of (people ?? []) as { id: string; avatar_url: string | null }[]) if (p.avatar_url) map.set(p.id, p.avatar_url);
+  for (const p of (people ?? []) as { profile_id: string; avatar_url: string | null }[]) if (p.avatar_url) map.set(p.profile_id, p.avatar_url);
   return map;
 }
 
