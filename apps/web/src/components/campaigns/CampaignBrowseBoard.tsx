@@ -25,8 +25,10 @@ import { isAnywhere } from "@/lib/geo-distance";
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
 
-type Tab = "requests" | "applied" | "rejected" | "saved";
+type Tab = "open" | "requests" | "applied" | "rejected" | "saved";
+// "New Campaigns" lists every open brief the creator can apply to (none had a tab since 15 Oct).
 const TABS: { key: Tab; label: string }[] = [
+  { key: "open", label: "New Campaigns" },
   { key: "requests", label: "Requests" },
   { key: "applied", label: "Applied" },
   { key: "rejected", label: "Rejected" },
@@ -271,7 +273,7 @@ export function CampaignBrowseBoard({
   const { query: search, setQuery: setSearch } = useGlobalSearch();
   // A notification links here with ?tab=requests, also while the board is already open.
   const askedForRequests = useSearchParams().get("tab") === "requests";
-  const [tab, setTab] = useState<Tab>(askedForRequests || requests.some((r) => r.needsReply) ? "requests" : "applied");
+  const [tab, setTab] = useState<Tab>(askedForRequests || requests.some((r) => r.needsReply) ? "requests" : "open");
   const [wasAsked, setWasAsked] = useState(askedForRequests);
   if (askedForRequests !== wasAsked) {
     setWasAsked(askedForRequests);
