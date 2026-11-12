@@ -21,6 +21,7 @@ import { DealChatViewer } from "@/components/admin/DealChatViewer";
 
 import { CLOSED_STAGES, ESCROW_HELD_STAGES } from "./load";
 import { getAdminMoney } from "@/lib/admin/money";
+import { hideContacts } from "@/lib/agreement-template";
 
 type TabKey = "overview" | "agreements" | "deliverables" | "payments" | "chat" | "actions";
 
@@ -197,11 +198,11 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
       .map((v) => ({
         version: v.version,
         amount: Number(v.amount),
-        scopeOfWork: v.scope_of_work,
-        deliverablesText: v.deliverables_text,
-        paymentTerms: v.payment_terms,
-        usageRights: v.usage_rights,
-        additionalTerms: v.additional_terms,
+        scopeOfWork: hideContacts(v.scope_of_work),
+        deliverablesText: hideContacts(v.deliverables_text),
+        paymentTerms: hideContacts(v.payment_terms),
+        usageRights: hideContacts(v.usage_rights),
+        additionalTerms: hideContacts(v.additional_terms),
         createdAt: v.created_at,
       }))
       .sort((a, b) => a.version - b.version);
