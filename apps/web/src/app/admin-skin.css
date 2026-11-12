@@ -586,7 +586,7 @@
 :is(#app, .cfm-box, .drw-panel) :is(
   .btn-gold, .btn-primary, .cs-btn-gold, .db-btn.primary, .cc-btn:not(.is-quiet), .pp-primary, .tv-banner-cta,
   .drf-pop > .drf-pop-apply, .gx-btn:not(.ghost), .gx-send, .xc-btn.gold, .hs-new, .lp-resume button.go, .wh-tip button.go,
-  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button,
+  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button, .dr-add-country, .ai-ta-go, .ai-ta-use, .wa-cl-add, .pms-foot .pms-done, .fx-active, .drf-day.is-edge,
   .custom-select-option.selected, .loc-filter-option.selected, .chip-opt:has(input:checked),
   .date-picker-day.selected, .date-picker-cell.selected, .view-toggle button.active, .deliv-filter-tabs button.active,
   .cdc-shortlist-btn.active,
@@ -603,14 +603,14 @@
 :is(#app, .cfm-box, .drw-panel) :is(
   .btn-gold, .btn-primary, .cs-btn-gold, .db-btn.primary, .cc-btn:not(.is-quiet), .pp-primary, .tv-banner-cta,
   .drf-pop > .drf-pop-apply, .gx-btn:not(.ghost), .gx-send, .xc-btn.gold, .hs-new, .lp-resume button.go, .wh-tip button.go,
-  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button
+  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button, .dr-add-country, .ai-ta-go, .ai-ta-use, .wa-cl-add, .pms-foot .pms-done
 ):hover:not(:disabled) {
   filter: brightness(1.12);
 }
 :is(#app, .cfm-box, .drw-panel) :is(
   .btn-gold, .btn-primary, .cs-btn-gold, .db-btn.primary, .cc-btn:not(.is-quiet), .pp-primary, .tv-banner-cta,
   .drf-pop > .drf-pop-apply, .gx-btn:not(.ghost), .gx-send, .xc-btn.gold, .hs-new, .lp-resume button.go, .wh-tip button.go,
-  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button,
+  .dr-save-btn, .ta-highlight-btn, .stx-mail-btn, .chat-ai-chips button.is-primary, .ap-ai button, .dr-add-country, .ai-ta-go, .ai-ta-use, .wa-cl-add, .pms-foot .pms-done, .fx-active, .drf-day.is-edge,
   .custom-select-option.selected, .loc-filter-option.selected, .chip-opt:has(input:checked),
   .date-picker-day.selected, .date-picker-cell.selected, .view-toggle button.active, .deliv-filter-tabs button.active,
   .cdc-shortlist-btn.active,
