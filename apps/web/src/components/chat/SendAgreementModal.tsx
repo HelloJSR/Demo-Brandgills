@@ -8,7 +8,7 @@ import { FOLLOWER_TIERS, EXECUTION_MODES, STANDARD_AGREEMENT } from "@brandgills
 import { fillAgreementText } from "@/lib/agreement-template";
 import { fmtDate } from "@/lib/format";
 import type { ChatCampaignBrief, ChatAgreementSummary } from "@/lib/chat-data";
-import { currencyForCountry, inrToLocal } from "@/lib/currency";
+import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 import { findContactDetails, hideIdentity } from "@/lib/creator-privacy";
 
@@ -35,6 +35,7 @@ export function SendAgreementModal({
   agreement,
   deadline,
   country,
+  readOnly = false,
   onClose,
 }: {
   collaborationId: string;
@@ -45,6 +46,8 @@ export function SendAgreementModal({
   agreement: ChatAgreementSummary | null;
   /** For the {deadline} auto-fill word. */
   deadline?: string | null;
+  /** Agreement page: send the agreement as it stands (sign and send, nothing to edit). */
+  readOnly?: boolean;
   /** Viewer country — the fee is typed in their currency (stored in INR). */
   country: string | null;
   onClose: () => void;
@@ -87,7 +90,19 @@ export function SendAgreementModal({
   const edited = layout.sections.flatMap((x) =>
     !x.brand_edit ? [] : x.key === "scope" ? [scopeOfWork] : x.key === "payment" ? [paymentTerms] : x.key === "usage" ? [usageRights] : x.key === "additional" ? [additionalTerms] : x.key === "custom" ? [custom[x.id] ?? ""] : [],
   );
-  const hasContactDetails = edited.some((t) => findContactDetails(t).length > 0);
+  const hasContactDetails = !readOnly && edited.some((t) => findContactDetails(t).length > 0);
+  // Read-only: the brand's own parts are shown as fixed text with what they already say.
+  const ownText = (key: string, id: string) =>
+    key === "scope" ? scopeOfWork : key === "usage" ? usageRights : key === "additional" ? additionalTerms : key === "custom" ? custom[id] ?? "" : "";
+  const shown = (
+    readOnly
+      ? layout.sections.map((s) =>
+          !s.brand_edit ? s : s.key === "payment" ? { ...s, brand_edit: false, text: [s.text, paymentTerms].filter((x) => x.trim()).join("\n\n") } : { ...s, brand_edit: false, text: ownText(s.key, s.id) },
+        )
+      : layout.sections
+  ).filter((s) => s.key !== "additional" || s.brand_edit || s.text.trim()); // an empty, fixed "Additional terms" isn't shown or numbered
+  // Read-only: the fee line only when the payment text doesn't already name the fee.
+  const feeInText = /\{amount\}/i.test(sec("payment")?.text ?? "");
   const canSubmit = (!needsSignature || !!signatureFile) && !hasContactDetails;
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -120,11 +135,10 @@ export function SendAgreementModal({
             </div>
           </div>
 
-          {layout.sections.map((sec, i) => {
+          {shown.map((sec, i) => {
             const num = String(i + 1).padStart(2, "0");
-            const tag = (editable: boolean, fixedNote = "Set by BrandGills · can't be edited") => (
-              <div className={`agr-section-tag${editable ? " editable" : ""}`}>{editable ? "Editable" : fixedNote}</div>
-            );
+            const tag = (editable: boolean, fixedNote = "Set by BrandGills · can't be edited") =>
+              readOnly ? null : <div className={`agr-section-tag${editable ? " editable" : ""}`}>{editable ? "Editable" : fixedNote}</div>;
             let body: ReactNode = null;
             if (sec.key === "scope") {
               body = (
@@ -177,10 +191,16 @@ export function SendAgreementModal({
                   ) : (
                     <>
                       {sec.text && <p style={{ marginBottom: 0, whiteSpace: "pre-line" }}>{fill(sec.text)}</p>}
-                      <div className="agr-edit-amount-row">
-                        <span>Total fee ({currencyForCountry(country).code})</span>
-                        <input type="number" name="amount" form="send-agreement-form" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-                      </div>
+                      {readOnly ? (
+                        !feeInText && <p className="agr-fixed-text" style={{ marginTop: 8 }}>
+                          Total fee: <b>{agreement ? fmtCurrencyLocalized(agreement.amount, country) : "—"}</b>
+                        </p>
+                      ) : (
+                        <div className="agr-edit-amount-row">
+                          <span>Total fee ({currencyForCountry(country).code})</span>
+                          <input type="number" name="amount" form="send-agreement-form" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+                        </div>
+                      )}
                     </>
                   )}
                   {sec.brand_edit && (
@@ -222,7 +242,6 @@ export function SendAgreementModal({
                 </>
               );
             } else if (sec.key === "additional") {
-              if (!sec.brand_edit && !sec.text) return null;
               body = sec.brand_edit ? (
                 <>
                   <div className="agr-section-tag editable">Editable · your own clauses, added on top</div>
@@ -274,7 +293,7 @@ export function SendAgreementModal({
                 </>
               );
             }
-            const last = i === layout.sections.length - 1;
+            const last = i === shown.length - 1;
             return (
               <div key={sec.id} className="agr-section" style={last ? { borderBottom: 0, marginBottom: needsSignature ? 24 : 0, paddingBottom: needsSignature ? 20 : 0 } : undefined}>
                 <div className="agr-section-num">{num}</div>
@@ -288,7 +307,7 @@ export function SendAgreementModal({
 
           {needsSignature && (
             <div className="agr-section" style={{ borderBottom: 0, marginBottom: 0, paddingBottom: 0 }}>
-              <div className="agr-section-num">{String(layout.sections.length + 1).padStart(2, "0")}</div>
+              <div className="agr-section-num">{String(shown.length + 1).padStart(2, "0")}</div>
               <div className="agr-section-body">
                 <h3>Your Signature</h3>
                 <div className="agr-section-tag">Required · sign to enable sending</div>
@@ -301,6 +320,19 @@ export function SendAgreementModal({
 
         <form id="send-agreement-form" ref={formRef} onSubmit={handleSubmit} className="agr-modal-footer">
           <input type="hidden" name="collaboration_id" value={collaborationId} />
+          {/* Read-only: send the brand's own parts unchanged (the fee isn't sent, so it stays as stored). */}
+          {readOnly &&
+            layout.sections
+              .filter((s) => s.brand_edit)
+              .map((s) =>
+                s.key === "custom" ? (
+                  <input key={s.id} type="hidden" name={`custom_${s.id}`} value={custom[s.id] ?? ""} />
+                ) : s.key === "payment" ? (
+                  <input key={s.id} type="hidden" name="payment_terms" value={paymentTerms} />
+                ) : (
+                  <input key={s.id} type="hidden" name={s.key === "scope" ? "scope_of_work" : s.key === "usage" ? "usage_rights" : "additional_terms"} value={ownText(s.key, s.id)} />
+                ),
+              )}
           {state?.error && <div className="auth-error agr-footer-error">{state.error}</div>}
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel

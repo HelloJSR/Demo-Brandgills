@@ -223,7 +223,7 @@ export function AgreementDetailView({
           <span className={`badge badge-${STATUS_TONE[agr.displayStatus]}`}>{STATUS_LABEL[agr.displayStatus]}</span>
           {isBrandViewer && agr.status !== "signed" && agr.status !== "cancelled" && (
             <button type="button" className="btn btn-gold btn-sm" onClick={() => setShowEditSend(true)}>
-              <Icon name="edit" size={13} /> {agr.sentAt ? "Edit & Resend" : "Edit & Send"}
+              <Icon name="send" size={13} /> {agr.sentAt ? "Resend" : "Send"}
             </button>
           )}
           {fullySigned && (
@@ -403,6 +403,7 @@ export function AgreementDetailView({
             layout: agr.layout,
           }}
           deadline={agr.deadline}
+          readOnly
           onClose={() => setShowEditSend(false)}
         />
       )}
