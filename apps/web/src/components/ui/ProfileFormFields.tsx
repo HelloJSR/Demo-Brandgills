@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons/Icon";
 
 // Field components for the profile editors: chips, choice buttons, a switch,
 // and the audience split. They send the same values the old plain inputs
 // sent (comma-separated text, numbers, radio / checkbox values), so the save
 // actions don't change.
 
-// ---- Chips: type, press Enter / comma, or tap a suggestion ----
+// ---- Chips: type, press Enter / comma, tap a suggestion, or pick from the dropdown ----
 export function ChipsField({
   id,
   name,
@@ -33,7 +34,23 @@ export function ChipsField({
   const [items, setItems] = useState<string[]>(initial);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  // The dropdown of every suggestion (themed like the site's other menus).
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const atMax = max !== undefined && items.length >= max;
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        if (draft.trim()) add(draft);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- add() reads the latest items through state
+  }, [open, draft]);
 
   function add(raw: string) {
     const parts = raw
@@ -63,7 +80,13 @@ export function ChipsField({
   };
 
   const q = draft.trim().toLowerCase();
-  const shown = suggestions.filter((s) => !items.some((x) => x.toLowerCase() === s.toLowerCase()) && (!q || s.toLowerCase().includes(q))).slice(0, 6);
+  const has = (s: string) => items.some((x) => x.toLowerCase() === s.toLowerCase());
+  const shown = suggestions.filter((s) => !has(s) && (!q || s.toLowerCase().includes(q))).slice(0, 6);
+  const menu = suggestions.filter((s) => !q || s.toLowerCase().includes(q));
+  const toggle = (s: string) => {
+    if (has(s)) remove(items.find((x) => x.toLowerCase() === s.toLowerCase()) ?? s);
+    else add(s);
+  };
 
   return (
     <div className="field cf">
@@ -75,6 +98,7 @@ export function ChipsField({
           </em>
         )}
       </label>
+      <div className="cf-wrap" ref={rootRef}>
       <div className="cf-box" onClick={(e) => e.currentTarget.querySelector("input")?.focus()}>
         {items.map((v) => (
           <span className="cf-chip" key={v}>
@@ -89,21 +113,91 @@ export function ChipsField({
           type="text"
           value={draft}
           placeholder={items.length ? (atMax ? "" : "Add another…") : placeholder}
+          role={suggestions.length ? "combobox" : undefined}
+          aria-expanded={suggestions.length ? open : undefined}
+          aria-controls={suggestions.length ? `${id}-menu` : undefined}
+          autoComplete="off"
           onChange={(e) => {
             const v = e.target.value;
             if (v.includes(",")) add(v);
-            else setDraft(v);
+            else {
+              setDraft(v);
+              setHi(0);
+              if (suggestions.length) setOpen(true);
+            }
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "ArrowDown" && suggestions.length) {
+              e.preventDefault();
+              if (!open) setOpen(true);
+              else setHi((h) => Math.min(h + 1, Math.max(0, menu.length - 1)));
+            } else if (e.key === "ArrowUp" && open) {
+              e.preventDefault();
+              setHi((h) => Math.max(0, h - 1));
+            } else if (e.key === "Escape" && open) {
+              setOpen(false);
+            } else if (e.key === "Enter") {
               e.preventDefault(); // Enter adds the chip — it must not submit the form
-              add(draft);
+              const pick = open ? menu[hi] : undefined;
+              if (!draft.trim()) {
+                if (pick) toggle(pick);
+              } else add(pick && !has(pick) ? pick : draft);
             } else if (e.key === "Backspace" && !draft && items.length) {
               setItems((xs) => xs.slice(0, -1));
             }
           }}
-          onBlur={() => add(draft)}
+          onBlur={() => {
+            // Typed text becomes a chip unless the click went into the dropdown.
+            if (!open) add(draft);
+          }}
         />
+        {suggestions.length > 0 && (
+          <button
+            type="button"
+            className={`cf-toggle${open ? " open" : ""}`}
+            aria-label={open ? `Close the ${label.toLowerCase()} list` : `Open the ${label.toLowerCase()} list`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((o) => !o);
+              setHi(0);
+            }}
+          >
+            <Icon name="chevronDown" size={15} />
+          </button>
+        )}
+      </div>
+      {open && suggestions.length > 0 && (
+        <div className="custom-select-popover cf-menu" id={`${id}-menu`} role="listbox" aria-multiselectable="true" aria-label={label}>
+          {menu.length === 0 ? (
+            <div className="cf-menu-empty">{draft.trim() ? <>Press Enter to add &ldquo;{draft.trim()}&rdquo;</> : "Nothing to show"}</div>
+          ) : (
+            menu.map((s, i) => {
+              const on = has(s);
+              return (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  key={s}
+                  className={`custom-select-option cf-opt${on ? " selected" : ""}${i === hi ? " is-hi" : ""}`}
+                  disabled={!on && atMax}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setHi(i)}
+                  onClick={() => toggle(s)}
+                >
+                  <span>{s}</span>
+                  {on && <Icon name="check" size={13} />}
+                </button>
+              );
+            })
+          )}
+          {max !== undefined && (
+            <div className="cf-menu-foot">
+              {items.length} of {max} chosen{atMax ? " · remove one to add another" : ""}
+            </div>
+          )}
+        </div>
+      )}
       </div>
       <input type="hidden" name={name} value={items.join(", ")} />
       {shown.length > 0 && !atMax && (

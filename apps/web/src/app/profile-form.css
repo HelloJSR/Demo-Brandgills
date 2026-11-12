@@ -614,3 +614,62 @@
   align-items: center;
   gap: 4px;
 }
+
+/* ---- Chips: the dropdown (same menu as the site's other dropdowns) ---- */
+.cf-wrap {
+  position: relative;
+}
+.cf-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: transform 0.15s, color 0.15s;
+}
+.cf-toggle:hover {
+  color: var(--color-gold);
+  background: var(--color-surface-alt);
+}
+.cf-toggle.open {
+  transform: rotate(180deg);
+  color: var(--color-gold);
+}
+.cf-menu {
+  z-index: 60;
+  max-height: 280px;
+}
+.cf-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+.cf-opt.is-hi:not(.selected) {
+  background: var(--color-gold-soft);
+}
+.cf-opt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cf-menu-empty,
+.cf-menu-foot {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cf-menu-foot {
+  position: sticky;
+  bottom: -6px;
+  margin: 4px -6px -6px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
