@@ -727,13 +727,14 @@
   color: var(--color-muted);
 }
 
-/* Light theme icons, in every panel: black icons on a silver tile, black round icons in
-   stat strips, and plain dark menu icons. */
+/* Light theme icons, in every panel: the brand's black gradient tile with the icon in
+   brand gold (stat tiles, portal and module icons, page heads), black round tiles with
+   gold icons in stat strips, and plain dark menu icons. */
 :root[data-theme="light"] #app {
-  --icon-tile-bg: linear-gradient(145deg, #ffffff 0%, #e9e9ec 55%, #c9c9ce 100%);
-  --icon-tile-fg: #18181b;
-  --icon-tile-border: rgba(24, 24, 27, 0.1);
-  --icon-tile-lift: 0 2px 5px rgba(24, 24, 27, 0.14);
+  --icon-tile-bg: linear-gradient(145deg, #3a3a3f 0%, #1c1c1f 50%, #060607 100%);
+  --icon-tile-fg: #d9a856;
+  --icon-tile-border: rgba(217, 168, 86, 0.35);
+  --icon-tile-lift: 0 3px 8px rgba(6, 6, 7, 0.22);
 }
 :root[data-theme="light"] #app :is(.adm-person-ic, .adm-kpi-icon, .adm-person-ic svg, .adm-kpi-icon svg) {
   color: var(--icon-tile-fg) !important;
@@ -749,12 +750,12 @@
 }
 :root[data-theme="light"] #app .adm-stat-icon {
   background: radial-gradient(circle at 32% 26%, #6b6b70 0%, #2a2a2d 42%, #060607 100%) !important;
-  color: #ffffff !important;
+  color: #d9a856 !important;
   border-radius: 50% !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
 }
 :root[data-theme="light"] #app .adm-stat-icon :is(svg, path, circle, rect, line, polyline, polygon, .nav-ic) {
-  color: #ffffff !important;
+  color: #d9a856 !important;
 }
 :root[data-theme="light"] #app.shell-console .adm-person[class*="tone-"] {
   --kpi: #18181b;
