@@ -779,3 +779,55 @@
 :root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active) .nav-ic-tile .nav-ic {
   color: #18181b;
 }
+
+/* ============================================================================
+   Gold labels, in every portal: badges, tags, ribbons, step numbers, check
+   boxes, avatars with initials and small round buttons that were solid gold
+   with white or dark text now use the same look as the primary buttons
+   (dark theme: gold fade with white text; light theme: charcoal with white).
+   ========================================================================== */
+:is(#app, .cfm-box, .drw-panel) :is(
+  .fx-status.open, .fx-fit.ok, .dcv-offer-status, .aus-plan, .tt-done, .tt-ok-demo, .tt-rk.manager, .bl-badge,
+  .isc-tier, .rq-poster.gold, .cc-badge.gold, .cdc-trend, .rc-badge, .deliv-card-action-badge, .tier-top .ai-tier-badge,
+  .credit-pkg-tag.popular, .mp-badge, .ab-tag, .pp-ribbon, .lr-badge.new, .lr-course .tag.new, .lr-watch,
+  .mca-eyebrow, .stx-eyebrow, .sp-step-no, .pa-steps span.active b, .idn-steps li > span, .mca-steps li.is-now span,
+  .wa-steps b, .wa-step > span, .wa-stepper li.on span, .wa-stepper li.done span, .cc-stepper-item.active .cc-stepper-circle,
+  .tv-step.next .n, .tv-crown, .tv-variant.win .tv-vl, .tv-portal.on .tv-portal-icon, .tv-play.on .tv-play-icon,
+  .role-opt .role-check, .platform-tile-check, .radio-card:has(input:checked) .rc-check, .cps-opt[aria-checked="true"] .cps-box,
+  .theme-checkbox input:checked + .theme-checkbox-box, .pms-menu > button.is-on .pms-check, .tu-cb.on,
+  .dch-av.is-brand, .dcv-av, .drw-avatar, .scx-av, .stx-av.lvl-0, .mca-phone-av, .mca-inbox-av, .pfs-brand i, .pfs-src b,
+  .chat-focus-mark, .ph-cam, .brand-photo-edit-badge, .audio-player-toggle, .lp-mark, .wh-btn .pi, .xc-set.on .xc-set-ic
+),
+#app:is(.portal-creator, .portal-brand) .chat-bubble-row.mine .chat-bubble {
+  background: var(--brand-btn-bg) !important;
+  color: var(--brand-btn-fg) !important;
+  box-shadow: inset 0 0 0 1px var(--brand-btn-border), var(--brand-btn-shadow) !important;
+  border-color: transparent !important;
+  text-shadow: none !important;
+}
+:is(#app, .cfm-box, .drw-panel) :is(
+  .fx-status.open, .fx-fit.ok, .dcv-offer-status, .aus-plan, .tt-done, .tt-ok-demo, .tt-rk.manager, .bl-badge,
+  .isc-tier, .rq-poster.gold, .cc-badge.gold, .cdc-trend, .rc-badge, .deliv-card-action-badge, .tier-top .ai-tier-badge,
+  .credit-pkg-tag.popular, .mp-badge, .ab-tag, .pp-ribbon, .lr-badge.new, .lr-course .tag.new, .lr-watch,
+  .mca-eyebrow, .stx-eyebrow, .tv-crown, .tv-variant.win .tv-vl, .tv-portal.on .tv-portal-icon, .tv-play.on .tv-play-icon,
+  .role-opt .role-check, .platform-tile-check, .radio-card:has(input:checked) .rc-check, .cps-opt[aria-checked="true"] .cps-box,
+  .theme-checkbox input:checked + .theme-checkbox-box, .pms-menu > button.is-on .pms-check, .tu-cb.on,
+  .chat-focus-mark, .ph-cam, .brand-photo-edit-badge, .audio-player-toggle, .lp-mark, .wh-btn .pi, .xc-set.on .xc-set-ic
+) :is(svg, path, circle, rect, line, polyline, polygon, .nav-ic) {
+  color: var(--brand-btn-ic) !important;
+}
+/* Chat: text and time inside your own (gradient) message stay readable. */
+#app:is(.portal-creator, .portal-brand) .chat-bubble-row.mine .chat-bubble :is(.chat-bubble-time, .chat-bubble-time-inline, .chat-read-receipt) {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Small count numbers that were white on gold: the black pill with a gold number,
+   as on the filter buttons, so they read on a gradient button too. */
+:is(#app, .cfm-box, .drw-panel) :is(
+  .loc-filter-count, .niche-count, .nav-item .nav-badge, .notif-panel-tab.active .count, .scx-tabs .tab-item.active .scx-tab-count,
+  .wa-unread, .m-tab-badge
+) {
+  background: var(--icon-tile-bg) !important;
+  color: var(--icon-tile-fg) !important;
+  box-shadow: inset 0 0 0 1px var(--icon-tile-border) !important;
+}
