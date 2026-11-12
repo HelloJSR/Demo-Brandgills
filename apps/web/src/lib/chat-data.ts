@@ -5,6 +5,7 @@ import { readSchedule, readVisitSlots } from "@/lib/campaign-schedule";
 import { loadAgreementLayout } from "@/lib/agreement-layout";
 import type { AgreementTemplate } from "@brandgills/shared";
 import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
+import { hideContacts, hideLayoutContacts } from "@/lib/agreement-template";
 
 // Mirrors the summary applications.ts builds when auto-composing an
 // agreement from a campaign brief — reused here so "Make an Offer" can
@@ -521,14 +522,14 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     : null;
   const agreement: ChatAgreementSummary | null = agreementRow && layout
     ? {
-        layout,
+        layout: hideLayoutContacts(layout),
         id: agreementRow.id,
         amount: Number(agreementRow.amount),
-        scopeOfWork: agreementRow.scope_of_work,
-        deliverablesText: agreementRow.deliverables_text,
-        paymentTerms: agreementRow.payment_terms,
-        usageRights: agreementRow.usage_rights,
-        additionalTerms: agreementRow.additional_terms,
+        scopeOfWork: hideContacts(agreementRow.scope_of_work),
+        deliverablesText: hideContacts(agreementRow.deliverables_text),
+        paymentTerms: hideContacts(agreementRow.payment_terms),
+        usageRights: hideContacts(agreementRow.usage_rights),
+        additionalTerms: hideContacts(agreementRow.additional_terms),
         sentAt: agreementRow.sent_at,
         signedBrandAt: agreementRow.signed_brand_at,
         signedCreatorAt: agreementRow.signed_creator_at,

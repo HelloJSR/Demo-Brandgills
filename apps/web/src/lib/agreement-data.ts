@@ -4,6 +4,7 @@ import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { contractIdFor } from "@/lib/format";
 import { loadAgreementLayout } from "@/lib/agreement-layout";
 import type { AgreementTemplate } from "@brandgills/shared";
+import { hideContacts, hideLayoutContacts } from "@/lib/agreement-template";
 
 export type AgreementDisplayStatus = "draft" | "awaiting_signature" | "active" | "completed" | "rejected" | "cancelled";
 
@@ -109,9 +110,9 @@ export async function getAgreements(viewerId: string, viewerRole: "creator" | "b
       otherPartyCategory: otherParty?.category ?? null,
       campaignTitle: collab.campaign_id ? campaignTitleById.get(collab.campaign_id) ?? null : null,
       platform: collab.platform,
-      deliverablesText: a.deliverables_text,
-      paymentTerms: a.payment_terms,
-      usageRights: a.usage_rights,
+      deliverablesText: hideContacts(a.deliverables_text),
+      paymentTerms: hideContacts(a.payment_terms),
+      usageRights: hideContacts(a.usage_rights),
       deadline: collab.deadline,
       amount: Number(a.amount),
       status: a.status,
@@ -241,11 +242,11 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
   const versions: AgreementVersion[] = (versionRows ?? []).map((v) => ({
     version: v.version,
     amount: Number(v.amount),
-    scopeOfWork: v.scope_of_work,
-    deliverablesText: v.deliverables_text,
-    paymentTerms: v.payment_terms,
-    usageRights: v.usage_rights,
-    additionalTerms: v.additional_terms,
+    scopeOfWork: hideContacts(v.scope_of_work),
+    deliverablesText: hideContacts(v.deliverables_text),
+    paymentTerms: hideContacts(v.payment_terms),
+    usageRights: hideContacts(v.usage_rights),
+    additionalTerms: hideContacts(v.additional_terms),
     createdAt: v.created_at,
   }));
 
@@ -268,11 +269,11 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     amount: Number(agreement.amount),
     status: agreement.status,
     displayStatus: deriveDisplayStatus(agreement.status, agreement.signed_brand_at, agreement.signed_creator_at, collab.stage),
-    scopeOfWork: agreement.scope_of_work || fallbackScopeOfWork,
-    deliverablesText: agreement.deliverables_text,
-    paymentTerms: agreement.payment_terms,
-    usageRights: agreement.usage_rights,
-    additionalTerms: agreement.additional_terms,
+    scopeOfWork: hideContacts(agreement.scope_of_work) || fallbackScopeOfWork,
+    deliverablesText: hideContacts(agreement.deliverables_text),
+    paymentTerms: hideContacts(agreement.payment_terms),
+    usageRights: hideContacts(agreement.usage_rights),
+    additionalTerms: hideContacts(agreement.additional_terms),
     sentAt: agreement.sent_at,
     signedBrandAt: agreement.signed_brand_at,
     signedCreatorAt: agreement.signed_creator_at,
@@ -287,6 +288,6 @@ export async function getAgreementDetail(agreementId: string, viewerId: string):
     termsUpdatedAt,
     versions,
     legal,
-    layout,
+    layout: hideLayoutContacts(layout),
   };
 }

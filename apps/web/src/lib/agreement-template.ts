@@ -6,6 +6,7 @@ import {
   type AgreementUseFor,
   type PlatformSettings,
 } from "@brandgills/shared";
+import { hideIdentity } from "@/lib/creator-privacy";
 
 // Admin → Agreement Templates. Picks the template for one collaboration, fills
 // the auto-fill words, and cleans what the admin saves. Shared by the Send
@@ -112,3 +113,12 @@ export function fillAgreementText(text: string, v: AgreementFill): string {
 }
 
 export const sectionOf = (layout: AgreementTemplate, key: AgreementSectionKey) => layout.sections.find((s) => s.key === key);
+
+/** Phone numbers, e-mails, links and @handles shown as "•••" (also in agreements saved before the check existed). */
+export const hideContacts = (text: string | null | undefined): string | null => hideIdentity(text, []);
+
+/** The same for sections the brand could write in (the admin's fixed text and footer stay as written). */
+export const hideLayoutContacts = (layout: AgreementTemplate): AgreementTemplate => ({
+  ...layout,
+  sections: layout.sections.map((s) => (s.brand_edit ? { ...s, text: hideContacts(s.text) ?? "" } : s)),
+});
