@@ -86,6 +86,13 @@ export function CouponFields({ coupon, plans }: { coupon?: Coupon; plans: Coupon
             <span>Paused coupons are rejected at checkout. Purchases already made keep their discount.</span>
           </div>
         </label>
+        <label className="adm-toggle-row">
+          <input type="checkbox" name="show_at_checkout" defaultChecked={!!coupon?.show_at_checkout} />
+          <div>
+            <b>Show at checkout</b>
+            <span>Listed as an offer in the membership checkout for the accounts and plans it works for. Off: a private code that works only when typed.</span>
+          </div>
+        </label>
       </FormSection>
     </>
   );

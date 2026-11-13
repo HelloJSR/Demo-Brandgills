@@ -1,0 +1,268 @@
+/* Membership checkout ("Review your order"): coupons the admin shows at
+   checkout, as plain coupon rows. Colours follow the site theme. */
+
+.pay-offers {
+  margin-top: 16px;
+}
+.pay-offers-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.pay-offers-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.pay-offers-head span {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.pay-offers-head button {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.pay-offers-head button:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+.pay-offer-list {
+  display: grid;
+  gap: 10px;
+}
+.pay-offer {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius, 8px);
+  background: var(--color-surface);
+  transition: border-color 0.15s;
+}
+.pay-offer:hover:not(.off) {
+  border-color: var(--color-border-strong);
+}
+.pay-offer.on {
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-text);
+}
+:root:not([data-theme="light"]) .pay-offer.on {
+  border-color: var(--color-gold);
+  box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+.pay-offer.off {
+  background: var(--color-surface-alt);
+}
+.pay-offer::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 83px;
+  border-left: 1px dashed var(--color-border-strong);
+}
+.pay-offer-stub {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 14px 6px;
+  border-radius: calc(var(--radius, 8px) - 1px) 0 0 calc(var(--radius, 8px) - 1px);
+  background: #18181b;
+  color: #d9a856;
+  text-align: center;
+}
+:root:not([data-theme="light"]) .pay-offer-stub {
+  background: #25221c;
+}
+.pay-offer-stub b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pay-offer-stub span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(217, 168, 86, 0.8);
+}
+.pay-offer.off .pay-offer-stub {
+  background: var(--color-border-strong);
+  color: var(--color-muted);
+}
+.pay-offer.off .pay-offer-stub span {
+  color: var(--color-muted);
+}
+.pay-offer-mid {
+  min-width: 0;
+  padding: 12px 10px 12px 16px;
+}
+.pay-offer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.pay-offer-top h5 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text);
+}
+.pay-offer-flag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+:root[data-theme="light"] .pay-offer-flag {
+  color: #8f6a1a;
+}
+.pay-offer-flag.soon,
+:root[data-theme="light"] .pay-offer-flag.soon {
+  color: var(--color-danger);
+}
+.pay-offer-meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.pay-offer-code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+  font-size: 12px;
+}
+.pay-offer-code code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+}
+.pay-offer-code button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.pay-offer-code button:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+.pay-offer-side {
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  gap: 6px;
+  padding: 12px 14px 12px 4px;
+}
+.pay-offer-save {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-success);
+  white-space: nowrap;
+}
+.pay-offer-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 84px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.pay-offer-apply:hover:not(:disabled) {
+  border-color: var(--color-text);
+}
+.pay-offer-apply:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pay-offer.on .pay-offer-apply {
+  border-color: var(--brand-btn-border, transparent);
+  background: var(--brand-btn-bg, var(--color-text));
+  color: var(--brand-btn-fg, #fff);
+}
+.pay-offer.on .pay-offer-apply svg {
+  color: var(--brand-btn-ic, #d9a856);
+}
+.pay-offer-why {
+  max-width: 130px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--color-muted);
+}
+.pay-offers-more {
+  width: 100%;
+  height: 34px;
+  margin-top: 10px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius, 8px);
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.pay-offers-more:hover {
+  border-color: var(--color-text-secondary);
+  color: var(--color-text);
+}
+.pay-offers + .pay-coupon {
+  margin-top: 14px;
+}
+
+@media (max-width: 560px) {
+  .pay-offer {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  .pay-offer::after {
+    left: 69px;
+  }
+  .pay-offer-stub {
+    grid-row: span 2;
+  }
+  .pay-offer-stub b {
+    font-size: 16px;
+  }
+  .pay-offer-side {
+    grid-column: 2;
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px 12px 16px;
+  }
+  .pay-offer-why {
+    max-width: none;
+    text-align: left;
+  }
+}

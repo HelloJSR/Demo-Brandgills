@@ -8,8 +8,8 @@ import { getCreditPackages } from "@/lib/platform-settings";
 import { MIN_CHARGE_INR, chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { countryPrice } from "@/lib/country-pricing";
 import { activateMembership, upgradeCreditFor } from "@/lib/membership";
-import { applyReferralDiscount, referralDiscountFor, referralDiscountText } from "@/lib/referral";
-import { checkCoupon, normalizeCouponCode, type RedeemedCoupon } from "@/lib/coupons";
+import { applyReferralDiscount, referralDiscountFor } from "@/lib/referral";
+import { checkCoupon, listCheckoutOffers, normalizeCouponCode, type CheckoutOffer, type RedeemedCoupon } from "@/lib/coupons";
 import { createCheckoutSession, stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { fulfilCheckout } from "@/lib/payment-fulfil";
 import { planFits } from "@/lib/plan-audience";
@@ -54,6 +54,8 @@ interface PricedOrder {
   upgraded?: boolean;
   /** Charged exactly, in the user's own currency: a wallet top-up as typed, or a country's own price with no discount. */
   typedLocal?: number;
+  /** Membership: the plan and its price in the member's country, for the checkout offers. */
+  offerPlan?: { id: string; name: string; priceInr: number };
 }
 
 // Works out what is being bought and what it costs — always on the server, so
@@ -144,6 +146,7 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
       freePlanId: amountInr <= 0 ? plan.id : undefined,
       coupon,
       typedLocal: amountInr === price.priceInr ? (price.local ?? undefined) : undefined,
+      offerPlan: { id: plan.id, name: plan.name, priceInr: price.priceInr },
     };
   }
   return { error: "Unknown payment type." };
@@ -176,6 +179,8 @@ export interface PaymentSummary {
   free: boolean;
   test: boolean;
   payer: string;
+  /** Membership: coupons the admin shows at checkout for this member and plan. */
+  offers?: CheckoutOffer[];
 }
 export type PreviewPaymentResult = { error: string } | PaymentSummary;
 
@@ -191,6 +196,7 @@ export async function previewPayment(purpose: PaymentPurpose, reference: string,
   if (amountInr > MAX_INR) return { error: "That amount is too large for one payment." };
 
   const charge = chargeFor(profile, priced);
+  const offers = priced.offerPlan ? await listCheckoutOffers(profile, priced.offerPlan).catch(() => []) : [];
   return {
     kind: priced.kind,
     item: priced.item,
@@ -205,6 +211,7 @@ export async function previewPayment(purpose: PaymentPurpose, reference: string,
     free: amountInr <= 0,
     test: stripeIsTest(),
     payer: profile.full_name ?? profile.business_name ?? profile.username ?? "Your account",
+    offers,
   };
 }
 

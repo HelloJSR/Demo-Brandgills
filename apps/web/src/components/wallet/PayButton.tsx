@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { CheckoutOffers } from "@/components/wallet/CheckoutOffers";
 import { previewPayment, startPayment, type PaymentPurpose, type PaymentSummary } from "@/lib/actions/payments";
 
 /**
@@ -152,9 +153,13 @@ export function PayButton({
               </div>
             </div>
 
+            {purpose === "membership" && !!summary.offers?.length && (!summary.free || coupon) && (
+              <CheckoutOffers offers={summary.offers} applied={coupon} busy={couponBusy || busy} onApply={repriceWith} />
+            )}
+
             {purpose === "membership" && (!summary.free || coupon) && (
               <div className="pay-coupon">
-                {coupon ? (
+                {coupon && summary.offers?.some((o) => o.code === coupon) ? null : coupon ? (
                   <div className="pay-coupon-on">
                     <Icon name="checkCircle" size={15} />
                     <span>
@@ -166,7 +171,7 @@ export function PayButton({
                   </div>
                 ) : (
                   <>
-                    <label htmlFor={`pay-coupon-${reference}`}>Have a coupon code?</label>
+                    <label htmlFor={`pay-coupon-${reference}`}>{summary.offers?.length ? "Have another code?" : "Have a coupon code?"}</label>
                     <div className="pay-coupon-row">
                       <input
                         id={`pay-coupon-${reference}`}

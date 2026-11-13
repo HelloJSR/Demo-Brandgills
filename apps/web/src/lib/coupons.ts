@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { businessTypeOf, type Profile } from "@brandgills/shared";
+import { fmtCurrencyLocalized } from "@/lib/currency";
 
 // Membership coupons (Admin → Membership Coupons). A coupon says how much it
 // takes off and who may use it; a member enters the code when buying a
@@ -24,6 +25,8 @@ export interface Coupon {
   expires_at: string | null;
   active: boolean;
   redeemed_count: number;
+  /** Listed as an offer in the membership checkout (migration 0085). */
+  show_at_checkout?: boolean;
 }
 
 /** Upper-case letters and digits only, as codes are stored. */
@@ -115,4 +118,107 @@ export async function recordRedemption(profileId: string, coupon: RedeemedCoupon
   if (error) return;
   const { count } = await admin.from("membership_coupon_redemptions").select("id", { count: "exact", head: true }).eq("coupon_id", coupon.id);
   await admin.from("membership_coupons").update({ redeemed_count: count ?? 0, updated_at: new Date().toISOString() }).eq("id", coupon.id);
+}
+
+/** One coupon listed in the membership "Review your order" popup. Money is already in the member's currency. */
+export interface CheckoutOffer {
+  code: string;
+  title: string;
+  /** "25%" or "₹150". */
+  big: string;
+  /** What it takes off this order, e.g. "₹250". */
+  save: string;
+  saveInr: number;
+  /** Short facts, e.g. "Valid till 25 Nov 2026", "Once per account", "Max ₹300", "32 left". */
+  facts: string[];
+  /** "Ends in 1 day 22 hrs" when it ends within 3 days. */
+  endsSoon: string | null;
+  /** False: listed greyed out with the reason (e.g. another plan only). */
+  usable: boolean;
+  reason?: string;
+  best?: boolean;
+}
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function endsSoonText(iso: string | null): string | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0 || ms > 3 * 86_400_000) return null;
+  const hrs = Math.floor(ms / 3_600_000);
+  if (hrs < 1) return "Ends within an hour";
+  if (hrs < 24) return `Ends in ${hrs} hr${hrs === 1 ? "" : "s"}`;
+  const d = Math.floor(hrs / 24);
+  return `Ends in ${d} day${d === 1 ? "" : "s"}${hrs % 24 ? ` ${hrs % 24} hrs` : ""}`;
+}
+
+/**
+ * Coupons the admin chose to show at checkout that this member can see: their
+ * account type, live dates, uses left (overall and for them). Coupons for other
+ * plans are listed greyed out. Best saving first. Empty when the column isn't
+ * there yet or the plan is free.
+ */
+export async function listCheckoutOffers(
+  profile: Pick<Profile, "id" | "account_type" | "metadata" | "country">,
+  plan: { id: string; name: string; priceInr: number },
+): Promise<CheckoutOffer[]> {
+  if (!(plan.priceInr > 0)) return [];
+  const audience = couponAudienceOf(profile);
+  if (!audience) return [];
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("membership_coupons").select("*").eq("active", true).eq("show_at_checkout", true).limit(50);
+  if (error || !data?.length) return [];
+  const now = Date.now();
+  const coupons = (data as Coupon[])
+    .map((c) => ({ ...c, audiences: c.audiences ?? [], plan_ids: c.plan_ids ?? [] }))
+    .filter(
+      (c) =>
+        c.audiences.includes(audience) &&
+        (!c.starts_at || new Date(c.starts_at).getTime() <= now) &&
+        (!c.expires_at || new Date(c.expires_at).getTime() > now) &&
+        (c.max_redemptions === null || c.redeemed_count < c.max_redemptions),
+    );
+  if (!coupons.length) return [];
+
+  const planIds = [...new Set(coupons.flatMap((c) => c.plan_ids))];
+  const [{ data: mine }, { data: plans }] = await Promise.all([
+    admin.from("membership_coupon_redemptions").select("coupon_id").eq("profile_id", profile.id).in("coupon_id", coupons.map((c) => c.id)),
+    planIds.length ? admin.from("membership_plans").select("id, name").in("id", planIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+  ]);
+  const used = new Map<string, number>();
+  for (const r of mine ?? []) used.set(r.coupon_id, (used.get(r.coupon_id) ?? 0) + 1);
+  const planName = new Map((plans ?? []).map((p) => [p.id as string, p.name as string]));
+  const money = (inr: number) => fmtCurrencyLocalized(inr, profile.country);
+
+  const offers = coupons
+    .filter((c) => (used.get(c.id) ?? 0) < c.per_user_limit)
+    .map((c): CheckoutOffer => {
+      const usable = !c.plan_ids.length || c.plan_ids.includes(plan.id);
+      const saveInr = discountFor(c, plan.priceInr);
+      const facts: string[] = [];
+      facts.push(c.expires_at ? `Valid till ${day(c.expires_at)}` : "No expiry");
+      facts.push(c.per_user_limit === 1 ? "Once per account" : `${c.per_user_limit} times per account`);
+      if (c.discount_type === "percent" && c.max_discount_inr) facts.push(`Max ${money(Number(c.max_discount_inr))}`);
+      if (c.max_redemptions !== null) {
+        const left = c.max_redemptions - c.redeemed_count;
+        if (left <= 50) facts.push(`${left} left`);
+      }
+      const names = c.plan_ids.map((id) => planName.get(id)).filter(Boolean) as string[];
+      return {
+        code: c.code,
+        title:
+          c.description?.trim() ||
+          (c.discount_type === "percent" ? `${Number(c.discount_value)}% off your membership` : `${money(Number(c.discount_value))} off your membership`),
+        big: c.discount_type === "percent" ? `${Number(c.discount_value)}%` : money(Number(c.discount_value)),
+        save: money(saveInr),
+        saveInr,
+        facts,
+        endsSoon: endsSoonText(c.expires_at),
+        usable,
+        reason: usable ? undefined : names.length ? `Only for ${names.join(", ")}` : `Not for the ${plan.name} plan`,
+      };
+    })
+    .sort((a, b) => Number(b.usable) - Number(a.usable) || b.saveInr - a.saveInr);
+  if (offers[0]?.usable && offers[0].saveInr > 0 && offers.filter((o) => o.usable).length > 1) offers[0].best = true;
+  return offers;
 }

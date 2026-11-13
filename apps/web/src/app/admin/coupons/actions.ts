@@ -38,6 +38,7 @@ export async function saveCoupon(couponId: string | null, _prev: AdminActionStat
   const startsAt = dayBound(formData.get("starts_on"), false);
   const expiresAt = dayBound(formData.get("expires_on"), true);
   const active = formData.get("active") === "on";
+  const showAtCheckout = formData.get("show_at_checkout") === "on";
 
   if (code.length < 3) return { error: "The code needs at least 3 letters or numbers (A-Z, 0-9 only)." };
   if (!["percent", "flat"].includes(type)) return { error: "Choose the type of discount." };
@@ -65,16 +66,28 @@ export async function saveCoupon(couponId: string | null, _prev: AdminActionStat
     starts_at: startsAt,
     expires_at: expiresAt,
     active,
+    show_at_checkout: showAtCheckout,
     updated_at: new Date().toISOString(),
   };
   const supabase = await createClient();
-  const result = couponId
-    ? await supabase.from("membership_coupons").update(row).eq("id", couponId).select("id").single()
-    : await supabase.from("membership_coupons").insert({ ...row, created_by: admin.id }).select("id").single();
+  const write = (r: Record<string, unknown>) =>
+    couponId
+      ? supabase.from("membership_coupons").update(r).eq("id", couponId).select("id").single()
+      : supabase.from("membership_coupons").insert({ ...r, created_by: admin.id }).select("id").single();
+  let result = await write(row);
+  // Before migration 0085 the column isn't there: save everything else and say so.
+  let needsMigration = false;
+  if (result.error && /show_at_checkout/.test(result.error.message)) {
+    const { show_at_checkout: _skip, ...rest } = row;
+    void _skip;
+    result = await write(rest);
+    needsMigration = true;
+  }
   if (result.error) return { error: /duplicate|unique/i.test(result.error.message) ? "That code already exists. Choose another." : result.error.message };
 
   await logAdminAction(admin.id, couponId ? "membership_coupon.update" : "membership_coupon.create", { entityType: "membership_coupon", entityId: result.data.id, metadata: row });
   revalidatePath("/admin/coupons");
+  if (needsMigration) return { success: `${couponId ? "Coupon updated" : "Coupon created"}. To show coupons at checkout, run migration 0085_coupon_checkout_offers.sql in Supabase first.` };
   return { success: couponId ? "Coupon updated." : "Coupon created." };
 }
 
