@@ -1933,9 +1933,11 @@
   background: var(--color-gold-soft, rgba(217, 168, 86, 0.1));
 }
 .sp-ref-code b {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 20px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   color: var(--color-gold);
+  overflow-wrap: anywhere;
 }
 .sp-ref-code button,
 .sp-ref-link button:not(.btn) {

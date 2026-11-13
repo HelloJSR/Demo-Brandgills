@@ -1,7 +1,7 @@
 "use server";
 
 import { customReferralCode, newReferralCode } from "@/lib/sales-agents";
-import { referralCodeVariants } from "@/lib/referral";
+import { normalizeReferralCode, referralCodeVariants } from "@/lib/referral";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -278,6 +278,14 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
   if ("error" in custom) return { error: custom.error };
   if (custom.code && custom.code !== member.referral_code) update.referral_code = custom.code;
   const needsCode = !custom.code && (!member.referral_code || regenerate);
+  // A replaced code is kept, so links already shared with it still bring clients to this member.
+  if (member.referral_code && (needsCode || update.referral_code)) {
+    const meta = { ...((update.metadata as Record<string, unknown> | undefined) ?? (member.metadata as Record<string, unknown> | null) ?? {}) };
+    const before = Array.isArray(meta.previous_referral_codes) ? (meta.previous_referral_codes as string[]) : [];
+    const old = normalizeReferralCode(member.referral_code);
+    meta.previous_referral_codes = [...before.filter((c) => c !== old), old].slice(-10);
+    update.metadata = meta;
+  }
   for (let i = 0; i < 5; i++) {
     if (needsCode) update.referral_code = newCode(member.full_name || member.username, i);
     const { error } = await service.from("profiles").update(update).eq("id", userId);

@@ -181,7 +181,7 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
             <label htmlFor="custom_code">Custom referral code (optional)</label>
             <input id="custom_code" name="custom_code" maxLength={20} autoComplete="off" placeholder={m.referral_code ?? "e.g. MEGHA2026"} style={{ textTransform: "uppercase", letterSpacing: "0.06em" }} />
             <div className="hint">
-              Leave empty to keep {m.referral_code ? <b>{m.referral_code}</b> : "the code made from their name"}. Or type your own: 4 to 16 letters and numbers, e.g. MEGHA2026. A new code replaces the old one, so links with the old code stop working.
+              Leave empty to keep {m.referral_code ? <b>{m.referral_code}</b> : "the code made from their name"}. Or type your own: 4 to 16 letters and numbers, e.g. MEGHA2026. Links already shared with the old code keep working.
             </div>
           </div>
           {m.referral_code && (
@@ -189,7 +189,7 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
               <input type="checkbox" name="regenerate" />
               <div>
                 <b>Generate a new referral code</b>
-                <span>The old link stops working. Existing sign-ups stay linked to this member.</span>
+                <span>Links already shared with the old code keep working. Existing sign-ups stay linked to this member.</span>
               </div>
             </label>
           )}

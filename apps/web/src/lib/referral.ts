@@ -33,10 +33,24 @@ function shortName(name: string | null): string {
   return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
 }
 
-/** The active sales member who owns this code, or null. */
+/**
+ * The active sales member who owns this code, or null. A code a member used before (kept in
+ * metadata.previous_referral_codes when it was replaced) still finds them, so shared links keep working.
+ */
 export async function findReferrer(code: string): Promise<{ id: string; code: string; name: string; metadata: unknown } | null> {
   if (code.length < 4) return null;
-  const { data } = await createAdminClient().from("profiles").select("id, full_name, referral_code, status, metadata").in("referral_code", referralCodeVariants(code)).eq("account_type", "sales").limit(1).maybeSingle();
+  const admin = createAdminClient();
+  const cols = "id, full_name, referral_code, status, metadata";
+  let { data } = await admin.from("profiles").select(cols).in("referral_code", referralCodeVariants(code)).eq("account_type", "sales").limit(1).maybeSingle();
+  if (!data) {
+    ({ data } = await admin
+      .from("profiles")
+      .select(cols)
+      .contains("metadata", { previous_referral_codes: [normalizeReferralCode(code)] })
+      .eq("account_type", "sales")
+      .limit(1)
+      .maybeSingle());
+  }
   if (!data || data.status !== "active") return null;
   return { id: data.id, code: data.referral_code as string, name: shortName(data.full_name), metadata: data.metadata };
 }
