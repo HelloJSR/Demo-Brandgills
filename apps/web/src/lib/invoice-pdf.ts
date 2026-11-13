@@ -2,19 +2,18 @@ import "server-only";
 import { jsPDF } from "jspdf";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { taxSplit } from "@/lib/admin/invoices";
-import { formatIbanGroups } from "@/lib/bank-account";
 import { PDF_LOGO_PNG_BASE64 } from "@/lib/email-logo";
 
 // The invoice (or, for a wallet top-up, the receipt) attached to the payment
 // e-mail. Same numbers and tax split as the document in Billing on the site.
 // A4 portrait, BrandGills logo, seller and buyer blocks, one line item, the
-// tax split, how it was paid, and BrandGills' bank details.
+// tax split and how it was paid.
 
 export interface InvoicePdfInput {
   kind: "invoice" | "receipt";
   number: string;
   date: string;
-  seller: { company: string; address?: string; taxId?: string; supportEmail: string; bank?: { holder: string; iban: string; bic: string; bank: string } };
+  seller: { company: string; address?: string; taxId?: string; supportEmail: string };
   /** `country` is the ISO code (sets the currency and VAT / GST); `countryLabel` is what is printed. */
   buyer: { name: string; username?: string | null; email?: string | null; country: string | null; countryLabel?: string | null };
   item: string;
@@ -171,19 +170,6 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
     doc.setFontSize(9.5);
     bottom.forEach((l, n) => doc.text(latin(l), M, y + n * 13));
     y += bottom.length * 13 + 12;
-  }
-
-  // Bank details
-  if (i.seller.bank?.iban) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.setTextColor(...gold);
-    doc.text("BANK DETAILS", M, y);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
-    doc.setTextColor(...grey);
-    const b = i.seller.bank;
-    [`${b.holder}`, `IBAN ${formatIbanGroups(b.iban)}   BIC ${b.bic}`, b.bank].filter(Boolean).forEach((l, n) => doc.text(latin(l), M, y + 15 + n * 13));
   }
 
   // Footer

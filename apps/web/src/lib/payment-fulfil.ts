@@ -132,7 +132,6 @@ function sendReceipt(profile: Profile, r: Receipt) {
     try {
       const admin = createAdminClient();
       const [settings, { data: auth }, card] = await Promise.all([getPlatformSettings(), admin.auth.admin.getUserById(profile.id), getPaymentCardLabel(r.paymentRef)]);
-      const b = settings.billing;
       const fmt = resolveInvoiceFormat(settings, profile.country);
       const row = (await getBillingOverview(profile.id)).rows.find((x) => x.id === r.rowId);
       const breakdown = r.kind === "invoice" && fmt.show_discount ? row?.breakdown : undefined;
@@ -146,7 +145,6 @@ function sendReceipt(profile: Profile, r: Receipt) {
           address: fmt.address || undefined,
           taxId: (fmt.tax_on && fmt.tax_no) || undefined,
           supportEmail: fmt.email || (senderFor("billing").match(/<([^>]+)>/)?.[1] ?? "invoice@brandgills.ai"),
-          bank: b.bank_iban ? { holder: b.bank_account_holder, iban: b.bank_iban, bic: b.bank_bic, bank: b.bank_name } : undefined,
         },
         buyer: { ...buyer, country: profile.country, countryLabel: profile.country ? countryName(profile.country) : null },
         item: r.item,

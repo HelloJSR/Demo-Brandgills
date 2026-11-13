@@ -1,4 +1,3 @@
-import { formatIbanGroups } from "@/lib/bank-account";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
@@ -60,7 +59,7 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
   const row = overview.rows.find((r) => r.id === id);
   if (!row || !row.doc) notFound();
 
-  const { billing, general, branding } = settings;
+  const { general, branding } = settings;
   const currency = currencyForCountry(profile.country);
   const currencyName = displayName("currency", currency.code) ?? currency.code;
   const money = (inr: number) => fmtCurrencyLocalized(Math.abs(inr), profile.country);
@@ -338,18 +337,6 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                   {x.value}
                 </span>
               ))}
-            </section>
-          )}
-
-          {isInvoice && billing.bank_iban && (
-            <section className="bdx-bank">
-              <b>Bank details</b>
-              <span>{billing.bank_account_holder}</span>
-              <span>
-                IBAN {formatIbanGroups(billing.bank_iban)}
-                {billing.bank_bic ? ` · BIC ${billing.bank_bic}` : ""}
-              </span>
-              {(billing.bank_name || billing.bank_address) && <span>{[billing.bank_name, billing.bank_address].filter(Boolean).join(", ")}</span>}
             </section>
           )}
 

@@ -642,7 +642,7 @@ export const DEFAULT_INVOICE_FORMAT: InvoiceFormat = {
   company: "",
   address: "",
   email: "invoice@brandgills.ai",
-  show_logo: true,
+  show_logo: false,
   tax_on: false,
   tax_name: "VAT",
   tax_pct: 5,
