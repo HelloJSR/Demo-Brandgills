@@ -31,7 +31,7 @@ const TABS: Record<"creator" | "brand" | "admin" | "sales", MobileTab[]> = {
     { id: "home", label: "Home", icon: "dashboard", href: "/sales/dashboard" },
     { id: "leads", label: "Leads", icon: "flag", href: "/sales/leads" },
     { id: "clients", label: "Clients", icon: "users", href: "/sales/customers" },
-    { id: "earnings", label: "Earnings", icon: "coin", href: "/sales/commissions" },
+    { id: "earnings", label: "Earnings", icon: "coin", href: "/sales/earnings" },
   ],
 };
 

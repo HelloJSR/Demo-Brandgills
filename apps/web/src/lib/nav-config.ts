@@ -271,6 +271,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "leads", label: "My Leads", icon: "flag", href: "/sales/leads" },
         { id: "customers", label: "My Clients", icon: "users", href: "/sales/customers" },
         { id: "commissions", label: "Sales & Commissions", icon: "coin", href: "/sales/commissions" },
+        { id: "earnings", label: "My Earnings", icon: "wallet", href: "/sales/earnings" },
         { id: "record", label: "Report On-site Sale", icon: "plus", href: "/sales/record" },
       ],
     },

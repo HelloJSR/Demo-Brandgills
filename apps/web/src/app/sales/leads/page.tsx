@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { getSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
 import { getLeads, LEAD_STATUS_META, LEAD_STATUSES, type SalesLead } from "@/lib/sales-leads";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
@@ -23,7 +24,13 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
   const params = await searchParams;
   const me = await requireRole("sales");
   const ctx = await getSalesContext(me);
-  const { leads, matches, missingTable } = await getLeads(me.id, new Map(ctx.customers.map((c) => [c.id, c.purchases])));
+  const { leads: allLeads, matches, missingTable } = await getLeads(me.id, new Map(ctx.customers.map((c) => [c.id, c.purchases])));
+  // The country / state / city picked at the top of the page.
+  const loc = await getSalesLocation();
+  const same = (a: string | null, b: string) => (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
+  const leads = loc?.country
+    ? allLeads.filter((l) => (l.country ?? "").toUpperCase() === loc.country && (!loc.state || same(l.state, loc.state)) && (!loc.city || same(l.city, loc.city)))
+    : allLeads;
 
   const q = (params.q ?? "").trim().toLowerCase();
   const status = (LEAD_STATUSES as readonly string[]).includes(params.status ?? "") ? params.status : "";
@@ -52,8 +59,9 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
       />
       {missingTable && <div className="auth-error mb-16">My Leads needs migration 0073 — run it in Supabase first.</div>}
 
-      <div className="grid grid-4 mb-16">
+      <div className="grid grid-5 mb-16">
         <MetricCard label="Total leads" value={leads.length} icon="users" />
+        <MetricCard label="Interested" value={count("interested")} icon="star" />
         <MetricCard label="On process" value={count("on_process")} icon="clock" />
         <MetricCard label="Paid" value={count("paid")} icon="checkCircle" />
         <MetricCard label="Not interested" value={count("not_interested")} icon="flag" />
@@ -77,8 +85,8 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
         />
         <DataTable<SalesLead>
           rows={rows}
-          emptyTitle={leads.length ? "No leads match" : "No leads yet"}
-          emptyDesc={leads.length ? "Try clearing the filters." : "Add the first business you are talking to."}
+          emptyTitle={leads.length ? "No leads match" : allLeads.length ? "No leads in this place" : "No leads yet"}
+          emptyDesc={leads.length ? "Try clearing the filters." : allLeads.length ? "Pick another country, state or city at the top, or All locations." : "Add the first business you are talking to."}
           columns={[
             {
               label: "Business",

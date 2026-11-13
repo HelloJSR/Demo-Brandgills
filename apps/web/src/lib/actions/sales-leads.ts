@@ -57,6 +57,10 @@ const readStatus = (fd: FormData): LeadStatus | null => {
   return (LEAD_STATUSES as readonly string[]).includes(s) ? (s as LeadStatus) : null;
 };
 
+/** "Interested" needs migration 0086; say so plainly instead of the database's check message. */
+const statusError = (message: string | undefined, status: string) =>
+  status === "interested" && /status_check|violates check constraint/i.test(message ?? "") ? "The Interested status needs migration 0086 — run it in Supabase first." : null;
+
 const afterWrite = () => {
   revalidatePath("/sales/leads");
   revalidatePath("/sales/customers");
@@ -74,7 +78,7 @@ export async function createLead(_prev: LeadActionState, fd: FormData): Promise<
     .insert({ ...d.values, sales_id: me.id, status, status_note: note || null })
     .select("id")
     .single();
-  if (error || !data) return { error: /sales_leads/.test(error?.message ?? "") ? "My Leads needs migration 0073 — run it in Supabase first." : (error?.message ?? "Couldn't save the lead.") };
+  if (error || !data) return { error: statusError(error?.message, status) ?? (/sales_leads/.test(error?.message ?? "") ? "My Leads needs migration 0073 — run it in Supabase first." : (error?.message ?? "Couldn't save the lead.")) };
   await supabase.from("sales_lead_updates").insert({ lead_id: data.id, sales_id: me.id, status, note: note || null });
   afterWrite();
   return { success: "Lead added." };
@@ -111,7 +115,7 @@ export async function setLeadStatus(id: string, _prev: LeadActionState, fd: Form
     .eq("sales_id", me.id)
     .select("id")
     .maybeSingle();
-  if (error) return { error: error.message };
+  if (error) return { error: statusError(error.message, status) ?? error.message };
   if (!data) return { error: "Lead not found." };
   await supabase.from("sales_lead_updates").insert({ lead_id: id, sales_id: me.id, status, note });
   afterWrite();

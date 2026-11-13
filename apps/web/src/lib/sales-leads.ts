@@ -7,10 +7,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // number, e-mail or business name) it follows that account: once the account
 // has bought, the lead turns Paid on its own, and My Clients shows its status.
 
-export const LEAD_STATUSES = ["on_process", "paid", "not_interested"] as const;
+export const LEAD_STATUSES = ["interested", "on_process", "paid", "not_interested"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
 export const LEAD_STATUS_META: Record<LeadStatus, { label: string; tone: string }> = {
+  interested: { label: "Interested", tone: "info" },
   on_process: { label: "On process", tone: "warning" },
   paid: { label: "Paid", tone: "success" },
   not_interested: { label: "Not interested", tone: "neutral" },

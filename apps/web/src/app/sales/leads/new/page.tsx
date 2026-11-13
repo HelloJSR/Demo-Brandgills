@@ -15,7 +15,7 @@ export default async function NewLeadPage() {
           <div className="input-row">
             <div className="field">
               <label htmlFor="status">Status</label>
-              <select id="status" name="status" defaultValue="on_process">
+              <select id="status" name="status" defaultValue="interested">
                 {LEAD_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {LEAD_STATUS_META[s].label}

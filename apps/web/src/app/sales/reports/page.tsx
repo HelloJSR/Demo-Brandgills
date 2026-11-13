@@ -2,7 +2,8 @@ import { requireRole } from "@/lib/auth/require-role";
 import { getSalesContext, isLive, monthlySeries, scopeSalesContext } from "@/lib/sales-portal";
 import { getSalesLocation } from "@/lib/admin/location";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SectionCard } from "@/components/admin/AdminUi";
+import { FilterBar, SectionCard } from "@/components/admin/AdminUi";
+import { dateRange } from "@/lib/admin/data";
 import { ExportCsvButton } from "@/components/ui/ExportCsvButton";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import type { ReferralSale } from "@brandgills/shared";
@@ -10,9 +11,21 @@ import type { ReferralSale } from "@brandgills/shared";
 const ITEM_LABEL: Record<string, string> = { creator_membership: "Creator memberships", brand_membership: "Brand memberships", onsite_service: "On-site services", other: "Other" };
 
 // §4.22 "website-wise, membership-wise, service-wise and sales-person-wise reports" — for this member and their team.
-export default async function SalesReportsPage() {
+type Search = { from?: string; to?: string; range?: string };
+
+export default async function SalesReportsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
   const me = await requireRole("sales");
-  const ctx = scopeSalesContext(await getSalesContext(me), await getSalesLocation());
+  const full = await getSalesContext(me);
+  const loc = await getSalesLocation();
+  const scoped = scopeSalesContext(full, loc);
+  // The place picked at the top narrows platform sales to clients there; on-site sales are the member's own and stay.
+  const seen = new Set(scoped.sales.map((s) => s.id));
+  const withOnsite = loc?.country ? [...scoped.sales, ...full.sales.filter((s) => s.source === "onsite" && s.level === 0 && !seen.has(s.id))] : scoped.sales;
+  // The dates picked in the filter.
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  const inDates = (s: { created_at: string }) => (!fromIso || s.created_at >= fromIso) && (!toIso || s.created_at <= toIso);
+  const ctx = { ...scoped, sales: withOnsite.filter(inDates), teamSales: scoped.teamSales.filter(inDates) };
   const money = (n: number) => fmtCurrencyLocalized(n, me.country);
   const own = ctx.sales.filter((s) => s.level === 0 && isLive(s));
 
@@ -45,17 +58,28 @@ export default async function SalesReportsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Reports"
-        sub="Your confirmed sales broken down by website, product, service and team member."
-        actions={
-          <ExportCsvButton
-            filename="sales-report-monthly.csv"
-            headers={["Month", "Revenue", "Commission"]}
-            rows={series.map((m) => [m.label, money(m.revenue), money(m.commission)])}
-          />
-        }
-      />
+      <PageHeader title="Reports" sub="Your confirmed sales broken down by website, product, service and team member." />
+      <div className="table-wrap mb-16">
+        <FilterBar
+          basePath="/sales/reports"
+          values={params}
+          dates
+          right={
+            <ExportCsvButton
+              filename="sales-report.csv"
+              title="Sales report"
+              headers={["Group", "Name", "Sales", "Revenue", "Commission"]}
+              rows={[
+                ...byWebsite.map(([k, g]) => ["Website", k, g.count, money(g.revenue), money(g.commission)]),
+                ...byItem.map(([k, g]) => ["Product", k, g.count, money(g.revenue), money(g.commission)]),
+                ...byService.map(([k, g]) => ["Service", k, g.count, money(g.revenue), money(g.commission)]),
+                ...people.map((p) => ["Member", p.name, p.sales, money(p.revenue), ""]),
+                ...series.map((m) => ["Month", m.label, "", money(m.revenue), money(m.commission)]),
+              ]}
+            />
+          }
+        />
+      </div>
       <div className="adm-grid adm-grid-2-1 mb-16">
         <SectionCard title="Website-wise" flush>
           <Table rows={byWebsite} first="Website" money={money} />

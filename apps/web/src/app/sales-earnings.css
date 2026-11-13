@@ -1,0 +1,103 @@
+/* Sales Team → My Earnings. Colours come from the site theme. */
+.se-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.se-src {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--panel-grad, var(--color-surface));
+}
+.se-src.on {
+  border-color: var(--color-gold);
+}
+.se-src-h {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.se-src-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--icon-tile-bg);
+  box-shadow: inset 0 0 0 1px var(--icon-tile-border, transparent);
+  color: var(--icon-tile-fg, var(--color-gold));
+}
+.se-src-h b {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text);
+}
+.se-src-h small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.se-src-amt {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.se-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-surface-alt);
+}
+.se-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-gold);
+}
+.se-src dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+.se-src dt {
+  color: var(--color-muted);
+}
+.se-src dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-text);
+}
+.se-table-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.se-table-h h3 {
+  margin: 0;
+  font-size: 14.5px;
+}
+.se-sub {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.se-more {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
