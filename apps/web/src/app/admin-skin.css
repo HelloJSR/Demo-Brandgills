@@ -831,3 +831,11 @@
   color: var(--icon-tile-fg) !important;
   box-shadow: inset 0 0 0 1px var(--icon-tile-border) !important;
 }
+
+
+/* Light theme menu: the selected item (and, in Admin, the hovered one) keeps the charcoal
+   gradient, with its icon and name in the brand gold. Admin sub-menu items too. */
+:root[data-theme="light"] #app.shell-admin .sidebar :is(.nav-item.active, .nav-item:hover, .nav-subitem.active) :is(.label, .nav-ic-tile, .nav-ic),
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item.active :is(.label, .nav-ic-tile, .nav-ic) {
+  color: #d9a856 !important;
+}
