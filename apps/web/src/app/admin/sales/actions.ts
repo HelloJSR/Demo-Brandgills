@@ -1,6 +1,7 @@
 "use server";
 
-import { newReferralCode } from "@/lib/sales-agents";
+import { customReferralCode, newReferralCode } from "@/lib/sales-agents";
+import { referralCodeVariants } from "@/lib/referral";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -159,6 +160,19 @@ export async function removeFranchiseRole(userId: string, _prev: AdminActionStat
 // Referral codes come from the member's username or first name (lib/sales-agents.ts).
 const newCode = (name?: string | null, attempt = 0) => newReferralCode(name, attempt);
 
+/** A custom code the admin typed, if any: checked and free (with or without a dash), or the reason it can't be used. */
+async function customCodeFrom(fd: FormData, selfId: string | null): Promise<{ code: string | null } | { error: string }> {
+  const raw = String(fd.get("custom_code") ?? "").trim();
+  if (!raw) return { code: null };
+  const custom = customReferralCode(raw);
+  if ("error" in custom) return custom;
+  let q = createAdminClient().from("profiles").select("id").in("referral_code", referralCodeVariants(custom.code)).limit(1);
+  if (selfId) q = q.neq("id", selfId);
+  const { data } = await q;
+  if (data?.length) return { error: `The referral code ${custom.code} is already used by someone else. Try another.` };
+  return { code: custom.code };
+}
+
 /**
  * Resolves the sponsor picked in a form — either chosen from the member list
  * (`sponsor_id`) or typed as their referral code (`sponsor_code`).
@@ -171,7 +185,7 @@ async function resolveSponsor(fd: FormData): Promise<{ id: string | null } | { e
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
   if (code) {
-    const { data } = await service.from("profiles").select("id").eq("referral_code", code).eq("account_type", "sales").maybeSingle();
+    const { data } = await service.from("profiles").select("id").in("referral_code", referralCodeVariants(code)).eq("account_type", "sales").limit(1).maybeSingle();
     if (!data) return { error: `No sales team member has the referral code ${code}.` };
     return { id: data.id };
   }
@@ -260,9 +274,12 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     update.metadata = meta;
   }
 
-  const needsCode = !member.referral_code || regenerate;
+  const custom = await customCodeFrom(formData, userId);
+  if ("error" in custom) return { error: custom.error };
+  if (custom.code && custom.code !== member.referral_code) update.referral_code = custom.code;
+  const needsCode = !custom.code && (!member.referral_code || regenerate);
   for (let i = 0; i < 5; i++) {
-    if (needsCode) update.referral_code = newCode(member.username || member.full_name, i);
+    if (needsCode) update.referral_code = newCode(member.full_name || member.username, i);
     const { error } = await service.from("profiles").update(update).eq("id", userId);
     if (!error) break;
     if (!needsCode || error.code !== "23505" || i === 4) return { error: error.message };
@@ -336,6 +353,8 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   // later from Profile & Payouts.
   const tempPassword = String(formData.get("temp_password") ?? "");
   if (tempPassword && tempPassword.length < 8) return { error: "The temporary password must be at least 8 characters." };
+  const custom = await customCodeFrom(formData, null);
+  if ("error" in custom) return { error: custom.error };
   const autoDays = Number(formData.get("auto_deactivate_days") ?? 0);
   if (!(AUTO_DEACTIVATE_CHOICES as readonly number[]).includes(autoDays)) return { error: "Choose after how many days, or Never." };
 
@@ -364,7 +383,7 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
         mobile,
         country: place.country,
         metadata: { state: place.state, city: place.city, location: place.text, ...(autoDays ? { auto_deactivate_days: autoDays } : {}) },
-        referral_code: newCode(fullName, i),
+        referral_code: custom.code && i === 0 ? custom.code : newCode(fullName, i),
         sales_commission_pct: pct,
         referred_by: sponsor.id,
       })

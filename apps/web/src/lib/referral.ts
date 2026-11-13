@@ -16,6 +16,16 @@ export function normalizeReferralCode(raw: unknown): string {
     .slice(0, 16);
 }
 
+/**
+ * The ways a typed code can be stored: as typed ("MEGHA2026", older codes) or with the dash before the
+ * last four characters that new codes carry ("MEGHAD9U8" → "MEGHA-D9U8").
+ */
+export function referralCodeVariants(raw: string): string[] {
+  const code = normalizeReferralCode(raw);
+  if (!code) return [];
+  return code.length > 4 ? [code, `${code.slice(0, -4)}-${code.slice(-4)}`] : [code];
+}
+
 /** "Rahul Verma" → "Rahul V." — enough for the client to recognise their agent. */
 function shortName(name: string | null): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -26,7 +36,7 @@ function shortName(name: string | null): string {
 /** The active sales member who owns this code, or null. */
 export async function findReferrer(code: string): Promise<{ id: string; code: string; name: string; metadata: unknown } | null> {
   if (code.length < 4) return null;
-  const { data } = await createAdminClient().from("profiles").select("id, full_name, referral_code, status, metadata").eq("referral_code", code).eq("account_type", "sales").maybeSingle();
+  const { data } = await createAdminClient().from("profiles").select("id, full_name, referral_code, status, metadata").in("referral_code", referralCodeVariants(code)).eq("account_type", "sales").limit(1).maybeSingle();
   if (!data || data.status !== "active") return null;
   return { id: data.id, code: data.referral_code as string, name: shortName(data.full_name), metadata: data.metadata };
 }

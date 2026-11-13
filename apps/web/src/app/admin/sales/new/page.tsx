@@ -117,9 +117,14 @@ export default async function AddSalesMemberPage({ searchParams }: { searchParam
             </div>
           </div>
           <SalesTargetFields />
+          <div className="field">
+            <label htmlFor="custom_code">Custom referral code (optional)</label>
+            <input id="custom_code" name="custom_code" maxLength={20} autoComplete="off" placeholder="Leave empty for an automatic code" style={{ textTransform: "uppercase", letterSpacing: "0.06em" }} />
+            <div className="hint">4 to 16 letters and numbers, e.g. MEGHA2026. It must not be used by anyone else.</div>
+          </div>
           <div className="alert-banner admin-info-banner" style={{ margin: 0 }}>
             <Icon name="info" size={14} />
-            <span>A referral code and link are generated automatically. The account is active as soon as they set their password.</span>
+            <span>A referral code like MEGHA-D9U8 (first name and 4 letters / numbers) is made automatically, unless you type one below. The account is active as soon as they set their password.</span>
           </div>
         </FormSection>
       </ActionForm>

@@ -10,21 +10,36 @@ import { sendEmail } from "@/lib/email";
 export const ENGAGEMENTS = { full_time: "Full-time", part_time: "Part-time", freelance: "Freelance" } as const;
 export type Engagement = keyof typeof ENGAGEMENTS;
 
+/** Letters and digits that can't be mistaken for each other (no 0/O, 1/I/L, 5/S). */
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRTUVWXYZ2346789";
+
 /**
- * A sales member's referral code, from their username or first name: "INAYAT", then "INAYAT27" if that's taken
- * (pass the retry number as `attempt`). Names too short to read fall back to 8 random characters.
+ * A sales member's referral code: their first name (up to 6 letters), a dash and 4 letters / numbers,
+ * e.g. "MEGHA-D9U8". Random every time, so a retry after a clash simply makes another one (`attempt`
+ * is kept for callers). The dash is only for reading: "megha d9u8" or "MEGHAD9U8" find the same member.
  */
 export function newReferralCode(name?: string | null, attempt = 0): string {
-  const base = (name ?? "")
+  void attempt;
+  const first = (name ?? "")
     .trim()
     .split(/\s+/)[0]
     .normalize("NFKD")
-    .replace(/[^A-Za-z0-9]/g, "")
+    .replace(/[^A-Za-z]/g, "")
     .toUpperCase()
-    .slice(0, 10);
-  if (base.length >= 3) return attempt === 0 ? base : `${base}${randomInt(10, 100)}`;
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join("");
+    .slice(0, 6);
+  const base = first.length >= 2 ? first : "MEMBER";
+  const tail = Array.from(randomBytes(4), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+  return `${base}-${tail}`;
+}
+
+/**
+ * A code the admin types for a member: letters and numbers only, 4 to 16 of them, upper case
+ * ("Megha 2026" → "MEGHA2026"). Returns an error message instead when it can't be used.
+ */
+export function customReferralCode(raw: unknown): { code: string } | { error: string } {
+  const code = String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length < 4 || code.length > 16) return { error: "A custom referral code needs 4 to 16 letters or numbers." };
+  return { code };
 }
 
 /** A one-time password: capitals, digits, lowercase and a symbol, no look-alike characters. */

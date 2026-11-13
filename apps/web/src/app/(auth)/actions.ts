@@ -129,7 +129,8 @@ export async function registerAction(
     return { error: "You must accept the Terms of Service and Privacy Policy." };
   }
   // A typo would silently lose the agent their client (and the client their discount).
-  if (referralCode && !(await findReferrer(referralCode))) {
+  const referrer = referralCode ? await findReferrer(referralCode) : null;
+  if (referralCode && !referrer) {
     return { error: "That referral code isn't valid. Check it with your agent, or leave the field empty." };
   }
   if (await isMobileTaken(mobile)) {
@@ -154,7 +155,7 @@ export async function registerAction(
     mobile,
     category: category || null,
     country,
-    referral_code: referralCode || null,
+    referral_code: referrer?.code ?? null,
   };
 
   // DEV ONLY (SKIP_EMAIL_VERIFICATION=true in .env.local): create the account
