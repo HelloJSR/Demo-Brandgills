@@ -43,6 +43,7 @@ import "./form-fullscreen.css";
 import "./profile-form.css";
 import "./navy-theme.css";
 import "./admin-skin.css";
+import "./commission-rules.css";
 import "./responsive.css";
 
 // Fonts load in the visitor's browser from Google Fonts (see FONTS_URL), not while the site is being built,
