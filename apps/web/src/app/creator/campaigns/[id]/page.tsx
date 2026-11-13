@@ -46,7 +46,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
   const onsite = c.execution_mode === "onsite";
   // How it runs (one day / chosen dates / weekly) and when the brand can host a visit.
   const schedule = readSchedule(c.eligibility?.schedule);
-  const runs = scheduleLine(schedule, c.start_date, c.application_deadline);
+  const runs = scheduleLine(schedule, c.start_date, c.end_date ?? c.application_deadline);
   const visits = visitLines(readVisitSlots(c.eligibility?.visit_slots), schedule);
   const typeMeta = CAMPAIGN_TYPE_META[c.campaign_type];
 

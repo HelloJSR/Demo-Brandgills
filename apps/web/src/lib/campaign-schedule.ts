@@ -7,8 +7,8 @@ import { WEEKDAYS, type CampaignSchedule, type CampaignScheduleMode, type VisitS
 
 export const SCHEDULE_MODES: { value: CampaignScheduleMode; label: string; sub: string }[] = [
   { value: "single", label: "One day", sub: "Runs on the start date only: a launch, an event, one shoot day" },
-  { value: "dates", label: "Selected dates", sub: "Pick the exact days between the start date and the deadline" },
-  { value: "weekly", label: "Every week", sub: "The same days every week, from the start date to the deadline" },
+  { value: "dates", label: "Selected dates", sub: "Pick the exact days between the start and end date" },
+  { value: "weekly", label: "Every week", sub: "The same days every week, from the start date to the end date" },
 ];
 
 export const MAX_SCHEDULE_DATES = 31;
@@ -111,6 +111,7 @@ export function parseScheduleInput(input: {
   weekdays: string[];
   slotsJson: string;
   startDate: string;
+  /** The last day it runs (the end date). */
   deadline: string;
   earliest: string;
   onsite: boolean;
@@ -123,7 +124,7 @@ export function parseScheduleInput(input: {
     if (dates.length > MAX_SCHEDULE_DATES) return { error: `Pick up to ${MAX_SCHEDULE_DATES} campaign dates.` };
     if (dates.some((d) => d < input.earliest)) return { error: "Campaign dates can't be in the past." };
     if (dates.some((d) => (input.startDate && d < input.startDate) || (input.deadline && d > input.deadline))) {
-      return { error: "Every campaign date has to be between the start date and the deadline." };
+      return { error: "Every campaign date has to be between the start date and the end date." };
     }
     schedule = { mode: "dates", dates };
   } else if (input.mode === "weekly") {

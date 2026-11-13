@@ -38,7 +38,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
 
   const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
   const schedule = readSchedule(c.eligibility?.schedule);
-  const runs = scheduleLine(schedule, c.start_date, c.application_deadline);
+  const runs = scheduleLine(schedule, c.start_date, c.end_date ?? c.application_deadline);
   const visits = visitLines(readVisitSlots(c.eligibility?.visit_slots), schedule);
   const hasEligibilityExtras =
     !!c.eligibility.languages?.length ||

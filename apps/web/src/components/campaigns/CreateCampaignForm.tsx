@@ -75,6 +75,8 @@ interface PreviewFields {
   location: string;
   followerTier: string;
   startDate: string;
+  /** Last day the campaign runs (one-day campaigns end on the start date). */
+  endDate: string;
   deadline: string;
   description: string;
   languages: string;
@@ -90,6 +92,7 @@ const EMPTY_PREVIEW: PreviewFields = {
   location: "",
   followerTier: "",
   startDate: "",
+  endDate: "",
   deadline: "",
   description: "",
   languages: "",
@@ -250,6 +253,8 @@ export function CreateCampaignForm({
 
   function chooseScheduleMode(mode: CampaignScheduleMode) {
     setScheduleMode(mode);
+    // One day ends on the start date.
+    if (mode === "single") setPreview((p) => ({ ...p, endDate: p.startDate }));
     // Weekly: visit times start on the campaign's own days.
     if (mode === "weekly") setVisitSlots((list) => list.map((s) => (s.days.length ? s : { ...s, days: scheduleWeekdays })));
   }
@@ -434,7 +439,7 @@ export function CreateCampaignForm({
       creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
       payoutLabel={payoutLabel}
       payoutTitle={isBarter ? "In exchange" : undefined}
-      timelineLabel={preview.startDate || preview.deadline ? fmtDateRange(preview.startDate, preview.deadline) : "—"}
+      timelineLabel={preview.startDate || preview.endDate || preview.deadline ? fmtDateRange(preview.startDate, preview.endDate || preview.deadline) : "—"}
       platforms={selectedPlatforms}
       eligibility={
         hasEligibilityFilters
@@ -916,22 +921,54 @@ export function CreateCampaignForm({
             </span>
             <h4>When the campaign starts, how often it runs{executionMode === "onsite" ? ", and when creators can visit" : ""}</h4>
           </div>
-          <div className="field">
-            <label htmlFor="start_date">
-              Campaign Start Date <span className="req">*</span>
-            </label>
-            <DatePicker
-              id="start_date"
-              name="start_date"
-              value={preview.startDate}
-              min={today}
-              max={preview.deadline || undefined}
-              onChange={(v) => {
-                setPreview((p) => ({ ...p, startDate: v, deadline: p.deadline && v && p.deadline < v ? "" : p.deadline }));
-                setScheduleDates((list) => list.map((d) => (d && v && d < v ? "" : d)));
-              }}
-              required
-            />
+          <div className="input-row">
+            <div className="field">
+              <label htmlFor="start_date">
+                Campaign Start Date <span className="req">*</span>
+              </label>
+              <DatePicker
+                id="start_date"
+                name="start_date"
+                value={preview.startDate}
+                min={today}
+                max={preview.deadline || undefined}
+                onChange={(v) => {
+                  setPreview((p) => ({
+                    ...p,
+                    startDate: v,
+                    endDate: scheduleMode === "single" ? v : p.endDate && v && p.endDate < v ? "" : p.endDate,
+                    deadline: p.deadline && v && p.deadline < v ? "" : p.deadline,
+                  }));
+                  setScheduleDates((list) => list.map((d) => (d && v && d < v ? "" : d)));
+                }}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="end_date">
+                Campaign End Date <span className="req">*</span>
+              </label>
+              {scheduleMode === "single" ? (
+                <>
+                  <input type="hidden" name="end_date" value={preview.startDate} />
+                  <DatePicker key="end-single" id="end_date" name="end_date_shown" value={preview.startDate} min={preview.startDate || today} max={preview.startDate || undefined} />
+                  <div className="hint">A one-day campaign ends on its start date.</div>
+                </>
+              ) : (
+                <DatePicker
+                  key="end-range"
+                  id="end_date"
+                  name="end_date"
+                  value={preview.endDate}
+                  min={preview.startDate ? later(preview.startDate, today) : today}
+                  onChange={(v) => {
+                    setPreview((p) => ({ ...p, endDate: v }));
+                    setScheduleDates((list) => list.map((d) => (d && v && d > v ? "" : d)));
+                  }}
+                  required
+                />
+              )}
+            </div>
           </div>
           <div className="field">
             <label>
@@ -967,7 +1004,7 @@ export function CreateCampaignForm({
                         value={d}
                         onChange={(v) => setScheduleDates((list) => list.map((x, j) => (j === i ? v : x)))}
                         min={preview.startDate ? later(preview.startDate, today) : today}
-                        max={preview.deadline || undefined}
+                        max={preview.endDate || undefined}
                         required={i === 0}
                       />
                       {scheduleDates.length > 1 && (
@@ -983,7 +1020,7 @@ export function CreateCampaignForm({
                     <Icon name="plus" size={12} /> Add a date
                   </button>
                 )}
-                <div className="hint">Between the start date and the deliverable deadline.</div>
+                <div className="hint">Between the start date and the end date.</div>
               </div>
             )}
             {scheduleMode === "weekly" && (
@@ -997,7 +1034,7 @@ export function CreateCampaignForm({
                     </label>
                   ))}
                 </div>
-                <div className="hint">Every week from the start date until the deliverable deadline.</div>
+                <div className="hint">Every week from the start date to the end date.</div>
               </div>
             )}
             {scheduleChecked && scheduleDateProblem && <div className="cc-field-error">{scheduleDateProblem}</div>}
@@ -1078,11 +1115,10 @@ export function CreateCampaignForm({
               min={preview.startDate ? later(preview.startDate, today) : today}
               onChange={(v) => {
                 setPreview((p) => ({ ...p, deadline: v }));
-                setScheduleDates((list) => list.map((d) => (d && v && d > v ? "" : d)));
               }}
               required
             />
-            <div className="hint">Content has to be delivered by this date. A weekly campaign runs until it.</div>
+            <div className="hint">Content has to be delivered by this date.</div>
           </div>
         </div>
       </div>

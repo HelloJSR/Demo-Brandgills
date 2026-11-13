@@ -3,7 +3,6 @@ import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import { CAMPAIGN_COLUMNS as FULL_CAMPAIGN_COLUMNS, type CampaignBrief } from "@/lib/campaign-data";
 import { accessCost, type CollabStage } from "@brandgills/shared";
-import { getPlatformSettings } from "@/lib/platform-settings";
 import { computeFit, loadFitProfile } from "@/lib/campaign-insights";
 import { accessRulesFor, brandIdentityRuleFor, getUnlockedTargets, maskName } from "@/lib/access";
 
@@ -47,7 +46,7 @@ export interface CampaignBoardStats {
 }
 
 const CAMPAIGN_COLUMNS =
-  "id, brand_id, title, description, campaign_type, status, budget, category, creator_slots, platforms, location, follower_tier, eligibility, execution_mode, deliverables, content_requirements, cover_url, start_date, application_deadline, created_at";
+  "id, brand_id, title, description, campaign_type, status, budget, category, creator_slots, platforms, location, follower_tier, eligibility, execution_mode, deliverables, content_requirements, cover_url, start_date, end_date, application_deadline, created_at";
 
 
 /**

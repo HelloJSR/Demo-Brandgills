@@ -24,6 +24,7 @@ export interface CampaignBrief {
   content_requirements: { format: string; [key: string]: string }[];
   cover_url: string | null;
   start_date: string | null;
+  end_date?: string | null;
   application_deadline: string | null;
   created_at: string;
   /** Set when the brand archived it (migration 0046). */
@@ -31,7 +32,7 @@ export interface CampaignBrief {
 }
 
 export const CAMPAIGN_COLUMNS =
-  "id, brand_id, title, description, campaign_type, visibility, status, budget, category, creator_slots, platforms, location, follower_tier, execution_mode, visit_location, visit_date, visit_time, eligibility, deliverables, content_requirements, cover_url, start_date, application_deadline, created_at";
+  "id, brand_id, title, description, campaign_type, visibility, status, budget, category, creator_slots, platforms, location, follower_tier, execution_mode, visit_location, visit_date, visit_time, eligibility, deliverables, content_requirements, cover_url, start_date, end_date, application_deadline, created_at";
 
 export async function getBrandCampaigns(brandId: string): Promise<CampaignBrief[]> {
   const supabase = await createClient();

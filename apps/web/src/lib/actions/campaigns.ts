@@ -76,6 +76,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const executionMode = String(formData.get("execution_mode") ?? "").trim();
   const visitLocation = String(formData.get("visit_location") ?? "").trim();
   const startDate = String(formData.get("start_date") ?? "").trim();
+  const endDateRaw = String(formData.get("end_date") ?? "").trim();
   const deadline = String(formData.get("application_deadline") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const platforms = formData.getAll("platforms").map(String).filter((p) => CAMPAIGN_PLATFORMS.includes(p as (typeof CAMPAIGN_PLATFORMS)[number]));
@@ -143,6 +144,10 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const earliest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   if (startDate < earliest) return { error: "The start date can't be in the past." };
   if (deadline < startDate) return { error: "The deliverable deadline can't be before the start date." };
+  // One day ends on the start date; otherwise the brand picks the last day.
+  const endDate = String(formData.get("schedule_mode") ?? "") === "single" ? startDate : endDateRaw;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return { error: "Choose an end date." };
+  if (endDate < startDate) return { error: "The end date can't be before the start date." };
   if (deliverables.length === 0) return { error: "Select at least one required content format." };
   if (!EXECUTION_MODES.some((m) => m.value === executionMode)) return { error: "Choose an execution / delivery mode." };
   if (executionMode === "onsite" && isRemote) return { error: "A remote campaign is online promotion only. Choose Product Shipment / Online, or untick Remote for an on-site visit." };
@@ -154,7 +159,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     weekdays: formData.getAll("schedule_weekdays").map(String),
     slotsJson: String(formData.get("visit_slots") ?? ""),
     startDate,
-    deadline,
+    deadline: endDate,
     earliest,
     onsite: executionMode === "onsite",
   });
@@ -267,6 +272,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       content_requirements: contentRequirements,
       cover_url: coverUrl,
       start_date: startDate || null,
+      end_date: endDate,
       application_deadline: deadline || null,
     })
     .select("id")
