@@ -7,6 +7,8 @@ import { DEFAULT_INVOICE_FORMAT, type InvoiceExtraField, type InvoiceExtraPlace,
 // and the admin invoice pages, so they always agree.
 
 export const COMPANY_FALLBACK = "BrandGills Ventures F.Z.E.";
+/** The website shown under the company on invoices and receipts. */
+export const INVOICE_WEBSITE = "brandgills.ai";
 const PLACES: InvoiceExtraPlace[] = ["company", "details", "bottom"];
 
 export interface ResolvedInvoiceFormat extends InvoiceFormat {

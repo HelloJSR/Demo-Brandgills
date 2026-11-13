@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
@@ -5,7 +6,7 @@ import { PrintButton } from "@/components/wallet/PrintButton";
 import { DownloadPdfButton, PreviewPdfButton } from "@/components/billing/DownloadPdfButton";
 import { getBillingOverview } from "@/lib/billing";
 import { taxSplit } from "@/lib/admin/invoices";
-import { extrasAt, resolveInvoiceFormat } from "@/lib/invoice-format";
+import { INVOICE_WEBSITE, extrasAt, resolveInvoiceFormat } from "@/lib/invoice-format";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
@@ -131,20 +132,32 @@ export async function BillingDocument({ profile, portal, id, autoDownload }: { p
                 )}
               </div>
               )}
-              <b>{seller}</b>
-              {f.address && <small style={{ whiteSpace: "pre-line" }}>{f.address}</small>}
-              {f.tax_on && f.tax_no && (
-                <small>
-                  {taxName} no. {f.tax_no}
-                </small>
-              )}
-              {(isInvoice ? f.email : general.support_email) && <small>{isInvoice ? f.email : general.support_email}</small>}
-              {extrasAt(f, "company").map((x) => (
-                <small key={x.label + x.value}>
-                  {x.label ? `${x.label}: ` : ""}
-                  {x.value}
-                </small>
-              ))}
+              <div className="bdx-co">
+                <b>{seller}</b>
+                {f.address && <span className="bdx-co-addr">{f.address}</span>}
+                <dl>
+                  {(isInvoice ? f.email : general.support_email) && (
+                    <>
+                      <dt>Email</dt>
+                      <dd>{isInvoice ? f.email : general.support_email}</dd>
+                    </>
+                  )}
+                  <dt>Web</dt>
+                  <dd>{INVOICE_WEBSITE}</dd>
+                  {f.tax_on && f.tax_no && (
+                    <>
+                      <dt>{taxName} no.</dt>
+                      <dd>{f.tax_no}</dd>
+                    </>
+                  )}
+                  {extrasAt(f, "company").map((x) => (
+                    <Fragment key={x.label + x.value}>
+                      <dt>{x.label}</dt>
+                      <dd>{x.value}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              </div>
             </div>
             <div className="bdx-title">
               <h1>{isInvoice ? f.title : "Payment Receipt"}</h1>

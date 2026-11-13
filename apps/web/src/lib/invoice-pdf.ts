@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf";
 import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import { taxSplit } from "@/lib/admin/invoices";
 import { PDF_LOGO_PNG_BASE64 } from "@/lib/email-logo";
+import { INVOICE_WEBSITE } from "@/lib/invoice-format";
 
 // The invoice (or, for a wallet top-up, the receipt) attached to the payment
 // e-mail. Same numbers and tax split as the document in Billing on the site.
@@ -86,7 +87,48 @@ export function buildInvoicePdf(i: InvoicePdfInput): Buffer {
     });
     return yy;
   };
-  const sellerEnd = block(M, "FROM", [i.seller.company, ...(i.seller.address ?? "").split("\n"), i.seller.taxId ? `${taxName} no. ${i.seller.taxId}` : "", i.seller.supportEmail, ...extra("company")]);
+  // Company: gold rule, name, address, then labelled Email / Web (/ tax no. / extra) rows.
+  const sellerEnd = (() => {
+    const x = M + 12;
+    let yy = y + 6;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12.5);
+    doc.setTextColor(...ink);
+    for (const part of doc.splitTextToSize(latin(i.seller.company), 220) as string[]) {
+      doc.text(part, x, yy);
+      yy += 16;
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(...grey);
+    for (const l of (i.seller.address ?? "").split("\n").filter(Boolean)) {
+      for (const part of doc.splitTextToSize(latin(l), 220) as string[]) {
+        doc.text(part, x, yy);
+        yy += 13;
+      }
+    }
+    yy += 6;
+    const rows: [string, string][] = [["EMAIL", i.seller.supportEmail], ["WEB", INVOICE_WEBSITE]];
+    if (i.seller.taxId) rows.push([`${taxName} NO.`, i.seller.taxId]);
+    for (const xf of fmt.extras.filter((e) => e.place === "company")) rows.push([xf.label.toUpperCase(), xf.value]);
+    for (const [k, v] of rows) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(...grey);
+      doc.text(latin(k), x, yy);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(...ink);
+      doc.text(latin(v), x + 50, yy);
+      yy += 13;
+    }
+    const lw = doc.getLineWidth();
+    doc.setDrawColor(...gold);
+    doc.setLineWidth(1.5);
+    doc.line(M, y - 6, M, yy - 8);
+    doc.setLineWidth(lw);
+    return yy;
+  })();
   const buyerEnd = block(W / 2 + 10, "BILLED TO", [i.buyer.name, i.buyer.username ? `@${i.buyer.username.replace(/^@/, "")}` : "", i.buyer.email ?? "", i.buyer.countryLabel ?? i.buyer.country ?? ""]);
   y = Math.max(sellerEnd, buyerEnd) + 18;
 
