@@ -80,7 +80,7 @@ export default async function SalesRecordPage() {
             </div>
           </div>
         </FormSection>
-        <FormSection title="Point of contact" hint="Who at the business the admin can reach to verify the order.">
+        <FormSection title="Point of contact" hint="Who at the business BrandGills can reach to verify the order.">
           <div className="input-row">
             <div className="field">
               <label htmlFor="contact_name">Name</label>
@@ -96,7 +96,7 @@ export default async function SalesRecordPage() {
             <input id="contact_email" name="contact_email" type="email" maxLength={160} />
           </div>
         </FormSection>
-        <FormSection title="Proof" hint="The admin matches this against the order before approving your commission.">
+        <FormSection title="Proof" hint="BrandGills matches this against the order before approving your commission.">
           <div className="field">
             <label htmlFor="reference">Order / invoice reference</label>
             <input id="reference" name="reference" required placeholder="e.g. BG-ONS-10452" />

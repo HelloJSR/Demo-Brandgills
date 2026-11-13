@@ -58,7 +58,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
         hasMethod={!!me.payout_method}
         hasPending={hasPending}
         canRequest={canRequest}
-        note={!payout.ready ? "Payout requests aren't switched on yet." : payout.available <= 0 ? "Nothing approved yet — commissions show here once the admin approves them." : underMinimum ? `Reach the minimum of ${money(payout.minimum)} to request a payout.` : undefined}
+        note={!payout.ready ? "Payout requests aren't switched on yet." : payout.available <= 0 ? "Nothing approved yet — commissions show here once BrandGills approves them." : underMinimum ? `Reach the minimum of ${money(payout.minimum)} to request a payout.` : undefined}
       />
 
       {payout.requests.length > 0 && (
@@ -70,7 +70,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
               { label: "Amount", render: (r) => money(Number(r.amount)), align: "right" as const, nowrap: true },
               { label: "Fee", render: (r) => (Number(r.platform_fee) > 0 ? money(Number(r.platform_fee)) : "—"), align: "right" as const, nowrap: true },
               { label: "You receive", render: (r) => <b>{money(Number(r.net_amount))}</b>, align: "right" as const, nowrap: true },
-              { label: "Status", render: (r) => <StatusBadge tone={r.status === "paid" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status === "pending" ? "Waiting for admin" : r.status === "paid" ? "Paid" : "Declined"}</StatusBadge> },
+              { label: "Status", render: (r) => <StatusBadge tone={r.status === "paid" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status === "pending" ? "Waiting for BrandGills" : r.status === "paid" ? "Paid" : "Declined"}</StatusBadge> },
               { label: "Note", render: (r) => r.admin_note || (r.processed_at ? fmtDate(r.processed_at) : "—") },
             ]}
           />
@@ -200,7 +200,7 @@ export default async function SalesCommissionsPage({ searchParams }: { searchPar
                     <ol className="drw-steps">
                       <li className="done">Recorded · {fmtDate(r.created_at)}</li>
                       <li className={r.approved_at || r.status === "paid" ? "done" : r.status === "rejected" || r.status === "cancelled" ? "bad" : ""}>
-                        {r.status === "rejected" ? "Rejected by admin" : r.status === "cancelled" ? "Cancelled" : r.approved_at ? `Completed · ${fmtDate(r.approved_at)}` : "Waiting for admin approval"}
+                        {r.status === "rejected" ? "Rejected by BrandGills" : r.status === "cancelled" ? "Cancelled" : r.approved_at ? `Completed · ${fmtDate(r.approved_at)}` : "Waiting for BrandGills approval"}
                       </li>
                       <li className={r.status === "paid" ? "done" : ""}>{r.paid_at ? `Paid · ${fmtDate(r.paid_at)}` : "Payout"}</li>
                     </ol>

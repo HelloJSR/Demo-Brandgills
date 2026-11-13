@@ -11,7 +11,7 @@ const STEPS = [
   { title: "Share", text: "Send your link or QR to creators and brands." },
   { title: "They sign up", text: "Accounts made through it are tied to you automatically." },
   { title: "They buy", text: "Memberships they buy become your sales — on-site services you report." },
-  { title: "Admin approves", text: "Your commission is verified, approved and paid out." },
+  { title: "BrandGills approves", text: "Your commission is verified, approved and paid out." },
 ] as const;
 
 export default async function SalesReferralPage() {
@@ -87,7 +87,7 @@ export default async function SalesReferralPage() {
           <div className="adm-panel-head">
             <div>
               <h3>Your commission rules</h3>
-              <p>Set by the BrandGills admin</p>
+              <p>Set by BrandGills</p>
             </div>
           </div>
           <ul className="sp-rules">
@@ -103,7 +103,7 @@ export default async function SalesReferralPage() {
             ))}
           </ul>
           <p className="text-xs text-muted mt-12">
-            Level 1 = sales by members the admin placed directly under you, level 2 = the members under them, and so on. Commissions start as pending and are paid after admin approval.
+            Level 1 = sales by members placed directly under you, level 2 = the members under them, and so on. Commissions start as pending and are paid once BrandGills approves them.
           </p>
         </div>
       </div>

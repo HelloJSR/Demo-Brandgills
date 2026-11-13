@@ -31,7 +31,7 @@ export default async function SalesTargetsPage() {
     <div>
       <PageHeader
         title="Targets"
-        sub={ctx.franchise ? "Monthly targets set by the admin. As a Franchise Partner, every sale in your area counts toward yours." : "Monthly sales targets set by the admin, and how you're tracking against them."}
+        sub={ctx.franchise ? "Monthly targets set by BrandGills. As a Franchise Partner, every sale in your area counts toward yours." : "Monthly sales targets set by BrandGills, and how you're tracking against them."}
       />
       <div className="grid grid-4 mb-16">
         <MetricCard label="This month's target" value={s.target ? money(s.target) : "Not set"} icon="target" />
@@ -80,7 +80,7 @@ export default async function SalesTargetsPage() {
         <DataTable
           rows={rows}
           emptyTitle="No targets set yet"
-          emptyDesc="The admin sets monthly targets from the Sales Team page."
+          emptyDesc="BrandGills sets your monthly targets. They show here once set."
           columns={[
             { label: "Month", render: (r) => monthLabel(r.period) },
             { label: "Target", render: (r) => money(r.amount) },

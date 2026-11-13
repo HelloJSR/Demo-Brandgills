@@ -32,7 +32,7 @@ export function ReferralLinkCard({ code, link, compact = false }: { code: string
     return (
       <div className="sp-ref sp-ref-empty">
         <Icon name="qr" size={18} />
-        <span>Your referral code is being set up by an admin — it&apos;ll appear here.</span>
+        <span>Your referral code is being set up by BrandGills — it&apos;ll appear here.</span>
       </div>
     );
   }
