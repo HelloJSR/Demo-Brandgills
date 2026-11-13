@@ -565,6 +565,10 @@ function RegisterForm() {
             <div className="auth-footer reg-footer">
               Already have an account? <Link href="/login">Log in</Link>
             </div>
+            <div className="reg-join-sales">
+              Want to work with us?{" "}
+              <a href={`mailto:info@brandgills.ai?subject=${encodeURIComponent("I want to join the BrandGills sales team")}`}>Join our sales team</a>
+            </div>
           </div>
         </div>
       </div>

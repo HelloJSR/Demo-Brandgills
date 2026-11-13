@@ -25,8 +25,9 @@ export function BrandLogo({
   const f = FILES[kind];
   return (
     <span className={`bg-logo tone-${tone} ${className}`.trim()}>
-      <Image className="for-dark" src={f.onDark.src} width={f.onDark.w} height={f.onDark.h} alt="BrandGills AI" priority={priority} />
-      <Image className="for-light" src={f.onLight.src} width={f.onLight.w} height={f.onLight.h} alt="BrandGills AI" priority={priority} />
+      {/* Served as the plain file (no image resizing service), so it always shows, phones included. */}
+      <Image className="for-dark" src={f.onDark.src} width={f.onDark.w} height={f.onDark.h} alt="BrandGills AI" priority={priority} unoptimized />
+      <Image className="for-light" src={f.onLight.src} width={f.onLight.w} height={f.onLight.h} alt="BrandGills AI" priority={priority} unoptimized />
     </span>
   );
 }

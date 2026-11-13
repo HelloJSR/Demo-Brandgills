@@ -801,6 +801,23 @@
 .reg-footer {
   margin-top: 16px;
 }
+/* Register: "Want to work with us? Join our sales team" (opens an e-mail). */
+.reg-join-sales {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.reg-join-sales a {
+  color: var(--color-gold-light);
+  font-weight: 600;
+  border-bottom: 1px solid var(--color-gold);
+}
+:root[data-theme="light"] .reg-join-sales a {
+  color: var(--color-gold);
+}
 .auth-wrap.full-bleed .auth-form-panel {
   padding-top: 28px;
   padding-bottom: 28px;
