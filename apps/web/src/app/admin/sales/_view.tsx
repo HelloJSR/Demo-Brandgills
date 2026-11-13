@@ -18,6 +18,7 @@ import { REFERRAL_STATUSES, businessTypeOf, isTeamSale, saleKindLabel, type Fran
 import { franchiseTitle, listFranchisePartners } from "@/lib/franchise";
 import { resendSalesInvite, setReferralStatus } from "./actions";
 import { getAdminMoney } from "@/lib/admin/money";
+import { runSalesAutoDeactivate } from "@/lib/sales-auto-deactivate";
 import { getLocationScope } from "@/lib/admin/location";
 import { idsInScope } from "@/lib/admin/geo-scope";
 
@@ -64,6 +65,8 @@ interface MemberRow {
 }
 
 export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: Search }) {
+  // Members whose "no new sale for N days" ran out are switched off before the list loads.
+  await runSalesAutoDeactivate().catch(() => []);
   const { fmtAdmin, toAdmin, ADMIN_CURRENCY_CODE } = await getAdminMoney();
   const page = pageFrom(params.page);
   const supabase = await createClient();

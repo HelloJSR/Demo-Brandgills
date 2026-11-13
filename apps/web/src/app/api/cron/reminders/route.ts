@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runDailyReminders } from "@/lib/reminders";
 import { runRecurringSales } from "@/lib/sales-recurring";
+import { runSalesAutoDeactivate } from "@/lib/sales-auto-deactivate";
 
 // Runs daily via Vercel Cron (see vercel.json): membership ending / ended,
 // credits expiring or running low, deliverables due tomorrow / overdue,
@@ -17,5 +18,7 @@ export async function GET(request: Request) {
   const sent = await runDailyReminders();
   // Monthly rows for recurring on-site sales (Sales Team).
   const recurring = await runRecurringSales().catch((e: unknown) => ({ created: 0, skipped: 0, error: e instanceof Error ? e.message : "failed" }));
-  return NextResponse.json({ ok: true, sent, recurring });
+  // Sales members whose "no new sale for N days" ran out.
+  const salesDeactivated = await runSalesAutoDeactivate().then((ids) => ids.length).catch(() => 0);
+  return NextResponse.json({ ok: true, sent, recurring, salesDeactivated });
 }

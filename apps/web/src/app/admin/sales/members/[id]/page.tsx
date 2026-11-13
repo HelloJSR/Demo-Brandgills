@@ -14,6 +14,7 @@ import { Icon } from "@/components/icons/Icon";
 import { FranchiseRoleFields } from "@/components/admin/FranchiseRoleFields";
 import { franchiseFormData } from "@/lib/franchise";
 import { salesActivityFor } from "@/lib/sales-activity";
+import { AUTO_DEACTIVATE_CHOICES, autoDeactivateInfo } from "@/lib/sales-auto-deactivate";
 
 export default async function EditSalesMemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,7 +26,7 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
     getPlatformSettings(),
     supabase
       .from("profiles")
-      .select("id, full_name, business_name, username, referral_code, sales_commission_pct, referred_by, country, metadata")
+      .select("id, full_name, business_name, username, referral_code, sales_commission_pct, referred_by, country, metadata, status, status_reason, created_at")
       .eq("account_type", "sales")
       .order("created_at"),
     supabase.from("sales_targets").select("target_amount, note, banner_url").eq("sales_id", id).eq("period_start", monthStart).maybeSingle(),
@@ -42,7 +43,9 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
     settings.sales.referral_discount_type === "fixed"
       ? `${ADMIN_CURRENCY_CODE} ${toAdmin(settings.sales.referral_discount_fixed_inr)}`
       : `${settings.sales.referral_discount_pct}%`;
-  const activity = await salesActivityFor(m.id, settings);
+  const [activity, auto] = await Promise.all([salesActivityFor(m.id, settings), autoDeactivateInfo(m)]);
+  const isActive = m.status === "active";
+  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const locationText = meta.location || [meta.city, meta.state, m.country ? countryName(m.country) : ""].filter(Boolean).join(", ");
 
   return (
@@ -65,6 +68,35 @@ export default async function EditSalesMemberPage({ params }: { params: Promise<
       }
     >
       <ActionForm action={saveSalesMember.bind(null, m.id)} submitLabel={m.referral_code ? "Save changes" : "Generate code & save"} redirectTo="/admin/sales" cancelHref="/admin/sales">
+        <FormSection title="Account status" hint="A deactivated member can't sign in and earns nothing new. Their past sales and commissions stay as they are.">
+          <div className="adm-fields-2">
+            <div className="field">
+              <label htmlFor="account_status">Status</label>
+              <select id="account_status" name="account_status" defaultValue={isActive ? "active" : "deactivated"}>
+                <option value="active">Active: can sign in and earn</option>
+                <option value="deactivated">Deactivated: can&apos;t sign in</option>
+              </select>
+              <div className="hint">{isActive ? "Choose Deactivated and save to switch the account off." : `Switched off${m.status_reason ? `: ${m.status_reason}` : "."} Choose Active and save to turn it back on.`}</div>
+            </div>
+            <div className="field">
+              <label htmlFor="auto_deactivate_days">Deactivate automatically after no new sale for</label>
+              <select id="auto_deactivate_days" name="auto_deactivate_days" defaultValue={String(auto.days)}>
+                <option value="0">Never</option>
+                {AUTO_DEACTIVATE_CHOICES.filter((d) => d > 0).map((d) => (
+                  <option key={d} value={d}>
+                    {d} days
+                  </option>
+                ))}
+              </select>
+              <div className="hint">
+                {auto.days && auto.deadline && isActive
+                  ? `Without a new direct sale, this account switches off on ${fmtDay(auto.deadline)}${auto.lastSaleAt ? ` (last new sale ${fmtDay(auto.lastSaleAt)})` : ""}. `
+                  : ""}
+                Each new direct sale starts the days again; renewals don&apos;t count. Changing this, or activating the account, also starts from today.
+              </div>
+            </div>
+          </div>
+        </FormSection>
         <FormSection title="Location" hint="Where the member is based. Country and state are required.">
           <div className="field">
             <label>Country, state and city</label>

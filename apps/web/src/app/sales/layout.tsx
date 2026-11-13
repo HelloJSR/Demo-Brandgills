@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { runSalesAutoDeactivate } from "@/lib/sales-auto-deactivate";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell, type ShellNotification } from "@/components/shell/AppShell";
@@ -11,6 +13,8 @@ import { getTutorialSettings } from "@/lib/tutorials";
 // Sales portal (§4.22) — same console chrome as the Admin Portal.
 export default async function SalesLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("sales");
+  // "No new sale for N days" (set by the admin for this member) ran out: the account is off now.
+  if ((await runSalesAutoDeactivate(profile.id).catch(() => [])).length) redirect("/account-status");
   const supabase = await createClient();
 
   const [{ data: notifRows }, { count: pendingCommissions }, extras, location] = await Promise.all([

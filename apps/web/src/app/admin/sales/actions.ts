@@ -16,6 +16,7 @@ import type { AdminActionState } from "@/components/admin/ActionForm";
 import { fmtAdmin, fromAdmin } from "@/lib/format";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { isMobileTaken, mobileDigits } from "@/lib/mobile";
+import { AUTO_DEACTIVATE_CHOICES, autoDeactivateDaysOf } from "@/lib/sales-auto-deactivate";
 import { STATES_BY_COUNTRY, parseLocation } from "@/lib/geo-regions";
 import { franchiseArea, franchiseTitle, parseFranchiseForm, saveFranchiseRole, type FranchiseInput } from "@/lib/franchise";
 
@@ -196,7 +197,7 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
   if (franchise && "error" in franchise) return { error: franchise.error };
 
   const service = createAdminClient();
-  const { data: member } = await service.from("profiles").select("id, account_type, referral_code, referred_by, metadata, username, full_name").eq("id", userId).single();
+  const { data: member } = await service.from("profiles").select("id, account_type, status, referral_code, referred_by, metadata, username, full_name").eq("id", userId).single();
   if (!member || member.account_type !== "sales") return { error: "Not a sales team member." };
 
   const update: Record<string, unknown> = { sales_commission_pct: pct };
@@ -228,6 +229,37 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     update.metadata = meta;
   }
 
+  // Account status, and "deactivate after N days without a new sale" (this member only).
+  // Changing the days or activating the account starts the days again from today.
+  const wasActive = member.status === "active";
+  let statusAfter = member.status as string | null;
+  if (formData.has("auto_deactivate_days") || formData.has("account_status")) {
+    const meta = { ...((update.metadata as Record<string, unknown> | undefined) ?? (member.metadata as Record<string, unknown> | null) ?? {}) };
+    const nowIso = new Date().toISOString();
+    if (formData.has("auto_deactivate_days")) {
+      const days = Number(formData.get("auto_deactivate_days") ?? 0);
+      if (!(AUTO_DEACTIVATE_CHOICES as readonly number[]).includes(days)) return { error: "Choose after how many days, or Never." };
+      if (days !== autoDeactivateDaysOf(member.metadata)) meta.active_since = nowIso;
+      if (days) meta.auto_deactivate_days = days;
+      else delete meta.auto_deactivate_days;
+    }
+    if (formData.has("account_status")) {
+      const wantActive = formData.get("account_status") === "active";
+      if (wantActive && !wasActive) {
+        update.status = "active";
+        update.status_reason = null;
+        meta.active_since = nowIso;
+        delete meta.auto_deactivated_at;
+        statusAfter = "active";
+      } else if (!wantActive && wasActive) {
+        update.status = "deactivated";
+        update.status_reason = "Deactivated by the admin";
+        statusAfter = "deactivated";
+      }
+    }
+    update.metadata = meta;
+  }
+
   const needsCode = !member.referral_code || regenerate;
   for (let i = 0; i < 5; i++) {
     if (needsCode) update.referral_code = newCode(member.username || member.full_name, i);
@@ -247,7 +279,16 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     targetUserId: userId,
     entityType: "sales_member",
     entityId: userId,
-    metadata: { pct, target, regenerated: regenerate, sponsor_before: member.referred_by, sponsor_after: update.referred_by ?? member.referred_by },
+    metadata: {
+      pct,
+      target,
+      regenerated: regenerate,
+      sponsor_before: member.referred_by,
+      sponsor_after: update.referred_by ?? member.referred_by,
+      status_before: member.status,
+      status_after: statusAfter,
+      auto_deactivate_days: autoDeactivateDaysOf(update.metadata ?? member.metadata),
+    },
   });
   revalidatePath("/admin/sales");
   revalidatePath("/admin/sales/tree");
@@ -295,6 +336,8 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
   // later from Profile & Payouts.
   const tempPassword = String(formData.get("temp_password") ?? "");
   if (tempPassword && tempPassword.length < 8) return { error: "The temporary password must be at least 8 characters." };
+  const autoDays = Number(formData.get("auto_deactivate_days") ?? 0);
+  if (!(AUTO_DEACTIVATE_CHOICES as readonly number[]).includes(autoDays)) return { error: "Choose after how many days, or Never." };
 
   const service = createAdminClient();
   const created = tempPassword
@@ -320,7 +363,7 @@ export async function addSalesMember(_prev: AdminActionState, formData: FormData
         full_name: fullName,
         mobile,
         country: place.country,
-        metadata: { state: place.state, city: place.city, location: place.text },
+        metadata: { state: place.state, city: place.city, location: place.text, ...(autoDays ? { auto_deactivate_days: autoDays } : {}) },
         referral_code: newCode(fullName, i),
         sales_commission_pct: pct,
         referred_by: sponsor.id,
@@ -484,13 +527,19 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
 export async function setSalesMemberActive(userId: string, active: boolean): Promise<AdminActionState> {
   const admin = await requireRole("admin");
   const service = createAdminClient();
-  const { data: member } = await service.from("profiles").select("id, account_type, status").eq("id", userId).maybeSingle();
+  const { data: member } = await service.from("profiles").select("id, account_type, status, metadata").eq("id", userId).maybeSingle();
   if (!member || member.account_type !== "sales") return { error: "Sales member not found." };
   const status = active ? "active" : "deactivated";
   if (member.status === status) return { success: "No change." };
+  // Activating starts their "days without a sale" again from today.
+  const meta = { ...((member.metadata as Record<string, unknown> | null) ?? {}) };
+  if (active) {
+    meta.active_since = new Date().toISOString();
+    delete meta.auto_deactivated_at;
+  }
   const { error } = await service
     .from("profiles")
-    .update({ status, status_reason: active ? null : "Deactivated from the Sales Team page" })
+    .update({ status, status_reason: active ? null : "Deactivated from the Sales Team page", ...(active ? { metadata: meta } : {}) })
     .eq("id", userId);
   if (error) return { error: error.message };
   await logAdminAction(admin.id, active ? "sales.member_activate" : "sales.member_deactivate", {

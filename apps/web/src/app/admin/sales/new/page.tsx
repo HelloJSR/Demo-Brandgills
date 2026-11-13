@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Icon } from "@/components/icons/Icon";
+import { AUTO_DEACTIVATE_CHOICES } from "@/lib/sales-auto-deactivate";
 import { displayName } from "@/lib/admin/data";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { ADMIN_CURRENCY_CODE } from "@/lib/format";
@@ -45,6 +46,20 @@ export default async function AddSalesMemberPage({ searchParams }: { searchParam
               <label htmlFor="mobile">Mobile</label>
               <input id="mobile" name="mobile" type="tel" placeholder="+971 50 123 4567" required />
             </div>
+          </div>
+        </FormSection>
+        <FormSection title="Account status" hint="The account is active once they sign in. You can switch it off or on later from their Edit page.">
+          <div className="field">
+            <label htmlFor="auto_deactivate_days">Deactivate automatically after no new sale for</label>
+            <select id="auto_deactivate_days" name="auto_deactivate_days" defaultValue="0">
+              <option value="0">Never</option>
+                {AUTO_DEACTIVATE_CHOICES.filter((d) => d > 0).map((d) => (
+                  <option key={d} value={d}>
+                    {d} days
+                  </option>
+                ))}
+            </select>
+            <div className="hint">If they make no new direct sale in this time, their account switches off by itself. The days start from today and again with every new sale; renewals don&apos;t count.</div>
           </div>
         </FormSection>
         <FormSection title="Location" hint="Where the member is based. Country and state are required.">
