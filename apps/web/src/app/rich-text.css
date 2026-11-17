@@ -322,7 +322,7 @@
   overflow-y: auto;
 }
 .rte.is-full .rte-body .ai-ta > textarea {
-  min-height: calc(100vh - 170px);
+  min-height: calc(100vh - 170px); min-height: calc(100dvh - 170px);
   max-width: 860px;
   margin: 0 auto;
   font-size: 15.5px;

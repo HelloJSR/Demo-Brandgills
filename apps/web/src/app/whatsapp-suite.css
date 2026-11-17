@@ -1110,7 +1110,7 @@
 .wa-inbox {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
-  height: calc(100vh - 250px);
+  height: calc(100vh - 250px); height: calc(100dvh - 250px);
   min-height: 520px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -3489,7 +3489,7 @@ td:last-child .wa-menu-wrap > .wa-menu,
 }
 .wa-lightbox img {
   max-width: 100%;
-  max-height: calc(100vh - 90px);
+  max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px);
   border-radius: 6px;
 }
 .wa-lightbox-bar {

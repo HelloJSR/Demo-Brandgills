@@ -12,6 +12,7 @@ export interface DiscoveryFilters {
   platform: string;
   location: string;
   language: string;
+  nationality: string;
   minFollowers: number;
   maxFollowers: number;
   minEngagement: number;
@@ -27,6 +28,7 @@ export const DEFAULT_FILTERS: DiscoveryFilters = {
   platform: "",
   location: "",
   language: "",
+  nationality: "",
   minFollowers: 0,
   maxFollowers: Infinity,
   minEngagement: 0,
@@ -90,6 +92,7 @@ export function countActiveFilters(filters: DiscoveryFilters): number {
   if (filters.platform) n++;
   if (filters.location) n++;
   if (filters.language) n++;
+  if (filters.nationality) n++;
   if (filters.minFollowers > 0 || filters.maxFollowers !== Infinity) n++;
   if (filters.minEngagement > 0) n++;
   if (filters.maxPrice !== Infinity) n++;
@@ -121,6 +124,7 @@ export function DiscoveryFilterBar({
   platformOptions,
   locationOptions,
   languageOptions,
+  nationalityOptions = [],
   country,
 }: {
   draft: DiscoveryFilters;
@@ -136,6 +140,8 @@ export function DiscoveryFilterBar({
   platformOptions: string[];
   locationOptions: string[];
   languageOptions: string[];
+  /** Nationalities found among the creators: ISO code and country name. */
+  nationalityOptions?: { value: string; label: string }[];
   /** Brand's country — budget labels are shown in its currency. */
   country: string | null;
 }) {
@@ -186,6 +192,15 @@ export function DiscoveryFilterBar({
             value={draft.language}
             onChange={(v) => set("language", v)}
             options={[{ label: "All Languages", value: "" }, ...languageOptions.map((l) => ({ label: l, value: l }))]}
+          />
+        </FilterField>
+        <FilterField label="Nationality">
+          <CustomSelect
+            ariaLabel="Nationality"
+            icon="flag"
+            value={draft.nationality}
+            onChange={(v) => set("nationality", v)}
+            options={[{ label: "All Nationalities", value: "" }, ...nationalityOptions]}
           />
         </FilterField>
         <FilterField label="Followers">

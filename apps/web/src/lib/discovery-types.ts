@@ -13,6 +13,8 @@ export interface DiscoveryCreator {
   location: string | null;
   categories: string[];
   languages: string[];
+  /** ISO country code (creator profile → Nationality). */
+  nationality?: string | null;
   price_from: number | null;
   verified: boolean;
   avatar_url: string | null;

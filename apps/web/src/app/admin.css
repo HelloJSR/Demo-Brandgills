@@ -822,7 +822,7 @@ button.ann-kind-option {
    Public CMS pages (/p, /faq, /blog)
    ========================================================================== */
 .public-shell {
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--color-background);
@@ -1778,7 +1778,7 @@ button.ann-kind-option {
   cursor: grabbing;
 }
 .tt-full .tt-viewport {
-  height: calc(100vh - 150px);
+  height: calc(100vh - 150px); height: calc(100dvh - 150px);
 }
 .tt-stage {
   position: absolute;

@@ -111,6 +111,35 @@ export default async function AdminSettingsPage() {
         <div className="adm-summary">
           <div className="adm-summary-top">
             <span className="adm-summary-icon">
+              <Icon name="users" size={16} />
+            </span>
+            <div className="adm-summary-title">
+              <h4>Refer & Earn</h4>
+              <p>Landing page on the Creator menu</p>
+            </div>
+            <StatusBadge tone={settings.creator_refer.enabled && settings.creator_refer.url ? "success" : "neutral"}>{settings.creator_refer.enabled ? (settings.creator_refer.url ? "On" : "No link yet") : "Hidden"}</StatusBadge>
+          </div>
+          <div className="adm-summary-rows">
+            <div>
+              <span>Landing page</span>
+              <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 220 }}>{settings.creator_refer.url || "—"}</b>
+            </div>
+            <div>
+              <span>Heading</span>
+              <b>{settings.creator_refer.title}</b>
+            </div>
+          </div>
+          <div className="adm-summary-foot">
+            <span />
+            <Link href="/admin/settings/refer-earn" className="btn btn-secondary btn-sm">
+              <Icon name="edit" size={13} /> Edit
+            </Link>
+          </div>
+        </div>
+
+        <div className="adm-summary">
+          <div className="adm-summary-top">
+            <span className="adm-summary-icon">
               <Icon name="list" size={16} />
             </span>
             <div className="adm-summary-title">

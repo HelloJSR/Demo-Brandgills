@@ -14,6 +14,7 @@ import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getRecommendations, MATCH_TIER_LABEL, type BrandPrefs, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
 import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
+import { countryName } from "@/lib/geo-regions";
 
 type ViewMode = "grid" | "list" | "compact";
 type DiscoveryTab = "all" | "recommended" | "trending" | "saved" | "recent";
@@ -212,6 +213,13 @@ export function CreatorDiscoveryGrid({
     [creators],
   );
   const languageOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.languages))).sort(), [creators]);
+  const nationalityOptions = useMemo(
+    () =>
+      Array.from(new Set(creators.map((c) => c.nationality).filter((n): n is string => !!n)))
+        .map((code) => ({ value: code, label: countryName(code) || code }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [creators],
+  );
   const verifiedCount = useMemo(() => creators.filter((c) => c.verified).length, [creators]);
 
   // Recommendations are a separate curated rail — not affected by the
@@ -242,6 +250,7 @@ export function CreatorDiscoveryGrid({
     if (appliedFilters.platform && !c.platforms.includes(appliedFilters.platform)) return false;
     if (appliedFilters.location && c.location !== appliedFilters.location) return false;
     if (appliedFilters.language && !c.languages.includes(appliedFilters.language)) return false;
+    if (appliedFilters.nationality && c.nationality !== appliedFilters.nationality) return false;
     if (c.followers < appliedFilters.minFollowers) return false;
     if (appliedFilters.maxFollowers !== Infinity && c.followers > appliedFilters.maxFollowers) return false;
     if (c.engagement < appliedFilters.minEngagement) return false;
@@ -515,6 +524,7 @@ export function CreatorDiscoveryGrid({
           platformOptions={platformOptions}
           locationOptions={locationOptions}
           languageOptions={languageOptions}
+          nationalityOptions={nationalityOptions}
           country={country}
         />
       )}

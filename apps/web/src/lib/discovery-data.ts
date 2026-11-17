@@ -15,13 +15,21 @@ export type { DiscoveryCreator } from "@/lib/discovery-types";
 
 export async function getDiscoverableCreators(brandId: string): Promise<DiscoveryCreator[]> {
   const supabase = await createClient();
-  const { data: allProfiles } = await supabase
-    .from("creator_profiles")
-    .select("profile_id, location, categories, languages, price_from, verified, featured, avatar_url, availability")
-    .eq("is_public", true)
-    // Admin-featured creators (Admin → Ratings & Featured) lead the list.
-    .order("featured", { ascending: false })
-    .limit(300);
+  const COLS = "profile_id, location, categories, languages, price_from, verified, featured, avatar_url, availability";
+  const list = (cols: string) =>
+    supabase
+      .from("creator_profiles")
+      .select(cols)
+      .eq("is_public", true)
+      // Admin-featured creators (Admin → Ratings & Featured) lead the list.
+      .order("featured", { ascending: false })
+      .limit(300);
+  // Nationality comes with migration 0089; before it is run the list loads without it.
+  const first = await list(`${COLS}, nationality`);
+  let listed = first.data;
+  const listErr = first.error;
+  if (listErr) ({ data: listed } = await list(COLS));
+  const allProfiles = (listed ?? []) as unknown as { profile_id: string; location: string | null; categories: string[]; languages: string[] | null; price_from: number | null; verified: boolean; featured: boolean; avatar_url: string | null; availability: string; nationality?: string | null }[];
   if (!allProfiles || allProfiles.length === 0) return [];
   // Creators still waiting for BrandGills to verify their documents aren't shown to brands.
   const hidden = await creatorsHiddenFromBrands(allProfiles.map((p) => p.profile_id));
@@ -75,6 +83,7 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
       location: p.location,
       categories: p.categories,
       languages: p.languages ?? [],
+      nationality: p.nationality ?? null,
       price_from: p.price_from,
       verified: p.verified,
       avatar_url: !unlocked && hidePhoto ? null : p.avatar_url,

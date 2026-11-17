@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
-import { localToInr } from "@/lib/currency";
+import { COUNTRY_OPTIONS, localToInr } from "@/lib/currency";
 import { gateActionFeature } from "@/lib/features";
 import { joinPlatforms } from "@/lib/portfolio";
 import { COMPLETED_STAGES } from "@/lib/portfolio-data";
@@ -98,9 +98,10 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
   const { data: existing } = await supabase.from("creator_profiles").select("location").eq("profile_id", profile.id).maybeSingle();
   const location = existing?.location?.trim() || requestedLocation;
 
-  const { error } = await supabase
-    .from("creator_profiles")
-    .update({
+  const nationalityRaw = String(formData.get("nationality") ?? "").trim().toUpperCase();
+  const nationality = COUNTRY_OPTIONS.some((c) => c.code === nationalityRaw) ? nationalityRaw : null;
+
+  const row = {
       bio: bio || null,
       about: about || null,
       location: location || null,
@@ -116,8 +117,15 @@ export async function updateCreatorProfile(_prev: ActionState, formData: FormDat
       age_bands: ageBands.length ? ageBands : null,
       ...coverUrlUpdate,
       ...avatarUrlUpdate,
-    })
+  };
+  let { error } = await supabase
+    .from("creator_profiles")
+    .update({ ...row, nationality })
     .eq("profile_id", profile.id);
+  // Migration 0089 (nationality) not run yet: save everything else.
+  if (error && (error.code === "PGRST204" || error.code === "42703") && /nationality/.test(error.message ?? "")) {
+    ({ error } = await supabase.from("creator_profiles").update(row).eq("profile_id", profile.id));
+  }
 
   if (error) return { error: error.message };
 

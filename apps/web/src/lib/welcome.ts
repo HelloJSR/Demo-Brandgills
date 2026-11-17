@@ -1,4 +1,5 @@
 import "server-only";
+import { recordCreatorReferral } from "@/lib/creator-refer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyProfile } from "@/lib/notify";
 import { startTrial } from "@/lib/trial";
@@ -9,6 +10,8 @@ import { startTrial } from "@/lib/trial";
  * waiting for approval. Never throws.
  */
 export async function welcomeNewAccount(profileId: string): Promise<void> {
+  // Creator Refer & Earn: credit the creator whose link this account came from.
+  await recordCreatorReferral(profileId);
   try {
     const admin = createAdminClient();
     const { data: p } = await admin.from("profiles").select("full_name, business_name, username, account_type, status").eq("id", profileId).maybeSingle();

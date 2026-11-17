@@ -46,6 +46,9 @@ import "./admin-skin.css";
 import "./commission-rules.css";
 import "./checkout-offers.css";
 import "./responsive.css";
+// Last: keeps every panel inside the screen at any size, zoom, phone or iOS (see the file).
+import "./ui-guard.css";
+import { OverflowCheck } from "@/components/dev/OverflowCheck";
 
 // Fonts load in the visitor's browser from Google Fonts (see FONTS_URL), not while the site is being built,
 // so a build can never fail because Google Fonts was unreachable. The --font-* names that the CSS uses are
@@ -93,6 +96,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <FormValidation />
+        {process.env.NODE_ENV === "development" && <OverflowCheck />}
       </body>
     </html>
   );

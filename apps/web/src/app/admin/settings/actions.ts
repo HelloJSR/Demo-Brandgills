@@ -67,6 +67,23 @@ function parseSection(section: Section, fd: FormData): object | string {
       }
       return { format, countries };
     }
+    case "creator_refer": {
+      let url = String(fd.get("url") ?? "").trim().slice(0, 500);
+      if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
+      if (url) {
+        try {
+          new URL(url);
+        } catch {
+          return "The landing page link doesn’t look right.";
+        }
+      }
+      return {
+        enabled: fd.get("enabled") === "on",
+        url,
+        title: String(fd.get("title") ?? "").trim().slice(0, 60) || "Refer & Earn",
+        text: String(fd.get("text") ?? "").trim().slice(0, 400),
+      };
+    }
     case "general": {
       const timeout = num(fd, "session_timeout_minutes", { min: 5, max: 1440, int: true });
       if (typeof timeout === "string") return timeout;
@@ -221,7 +238,7 @@ export async function savePlatformSettings(section: Section, _prev: AdminActionS
   const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
   const current = mergePlatformSettings(row?.settings);
   // Credits is saved from more than one form, so keep the fields a form doesn't send.
-  const next = { ...current, [section]: section === "credits" ? { ...current.credits, ...parsed } : parsed };
+  const next = { ...current, [section]: section === "credits" ? { ...current.credits, ...parsed } : section === "creator_refer" ? { ...current.creator_refer, ...parsed } : parsed };
 
   const { error } = await supabase
     .from("platform_settings")

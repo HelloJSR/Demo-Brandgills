@@ -653,7 +653,7 @@
 .bdx-preview { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(5, 10, 18, 0.7); backdrop-filter: blur(3px); }
 .bdx-preview-box { display: grid; gap: 12px; width: min(640px, 100%); max-height: 100%; padding: 14px; border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-border); }
 .bdx-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
-.bdx-a4 { overflow: auto; max-height: calc(100vh - 140px); border-radius: 6px; background: #8a8f98; padding: 14px; }
+.bdx-a4 { overflow: auto; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); border-radius: 6px; background: #8a8f98; padding: 14px; }
 .bdx-a4 img { display: block; width: 100%; aspect-ratio: 210 / 297; object-fit: contain; object-position: top; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 
 @media print {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { CountrySelect } from "@/components/ui/CountrySelect";
 import { updateCreatorProfile, type ActionState } from "./actions";
 import { FieldCount, FormSectionTitle, LockedField, ProfileHeaderPhotos, TipChips } from "@/components/ui/ProfileFormParts";
 import { AudienceFields, ChipsField, SegmentedField, SwitchField } from "@/components/ui/ProfileFormFields";
@@ -42,6 +43,7 @@ export function ProfileForm({
 }) {
   const [bio, setBio] = useState(creatorProfile?.bio ?? "");
   const [about, setAbout] = useState(creatorProfile?.about ?? "");
+  const [nationality, setNationality] = useState(creatorProfile?.nationality ?? "");
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateCreatorProfile, undefined);
 
   return (
@@ -137,6 +139,11 @@ export function ProfileForm({
           suggestionsLabel="Add:"
           placeholder="English, Hindi"
         />
+        <div className="field">
+          <label htmlFor="nationality">Nationality</label>
+          <CountrySelect id="nationality" name="nationality" value={nationality} onChange={setNationality} placeholder="Select your nationality" />
+          <div className="hint">Brands can search creators by nationality. It can be different from the country you live in.</div>
+        </div>
         <LockedField
           label="Country"
           value={country ? countryName(country) : ""}

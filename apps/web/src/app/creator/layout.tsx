@@ -12,6 +12,8 @@ import { creatorGateApplies, type GateStatus } from "@/lib/creator-gate";
 import { creatorNeedsMembership } from "@/lib/brand-membership";
 import { WatchHowMount } from "@/components/learn/LearnServer";
 import { getTutorialSettings } from "@/lib/tutorials";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { referForCreator } from "@/lib/creator-refer";
 
 export default async function CreatorLayout({ children }: { children: ReactNode }) {
   const profile = await requireRole("creator");
@@ -24,7 +26,7 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       .eq("profile_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(20),
-    supabase.from("creator_profiles").select("avatar_url, verification_status").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("creator_profiles").select("avatar_url, verification_status, verified").eq("profile_id", profile.id).maybeSingle(),
     getUnreadChatCount(profile.id, "creator"),
     getPendingSignatureCount(profile.id, "creator"),
     getDeliverablesActionCount(profile.id, "creator"),
@@ -74,7 +76,12 @@ export default async function CreatorLayout({ children }: { children: ReactNode 
       country={profile.country}
       notifications={notifications}
       navBadges={navBadges}
-      navLocks={(await getTutorialSettings()).panels.creator.learn ? navLocks : { ...navLocks, "/creator/learn": "off" }}
+      navLocks={{
+        ...navLocks,
+        ...((await getTutorialSettings()).panels.creator.learn ? {} : { "/creator/learn": "off" as const }),
+        // Admin → Platform Settings → Refer & Earn can hide the tab.
+        ...(referForCreator((await getPlatformSettings()).creator_refer, { country: profile.country ?? null, verified: !!creatorProfile?.verified }) ? {} : { "/creator/refer-earn": "off" as const }),
+      }}
       verificationGate={verificationGate}
       membershipGate={creatorNeedsMembership(profile)}
       banners={extras.banners}

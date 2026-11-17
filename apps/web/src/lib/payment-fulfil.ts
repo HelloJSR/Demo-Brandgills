@@ -6,6 +6,7 @@ import { countryPrice } from "@/lib/country-pricing";
 import { AI_MARKETING_LIVE } from "@/lib/ai-marketing";
 import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { activateMembership, upgradeCreditFor } from "@/lib/membership";
+import { creatorReferralPaid } from "@/lib/creator-refer";
 import { findCoupon, type RedeemedCoupon } from "@/lib/coupons";
 import { getCheckoutSession, getPaymentCardLabel } from "@/lib/stripe";
 import { notifyProfile, type NotifyInput } from "@/lib/notify";
@@ -289,6 +290,8 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
   }
   const res = await activateMembership(profile, String(row.reference), inr, paymentRef, coupon);
   if ("error" in res) return { error: `Payment received (${paymentRef}) but activating the plan failed: ${res.error} Contact support.` };
+  // Creator Refer & Earn: the friend’s first paid plan can trigger their referrer’s reward.
+  if (profile.account_type === "creator") await creatorReferralPaid(profile.id);
   const { data: sub } = await admin
     .from("membership_subscriptions")
     .select("id, plan_name, created_at, expires_at")

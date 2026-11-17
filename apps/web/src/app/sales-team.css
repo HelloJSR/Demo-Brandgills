@@ -340,7 +340,7 @@
 
 /* ── Add sales agent (one full form) ── */
 .agf-wrap { --l1: #4f7fe8; --l2: #22a874; --l3: #9b6ae6; position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(5, 10, 18, 0.6); backdrop-filter: blur(3px); animation: stx-fade 0.15s ease-out; }
-.agf { width: min(1180px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.8); animation: stx-pop 0.2s ease-out; }
+.agf { width: min(1180px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.8); animation: stx-pop 0.2s ease-out; }
 .agf-head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 26px 18px; border-bottom: 1px solid var(--color-border); background: radial-gradient(420px 160px at 0% 0%, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 70%), var(--color-surface); }
 .agf-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-gold); }
 .agf-head h2 { margin: 6px 0 4px; font-size: 22px; letter-spacing: -0.01em; }

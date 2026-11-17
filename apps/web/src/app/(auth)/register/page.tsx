@@ -386,6 +386,7 @@ function RegisterForm() {
             {state?.error && <div className="auth-error">{state.error}</div>}
 
             <form ref={formRef} action={formAction} onSubmit={onSubmit}>
+              {searchParams.get("by") && <input type="hidden" name="creator_ref" value={searchParams.get("by") ?? ""} />}
               {agreed && <input type="hidden" name="terms" value="on" />}
               <input type="hidden" name="account_type" value={isBusiness ? "brand" : "creator"} />
               <input type="hidden" name="business_type" value={isBusiness ? role : ""} />

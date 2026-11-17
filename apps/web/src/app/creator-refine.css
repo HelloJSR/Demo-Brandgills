@@ -184,7 +184,7 @@
 /* ---------- Chat: three floating glass panels ---------- */
 .shell-creator .chat-shell {
   gap: 18px;
-  height: calc(100vh - 150px);
+  height: calc(100vh - 150px); height: calc(100dvh - 150px);
   min-height: 560px;
   border: 0;
   background: transparent;

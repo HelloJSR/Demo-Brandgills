@@ -718,6 +718,8 @@ export interface CreatorProfile {
   categories: string[];
   location: string | null;
   languages: string[];
+  /** ISO country code of the creator's nationality (migration 0089); may be missing on older databases. */
+  nationality?: string | null;
   availability: "Available" | "Busy" | "Not Available";
   price_from: number | null;
   is_public: boolean;
@@ -876,6 +878,32 @@ export interface PlatformSettings {
     session_timeout_minutes: number;
     /** People can reset their own password from the sign-in page (off = they ask, and an admin resets it). */
     self_password_reset: boolean;
+  };
+  /** Creator menu → Refer & Earn: the landing page creators share (Admin → Platform Settings → Refer & Earn). */
+  creator_refer: {
+    enabled: boolean;
+    url: string;
+    title: string;
+    text: string;
+    /** What the creator gets per friend who joins. */
+    reward_type: "credits" | "cash" | "days";
+    reward_value: number;
+    /** What the friend gets (shown on the page; 0 = nothing). */
+    friend_value: number;
+    max_referrals: number;
+    /** "signup" = when the friend’s account is created; "paid" = on the friend’s first paid membership. */
+    reward_when: "signup" | "paid";
+    /** YYYY-MM-DD, empty = no limit. */
+    starts_on: string;
+    ends_on: string;
+    msg_whatsapp: string;
+    msg_instagram: string;
+    msg_email_subject: string;
+    banner_url: string;
+    show_qr: boolean;
+    audience: "all" | "verified";
+    /** ISO country codes; empty = every country. */
+    countries: string[];
   };
   /** Look of the platform: sidebar logo, browser tab icon, accent colour. */
   branding: {
@@ -1535,6 +1563,26 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     self_password_reset: true,
   },
   branding: { logo_url: "", favicon_url: "", tagline: "", accent_color: "" },
+  creator_refer: {
+    enabled: true,
+    url: "",
+    title: "Refer & Earn",
+    text: "Invite other creators to BrandGills and earn when they join.",
+    reward_type: "credits",
+    reward_value: 50,
+    friend_value: 0,
+    max_referrals: 10,
+    reward_when: "signup",
+    starts_on: "",
+    ends_on: "",
+    msg_whatsapp: "Hey! I get paid brand collaborations on BrandGills. Join with my link: {link}",
+    msg_instagram: "Creators, I find paid collabs on BrandGills. Join with my link: {link}",
+    msg_email_subject: "{name} invited you to BrandGills",
+    banner_url: "",
+    show_qr: true,
+    audience: "all",
+    countries: [],
+  },
   invoice: { format: DEFAULT_INVOICE_FORMAT, countries: {} },
   agreements: { templates: [] },
   billing: {

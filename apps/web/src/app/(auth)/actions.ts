@@ -14,6 +14,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { notifyProfile } from "@/lib/notify";
 import { sendPasswordResetLink } from "@/lib/password-reset";
 import { welcomeNewAccount } from "@/lib/welcome";
+import { REF_COOKIE } from "@/lib/creator-refer";
 import { issueLoginCode, issueSignupCode, ownMailReady, resendSignupCode } from "@/lib/auth-mail";
 import { checkUsername, type UsernameCheck } from "@/lib/username";
 import { recordSignIn } from "@/lib/login-alert";
@@ -107,6 +108,7 @@ export async function registerAction(
   // Decides which currency the user sees every amount in.
   const country = String(formData.get("country") ?? "").trim().toUpperCase();
   const referralCode = normalizeReferralCode(formData.get("referral_code"));
+  const creatorRef = (String(formData.get("creator_ref") ?? "") || (await cookies()).get(REF_COOKIE)?.value || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
   const terms = formData.get("terms");
 
   if (!email || !password || !mobile) {
@@ -156,6 +158,8 @@ export async function registerAction(
     category: category || null,
     country,
     referral_code: referrer?.code ?? null,
+    // Creator Refer & Earn: the code from a creator’s link (?by= on this page, or remembered from /r/<code>).
+    creator_ref: accountType === "creator" ? creatorRef || null : null,
   };
 
   // DEV ONLY (SKIP_EMAIL_VERIFICATION=true in .env.local): create the account
