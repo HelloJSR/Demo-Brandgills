@@ -255,6 +255,46 @@
   border-color: var(--sk-field-border);
   border-radius: 10px;
 }
+/* Fields inside their own search / input box (icon + field): the box draws the
+   border and background, so the field itself stays bare instead of showing a
+   second white box inside it. */
+#app.shell-admin :is(
+  .pa-search,
+  .fm-search,
+  .dch-search,
+  .dcv-search,
+  .admin-topbar-search,
+  .dr-search,
+  .tv-ax-step,
+  .aus-search,
+  .toolbar-search,
+  .country-select-search,
+  .ai-ta-bar,
+  .gx-search,
+  .bl-search,
+  .crx-nc,
+  .cp-dd-search,
+  .cp-field,
+  .tx-search,
+  .fx-search,
+  .loc-filter-search,
+  .niche-search,
+  .multiselect-control,
+  .app-filter-search,
+  .discovery-search-box,
+  .pdfv-find,
+  .cf-box,
+  .ab-box,
+  .stx-search,
+  .agf-lang-search,
+  .sp-input,
+  .wa-search,
+  .wa-slash,
+  .wa-cl-search
+) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  background-color: transparent;
+  border-radius: 0;
+}
 
 /* ------------------------------ Avatars + status pills -------------------- */
 #app.shell-admin .cell-avatar {

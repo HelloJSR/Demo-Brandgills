@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 
 export interface SearchSelectOption {
   value: string;
@@ -78,7 +79,7 @@ export function SearchSelect({
 
   function openList() {
     const rect = wrapRef.current?.getBoundingClientRect();
-    if (rect) setMaxHeight(Math.max(160, Math.min(320, window.innerHeight - rect.bottom - 64)));
+    if (rect) setMaxHeight(Math.max(160, Math.min(320, (window.innerHeight - rect.bottom) / uiZoom() - 64)));
     setQuery("");
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
     setOpen(true);

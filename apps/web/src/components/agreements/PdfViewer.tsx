@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { Icon } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 
 // In-app PDF reader (pdf.js): a slim tool rail — find, outline, page
 // stepper, zoom, and download and print when allowed — beside a scrolling column of pages. Each
@@ -210,7 +211,7 @@ export function PdfViewer({ blob, filename, outline = [], loading, error, canSav
     if (mark && scroller.current) {
       const box = scroller.current.getBoundingClientRect();
       const r = mark.getBoundingClientRect();
-      scroller.current.scrollBy({ top: r.top - box.top - box.height / 3, behavior: "smooth" });
+      scroller.current.scrollBy({ top: (r.top - box.top - box.height / 3) / uiZoom(), behavior: "smooth" });
     } else goTo(current.page);
   }, [q, current, renderTick, goTo]);
 

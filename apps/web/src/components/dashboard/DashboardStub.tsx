@@ -13,7 +13,7 @@ export function DashboardStub({
   const name = profile.full_name || profile.business_name || profile.username || "there";
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-background)", padding: "40px 24px" }}>
+    <div style={{ minHeight: "calc(100vh / var(--uiz, 1))", background: "var(--color-background)", padding: "40px 24px" }}>
       <div className="card" style={{ maxWidth: 560, margin: "0 auto" }}>
         <div className="flex justify-between items-center mb-16">
           <div>

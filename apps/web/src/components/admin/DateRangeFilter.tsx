@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { uiZoom } from "@/lib/ui-zoom";
 
 // One date dropdown for every admin list: quick ranges (today, last 7 days,
 // this month …) and a "Custom range" that opens a calendar in a modal. It
@@ -126,7 +127,8 @@ export function DateRangeFilter({ from, to, range }: { from?: string; to?: strin
         aria-expanded={open}
         onClick={() => {
           const r = btnRef.current?.getBoundingClientRect();
-          if (r) setPos({ top: r.bottom + 6, left: r.left });
+          const z = uiZoom();
+          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z });
           setOpen((v) => !v);
         }}
       >

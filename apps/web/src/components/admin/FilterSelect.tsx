@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 
 // The dropdown used by every admin filter bar. It replaces the browser's own
 // <select> (which ignores the theme) but still works inside a plain GET form:
@@ -77,7 +78,8 @@ export function FilterSelect({
         aria-label={label}
         onClick={() => {
           const r = btnRef.current?.getBoundingClientRect();
-          if (r) setPos({ top: r.bottom + 6, left: r.left });
+          const z = uiZoom();
+          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z });
           setOpen((v) => !v);
         }}
       >

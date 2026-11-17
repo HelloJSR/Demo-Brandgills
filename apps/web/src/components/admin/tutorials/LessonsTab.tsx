@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 import { deleteLessons, duplicateLesson, moveLessons, reorderLessons, setLessonsStatus } from "@/app/admin/tutorials/actions";
 import { FILTER_OPTIONS, PANEL_LABEL, PANEL_PLURAL, PROVIDER_LABEL, TUTORIAL_PANELS, captionLangs, coursePanels, fmtTime, type TutorialPanel } from "@/lib/tutorials-shared";
 import { Check, StatusPill, useConfirm, useToast, type AdminLessonRow, type Course } from "./ui";
@@ -328,7 +329,7 @@ export function LessonsTab({
                             <button type="button" className="icon-btn" onClick={() => onEdit(l.id)} title="Edit" aria-label="Edit">
                               <Icon name="edit" size={15} />
                             </button>
-                            <button type="button" className="icon-btn" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: l.id, x: r.right, y: r.bottom }); }} title="More" aria-label="More actions">
+                            <button type="button" className="icon-btn" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); const z = uiZoom(); setMenu({ id: l.id, x: r.right / z, y: r.bottom / z }); }} title="More" aria-label="More actions">
                               <Icon name="moreHoriz" size={15} />
                             </button>
                           </>

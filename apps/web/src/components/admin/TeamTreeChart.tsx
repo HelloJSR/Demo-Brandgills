@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 
 // The sales Team Tree: an org chart under a BrandGills node, or a list. Every member is a
 // round photo whose gold ring fills with this month's target, a rank pill (from team size),
@@ -531,7 +532,8 @@ export function TeamTreeChart({ roots }: { roots: TreeNode[] }) {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const r = vp.getBoundingClientRect();
-      zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+      const z = uiZoom();
+      zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, (e.clientX - r.left) / z, (e.clientY - r.top) / z);
     };
     vp.addEventListener("wheel", onWheel, { passive: false });
     return () => vp.removeEventListener("wheel", onWheel);
@@ -539,7 +541,8 @@ export function TeamTreeChart({ roots }: { roots: TreeNode[] }) {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, .tt-zoom")) return;
-    dragRef.current = { x: e.clientX - cam.x, y: e.clientY - cam.y };
+    const z = uiZoom();
+    dragRef.current = { x: e.clientX / z - cam.x, y: e.clientY / z - cam.y };
     setDragging(true);
     setHover(null);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -547,7 +550,8 @@ export function TeamTreeChart({ roots }: { roots: TreeNode[] }) {
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = dragRef.current;
     if (!d) return;
-    setCam((c) => ({ ...c, x: e.clientX - d.x, y: e.clientY - d.y }));
+    const z = uiZoom();
+    setCam((c) => ({ ...c, x: e.clientX / z - d.x, y: e.clientY / z - d.y }));
   };
   const onPointerUp = () => {
     dragRef.current = null;
@@ -585,11 +589,14 @@ export function TeamTreeChart({ roots }: { roots: TreeNode[] }) {
       return;
     }
     if (dragRef.current) return;
-    const r = el.getBoundingClientRect();
+    // Screen px → CSS px (the page may be zoomed out, see lib/ui-zoom.ts).
+    const z = uiZoom();
+    const b = el.getBoundingClientRect();
+    const r = { top: b.top / z, left: b.left / z, right: b.right / z };
     const w = 330;
     let x = r.right + 10;
-    if (x + w > window.innerWidth - 8) x = r.left - w - 10;
-    const y = Math.min(Math.max(8, r.top - 40), window.innerHeight - 420);
+    if (x + w > window.innerWidth / z - 8) x = r.left - w - 10;
+    const y = Math.min(Math.max(8, r.top - 40), window.innerHeight / z - 420);
     setHover({ node, x: Math.max(8, x), y: Math.max(8, y) });
   };
   const openDetails = (n: TreeNode) => {

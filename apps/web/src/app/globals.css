@@ -7,6 +7,11 @@
    Phase 1 auth was first built — tokens below match the current
    prototype source, not the original light-theme draft.)
    ============================================================ */
+/* <html> is the size container for every width breakpoint, so breakpoints follow
+   the compact zoom on Windows laptops (postcss-ui-zoom.cjs, lib/ui-zoom.ts). */
+html {
+  container: bgroot / inline-size;
+}
 :root {
   --color-black: #0a0a0a;
   --color-black-soft: #1a1a1d;

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { COUNTRY_OPTIONS, DIAL_CODES } from "@/lib/currency";
+import { uiZoom } from "@/lib/ui-zoom";
 
 // Searchable country picker that always opens BELOW the field (a native
 // <select> flips upward near the bottom of the screen and can't be styled).
@@ -70,7 +71,7 @@ export function CountrySelect({
   function openList() {
     // Fit the panel into the space below the field (it never flips upward).
     const rect = wrapRef.current?.getBoundingClientRect();
-    if (rect) setMaxHeight(Math.max(140, Math.min(300, window.innerHeight - rect.bottom - 64)));
+    if (rect) setMaxHeight(Math.max(140, Math.min(300, (window.innerHeight - rect.bottom) / uiZoom() - 64)));
     const idx = COUNTRY_OPTIONS.findIndex((c) => c.code === value);
     setQuery("");
     setActive(Math.max(0, idx));

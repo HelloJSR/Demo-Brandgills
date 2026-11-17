@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 
 export interface AddFunctionOption {
@@ -56,7 +57,8 @@ function Dropdown({
         disabled={disabled}
         onClick={() => {
           const r = btn.current?.getBoundingClientRect();
-          if (r) setPos({ top: r.bottom + 6, left: r.left, width: r.width });
+          const z = uiZoom();
+          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z, width: r.width / z });
           setOpen((o) => !o);
         }}
       >

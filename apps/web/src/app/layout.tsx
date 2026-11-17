@@ -49,6 +49,7 @@ import "./responsive.css";
 // Last: keeps every panel inside the screen at any size, zoom, phone or iOS (see the file).
 import "./ui-guard.css";
 import { OverflowCheck } from "@/components/dev/OverflowCheck";
+import { UI_ZOOM_SCRIPT } from "@/lib/ui-zoom";
 
 // Fonts load in the visitor's browser from Google Fonts (see FONTS_URL), not while the site is being built,
 // so a build can never fail because Google Fonts was unreachable. The --font-* names that the CSS uses are
@@ -91,6 +92,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={FONTS_URL} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Compact layout on Windows laptops with display scaling — static script, see lib/ui-zoom.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: UI_ZOOM_SCRIPT }} />
         {accentCss && <style dangerouslySetInnerHTML={{ __html: accentCss }} />}
       </head>
       <body className="min-h-full flex flex-col">

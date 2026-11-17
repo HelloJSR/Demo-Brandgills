@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { uiZoom } from "@/lib/ui-zoom";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import type { FeatureConfig, FeatureItem, FeatureModule, FeaturePortal } from "@brandgills/shared";
 
@@ -69,7 +70,8 @@ function ModeSelect({ value, choices, onChange, label }: { value: PlanMode; choi
         aria-label={label}
         onClick={() => {
           const r = btn.current?.getBoundingClientRect();
-          if (r) setPos({ top: r.bottom + 6, left: r.left, width: Math.max(r.width, 230) });
+          const z = uiZoom();
+          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z, width: Math.max(r.width / z, 230) });
           setOpen((o) => !o);
         }}
       >
