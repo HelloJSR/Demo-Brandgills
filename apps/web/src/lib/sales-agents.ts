@@ -14,7 +14,8 @@ export type Engagement = keyof typeof ENGAGEMENTS;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRTUVWXYZ2346789";
 
 /**
- * A sales member's referral code: their first name (up to 6 letters), a dash and 4 letters / numbers,
+ * A sales member's referral code: their profile username or else first name (up to 6 letters; callers
+ * pass the username first when there is one), a dash and 4 letters / numbers,
  * e.g. "MEGHA-D9U8". Random every time, so a retry after a clash simply makes another one (`attempt`
  * is kept for callers). The dash is only for reading: "megha d9u8" or "MEGHAD9U8" find the same member.
  */

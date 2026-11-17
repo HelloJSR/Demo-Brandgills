@@ -287,7 +287,7 @@ export async function saveSalesMember(userId: string, _prev: AdminActionState, f
     update.metadata = meta;
   }
   for (let i = 0; i < 5; i++) {
-    if (needsCode) update.referral_code = newCode(member.full_name || member.username, i);
+    if (needsCode) update.referral_code = newCode(member.username || member.full_name, i);
     const { error } = await service.from("profiles").update(update).eq("id", userId);
     if (!error) break;
     if (!needsCode || error.code !== "23505" || i === 4) return { error: error.message };
