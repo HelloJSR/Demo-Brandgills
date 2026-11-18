@@ -72,6 +72,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         audienceMinFemale: source.eligibility.audience_min_female_pct != null ? String(source.eligibility.audience_min_female_pct) : "",
         audienceAgeBands: source.eligibility.audience_age_bands ?? [],
         audienceLocations: source.eligibility.audience_locations ?? [],
+        deadlineRule: source.eligibility.deadline_rule,
       }
     : null;
 

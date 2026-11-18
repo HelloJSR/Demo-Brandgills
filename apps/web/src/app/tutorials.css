@@ -101,6 +101,8 @@ a.ln-course:hover { transform: translateY(-2px); border-color: var(--color-borde
 .lp-mark { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: 7px; background: #d9a856; font-size: 12px; font-weight: 700; color: #111; cursor: pointer; }
 .lp-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); border-top: 1px solid var(--color-border); }
 .lp-body > div { min-width: 0; padding: 18px 20px; }
+/* Steps only (no transcript): one full-width column. */
+.lp-body.solo { grid-template-columns: minmax(0, 1fr); }
 .lp-body > div + div { border-left: 1px solid var(--color-border); }
 .lp-body h4 { margin: 0 0 10px; font-size: 13.5px; }
 .lp.compact .lp-body { grid-template-columns: 1fr; border-top: 0; }

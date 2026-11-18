@@ -45,6 +45,7 @@ export function LessonPlayer({
   head,
   steps,
   onDone,
+  showTranscript = false,
 }: {
   lesson: PlayerLesson;
   startAt?: number;
@@ -58,6 +59,8 @@ export function LessonPlayer({
   head?: ReactNode;
   steps?: ReactNode;
   onDone?: () => void;
+  /** The Transcript / Chapters panel. Off: How to Use is a guide, not a course — steps only. */
+  showTranscript?: boolean;
 }) {
   const parsed = useMemo(() => parseVideoUrl(lesson.video_url), [lesson.video_url]);
   // No video link: a written, step-by-step guide.
@@ -279,10 +282,10 @@ export function LessonPlayer({
 
       {head}
 
-      <div className="lp-body">
+      <div className={`lp-body${showTranscript && !textOnly ? "" : " solo"}`}>
         {steps && <div className="lp-steps">{steps}</div>}
         {/* A text guide shows its steps; no transcript. */}
-        {!textOnly && (
+        {showTranscript && !textOnly && (
         <div className="lp-tp">
           <div className="lp-tp-h">
             <div className="lp-seg">

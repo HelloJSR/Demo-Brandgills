@@ -544,6 +544,32 @@ export interface CampaignEligibility {
   schedule?: CampaignSchedule;
   /** On-site campaigns: when the brand can host creators. Days only for weekly campaigns; otherwise the hours apply to the campaign dates. */
   visit_slots?: VisitSlot[];
+  /** When content is due: a fixed date (application_deadline), or N days after the visit / product / selection. */
+  deadline_rule?: DeadlineRule;
+  /** Barter campaigns: no limit on how many creators (creator_slots then holds 1 to satisfy the database). */
+  open_slots?: boolean;
+}
+
+/** What a relative deliverable deadline is counted from. */
+export type DeadlineFrom = "visit" | "product" | "approval";
+/**
+ * When creators must deliver. "fixed": by campaigns.application_deadline (one-day
+ * or fixed-date campaigns). "after": within `days` of the visit / receiving the
+ * product / being selected — application_deadline then holds the latest possible
+ * day (the campaign's last day + days), so reminders and lists keep working.
+ */
+export interface DeadlineRule {
+  mode: "fixed" | "after";
+  days?: number;
+  from?: DeadlineFrom;
+}
+export const DEADLINE_FROM_LABEL: Record<DeadlineFrom, string> = { visit: "the visit", product: "receiving the product", approval: "being selected" };
+export const DEADLINE_DAY_CHOICES = [1, 2, 3, 5, 7, 14] as const;
+export const MAX_DEADLINE_DAYS = 60;
+/** "Within 3 days of the visit" / "By 25 Nov 2026" — fmt formats a YYYY-MM-DD date. */
+export function deadlineRuleText(rule: DeadlineRule | null | undefined, fixedDate: string | null | undefined, fmt: (d: string) => string): string {
+  if (rule?.mode === "after" && rule.days) return `Within ${rule.days} day${rule.days === 1 ? "" : "s"} of ${DEADLINE_FROM_LABEL[rule.from ?? "approval"]}`;
+  return fixedDate ? `By ${fmt(fixedDate)}` : "—";
 }
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;

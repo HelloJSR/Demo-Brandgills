@@ -105,3 +105,31 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:chec
   background: rgba(255, 255, 255, 0.5);
   color: #1c1608;
 }
+
+/* Light theme: gold label text (kickers, eyebrows, breadcrumb links, preview labels).
+   The bright gold (#F8CC5C) is hard to read on white, so on light surfaces it becomes
+   a deep gold. The Admin panel keeps its black & white skin. */
+html:root[data-theme="light"] :is(
+  .section-kicker,
+  .badge-gold,
+  .nav-tag,
+  .breadcrumb .bc-link,
+  .cc-full-preview-kicker,
+  .cc-live-preview-label,
+  .cbc-eligibility-label,
+  .camp-section-eyebrow,
+  .rate-card-deliverables-label,
+  .mk-eyebrow,
+  .stage-step.active .stage-label,
+  .chat-offer-label,
+  .agr-eyebrow,
+  .chat-agreement-card-label,
+  .bl-eyebrow,
+  .agf-kicker,
+  .ln-eyebrow,
+  .tu-eyebrow,
+  .lr-eyebrow,
+  .dlb-section-title svg
+):not(#app.shell-admin *) {
+  color: #8d6416;
+}

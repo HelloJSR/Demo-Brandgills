@@ -284,7 +284,7 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
                   <div>
                     <b>{c.title}</b>
                     <span>
-                      {c.category || "Uncategorized"} · {c.creator_slots} slot{c.creator_slots === 1 ? "" : "s"}
+                      {c.category || "Uncategorized"} · {c.eligibility?.open_slots ? "no slot limit" : `${c.creator_slots} slot${c.creator_slots === 1 ? "" : "s"}`}
                     </span>
                   </div>
                 </div>

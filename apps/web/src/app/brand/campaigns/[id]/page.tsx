@@ -11,7 +11,7 @@ import { CampaignManageActions } from "@/components/campaigns/CampaignManageActi
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { readSchedule, readVisitSlots, scheduleLine, visitLines } from "@/lib/campaign-schedule";
-import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
+import { deadlineRuleText, FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
@@ -100,7 +100,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
       <div className="grid grid-4 mb-16">
         <MetricCard label={c.campaign_type === "barter" ? "Payment" : "Total Budget"} value={c.campaign_type === "barter" ? "Barter" : fmtCurrencyLocalized(c.budget, profile.country)} icon="wallet" />
         <MetricCard label="Payout per Creator" value={payoutPerCreator ? fmtCurrencyLocalized(payoutPerCreator, profile.country) : "—"} icon="coin" />
-        <MetricCard label="Creator Slots" value={c.creator_slots} icon="users" />
+        <MetricCard label="Creator Slots" value={c.eligibility?.open_slots ? "No limit" : c.creator_slots} icon="users" />
         <MetricCard label="Application Deadline" value={c.application_deadline ? fmtDate(c.application_deadline) : "TBD"} icon="calendar" />
       </div>
 
@@ -212,8 +212,8 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
                 <b>{c.start_date ? fmtDate(c.start_date) : "TBD"}</b>
               </div>
               <div>
-                <span>Application Deadline</span>
-                <b>{c.application_deadline ? fmtDate(c.application_deadline) : "TBD"}</b>
+                <span>Deliverable Deadline</span>
+                <b>{c.eligibility?.deadline_rule || c.application_deadline ? deadlineRuleText(c.eligibility?.deadline_rule, c.application_deadline, fmtDate) : "TBD"}</b>
               </div>
               {runs && (
                 <div>

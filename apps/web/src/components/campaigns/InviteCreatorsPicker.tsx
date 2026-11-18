@@ -83,6 +83,11 @@ export function InviteCreatorsPicker({
               })
             )}
           </div>
+          {creditsNeeded > availableCredits && (
+            <div className="auth-error mt-8" role="alert">
+              Not enough credits: unlocking {newUnlockCount} new creator{newUnlockCount === 1 ? "" : "s"} costs {creditsNeeded} credits ({unlockCost} each) and you have {availableCredits}. Buy credits in My Credits, or untick a creator marked “Unlock”.
+            </div>
+          )}
           <div className="hint mt-8">
             {selected.length} creator{selected.length === 1 ? "" : "s"} selected
             {newUnlockCount > 0 && ` · ${creditsNeeded} credits needed to unlock ${newUnlockCount} new creator${newUnlockCount === 1 ? "" : "s"}`}

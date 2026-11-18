@@ -26,6 +26,7 @@ interface CampaignRow {
   status: string;
   budget: number | null;
   creator_slots: number;
+  eligibility?: { open_slots?: boolean } | null;
   application_deadline: string | null;
   created_at: string;
   description: string | null;
@@ -46,7 +47,7 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
 
   let query = supabase
     .from("campaigns")
-    .select(`id, brand_id, title, campaign_type, visibility, status, budget, creator_slots, application_deadline, created_at, description, cover_url, category, platforms, deliverables${geo.country ? ", profiles!inner(country)" : ""}`, { count: "exact" })
+    .select(`id, brand_id, title, campaign_type, visibility, status, budget, creator_slots, eligibility, application_deadline, created_at, description, cover_url, category, platforms, deliverables${geo.country ? ", profiles!inner(country)" : ""}`, { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.status && (CAMPAIGN_STATUSES as readonly string[]).includes(params.status)) query = query.eq("status", params.status);
@@ -173,7 +174,7 @@ export default async function AdminCampaignsPage({ searchParams }: { searchParam
                         {archivedIds.has(r.id) ? " · Archived" : ""}
                       </span>
                     }
-                    coverEnd={<span className="cc-badge">{applicants} applied · {r.creator_slots} slot{r.creator_slots === 1 ? "" : "s"}</span>}
+                    coverEnd={<span className="cc-badge">{applicants} applied · {r.eligibility?.open_slots ? "no limit" : `${r.creator_slots} slot${r.creator_slots === 1 ? "" : "s"}`}</span>}
                   />
                 );
               })}

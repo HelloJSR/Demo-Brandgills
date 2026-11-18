@@ -128,7 +128,7 @@ export default async function CampaignReportPage({ params }: { params: Promise<{
             <div>
               <span>Slots filled</span>
               <b>
-                {r.hires.total} / {c.creator_slots}
+                {r.hires.total} / {c.eligibility?.open_slots ? "any" : c.creator_slots}
               </b>
             </div>
             <div>

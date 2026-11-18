@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { LessonPlayer, type PlayerLesson } from "@/components/learn/LessonPlayer";
 import { LessonHelpful } from "@/components/learn/LessonHelpful";
 import { recordTutorialView } from "@/lib/tutorial-actions";
-import { captionLangs, fmtTime } from "@/lib/tutorials-shared";
+import { fmtTime, isTextGuide } from "@/lib/tutorials-shared";
 
 export interface OutlineItem {
   id: string;
@@ -69,15 +69,10 @@ export function LessonClient({
             head={
               <div className="ln-head">
                 <div>
-                  <span className="ln-eyebrow">
-                    {course.title} · Lesson {i + 1} of {outline.length}
-                  </span>
+                  <span className="ln-eyebrow">{course.title}</span>
                   <h1>{lesson.title}</h1>
                   <div className="ln-meta">
-                    {fmtTime(lesson.duration_sec)} · {lesson.steps.length} steps
-                    <span className="ln-chip">
-                      <Icon name="list" size={11} /> {captionLangs(lesson).map((k) => k.toUpperCase()).join(" · ")}
-                    </span>
+                    {isTextGuide(lesson) ? "Text guide" : fmtTime(lesson.duration_sec)} · {lesson.steps.length} step{lesson.steps.length === 1 ? "" : "s"}
                     {isDone && (
                       <span className="ln-chip ok">
                         <Icon name="check" size={11} /> Done
@@ -94,7 +89,7 @@ export function LessonClient({
             }
             steps={
               <>
-                <h4>Do it in {lesson.steps.length} steps</h4>
+                <h4>Step by step</h4>
                 <ol className="ln-steps">
                   {lesson.steps.map((s, k) => (
                     <li key={k}>
@@ -116,19 +111,19 @@ export function LessonClient({
             <b>{course.title}</b>
           </span>
           <small>
-            {outline.filter((o) => doneIds.has(o.id)).length} of {outline.length} done
+            {outline.length} item{outline.length === 1 ? "" : "s"} in this guide
           </small>
           {outline.map((o, k) => (
             <Link key={o.id} href={`${base}/learn/${o.id}`} className={`ln-oi${o.id === lesson.id ? " on" : ""}${doneIds.has(o.id) ? " done" : ""}`}>
               <span className="st">{doneIds.has(o.id) ? <Icon name="check" size={12} /> : k + 1}</span>
               <span className="nm">{o.title}</span>
-              <small>{fmtTime(o.duration_sec)}</small>
+              <small>{o.duration_sec ? fmtTime(o.duration_sec) : "Guide"}</small>
             </Link>
           ))}
           {next && (
             <Link href={`${base}/learn/${next.id}`} className="ln-next">
               <small>Up next</small>
-              <b>{next.title}</b> · {fmtTime(next.duration_sec)}
+              <b>{next.title}</b> · {next.duration_sec ? fmtTime(next.duration_sec) : "Guide"}
             </Link>
           )}
         </aside>

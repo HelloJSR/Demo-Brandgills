@@ -15,7 +15,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { readSchedule, readVisitSlots, scheduleLine, scheduleShort, visitLines } from "@/lib/campaign-schedule";
-import { FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
+import { deadlineRuleText, FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
@@ -52,9 +52,9 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
 
   const steps: { icon: IconName; title: string; sub: string }[] = [
     { icon: "send", title: "Apply", sub: c.application_deadline ? `By ${fmtDate(c.application_deadline)}` : "Applications are rolling" },
-    { icon: "users", title: "Brand shortlists", sub: `${c.creator_slots} creator${c.creator_slots === 1 ? "" : "s"} will be selected` },
+    { icon: "users", title: "Brand shortlists", sub: c.eligibility?.open_slots ? "Open to any number of creators" : `${c.creator_slots} creator${c.creator_slots === 1 ? "" : "s"} will be selected` },
     { icon: "agreement", title: "Agreement", sub: isPaid ? "Sign digitally — payment is secured by BrandGills" : "Sign digitally with the brand" },
-    { icon: "video", title: "Create content", sub: c.start_date ? `From ${fmtDate(c.start_date)}` : "Dates agreed with the brand" },
+    { icon: "video", title: "Create content", sub: c.eligibility?.deadline_rule?.mode === "after" ? `Deliver ${deadlineRuleText(c.eligibility.deadline_rule, null, fmtDate).toLowerCase()}` : c.start_date ? `From ${fmtDate(c.start_date)}` : "Dates agreed with the brand" },
     { icon: "wallet", title: isPaid ? "Get paid" : "Get rewarded", sub: isPaid ? "Released to your wallet after approval" : (typeMeta?.sub ?? "As agreed") },
   ];
 
@@ -127,7 +127,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
         </div>
         <div className="cd-stat">
           <span>Creator slots</span>
-          <b>{c.creator_slots}</b>
+          <b>{c.eligibility?.open_slots ? "No limit" : c.creator_slots}</b>
           <small>{item.applicantCount} applicant{item.applicantCount === 1 ? "" : "s"} so far</small>
         </div>
       </div>

@@ -80,7 +80,8 @@ export function scheduleLine(schedule: CampaignSchedule | null, startDate: strin
     const dates = schedule.dates ?? [];
     return `${dates.length} selected date${dates.length === 1 ? "" : "s"} · ${dates.map((d, i) => fmtDay(d, i === dates.length - 1)).join(", ")}`;
   }
-  const range = startDate && deadline ? ` · ${fmtDay(startDate)} to ${fmtDay(deadline)}` : "";
+  // No end date: it runs every week until the brand closes the campaign.
+  const range = startDate && deadline ? ` · ${fmtDay(startDate)} to ${fmtDay(deadline)}` : startDate ? ` · from ${fmtDay(startDate)}, no end date` : "";
   return `Every week on ${fmtDays(schedule.weekdays ?? [])}${range}`;
 }
 

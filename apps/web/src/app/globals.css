@@ -3372,6 +3372,17 @@ input:-webkit-autofill:focus {
   cursor: pointer;
   transition: border-color 0.15s var(--ease-premium), background 0.15s var(--ease-premium);
 }
+/* Inside a form field the generic ".field label" rule (display: block, margin) must not
+   reach these pill buttons: the tick would drop to a second line and the pills grow. */
+.field label.platform-tile {
+  display: inline-flex;
+  margin-bottom: 0;
+  line-height: 1.4;
+}
+.field label.chip-opt {
+  margin-bottom: 0;
+  line-height: 1.4;
+}
 .platform-tile:hover {
   border-color: var(--color-gold);
 }
@@ -4050,6 +4061,11 @@ input:-webkit-autofill:focus {
 }
 .radio-card:has(input:checked) .rc-title {
   color: var(--color-gold-light);
+}
+/* An option that does not apply right now (e.g. a fixed deadline on a weekly campaign). */
+.radio-card.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .radio-card .rc-row {
   display: flex;

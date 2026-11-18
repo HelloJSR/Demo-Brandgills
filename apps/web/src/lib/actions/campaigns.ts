@@ -24,6 +24,8 @@ import { countryName } from "@/lib/geo-regions";
 import {
   OFFERED_CAMPAIGN_TYPES,
   CAMPAIGN_PLATFORMS,
+  MAX_DEADLINE_DAYS,
+  type DeadlineFrom,
   CAMPAIGN_CONTENT_FORMATS,
   CONTENT_FORMAT_FIELDS,
   EXECUTION_MODES,
@@ -54,6 +56,13 @@ function revalidateCampaigns() {
 // the Collaboration flow — funds sit reserved until applications are
 // reviewed and creators are paid out.
 // -----------------------------------------------------------------------
+/** YYYY-MM-DD plus n days. */
+function addDaysIso(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export async function createCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   if (profile.account_type !== "brand" && profile.account_type !== "agency") {
@@ -78,7 +87,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const visitLocation = String(formData.get("visit_location") ?? "").trim();
   const startDate = String(formData.get("start_date") ?? "").trim();
   const endDateRaw = String(formData.get("end_date") ?? "").trim();
-  const deadline = String(formData.get("application_deadline") ?? "").trim();
+  const deadlineInput = String(formData.get("application_deadline") ?? "").trim();
+  // Deliverable deadline: "after" = within N days of the visit / product / selection; "fixed" = by a date.
+  const deadlineMode = String(formData.get("deadline_mode") ?? "fixed") === "after" ? "after" : "fixed";
+  const deadlineDays = Math.round(Number(formData.get("deadline_days") ?? 0));
+  const deadlineFromRaw = String(formData.get("deadline_from") ?? "");
   const description = String(formData.get("description") ?? "").trim();
   const platforms = formData.getAll("platforms").map(String).filter((p) => CAMPAIGN_PLATFORMS.includes(p as (typeof CAMPAIGN_PLATFORMS)[number]));
   const deliverables = formData.getAll("content_formats").map(String).filter((f) => CAMPAIGN_CONTENT_FORMATS.includes(f as (typeof CAMPAIGN_CONTENT_FORMATS)[number]));
@@ -129,7 +142,11 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
         : localToInr(localBudget, profile.country);
   if (campaignType === "paid" && (!budget || budget <= 0)) return { error: "Enter a valid campaign budget." };
   if (campaignType === "barter" && barterOffer.length < 3) return { error: "Describe what creators get in exchange." };
-  const creatorSlots = Math.max(1, Math.round(Number(slotsRaw) || 1));
+  // Paid campaigns split the budget across the slots, so they need a number; barter may leave it empty = no limit.
+  const openSlots = campaignType !== "paid" && !slotsRaw;
+  if (campaignType === "paid" && !slotsRaw) return { error: "Enter how many creators you need — the budget is split across them." };
+  const creatorSlots = openSlots ? 1 : Math.max(1, Math.round(Number(slotsRaw) || 1));
+  if (openSlots) eligibility.open_slots = true;
   if (platforms.length === 0) return { error: "Select at least one platform." };
   if (!location) return { error: "Enter a campaign location." };
   // A campaign runs in the brand's own registered country (or online, anywhere).
@@ -140,15 +157,29 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   }
   if (!followerTier) return { error: "Choose a follower requirement." };
   if (!startDate) return { error: "Choose a start date." };
-  if (!deadline) return { error: "Choose a deliverable deadline." };
+  const scheduleModeRaw = String(formData.get("schedule_mode") ?? "");
+  // A fixed date only makes sense for a one-day campaign or one on fixed dates.
+  if (deadlineMode === "fixed") {
+    if (scheduleModeRaw === "weekly") return { error: "A weekly campaign can't have one fixed deadline — choose “Within days of …” instead." };
+    if (!deadlineInput) return { error: "Choose a deliverable deadline." };
+  } else if (!(deadlineDays >= 1 && deadlineDays <= MAX_DEADLINE_DAYS)) {
+    return { error: `Choose how many days creators get to deliver (1 to ${MAX_DEADLINE_DAYS}).` };
+  }
+  const deadlineFrom: DeadlineFrom = deadlineFromRaw === "visit" && executionMode === "onsite" ? "visit" : deadlineFromRaw === "product" ? "product" : deadlineFromRaw === "approval" ? "approval" : executionMode === "onsite" ? "visit" : "product";
   // A day of leeway: the brand's "today" can still be yesterday on the server's clock.
   const earliest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   if (startDate < earliest) return { error: "The start date can't be in the past." };
-  if (deadline < startDate) return { error: "The deliverable deadline can't be before the start date." };
+  if (deadlineMode === "fixed" && deadlineInput < startDate) return { error: "The deliverable deadline can't be before the start date." };
   // One day ends on the start date; otherwise the brand picks the last day.
-  const endDate = String(formData.get("schedule_mode") ?? "") === "single" ? startDate : endDateRaw;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return { error: "Choose an end date." };
-  if (endDate < startDate) return { error: "The end date can't be before the start date." };
+  // A weekly campaign may run with no end date (until the brand closes it); the others need one.
+  const endDate = scheduleModeRaw === "single" ? startDate : endDateRaw;
+  const openEnded = scheduleModeRaw === "weekly" && !endDate;
+  if (!openEnded && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return { error: "Choose an end date." };
+  if (endDate && endDate < startDate) return { error: "The end date can't be before the start date." };
+  // "Within N days": the latest possible day (last campaign day + N) goes in application_deadline,
+  // so reminders, lists and countdowns keep a date to work with.
+  const deadline = deadlineMode === "after" ? (endDate ? addDaysIso(endDate, deadlineDays) : "") : deadlineInput;
+  eligibility.deadline_rule = deadlineMode === "after" ? { mode: "after", days: deadlineDays, from: deadlineFrom } : { mode: "fixed" };
   if (deliverables.length === 0) return { error: "Select at least one required content format." };
   if (!EXECUTION_MODES.some((m) => m.value === executionMode)) return { error: "Choose an execution / delivery mode." };
   if (executionMode === "onsite" && isRemote) return { error: "A remote campaign is online promotion only. Choose Product Shipment / Online, or untick Remote for an on-site visit." };
@@ -240,7 +271,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     const creditsNeeded = newUnlockCount * unlockCost;
     if (creditsNeeded > (profile.credits ?? 0)) {
       return {
-        error: `Inviting ${invitedCreatorIds.length} creator(s) needs ${creditsNeeded} credits to unlock the new ones — you have ${profile.credits ?? 0}. Top up from Wallet.`,
+        error: `You picked ${invitedCreatorIds.length} creator${invitedCreatorIds.length === 1 ? "" : "s"}; ${newUnlockCount === invitedCreatorIds.length ? (newUnlockCount === 1 ? "this one isn't" : "none are") : `${newUnlockCount} ${newUnlockCount === 1 ? "isn't" : "aren't"}`} unlocked yet. Unlocking costs ${unlockCost} credit${unlockCost === 1 ? "" : "s"} per creator, so you need ${creditsNeeded} and have ${profile.credits ?? 0}. Buy credits in My Credits, or remove a creator in the Creators step.`,
       };
     }
   }
@@ -273,7 +304,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
       content_requirements: contentRequirements,
       cover_url: coverUrl,
       start_date: startDate || null,
-      end_date: endDate,
+      end_date: endDate || null,
       application_deadline: deadline || null,
     })
     .select("id")

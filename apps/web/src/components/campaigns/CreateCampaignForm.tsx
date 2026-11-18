@@ -35,6 +35,12 @@ import {
   type CampaignScheduleMode,
   type VisitSlot,
   type Weekday,
+  DEADLINE_DAY_CHOICES,
+  DEADLINE_FROM_LABEL,
+  MAX_DEADLINE_DAYS,
+  deadlineRuleText,
+  type DeadlineFrom,
+  type DeadlineRule,
 } from "@brandgills/shared";
 import { SCHEDULE_MODES, MAX_SCHEDULE_DATES, MAX_VISIT_SLOTS } from "@/lib/campaign-schedule";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -126,6 +132,8 @@ export interface CampaignPrefill {
   audienceMinFemale: string;
   audienceAgeBands: string[];
   audienceLocations: string[];
+  /** Copying a campaign keeps how its deliverable deadline works. */
+  deadlineRule?: DeadlineRule;
 }
 
 export function CreateCampaignForm({
@@ -171,6 +179,8 @@ export function CreateCampaignForm({
   const [budget, setBudget] = useState(prefill?.budget ?? "");
   const [barterOffer, setBarterOffer] = useState(prefill?.barterOffer ?? "");
   const isBarter = campaignType === "barter";
+  // Paid campaigns split the budget across the slots, so the number is needed there only.
+  const isPaidType = campaignType === "paid";
   // Dates: nothing before today; the start comes first, the visit falls inside the campaign, the deadline last.
   const [today] = useState(() => {
     const d = new Date();
@@ -178,6 +188,11 @@ export function CreateCampaignForm({
   });
   // How the campaign runs, and (on-site) when the brand can host creators.
   const [scheduleMode, setScheduleMode] = useState<CampaignScheduleMode | "">("");
+  // Deliverable deadline: within N days of the visit / product / selection, or a fixed date
+  // (only for a one-day campaign or one on fixed dates).
+  const [deadlineMode, setDeadlineMode] = useState<"after" | "fixed">(prefill?.deadlineRule?.mode === "fixed" ? "fixed" : "after");
+  const [deadlineDays, setDeadlineDays] = useState(String(prefill?.deadlineRule?.days ?? 3));
+  const [deadlineFrom, setDeadlineFrom] = useState<DeadlineFrom | "">(prefill?.deadlineRule?.from ?? "");
   const [scheduleDates, setScheduleDates] = useState<string[]>([""]);
   const [scheduleWeekdays, setScheduleWeekdays] = useState<Weekday[]>([]);
   const [visitSlots, setVisitSlots] = useState<VisitSlot[]>([{ days: [], from: "", to: "" }]);
@@ -412,6 +427,12 @@ export function CreateCampaignForm({
     if (i <= step) setStep(i);
   }
 
+  // A fixed deadline only for a one-day campaign or one on fixed dates; weekly campaigns count days.
+  const fixedDeadlineAllowed = scheduleMode !== "weekly";
+  const effectiveDeadlineMode = fixedDeadlineAllowed ? deadlineMode : "after";
+  const effectiveDeadlineFrom: DeadlineFrom = deadlineFrom === "visit" && executionMode === "onsite" ? "visit" : deadlineFrom === "product" && executionMode !== "onsite" ? "product" : deadlineFrom === "approval" ? "approval" : executionMode === "onsite" ? "visit" : "product";
+  const deadlineSummary =
+    effectiveDeadlineMode === "after" ? deadlineRuleText({ mode: "after", days: Number(deadlineDays) || 0, from: effectiveDeadlineFrom }, null, fmtDate) : preview.deadline ? fmtDate(preview.deadline) : "—";
   const selectedCreators = creators.filter((c) => selectedCreatorIds.includes(c.id));
   const hasEligibilityFilters =
     !!preview.languages ||
@@ -457,7 +478,7 @@ export function CreateCampaignForm({
             }
           : undefined
       }
-      slotsLabel={`${slots || 1} of ${slots || 1} slots remaining`}
+      slotsLabel={!isPaidType && !slots ? "Open to any number of creators" : `${slots || 1} of ${slots || 1} slots remaining`}
       statusLabel={visibility === "private" ? "draft" : "applications open"}
     />
   );
@@ -756,19 +777,19 @@ export function CreateCampaignForm({
             )}
             <div className="field">
               <label htmlFor="creator_slots">
-                Creator Slots Needed <span className="req">*</span>
+                Creator Slots Needed {isPaidType ? <span className="req">*</span> : <span className="text-muted" style={{ fontWeight: 400 }}>(optional)</span>}
               </label>
               <input
                 id="creator_slots"
                 name="creator_slots"
                 type="number"
                 min="1"
-                placeholder="5"
+                placeholder={isPaidType ? "5" : "No limit"}
                 value={slots}
                 onChange={(e) => setSlots(e.target.value)}
-                required
+                required={isPaidType}
               />
-              <div className="hint">{isBarter ? "How many creators get this offer." : perCreator ? `Estimated payout per creator: ${currencySymbol}${perCreator.toLocaleString()}` : "Split evenly across slots by default."}</div>
+              <div className="hint">{!isPaidType ? "How many creators get this offer. Leave it empty for no limit." : perCreator ? `Estimated payout per creator: ${currencySymbol}${perCreator.toLocaleString()}` : "Split evenly across slots by default."}</div>
             </div>
           </div>
           <div className="field">
@@ -931,7 +952,7 @@ export function CreateCampaignForm({
                 name="start_date"
                 value={preview.startDate}
                 min={today}
-                max={preview.deadline || undefined}
+                max={effectiveDeadlineMode === "fixed" ? preview.deadline || undefined : undefined}
                 onChange={(v) => {
                   setPreview((p) => ({
                     ...p,
@@ -946,7 +967,7 @@ export function CreateCampaignForm({
             </div>
             <div className="field">
               <label htmlFor="end_date">
-                Campaign End Date <span className="req">*</span>
+                Campaign End Date {scheduleMode === "weekly" ? <span className="text-muted" style={{ fontWeight: 400 }}>(optional)</span> : <span className="req">*</span>}
               </label>
               {scheduleMode === "single" ? (
                 <>
@@ -965,9 +986,10 @@ export function CreateCampaignForm({
                     setPreview((p) => ({ ...p, endDate: v }));
                     setScheduleDates((list) => list.map((d) => (d && v && d > v ? "" : d)));
                   }}
-                  required
+                  required={scheduleMode !== "weekly"}
                 />
               )}
+              {scheduleMode === "weekly" && <div className="hint">Leave it empty to keep the campaign running every week until you close it.</div>}
             </div>
           </div>
           <div className="field">
@@ -1102,24 +1124,96 @@ export function CreateCampaignForm({
             <span className="section-kicker">
               <Icon name="clock" size={11} /> Deliverable Deadline
             </span>
-            <h4>The date creators must deliver their content by</h4>
+            <h4>When creators must deliver their content</h4>
           </div>
-          <div className="field">
-            <label htmlFor="application_deadline">
-              Deliverable Deadline <span className="req">*</span>
+          <input type="hidden" name="deadline_mode" value={effectiveDeadlineMode} />
+          <div className="radio-card-group is-two">
+            <label className="radio-card">
+              <input type="radio" name="deadline_mode_pick" value="after" checked={effectiveDeadlineMode === "after"} onChange={() => setDeadlineMode("after")} />
+              <div className="rc-row">
+                <div className="rc-icon">
+                  <Icon name="clock" size={17} />
+                </div>
+                <div>
+                  <div className="rc-title">Within days of {DEADLINE_FROM_LABEL[effectiveDeadlineFrom]}</div>
+                  <div className="rc-sub">Each creator gets the same number of days, counted from their own visit or delivery.</div>
+                </div>
+              </div>
             </label>
-            <DatePicker
-              id="application_deadline"
-              name="application_deadline"
-              value={preview.deadline}
-              min={preview.startDate ? later(preview.startDate, today) : today}
-              onChange={(v) => {
-                setPreview((p) => ({ ...p, deadline: v }));
-              }}
-              required
-            />
-            <div className="hint">Content has to be delivered by this date.</div>
+            <label className={`radio-card${fixedDeadlineAllowed ? "" : " is-disabled"}`} title={fixedDeadlineAllowed ? undefined : "Fixed dates are for one-day campaigns or campaigns on fixed dates"}>
+              <input type="radio" name="deadline_mode_pick" value="fixed" checked={effectiveDeadlineMode === "fixed"} disabled={!fixedDeadlineAllowed} onChange={() => setDeadlineMode("fixed")} />
+              <div className="rc-row">
+                <div className="rc-icon">
+                  <Icon name="calendar" size={17} />
+                </div>
+                <div>
+                  <div className="rc-title">Fixed date</div>
+                  <div className="rc-sub">{fixedDeadlineAllowed ? "Everyone delivers by the same day — for a one-day event or fixed dates." : "Only for a one-day campaign or one on fixed dates (Campaign Schedule above)."}</div>
+                </div>
+              </div>
+            </label>
           </div>
+          {effectiveDeadlineMode === "after" ? (
+            <>
+              <div className="field mt-12">
+                <label>Counted from</label>
+                <div className="chip-select">
+                  {(executionMode === "onsite" ? (["visit", "approval"] as const) : (["product", "approval"] as const)).map((f) => (
+                    <button type="button" key={f} className={`chip-opt${effectiveDeadlineFrom === f ? " active" : ""}`} onClick={() => setDeadlineFrom(f)}>
+                      {f === "visit" ? "Their visit" : f === "product" ? "Receiving the product" : "Being selected"}
+                    </button>
+                  ))}
+                </div>
+                <input type="hidden" name="deadline_from" value={effectiveDeadlineFrom} />
+              </div>
+              <div className="field">
+                <label htmlFor="deadline_days">
+                  Days to deliver <span className="req">*</span>
+                </label>
+                <div className="chip-select">
+                  {DEADLINE_DAY_CHOICES.map((d) => (
+                    <button type="button" key={d} className={`chip-opt${Number(deadlineDays) === d ? " active" : ""}`} onClick={() => setDeadlineDays(String(d))}>
+                      {d} day{d === 1 ? "" : "s"}
+                    </button>
+                  ))}
+                  <input
+                    id="deadline_days"
+                    name="deadline_days"
+                    type="number"
+                    min={1}
+                    max={MAX_DEADLINE_DAYS}
+                    step={1}
+                    inputMode="numeric"
+                    value={deadlineDays}
+                    onChange={(e) => setDeadlineDays(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                    aria-label="Days to deliver"
+                    style={{ width: 90 }}
+                    required
+                  />
+                </div>
+                <div className="hint">
+                  {Number(deadlineDays) >= 1 ? `Creators deliver within ${Number(deadlineDays)} day${Number(deadlineDays) === 1 ? "" : "s"} of ${DEADLINE_FROM_LABEL[effectiveDeadlineFrom]}.` : "Pick or type the number of days (1 to 60)."}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="field mt-12">
+              <label htmlFor="application_deadline">
+                Deliverable Deadline <span className="req">*</span>
+              </label>
+              <DatePicker
+                id="application_deadline"
+                name="application_deadline"
+                value={preview.deadline}
+                min={preview.startDate ? later(preview.startDate, today) : today}
+                onChange={(v) => {
+                  setPreview((p) => ({ ...p, deadline: v }));
+                }}
+                required
+              />
+              <div className="hint">Content has to be delivered by this date.</div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1279,8 +1373,8 @@ export function CreateCampaignForm({
                 <b>{preview.startDate ? fmtDate(preview.startDate) : "—"}</b>
               </div>
               <div>
-                <span>Application Deadline</span>
-                <b>{preview.deadline ? fmtDate(preview.deadline) : "—"}</b>
+                <span>Deliverable deadline</span>
+                <b>{deadlineSummary}</b>
               </div>
             </div>
           </div>

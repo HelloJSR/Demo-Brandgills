@@ -85,7 +85,7 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
                 { label: "Visibility", value: humanize(campaign.visibility) },
                 { label: "Budget", value: fmtAdmin(Number(campaign.budget ?? 0)) },
                 { label: "Per-creator budget", value: campaign.creator_budget != null ? fmtAdmin(Number(campaign.creator_budget)) : null },
-                { label: "Creator slots", value: campaign.creator_slots },
+                { label: "Creator slots", value: (campaign as { eligibility?: { open_slots?: boolean } }).eligibility?.open_slots ? "No limit" : campaign.creator_slots },
                 { label: "Platforms", value: campaign.platforms?.join(", ") || null },
                 { label: "Category", value: campaign.category },
                 { label: "Location", value: campaign.location },
