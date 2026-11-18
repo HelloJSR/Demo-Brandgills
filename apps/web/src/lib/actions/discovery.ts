@@ -9,6 +9,7 @@ import { gateActionFeature } from "@/lib/features";
 import { getAccessRule } from "@/lib/access";
 import { isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 import { checkPlanLimit } from "@/lib/plan-limits";
+import { setupPending } from "@/lib/setup-pending";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -81,6 +82,6 @@ export async function setShortlisted(creatorId: string, on: boolean): Promise<Ac
   const { error } = on
     ? await supabase.from("brand_creator_lists").upsert({ brand_id: profile.id, creator_id: creatorId, list: "shortlist", updated_at: new Date().toISOString() }, { onConflict: "brand_id,list,creator_id" })
     : await supabase.from("brand_creator_lists").delete().eq("brand_id", profile.id).eq("creator_id", creatorId).eq("list", "shortlist");
-  if (error) return { error: /brand_creator_lists/.test(error.message) ? "Saving the shortlist needs migration 0047." : error.message };
+  if (error) return { error: /brand_creator_lists/.test(error.message) ? setupPending("Saving the shortlist needs migration 0047.") : error.message };
   return { success: on ? "Shortlisted." : "Removed from shortlist." };
 }

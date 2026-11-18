@@ -27,10 +27,12 @@ function kindBadge(r: ReferralSale, direct = "Direct") {
 export default async function SalesCommissionsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const me = await requireRole("sales");
-  const ctx = scopeSalesContext(await getSalesContext(me), await getSalesLocation());
+  const loc = await getSalesLocation();
+  const ctx = scopeSalesContext(await getSalesContext(me), loc);
   const s = salesSummary(ctx);
   const page = pageFrom(params.page);
-  const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+  // Money in the currency of the country picked at the top (else the member's own).
+  const money = (n: number) => fmtCurrencyLocalized(n, loc?.country || me.country);
   const payout = await getSalesPayoutOverview(me.id);
   const hasPending = payout.requests.some((r) => r.status === "pending");
   const underMinimum = payout.minimum > 0 && payout.available < payout.minimum;

@@ -9,6 +9,7 @@ import { getFeatureConfig, pageAccess } from "@/lib/features";
 import { aiAvailability, checkVideo, downloadVideo, generateImage, generateText, imageProviderOf, startVideo } from "@/lib/ai";
 import { freeLeft, getAiAllowance, portalOf } from "@/lib/ai-studio";
 import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, featureCost } from "@brandgills/shared";
+import { setupPending } from "@/lib/setup-pending";
 
 export type AiGenerateState =
   | {
@@ -88,7 +89,7 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
         .insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider, model: job.model, prompt, credits_used: cost, status: "pending", output: job.operation })
         .select("id")
         .single();
-      if (error || !data) throw new Error("AI video history isn't set up yet (run migration 0038).");
+      if (error || !data) throw new Error(setupPending("AI video history isn't set up yet (run migration 0038)."));
       return { videoJob: data.id as string, charged: cost, freeLeft: nextFree, at: Date.now() };
     }
 
@@ -204,7 +205,7 @@ export async function checkAiVideo(jobId: string): Promise<AiVideoStatus> {
     if (status.state === "failed") return fail(status.error);
 
     const url = await storeMedia(profile.id, await downloadVideo(status.uri), "video/mp4", "mp4");
-    if (!url) return fail("Couldn't save the video (AI media storage isn't set up — run migration 0038).");
+    if (!url) return fail(setupPending("Couldn't save the video (AI media storage isn't set up — run migration 0038)."));
     const { data: flipped } = await admin.from("ai_usage_logs").update({ status: "success", output: url }).eq("id", row.id).eq("status", "pending").select("id");
     if (!flipped?.length) {
       // Another poll finished it first — use its copy.

@@ -210,6 +210,11 @@
   color: #111820;
   font-weight: 700;
 }
+/* Light theme: the profile icon uses the light theme's charcoal (as in the Admin panel), not gold. */
+:root[data-theme="light"] #app.shell-console .admin-sidebar-user .avatar {
+  background: linear-gradient(135deg, #222224 0%, #5a5a5d 100%);
+  color: #ffffff;
+}
 .admin-sidebar-user-meta {
   display: flex;
   flex-direction: column;
@@ -1939,6 +1944,14 @@
   color: var(--color-gold);
   overflow-wrap: anywhere;
 }
+/* Light theme: the light theme's charcoal (as in the Admin panel), not gold. */
+:root[data-theme="light"] #app .sp-ref-code {
+  border-color: #2a2a2d;
+  background: rgba(30, 30, 34, 0.07);
+}
+:root[data-theme="light"] #app .sp-ref-code b {
+  color: #2a2a2d;
+}
 .sp-ref-code button,
 .sp-ref-link button:not(.btn) {
   display: grid;
@@ -2983,6 +2996,24 @@
   margin-top: 4px;
   border-top: 1px solid var(--color-border);
   border-radius: 0 0 6px 6px;
+}
+/* The list scrolls when the screen is short; Custom range stays in view at the bottom. */
+.drf-menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.drf-menu button.drf-custom {
+  position: sticky;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-surface);
+  font-weight: 600;
+}
+.drf-menu button.drf-custom:hover {
+  background: var(--color-surface-alt);
 }
 .drf-cal {
   width: min(320px, 100%);

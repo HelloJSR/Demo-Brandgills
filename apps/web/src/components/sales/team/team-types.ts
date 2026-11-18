@@ -62,6 +62,10 @@ export interface TeamSponsor {
   phone: string | null;
   /** "City, Country" (or just the country). */
   location: string | null;
+  photo?: string | null;
+  joinedLabel?: string | null;
+  territory?: string | null;
+  engagement?: string | null;
 }
 
 export const initials = (name: string) =>

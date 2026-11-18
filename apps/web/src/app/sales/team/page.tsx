@@ -1,6 +1,7 @@
 import "../../sales-team.css";
 import { requireRole } from "@/lib/auth/require-role";
-import { getSalesContext, isLive, monthStartIso } from "@/lib/sales-portal";
+import { getSalesContext, isLive, monthStartIso, scopeSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { ENGAGEMENTS, type Engagement } from "@/lib/sales-agents";
 import { fmtDate } from "@/lib/format";
@@ -16,7 +17,9 @@ import type { AgentStatus, TeamAgent, TeamSponsor } from "@/components/sales/tea
 // commission is the admin's standard rate; the viewer's own never changes).
 export default async function SalesTeamPage({ searchParams }: { searchParams: Promise<{ add?: string }> }) {
   const me = await requireRole("sales");
-  const [ctx, settings, params] = await Promise.all([getSalesContext(me), getPlatformSettings(), searchParams]);
+  const [fullCtx, settings, params, loc] = await Promise.all([getSalesContext(me), getPlatformSettings(), searchParams, getSalesLocation()]);
+  // Sales follow the country picked at the top; the team itself stays whole so the tree keeps its shape.
+  const ctx = scopeSalesContext(fullCtx, loc);
   const standardPct = settings.sales.default_commission_pct;
   const monthStart = monthStartIso();
 
@@ -26,15 +29,16 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
   const monthKeys = monthDates.map((d) => d.toISOString().slice(0, 7));
   const months = monthDates.map((d) => d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }));
 
-  // Whoever the viewer reports to: shown above them in the tree, with how to reach them (e-mail, number, location).
+  // Whoever the viewer reports to: shown above them in the tree. Their details panel has who they are and how to
+  // reach them (photo, joined, area, e-mail, number, location) — never their sales or earnings.
   let sponsor: TeamSponsor | null = null;
   if (me.referred_by) {
     const service = createAdminClient();
     const [{ data: sp }, { data: auth }, { data: det }] = await Promise.all([
-      service.from("profiles").select("id, full_name, business_name, username, mobile, country, referral_code").eq("id", me.referred_by).maybeSingle(),
+      service.from("profiles").select("id, full_name, business_name, username, mobile, country, referral_code, created_at").eq("id", me.referred_by).maybeSingle(),
       service.auth.admin.getUserById(me.referred_by),
       // Missing table (migration 0064 not run yet) just means no city.
-      service.from("sales_agent_details").select("city, country").eq("profile_id", me.referred_by).maybeSingle(),
+      service.from("sales_agent_details").select("city, country, photo_url, territory, engagement, joining_date").eq("profile_id", me.referred_by).maybeSingle(),
     ]);
     if (sp) {
       const country = det?.country || sp.country;
@@ -45,6 +49,10 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
         email: auth?.user?.email ?? null,
         phone: sp.mobile,
         location: [det?.city, country ? countryName(country) : null].filter(Boolean).join(", ") || null,
+        photo: det?.photo_url ?? null,
+        joinedLabel: fmtDate(det?.joining_date || sp.created_at),
+        territory: det?.territory ?? null,
+        engagement: det?.engagement && det.engagement in ENGAGEMENTS ? ENGAGEMENTS[det.engagement as Engagement] : null,
       };
     }
   }
@@ -97,7 +105,7 @@ export default async function SalesTeamPage({ searchParams }: { searchParams: Pr
         code: ctx.code,
         link: ctx.link,
         commissionPct: me.sales_commission_pct ?? standardPct,
-        country: me.country,
+        country: loc?.country || me.country,
       }}
       agents={agents}
       sponsor={sponsor}

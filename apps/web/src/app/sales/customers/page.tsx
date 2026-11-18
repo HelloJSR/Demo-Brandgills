@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { NETWORK_DEPTH, getSalesContext, scopeSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
+import { NETWORK_DEPTH, getSalesContext, inSalesLocation, scopeSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
 import { getSalesLocation } from "@/lib/admin/location";
-import { getLeads, LEAD_STATUS_META } from "@/lib/sales-leads";
+import { getLeads, LEAD_STATUS_META, type SalesLead } from "@/lib/sales-leads";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
@@ -34,13 +34,43 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
   const params = await searchParams;
   const me = await requireRole("sales");
   const fullCtx = await getSalesContext(me);
-  const ctx = scopeSalesContext(fullCtx, await getSalesLocation());
+  const loc = await getSalesLocation();
+  const ctx = scopeSalesContext(fullCtx, loc);
   // Leads the member saved in My Leads that match one of these clients (a client who bought turns the lead Paid).
-  const { byCustomer: leadOf } = await getLeads(me.id, new Map(fullCtx.customers.map((c) => [c.id, c.purchases])));
+  const { leads, matches: leadMatches, byCustomer: leadOf } = await getLeads(me.id, new Map(fullCtx.customers.map((c) => [c.id, c.purchases])));
+  // Leads marked Paid that aren't linked to a BrandGills account (a client served offline) are clients too.
+  const leadRow = new Map<string, SalesLead>();
+  const paidLeads: ReferredCustomer[] = leads
+    .filter((l) => l.status === "paid" && !leadMatches.has(l.id))
+    .map((l) => {
+      const id = `lead-${l.id}`;
+      leadRow.set(id, l);
+      return {
+        id,
+        name: l.business_name,
+        accountType: "lead",
+        kind: "Paid lead",
+        status: "no_account",
+        joinedAt: l.updated_at || l.created_at,
+        membershipPlan: null,
+        purchases: 1,
+        revenue: 0,
+        source: "direct" as const,
+        agentId: null,
+        agentName: null,
+        level: 0,
+        overridePct: null,
+        earned: 0,
+        country: l.country,
+        place: [l.city, l.state].filter(Boolean).join(", ") || null,
+      };
+    })
+    .filter((c) => inSalesLocation(c, loc));
   const view: View = params.view === "direct" || params.view === "network" ? params.view : "all";
   const page = pageFrom(params.page);
   const q = (params.q ?? "").trim().toLowerCase();
-  const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+  // Money in the currency of the country picked at the top (else the member's own).
+  const money = (n: number) => fmtCurrencyLocalized(n, loc?.country || me.country);
 
   // Where this member's commission on each account stands: waiting for the admin ("pending") or paid out.
   const commissionOf = new Map<string, Set<string>>();
@@ -59,9 +89,11 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
     (params.stage !== "lead" || c.purchases === 0) &&
     (params.stage !== "customer" || c.purchases > 0) &&
     (params.payment !== "paid" || hasCommission(c, "paid")) &&
-    (params.payment !== "review" || hasCommission(c, "pending"));
+    (params.payment !== "review" || hasCommission(c, "pending")) &&
+    // Cancelled: the sale was cancelled, or BrandGills rejected the commission.
+    (params.payment !== "cancelled" || hasCommission(c, "cancelled") || hasCommission(c, "rejected"));
 
-  const direct = ctx.customers;
+  const direct = [...ctx.customers, ...paidLeads];
   const network = ctx.networkCustomers;
   const all = [...direct, ...network].sort((a, b) => (a.joinedAt < b.joinedAt ? 1 : -1));
   const inView = view === "direct" ? direct : view === "network" ? network : all;
@@ -124,6 +156,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
               options: [
                 { value: "paid", label: "Paid" },
                 { value: "review", label: "In review" },
+                { value: "cancelled", label: "Cancelled" },
               ],
             },
           ]}
@@ -173,7 +206,9 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                       {
                         label: "Source",
                         render: (c: ReferredCustomer) =>
-                          c.source === "direct" ? (
+                          leadRow.has(c.id) ? (
+                            <span className="scx-src direct">My lead</span>
+                          ) : c.source === "direct" ? (
                             <span className="scx-src direct">Direct</span>
                           ) : (
                             <span className="scx-src network" title={sourceText(c)}>
@@ -187,7 +222,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                 {
                   label: "Lead status",
                   render: (c: ReferredCustomer) => {
-                    const lead = leadOf.get(c.id);
+                    const lead = leadOf.get(c.id) ?? leadRow.get(c.id);
                     return lead ? (
                       <Link href={`/sales/leads/${lead.id}`} title={lead.status_note ?? undefined}>
                         <StatusBadge tone={LEAD_STATUS_META[lead.status].tone}>{LEAD_STATUS_META[lead.status].label}</StatusBadge>
@@ -203,6 +238,32 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                 { label: "Account status", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
               ]}
               drawer={(c) => {
+                const paidLead = leadRow.get(c.id);
+                if (paidLead)
+                  return {
+                    title: c.name,
+                    sub: (
+                      <>
+                        <StatusBadge tone="success">Paid lead</StatusBadge>
+                        <span>No BrandGills account yet</span>
+                      </>
+                    ),
+                    body: (
+                      <DetailSection title="Lead">
+                        <DetailList
+                          items={[
+                            { label: "Contact", value: paidLead.contact_name || "—" },
+                            { label: "Place", value: c.place ?? "—" },
+                            { label: "Marked paid", value: fmtDate(paidLead.updated_at) },
+                            { label: "Last comment", value: paidLead.status_note || "—" },
+                          ]}
+                        />
+                        <Link href={`/sales/leads/${paidLead.id}`} className="btn btn-secondary btn-sm" style={{ marginTop: 12 }}>
+                          <Icon name="external" size={13} /> Open lead
+                        </Link>
+                      </DetailSection>
+                    ),
+                  };
                 const purchases = c.source === "direct" ? ctx.sales.filter((s) => s.level === 0 && s.customer_id === c.id) : [];
                 const teamPurchases = c.source === "network" ? ctx.teamSales.filter((s) => s.customer_id === c.id && s.sales_id === c.agentId) : [];
                 return {

@@ -42,7 +42,8 @@ export default async function SalesEarningsPage({ searchParams }: { searchParams
   const scoped = scopeSalesContext(full, loc);
   const seen = new Set(scoped.sales.map((s) => s.id));
   const all = loc?.country ? [...scoped.sales, ...full.sales.filter((s) => s.source === "onsite" && s.level === 0 && !seen.has(s.id))] : full.sales;
-  const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+  // Money in the currency of the country picked at the top (else the member's own).
+  const money = (n: number) => fmtCurrencyLocalized(n, loc?.country || me.country);
 
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const source = SOURCES.some((s) => s.key === params.source) ? (params.source as Source) : "";

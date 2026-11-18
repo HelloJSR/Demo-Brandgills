@@ -14,6 +14,8 @@ import { PAGE_SIZE, pageFrom, dateRange } from "@/lib/admin/data";
 import { fmtDate } from "@/lib/format";
 import { countryName } from "@/lib/geo-regions";
 import "../../sales-leads.css";
+import { setupPending } from "@/lib/setup-pending";
+import { LeadQuickStatus } from "@/components/sales/LeadQuickStatus";
 
 type Search = { q?: string; status?: string; from?: string; to?: string; range?: string; page?: string };
 
@@ -45,6 +47,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
   const page = pageFrom(params.page);
   const rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const count = (s: string) => leads.filter((l) => l.status === s).length;
+  const statusOptions = LEAD_STATUSES.map((s) => ({ value: s, label: LEAD_STATUS_META[s].label, tone: LEAD_STATUS_META[s].tone }));
 
   return (
     <div>
@@ -57,7 +60,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
           </Link>
         }
       />
-      {missingTable && <div className="auth-error mb-16">My Leads needs migration 0073 — run it in Supabase first.</div>}
+      {missingTable && <div className="auth-error mb-16">{setupPending("My Leads needs migration 0073 — run it in Supabase first.")}</div>}
 
       <div className="grid grid-5 mb-16">
         <MetricCard label="Total leads" value={leads.length} icon="users" />
@@ -110,7 +113,8 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
               label: "Status",
               render: (l) => (
                 <div className="admin-user-cell">
-                  <StatusBadge tone={LEAD_STATUS_META[l.status].tone}>{LEAD_STATUS_META[l.status].label}</StatusBadge>
+                  {/* Change the status right here (no need to open the lead). */}
+                  <LeadQuickStatus id={l.id} status={l.status} options={statusOptions} />
                   {matches.has(l.id) && <span className="sl-sub">Matched with a client</span>}
                 </div>
               ),

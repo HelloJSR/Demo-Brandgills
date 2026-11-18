@@ -14,6 +14,7 @@ import {
   chaptersOf,
   embedUrl,
   fmtTime,
+  isTextGuide,
   parseVideoUrl,
   type Captions,
   type Step,
@@ -59,6 +60,8 @@ export function LessonPlayer({
   onDone?: () => void;
 }) {
   const parsed = useMemo(() => parseVideoUrl(lesson.video_url), [lesson.video_url]);
+  // No video link: a written, step-by-step guide.
+  const textOnly = isTextGuide(lesson);
   const provider = parsed?.provider ?? lesson.provider;
   const timed = TIMED_PROVIDERS.includes(provider);
   const langs = captionLangs(lesson);
@@ -195,6 +198,17 @@ export function LessonPlayer({
 
   return (
     <div className={`lp${compact ? " compact" : ""}`}>
+      {textOnly ? (
+        <div className="lp-guide">
+          <span className="lp-guide-ic">
+            <Icon name="list" size={20} />
+          </span>
+          <div>
+            <b>Step-by-step guide</b>
+            <small>Follow the steps below, then press “Mark as done”.</small>
+          </div>
+        </div>
+      ) : (
       <div className="lp-video">
         {!src ? (
           <div className="lp-missing">
@@ -231,6 +245,7 @@ export function LessonPlayer({
           </span>
         )}
       </div>
+      )}
       <div className="lp-bar">
         <span className="lp-prov">{PROVIDER_LABEL[provider]}</span>
         {timed ? (
@@ -246,7 +261,7 @@ export function LessonPlayer({
             </button>
           </>
         ) : (
-          <span className="lp-time">{fmtTime(dur)}</span>
+          !textOnly && <span className="lp-time">{fmtTime(dur)}</span>
         )}
         <span className="lp-sp" />
         {done ? (
@@ -266,6 +281,8 @@ export function LessonPlayer({
 
       <div className="lp-body">
         {steps && <div className="lp-steps">{steps}</div>}
+        {/* A text guide shows its steps; no transcript. */}
+        {!textOnly && (
         <div className="lp-tp">
           <div className="lp-tp-h">
             <div className="lp-seg">
@@ -330,6 +347,7 @@ export function LessonPlayer({
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

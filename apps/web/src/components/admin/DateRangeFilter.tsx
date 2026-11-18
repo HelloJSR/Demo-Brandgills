@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
-import { uiZoom } from "@/lib/ui-zoom";
+import { menuPosition, type MenuPosition } from "@/lib/menu-position";
 
 // One date dropdown for every admin list: quick ranges (today, last 7 days,
 // this month …) and a "Custom range" that opens a calendar in a modal. It
@@ -75,7 +75,7 @@ export function DateRangeFilter({ from, to, range }: { from?: string; to?: strin
   const toRef = useRef<HTMLInputElement>(null);
   const rangeRef = useRef<HTMLInputElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [pos, setPos] = useState<MenuPosition>({ top: 0, left: 0, maxHeight: 420 });
 
   useEffect(() => {
     if (!open) return;
@@ -126,9 +126,8 @@ export function DateRangeFilter({ from, to, range }: { from?: string; to?: strin
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => {
-          const r = btnRef.current?.getBoundingClientRect();
-          const z = uiZoom();
-          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z });
+          // The whole list fits on screen (opens upward when there's more room above).
+          if (btnRef.current) setPos(menuPosition(btnRef.current));
           setOpen((v) => !v);
         }}
       >
@@ -137,7 +136,7 @@ export function DateRangeFilter({ from, to, range }: { from?: string; to?: strin
         <Icon name="chevronDown" size={12} />
       </button>
       {open && (
-        <div className="drf-menu" role="listbox" aria-label="Date range" style={{ top: pos.top, left: pos.left }}>
+        <div className="drf-menu" role="listbox" aria-label="Date range" style={{ top: pos.top, bottom: pos.bottom, left: pos.left, maxHeight: pos.maxHeight }}>
           <button type="button" role="option" aria-selected={!active} className={!active ? "is-current" : ""} onClick={() => apply({ from: "", to: "", range: "" })}>
             All time
           </button>
@@ -156,7 +155,7 @@ export function DateRangeFilter({ from, to, range }: { from?: string; to?: strin
               setCustom(true);
             }}
           >
-            Custom range…
+            <Icon name="calendar" size={13} /> Custom range…
           </button>
         </div>
       )}

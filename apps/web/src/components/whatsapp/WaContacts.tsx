@@ -99,7 +99,10 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
   const [relFilter, setRelFilter] = useState<"" | "in" | "out">("");
   const [addedFilter, setAddedFilter] = useState("");
   const [campaignFilter, setCampaignFilter] = useState("");
-  const [dateFilter, setDateFilter] = useState<"" | "today" | "7d" | "30d">("");
+  const [dateFilter, setDateFilter] = useState<"" | "today" | "7d" | "30d" | "custom">("");
+  // "Custom dates": added between these two days (YYYY-MM-DD, either may be empty).
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [filterOpen, setFilterOpen] = useState<string | null>(null);
   const [loadedAt] = useState(() => Date.now());
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -150,7 +153,11 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
     if (relFilter === "in" ? !c.opted_in : relFilter === "out" && c.opted_in) return false;
     if (addedFilter && addedLabel(c) !== addedFilter) return false;
     if (campaignFilter && !(sends[c.phone] ?? []).some((h) => h.name === campaignFilter)) return false;
-    if (dateFilter) {
+    if (dateFilter === "custom") {
+      const d = new Date(c.created_at);
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if ((dateFrom && day < dateFrom) || (dateTo && day > dateTo)) return false;
+    } else if (dateFilter) {
       const age = loadedAt - new Date(c.created_at).getTime();
       if (age > (dateFilter === "today" ? DAY : dateFilter === "7d" ? 7 * DAY : 30 * DAY)) return false;
     }
@@ -317,8 +324,9 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
         { value: "today", label: "Last 24 hours" },
         { value: "7d", label: "Last 7 days" },
         { value: "30d", label: "Last 30 days" },
+        { value: "custom", label: "Custom dates…" },
       ],
-      set: (v) => setDateFilter(v as "" | "today" | "7d" | "30d"),
+      set: (v) => setDateFilter(v as "" | "today" | "7d" | "30d" | "custom"),
     },
   ];
 
@@ -385,7 +393,12 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
                     setFilterOpen(filterOpen === f.key ? null : f.key);
                   }}
                 >
-                  {active && current ? `${f.label}: ${current.label.replace(/ \(\d+\)$/, "")}` : f.label} <Icon name="chevronDown" size={13} />
+                  {f.key === "date" && f.value === "custom"
+                    ? `${f.label}: ${dateFrom || "…"} – ${dateTo || "…"}`
+                    : active && current
+                      ? `${f.label}: ${current.label.replace(/ \(\d+\)$/, "")}`
+                      : f.label}{" "}
+                  <Icon name="chevronDown" size={13} />
                 </button>
                 {filterOpen === f.key && (
                   <span className="wa-menu wa-cl-menu fixed" style={anchor} role="listbox" aria-label={f.label}>
@@ -411,6 +424,13 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
               </span>
             );
           })}
+          {dateFilter === "custom" && (
+            <span className="wa-cl-dates">
+              <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="Added from" />
+              <span>to</span>
+              <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="Added to" />
+            </span>
+          )}
         </div>
 
         {selected.size > 0 && (

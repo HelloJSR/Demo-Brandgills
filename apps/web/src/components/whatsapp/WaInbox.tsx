@@ -10,6 +10,7 @@ import { WaBubble, WaMedia } from "@/components/whatsapp/WaBubble";
 import { fmtTime } from "@/components/whatsapp/status";
 import { InfoPanel, LabelChip, LabelPicker, LeadModal, TemplatePickerBar, WindowTimer } from "@/components/whatsapp/WaInboxParts";
 import { WaAutoReplyModal, WaLabelsModal } from "@/components/whatsapp/WaInboxSettings";
+import { setupPending } from "@/lib/setup-pending";
 
 // Inbox: every chat on the left (search, All / Unread / Mine / Unassigned,
 // Active / Resolved, labels), the open chat on the right with its header
@@ -419,7 +420,7 @@ export function WaInbox({
                   disabled={busy}
                   aria-pressed={!!active.ai_enabled}
                   title={active.ai_enabled ? "AI answers this chat's new messages. Click to turn it off." : "Click to let the AI answer this chat's new messages."}
-                  onClick={() => (aiSupported ? run(() => setWaAi(active.id, !active.ai_enabled)) : setToast({ ok: false, text: "AI replies need the database update 0067_wa_ai_replies.sql. Run it in Supabase first." }))}
+                  onClick={() => (aiSupported ? run(() => setWaAi(active.id, !active.ai_enabled)) : setToast({ ok: false, text: setupPending("AI replies need the database update 0067_wa_ai_replies.sql. Run it in Supabase first.") }))}
                 >
                   <i /> {active.ai_enabled ? "AI active" : "AI off"}
                 </button>

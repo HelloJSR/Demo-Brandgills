@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
@@ -16,13 +17,15 @@ const STEPS = [
 
 export default async function SalesReferralPage() {
   const me = await requireRole("sales");
-  const [ctx, settings, { data: planRows }] = await Promise.all([
+  const [ctx, settings, { data: planRows }, loc] = await Promise.all([
     getSalesContext(me),
     getPlatformSettings(),
     createAdminClient().from("membership_plans").select("id, name, audience, price_inr, duration_days").eq("active", true).order("sort_order"),
+    getSalesLocation(),
   ]);
-  // The prices customers in this member's country see.
-  const plans = await plansForCountry(planRows ?? [], me.country);
+  // Plans and prices of the country picked at the top (else the member's own).
+  const cc = loc?.country || me.country;
+  const plans = await plansForCountry(planRows ?? [], cc);
   const myPct = Number(me.sales_commission_pct ?? settings.sales.default_commission_pct);
   const overrides = settings.sales.override_pcts;
 
@@ -74,8 +77,8 @@ export default async function SalesReferralPage() {
                       <div className="text-xs text-muted">{p.duration_days} days</div>
                     </td>
                     <td style={{ textTransform: "capitalize" }}>{p.audience === "all" ? "Everyone" : p.audience === "agency" ? "Agencies" : `${p.audience}s`}</td>
-                    <td>{fmtCurrencyLocalized(Number(p.price_inr), me.country)}</td>
-                    <td className="admin-amount-in">{fmtCurrencyLocalized((Number(p.price_inr) * myPct) / 100, me.country)}</td>
+                    <td>{fmtCurrencyLocalized(Number(p.price_inr), cc)}</td>
+                    <td className="admin-amount-in">{fmtCurrencyLocalized((Number(p.price_inr) * myPct) / 100, cc)}</td>
                   </tr>
                 ))}
               </tbody>

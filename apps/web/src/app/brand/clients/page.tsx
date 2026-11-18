@@ -12,6 +12,7 @@ import { OpenWorkspaceButton } from "@/components/brand/OpenWorkspaceButton";
 import { createClientBrand } from "@/lib/actions/workspace";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
+import { setupPending } from "@/lib/setup-pending";
 
 interface ClientRow {
   id: string;
@@ -73,7 +74,7 @@ export default async function AgencyClientsPage() {
     <div>
       <PageHeader title="Client Brands" sub="Run every client from one login. Each client brand has its own campaigns, wallet, chats and team — open one to work inside it." />
 
-      {error && /managed_by/.test(error.message) && <div className="auth-error mb-16">Client brands need migration 0051 — run it in Supabase first.</div>}
+      {error && /managed_by/.test(error.message) && <div className="auth-error mb-16">{setupPending("Client brands need migration 0051 — run it in Supabase first.")}</div>}
 
       <div className="grid grid-4 mb-16">
         <MetricCard label="Client brands" value={rows.length} icon="building" />

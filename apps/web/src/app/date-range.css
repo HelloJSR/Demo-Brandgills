@@ -112,6 +112,17 @@
   background: var(--color-gold);
   filter: brightness(1.06);
 }
+/* Short screens: the list scrolls inside and Apply stays in view at the bottom. */
+.drf-pop {
+  max-height: min(480px, 72vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.drf-pop > .drf-pop-apply {
+  position: sticky;
+  bottom: -6px;
+  flex: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .drf-pop {
     animation: none;

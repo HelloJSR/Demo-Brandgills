@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { NOTIF_CATEGORIES, resolvePrefs, type NotifPrefs } from "@/lib/notification-prefs";
+import { setupPending } from "@/lib/setup-pending";
 
 function revalidateAll() {
   revalidatePath("/creator/notifications");
@@ -44,7 +45,7 @@ export async function saveNotificationPrefs(_prev: PrefsState, formData: FormDat
     .from("profiles")
     .update({ notification_prefs: resolvePrefs(next) })
     .eq("id", profile.id);
-  if (error) return { error: /notification_prefs/.test(error.message) ? "Preferences aren't set up yet (run migration 0040)." : error.message };
+  if (error) return { error: /notification_prefs/.test(error.message) ? setupPending("Preferences aren't set up yet (run migration 0040).") : error.message };
   revalidateAll();
   return { success: "Preferences saved." };
 }

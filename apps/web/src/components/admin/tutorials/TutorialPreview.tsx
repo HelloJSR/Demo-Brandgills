@@ -46,7 +46,7 @@ export function TutorialPreview({ lesson, panel: panel0, courses, lessons, setti
             </span>
           </div>
         )}
-        <div className="ln-sec-h"><h3>Courses</h3><span>{visibleCourses.length} courses</span></div>
+        <div className="ln-sec-h"><h3>Guides</h3><span>{visibleCourses.length} guide{visibleCourses.length === 1 ? "" : "s"}</span></div>
         {visibleCourses.length ? (
           <div className="ln-courses">
             {visibleCourses.map(({ c, ls }) => (
@@ -88,7 +88,7 @@ export function TutorialPreview({ lesson, panel: panel0, courses, lessons, setti
           head={
             <div className="ln-head">
               <div>
-                <span className="ln-eyebrow">{courses.find((c) => c.id === lesson.course_id)?.title ?? "Course"}</span>
+                <span className="ln-eyebrow">{courses.find((c) => c.id === lesson.course_id)?.title ?? "Guide"}</span>
                 <h1>{lesson.title}</h1>
                 <div className="ln-meta">{fmtTime(lesson.duration_sec)} · {lesson.steps.length} steps</div>
               </div>

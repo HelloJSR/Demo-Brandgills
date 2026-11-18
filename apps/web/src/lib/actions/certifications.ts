@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import type { CreatorCertification } from "@brandgills/shared";
 import { gateActionFeature } from "@/lib/features";
+import { setupPending } from "@/lib/setup-pending";
 
 export type CertState = { error?: string; success?: string } | undefined;
 const MAX = 12;
@@ -39,7 +40,7 @@ export async function saveCertifications(_prev: CertState, formData: FormData): 
 
   const supabase = await createClient();
   const { error } = await supabase.from("creator_profiles").update({ certifications: list }).eq("profile_id", profile.id);
-  if (error) return { error: /certifications/.test(error.message) ? "Certifications aren't set up yet (run migration 0042)." : error.message };
+  if (error) return { error: /certifications/.test(error.message) ? setupPending("Certifications aren't set up yet (run migration 0042).") : error.message };
   revalidatePath("/creator/media-kit");
   revalidatePath("/creator/profile");
   return { success: "Certifications saved." };

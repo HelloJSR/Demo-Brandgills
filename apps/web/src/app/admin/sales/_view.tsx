@@ -22,7 +22,24 @@ import { runSalesAutoDeactivate } from "@/lib/sales-auto-deactivate";
 import { getLocationScope } from "@/lib/admin/location";
 import { idsInScope } from "@/lib/admin/geo-scope";
 
-export type Search = { tab?: string; status?: string; sales?: string; q?: string; from?: string; to?: string; range?: string; page?: string; add?: string; added?: string };
+export type Search = {
+  tab?: string;
+  status?: string;
+  sales?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  range?: string;
+  page?: string;
+  add?: string;
+  added?: string;
+  // Team Members filters
+  mstatus?: string;
+  mlevel?: string;
+  mteam?: string;
+  mdue?: string;
+  msales?: string;
+};
 
 /** A sale's reference number: RS- plus the year-month and the first letters of its id (e.g. RS-2610-4F9A2C). */
 const saleRef = (s: { id: string; created_at: string }) => `RS-${s.created_at.slice(2, 4)}${s.created_at.slice(5, 7)}-${s.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
@@ -148,6 +165,32 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
       monthRevenue: sumBy(monthSales, "sale_amount"),
     };
   };
+
+  // Team Members filters: search, status, place in the tree, team, money due, sales; joined between the dates.
+  const mq = tab === "team" ? (params.q ?? "").trim().toLowerCase() : "";
+  const joinedFrom = tab === "team" ? fromIso : null;
+  const joinedTo = tab === "team" ? toIso : null;
+  const shownMembers = memberRows.filter((m) => {
+    const auth = authInfo.get(m.id);
+    if (mq && !`${displayName(m)} ${m.username ?? ""} ${m.referral_code ?? ""} ${auth?.email ?? ""} ${m.mobile ?? ""}`.toLowerCase().includes(mq)) return false;
+    if (params.mstatus === "active" && m.status !== "active") return false;
+    if (params.mstatus === "inactive" && m.status === "active") return false;
+    if (params.mstatus === "invite" && !(auth && !auth.confirmed)) return false;
+    const hasSponsor = !!m.referred_by && memberById.has(m.referred_by);
+    if (params.mlevel === "top" && hasSponsor) return false;
+    if (params.mlevel === "under" && !hasSponsor) return false;
+    const size = teamSize(m.id);
+    if (params.mteam === "yes" && size === 0) return false;
+    if (params.mteam === "no" && size > 0) return false;
+    const st = perMember(m.id);
+    if (params.mdue === "due" && st.pending <= 0) return false;
+    if (params.mdue === "none" && st.pending > 0) return false;
+    if (params.msales === "yes" && st.sales === 0) return false;
+    if (params.msales === "no" && st.sales > 0) return false;
+    if (joinedFrom && m.created_at < joinedFrom) return false;
+    if (joinedTo && m.created_at > joinedTo) return false;
+    return true;
+  });
 
   // The Team Tree: every member with their photo and numbers, sponsors above their team —
   // plus each member's own sales (customer, item, region) for the hover summary and the
@@ -314,6 +357,56 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
           </div>
         ) : (
           <div className="table-wrap sm-table-wrap">
+            <FilterBar
+              basePath="/admin/sales"
+              values={{ q: params.q, mstatus: params.mstatus, mlevel: params.mlevel, mteam: params.mteam, mdue: params.mdue, msales: params.msales, from: params.from, to: params.to, range: params.range }}
+              search={{ placeholder: "Search name, e-mail, code or number" }}
+              selects={[
+                {
+                  name: "mstatus",
+                  label: "Status",
+                  options: [
+                    { value: "active", label: "Active" },
+                    { value: "inactive", label: "Inactive" },
+                    { value: "invite", label: "Invite pending" },
+                  ],
+                },
+                {
+                  name: "mlevel",
+                  label: "Place",
+                  options: [
+                    { value: "top", label: "Top of tree" },
+                    { value: "under", label: "Under a sponsor" },
+                  ],
+                },
+                {
+                  name: "mteam",
+                  label: "Own team",
+                  options: [
+                    { value: "yes", label: "Has a team" },
+                    { value: "no", label: "No team yet" },
+                  ],
+                },
+                {
+                  name: "msales",
+                  label: "Sales",
+                  options: [
+                    { value: "yes", label: "Has sales" },
+                    { value: "no", label: "No sales yet" },
+                  ],
+                },
+                {
+                  name: "mdue",
+                  label: "Commission",
+                  options: [
+                    { value: "due", label: "Has money due" },
+                    { value: "none", label: "Nothing due" },
+                  ],
+                },
+              ]}
+              dates
+              right={<span className="text-xs text-muted">{shownMembers.length === memberRows.length ? `${memberRows.length} member${memberRows.length === 1 ? "" : "s"}` : `${shownMembers.length} of ${memberRows.length} member${memberRows.length === 1 ? "" : "s"}`}</span>}
+            />
             <table className="dtable sm-table">
               <thead>
                 <tr>
@@ -332,7 +425,14 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                 </tr>
               </thead>
               <tbody>
-                {memberRows.map((m) => {
+                {shownMembers.length === 0 && (
+                  <tr>
+                    <td colSpan={12} className="text-sm text-muted" style={{ padding: 24, textAlign: "center" }}>
+                      No member matches these filters.
+                    </td>
+                  </tr>
+                )}
+                {shownMembers.map((m) => {
                   const st = perMember(m.id);
                   const fr = franchiseOf.get(m.id);
                   const target = targetBy.get(m.id);

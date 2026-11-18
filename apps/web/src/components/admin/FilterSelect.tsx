@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
-import { uiZoom } from "@/lib/ui-zoom";
+import { menuPosition, type MenuPosition } from "@/lib/menu-position";
 
 // The dropdown used by every admin filter bar. It replaces the browser's own
 // <select> (which ignores the theme) but still works inside a plain GET form:
@@ -28,7 +28,7 @@ export function FilterSelect({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [pos, setPos] = useState<MenuPosition>({ top: 0, left: 0, maxHeight: 420 });
 
   // A new URL (clear, tab change …) hands in a new value.
   useEffect(() => setCurrent(value ?? ""), [value]);
@@ -77,9 +77,8 @@ export function FilterSelect({
         aria-expanded={open}
         aria-label={label}
         onClick={() => {
-          const r = btnRef.current?.getBoundingClientRect();
-          const z = uiZoom();
-          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z });
+          // The whole list fits on screen (opens upward when there's more room above).
+          if (btnRef.current) setPos(menuPosition(btnRef.current));
           setOpen((v) => !v);
         }}
       >
@@ -89,7 +88,7 @@ export function FilterSelect({
         <Icon name="chevronDown" size={12} />
       </button>
       {open && (
-        <div className="drf-menu fsel-menu" role="listbox" aria-label={label} style={{ top: pos.top, left: pos.left }}>
+        <div className="drf-menu fsel-menu" role="listbox" aria-label={label} style={{ top: pos.top, bottom: pos.bottom, left: pos.left, maxHeight: pos.maxHeight }}>
           <button type="button" role="option" aria-selected={!selected} className={!selected ? "is-current" : ""} onClick={() => pick("")}>
             All
           </button>

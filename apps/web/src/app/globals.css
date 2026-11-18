@@ -1609,6 +1609,17 @@ input:-webkit-autofill:focus {
   font-size: 11px;
   color: var(--color-muted);
 }
+/* A long role (e.g. "BBC - BrandGills Business Consultant") stays on one line in the top bar. */
+.topbar-profile .profile-meta {
+  min-width: 0;
+  max-width: 230px;
+}
+.topbar-profile .profile-meta .pname,
+.topbar-profile .profile-meta .prole {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* Dropdown */
 .dropdown-panel {

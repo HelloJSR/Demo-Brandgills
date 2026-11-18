@@ -9,6 +9,7 @@ import { SubmissionLinkButton } from "./SubmissionLinkButton";
 import { DeliverableAttachments } from "./DeliverableAttachments";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, MAX_DELIVERABLE_FILE_BYTES, type DeliverableAttachment } from "@/lib/deliverables";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { setupPending } from "@/lib/setup-pending";
 
 export interface ExistingDeliverable {
   status: string;
@@ -116,7 +117,7 @@ export function DeliverableSubmitBox({
           setUploading(null);
           setLocalError(
             /bucket|not found/i.test(error.message)
-              ? "File uploads aren't set up yet (run migration 0039)."
+              ? setupPending("File uploads aren't set up yet (run migration 0039).")
               : `Couldn't upload "${f.name}": ${error.message}`,
           );
           return;

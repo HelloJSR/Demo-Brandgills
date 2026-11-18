@@ -14,6 +14,7 @@ import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { checkCoupon } from "@/lib/coupons";
 import { countryPrice } from "@/lib/country-pricing";
 import { gateActionFeature } from "@/lib/features";
+import { setupPending } from "@/lib/setup-pending";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -121,7 +122,7 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
   }
 
   const { error } = await supabase.from("profiles").update(update).eq("id", profile.id);
-  if (error) return { error: /payout_iban|payout_swift|payout_bank_name|payout_method_check/.test(error.message) ? "International payouts aren't set up yet (run migration 0041)." : error.message };
+  if (error) return { error: /payout_iban|payout_swift|payout_bank_name|payout_method_check/.test(error.message) ? setupPending("International payouts aren't set up yet (run migration 0041).") : error.message };
 
   revalidatePath("/creator/wallet");
   return { success: "Payout details saved." };

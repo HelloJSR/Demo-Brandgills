@@ -1,43 +1,63 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
-import { SalesPayoutForm } from "@/components/sales/SalesPayoutForm";
 import { ChangePasswordCard } from "@/components/account/ChangePasswordCard";
+import { SalesProfileForm } from "@/components/sales/SalesProfileForm";
+import { ENGAGEMENTS, type Engagement } from "@/lib/sales-agents";
 import { fmtDate } from "@/lib/format";
-import { maskIban } from "@/lib/iban";
+import { Icon } from "@/components/icons/Icon";
+import "../../sales-team.css";
 
+// Sales → My Profile: the member's own details (they fill them in and edit them),
+// plus what BrandGills manages (code, commission, sponsor …). Payouts have their own page.
 export default async function SalesProfilePage() {
   const me = await requireRole("sales");
   const service = createAdminClient();
-  const [settings, { data: sponsor }, { data: auth }] = await Promise.all([
+  const [settings, { data: sponsor }, { data: auth }, { data: det }] = await Promise.all([
     getPlatformSettings(),
     me.referred_by ? service.from("profiles").select("full_name, business_name, referral_code, account_type").eq("id", me.referred_by).maybeSingle() : Promise.resolve({ data: null }),
     service.auth.admin.getUserById(me.id),
+    // Missing table (migration 0064 not run yet) just means empty fields.
+    service.from("sales_agent_details").select("*").eq("profile_id", me.id).maybeSingle(),
   ]);
   const pct = me.sales_commission_pct ?? settings.sales.default_commission_pct;
-  const payoutSummary =
-    me.payout_method === "bank"
-        ? `Bank ····${(me.payout_bank_account ?? "").slice(-4)} · ${me.payout_bank_ifsc}`
-        : me.payout_method === "iban"
-          ? `IBAN ${maskIban(me.payout_iban)}`
-          : null;
+  const d = (det ?? {}) as Record<string, unknown>;
+  const s = (k: string) => (typeof d[k] === "string" ? (d[k] as string) : "");
 
   return (
     <div>
-      <PageHeader title="Profile & Payouts" sub="Your sales account, commission rate and where approved commissions are paid." />
+      <PageHeader title="My Profile" sub="Your details as a BrandGills Business Consultant. Keep them up to date so BrandGills and your team can reach you." />
       <div className="adm-grid adm-grid-2-1">
+        <SalesProfileForm
+          initial={{
+            fullName: me.full_name ?? "",
+            email: auth.user?.email ?? "",
+            mobile: me.mobile ?? "",
+            photoUrl: s("photo_url") || null,
+            dob: s("date_of_birth"),
+            gender: s("gender"),
+            line1: s("address_line1"),
+            line2: s("address_line2"),
+            country: s("country") || me.country || "",
+            state: s("state"),
+            city: s("city"),
+            postal: s("postal_code"),
+            experience: s("experience"),
+            languages: Array.isArray(d.languages) ? (d.languages as string[]) : [],
+            emergencyName: s("emergency_name"),
+            emergencyRelation: s("emergency_relation"),
+            emergencyPhone: s("emergency_phone"),
+          }}
+        />
         <div>
-          <SectionCard title="Account">
+          <SectionCard title="Your account">
             <ul className="sp-rules">
               <li>
-                <span>Name</span>
-                <b>{me.full_name || "—"}</b>
-              </li>
-              <li>
-                <span>E-mail</span>
-                <b>{auth.user?.email ?? "—"}</b>
+                <span>Role</span>
+                <b>BBC - BrandGills Business Consultant</b>
               </li>
               <li>
                 <span>Referral code</span>
@@ -46,30 +66,41 @@ export default async function SalesProfilePage() {
               <li>
                 <span>Your commission</span>
                 <b>
-                  {pct}%{me.sales_commission_pct == null ? " (default)" : ""}
+                  {pct}%{me.sales_commission_pct == null ? " (standard)" : ""}
                 </b>
               </li>
               <li>
                 <span>Sponsor</span>
                 <b>{sponsor && sponsor.account_type === "sales" ? `${sponsor.full_name || sponsor.business_name} (${sponsor.referral_code ?? "—"})` : "None — top of the tree"}</b>
               </li>
+              {s("territory") && (
+                <li>
+                  <span>Territory</span>
+                  <b>{s("territory")}</b>
+                </li>
+              )}
+              {s("engagement") && s("engagement") in ENGAGEMENTS && (
+                <li>
+                  <span>Engagement</span>
+                  <b>{ENGAGEMENTS[s("engagement") as Engagement]}</b>
+                </li>
+              )}
               <li>
                 <span>Status</span>
                 <StatusBadge tone={me.status === "active" ? "success" : "neutral"}>{me.status}</StatusBadge>
               </li>
               <li>
                 <span>Member since</span>
-                <b>{fmtDate(me.created_at)}</b>
+                <b>{fmtDate(s("joining_date") || me.created_at)}</b>
               </li>
             </ul>
-            <p className="text-xs text-muted mt-12">Your name, commission rate and sponsor are managed by the BrandGills admin.</p>
+            <p className="text-xs text-muted mt-12">Your commission, sponsor and territory are set by BrandGills.</p>
+            <Link href="/sales/payouts" className="btn btn-secondary btn-sm mt-12">
+              <Icon name="wallet" size={13} /> Payouts &amp; bank details
+            </Link>
           </SectionCard>
           <ChangePasswordCard />
         </div>
-        <SectionCard title="Payout details">
-          <p className="text-xs text-muted mb-12">{payoutSummary ? `Currently: ${payoutSummary}` : "Add where you'd like approved commissions paid."}</p>
-          <SalesPayoutForm profile={me} />
-        </SectionCard>
       </div>
     </div>
   );

@@ -13,6 +13,7 @@ import { checkCoupon, listCheckoutOffers, normalizeCouponCode, type CheckoutOffe
 import { createCheckoutSession, stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { fulfilCheckout } from "@/lib/payment-fulfil";
 import { planFits } from "@/lib/plan-audience";
+import { setupPending } from "@/lib/setup-pending";
 
 // Stripe Checkout for wallet top-ups, credit packs and memberships.
 //   1. startPayment()   — works out the price on the SERVER (never trusts the
@@ -275,7 +276,7 @@ export async function startPayment(purpose: PaymentPurpose, reference: string, a
       ...(priced.coupon ? { coupon_code: priced.coupon.code } : {}),
     });
     if (error) {
-      return { error: /razorpay_payments/.test(error.message) ? "Payments aren't ready yet (run migration 0058)." : error.message };
+      return { error: /razorpay_payments/.test(error.message) ? setupPending("Payments aren't ready yet (run migration 0058).") : error.message };
     }
     return { url: session.url };
   } catch (e) {

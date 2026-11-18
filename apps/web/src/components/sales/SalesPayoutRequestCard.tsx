@@ -44,7 +44,7 @@ export function SalesPayoutRequestCard({
         <button type="submit" className="btn btn-gold" disabled={pending || !canRequest}>
           {pending ? "Sending…" : "Request payout"}
         </button>
-        {!hasMethod && <small className="spr-hint">Add where you want to be paid in Profile &amp; Payouts first.</small>}
+        {!hasMethod && <small className="spr-hint">Add where you want to be paid in Payouts first.</small>}
         {hasMethod && hasPending && <small className="spr-hint">A request is with BrandGills — you can send another once it is paid.</small>}
         {hasMethod && !hasPending && !canRequest && note && <small className="spr-hint">{note}</small>}
         {state?.error && <small className="spr-err">{state.error}</small>}

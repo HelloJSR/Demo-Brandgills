@@ -1,0 +1,107 @@
+/* Light theme: every selected option, tab, chip or card that is highlighted
+   gets the golden gradient instead of a flat tint, with dark text on it — in
+   every portal (Creator, Brand, Agency, Sales, Admin) and on public pages.
+   Dark theme is unchanged. :is(#app#app, body) only raises the priority so each
+   portal's own highlight colour (e.g. the Admin panel's charcoal) gives way. */
+
+html:root[data-theme="light"] :is(#app#app, body) :is(
+  .dch-chips a.active,
+  .dcv-chips button.active,
+  .drf-btn.is-active,
+  .dr-country.active,
+  .dr-type-card.current,
+  .aud-tab.active .aud-count,
+  .sa-tabs a.active,
+  .ta-grains a.active,
+  .ta-ledger-tabs a.active,
+  .pa-chip.on,
+  .tv-play.on,
+  .tv-model.on,
+  .tv-lib-item.on,
+  .tv-master.on,
+  .invset-cty.on,
+  .aus-chips a.active,
+  .ann-kind-option.selected,
+  .ap-chips button.is-on,
+  .bl-tabs button.active em,
+  .crx-sw.on,
+  .chat-conv-row.active,
+  .dlb-extra.is-on,
+  .em-chip.on,
+  .em-switch.on,
+  .em-aud-opt.on,
+  .em-inbox-list li > button.on,
+  .xc-set.on,
+  .xc-chip.on,
+  .role-opt.active,
+  .notif-panel-tab.active,
+  .platform-tile:has(input:checked),
+  .radio-card:has(input:checked),
+  .filter-chip.active,
+  .wa-template-card.active,
+  .sigpad-tabs button.active,
+  .side-plan.on,
+  .menu-plan.on,
+  .mca-tpl-row button.on,
+  .pdfv-tool.on,
+  .pfs-chips button.active,
+  .seg-opt.is-on,
+  .rte-btn.is-on,
+  .rte-pop > button.is-on,
+  .rte-pop .rte-emoji-tabs button.active,
+  .agf-chips button.on,
+  .ln-oi.on,
+  .lp-tl.on,
+  .lh-opts button.on,
+  .tu-pick button.on,
+  .tu-icons button.on,
+  .lr-chips button.on,
+  .lr-pi.on,
+  .wa-choice label.on,
+  .wa-tag-pick label.on,
+  .wa-conv.active,
+  .wa-tile.on,
+  .wa-cl-filter.on,
+  .wa-cl-table tbody tr.is-selected
+),
+html:root[data-theme="light"] :is(#app#app, body) :is(.gx-tcard.active, .lp-cc.on) {
+  background: linear-gradient(135deg, #ffd978 0%, #f5bb27 52%, #d9a21b 100%);
+  border-color: #d9a21b;
+  color: #1c1608;
+}
+
+/* Text inside a highlighted item stays dark on the gradient (titles were gold, hints grey). */
+html:root[data-theme="light"] :is(#app#app, body) :is(
+  .dr-type-card.current,
+  .ann-kind-option.selected,
+  .chat-conv-row.active,
+  .dlb-extra.is-on,
+  .em-aud-opt.on,
+  .em-inbox-list li > button.on,
+  .xc-set.on,
+  .role-opt.active,
+  .platform-tile:has(input:checked),
+  .radio-card:has(input:checked),
+  .wa-template-card.active,
+  .side-plan.on,
+  .menu-plan.on,
+  .seg-opt.is-on,
+  .ln-oi.on,
+  .lp-tl.on,
+  .lr-pi.on,
+  .wa-conv.active,
+  .wa-tile.on,
+  .wa-cl-table tbody tr.is-selected
+) :is(b, strong, span, em, p, h3, h4, h5, time, .rc-title, .role-title),
+html:root[data-theme="light"] :is(#app#app, body) :is(.gx-tcard.active, .lp-cc.on) :is(b, strong, span, small, em, p, h3, h4, h5, time) {
+  color: #1c1608;
+}
+html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:checked), .role-opt.active, .platform-tile:has(input:checked)) :is(.rc-sub, .role-desc, small) {
+  color: rgba(28, 22, 8, 0.72);
+}
+
+/* Icon tiles inside a highlighted card: a light glass tile on the gradient. */
+html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:checked) .rc-icon, .role-opt.active .role-icon) {
+  background: rgba(255, 255, 255, 0.5);
+  color: #1c1608;
+}

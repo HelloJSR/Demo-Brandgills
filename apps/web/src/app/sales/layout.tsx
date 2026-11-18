@@ -37,6 +37,7 @@ export default async function SalesLayout({ children }: { children: ReactNode })
     <AppShell
       role="sales"
       name={profile.full_name || profile.username || "Sales member"}
+      roleLabel="BBC - BrandGills Business Consultant"
       walletBalance={0}
       country={profile.country}
       notifications={notifications}

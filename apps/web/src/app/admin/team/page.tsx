@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Icon } from "@/components/icons/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { StatusBadge } from "@/components/admin/AdminUi";
+import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { fmtDate } from "@/lib/format";
 import { ADMIN_ROLES, ADMIN_ROLE_META, type AdminRole } from "@brandgills/shared";
 import { inviteAdmin, setAdminRole } from "./actions";
@@ -19,12 +19,22 @@ interface AdminRow {
 }
 
 // Who can run the Admin Console, and which sections each person opens.
-export default async function AdminTeamPage() {
+export default async function AdminTeamPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; status?: string }> }) {
+  const params = await searchParams;
   const me = await requireRole("admin");
   if (me.admin_role && me.admin_role !== "super") redirect("/admin/dashboard?denied=1");
   // select("*") so the page works before migration 0048 adds admin_role.
   const { data } = await createAdminClient().from("profiles").select("*").eq("account_type", "admin").order("created_at");
   const admins = (data ?? []) as AdminRow[];
+  // Filters for the Admins list (the role counts above keep everyone).
+  const q = (params.q ?? "").trim().toLowerCase();
+  const shown = admins.filter((a) => {
+    if (q && !`${a.full_name ?? ""} ${a.username ?? ""}`.toLowerCase().includes(q)) return false;
+    if (params.role && (a.admin_role ?? "super") !== params.role) return false;
+    if (params.status === "active" && a.status !== "active") return false;
+    if (params.status === "inactive" && a.status === "active") return false;
+    return true;
+  });
   const roleOptions = ADMIN_ROLES.map((r) => (
     <option key={r} value={r}>
       {ADMIN_ROLE_META[r].label}
@@ -52,8 +62,26 @@ export default async function AdminTeamPage() {
         <div className="card-header">
           <h3>Admins</h3>
         </div>
+        <FilterBar
+          basePath="/admin/team"
+          values={{ q: params.q, role: params.role, status: params.status }}
+          search={{ placeholder: "Search name or username" }}
+          selects={[
+            { name: "role", label: "Role", options: ADMIN_ROLES.map((r) => ({ value: r, label: ADMIN_ROLE_META[r].label })) },
+            {
+              name: "status",
+              label: "Status",
+              options: [
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Not active" },
+              ],
+            },
+          ]}
+          right={<span className="text-xs text-muted">{shown.length === admins.length ? `${admins.length} admin${admins.length === 1 ? "" : "s"}` : `${shown.length} of ${admins.length} admin${admins.length === 1 ? "" : "s"}`}</span>}
+        />
         <div className="adm-team-list">
-          {admins.map((a) => {
+          {shown.length === 0 && <p className="text-sm text-muted" style={{ padding: 16 }}>No admin matches these filters.</p>}
+          {shown.map((a) => {
             const role = a.admin_role ?? "super";
             return (
               <div className="adm-team-row" key={a.id}>

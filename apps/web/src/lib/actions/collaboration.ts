@@ -25,6 +25,7 @@ import { loadAgreementLayout } from "@/lib/agreement-layout";
 import { fillAgreementText } from "@/lib/agreement-template";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { fmtDate } from "@/lib/format";
+import { setupPending } from "@/lib/setup-pending";
 
 /** `topUpLocal`: too little in the wallet; pay this much (the user's own currency) to carry on. */
 export type ActionState = { error?: string; success?: string; topUpLocal?: number } | undefined;
@@ -904,7 +905,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
 // an extra deliverable added beyond what was originally agreed.
 // Before migration 0039 the creator_notes / attachments columns don't exist.
 function deliverableSaveError(message: string): string {
-  return /creator_notes|attachments/.test(message) ? "Deliverable uploads aren't set up yet (run migration 0039)." : message;
+  return /creator_notes|attachments/.test(message) ? setupPending("Deliverable uploads aren't set up yet (run migration 0039).") : message;
 }
 
 export async function submitDeliverable(_prev: ActionState, formData: FormData): Promise<ActionState> {

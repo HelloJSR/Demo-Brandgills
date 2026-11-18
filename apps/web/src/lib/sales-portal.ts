@@ -274,6 +274,22 @@ export function scopeSalesContext(ctx: SalesContext, loc: { country: string; sta
   };
 }
 
+/**
+ * The context narrowed to a date range (the custom date filter): accounts that
+ * signed up and sales made between the two days. With no dates it is unchanged.
+ */
+export function scopeSalesDates(ctx: SalesContext, fromIso: string | null, toIso: string | null): SalesContext {
+  if (!fromIso && !toIso) return ctx;
+  const inRange = (iso: string) => (!fromIso || iso >= fromIso) && (!toIso || iso <= toIso);
+  return {
+    ...ctx,
+    customers: ctx.customers.filter((c) => inRange(c.joinedAt)),
+    networkCustomers: ctx.networkCustomers.filter((c) => inRange(c.joinedAt)),
+    sales: ctx.sales.filter((s) => inRange(s.created_at)),
+    teamSales: ctx.teamSales.filter((s) => inRange(s.created_at)),
+  };
+}
+
 /** Headline numbers (§4.22: referrals, leads, confirmed/cancelled, conversion, commission by status). */
 export function salesSummary(ctx: SalesContext) {
   const direct = ctx.sales.filter((s) => s.level === 0);

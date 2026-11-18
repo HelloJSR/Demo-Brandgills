@@ -106,9 +106,9 @@ export async function TutorialsAdminPage({ sp, adminRole }: { sp: { tab?: string
   const adminName = new Map(((admins ?? []) as { id: string; full_name: string | null; username: string | null }[]).map((a) => [a.id, a.full_name || a.username || "Admin"]));
   const WHAT: Record<string, string> = {
     "tutorial.lesson_create": "Created a lesson", "tutorial.lesson_edit": "Edited a lesson", "tutorial.publish": "Published lessons", "tutorial.unpublish": "Moved lessons to drafts",
-    "tutorial.move": "Moved lessons to another course", "tutorial.delete": "Deleted lessons", "tutorial.restore": "Restored lessons", "tutorial.duplicate": "Duplicated a lesson",
-    "tutorial.reorder": "Changed the lesson order", "tutorial.course_create": "Created a course", "tutorial.course_edit": "Edited a course", "tutorial.course_show": "Showed a course",
-    "tutorial.course_hide": "Hid a course", "tutorial.course_delete": "Deleted a course", "tutorial.course_restore": "Restored a course", "tutorial.course_reorder": "Changed the course order",
+    "tutorial.move": "Moved lessons to another guide", "tutorial.delete": "Deleted lessons", "tutorial.restore": "Restored lessons", "tutorial.duplicate": "Duplicated a lesson",
+    "tutorial.reorder": "Changed the lesson order", "tutorial.course_create": "Created a guide", "tutorial.course_edit": "Edited a guide", "tutorial.course_show": "Showed a guide",
+    "tutorial.course_hide": "Hid a guide", "tutorial.course_delete": "Deleted a guide", "tutorial.course_restore": "Restored a guide", "tutorial.course_reorder": "Changed the guide order",
     "tutorial.watch_page": "Changed a “Watch how” page", "tutorial.feedback_fixed": "Marked feedback as fixed", "tutorial.feedback_reopen": "Reopened feedback", "tutorial.settings": "Changed Tutorials settings",
   };
   const history: HistoryEntry[] = logs.map((l) => {

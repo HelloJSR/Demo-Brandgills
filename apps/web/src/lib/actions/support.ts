@@ -7,8 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { SUPPORT_CATEGORIES, type SupportCategory } from "@brandgills/shared";
 import { screenshotFiles, uploadScreenshots } from "@/lib/support-attachments";
+import { setupPending } from "@/lib/setup-pending";
 
-const MIGRATION_HINT = "Screenshots need migration 0078 in Supabase.";
+const migrationHint = () => setupPending("Screenshots need migration 0078 in Supabase.");
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -51,7 +52,7 @@ export async function openSupportTicket(_prev: ActionState, formData: FormData):
   const { error: msgError } = await supabase
     .from("support_messages")
     .insert({ ticket_id: ticket.id, sender_id: profile.id, is_staff: false, body, ...(shots.attachments.length ? { attachments: shots.attachments } : {}) });
-  if (msgError) return { error: shots.attachments.length && /attachments/i.test(msgError.message) ? MIGRATION_HINT : msgError.message };
+  if (msgError) return { error: shots.attachments.length && /attachments/i.test(msgError.message) ? migrationHint() : msgError.message };
 
   await notifyAdmins({
     category: "support",
@@ -83,7 +84,7 @@ export async function replyToSupportTicket(ticketId: string, _prev: ActionState,
   const { error } = await supabase
     .from("support_messages")
     .insert({ ticket_id: ticketId, sender_id: profile.id, is_staff: false, body, ...(shots.attachments.length ? { attachments: shots.attachments } : {}) });
-  if (error) return { error: shots.attachments.length && /attachments/i.test(error.message) ? MIGRATION_HINT : "This ticket is closed or unavailable." };
+  if (error) return { error: shots.attachments.length && /attachments/i.test(error.message) ? migrationHint() : "This ticket is closed or unavailable." };
 
   revalidatePath(`/${profile.account_type}/support/${ticketId}`);
   return { success: "Reply sent." };

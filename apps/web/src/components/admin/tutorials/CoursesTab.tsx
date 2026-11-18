@@ -26,10 +26,10 @@ export function CoursesTab({ courses, lessons, canEdit, onEdit, onGoto }: { cour
   const remove = async (c: Course) => {
     const n = lessons.filter((l) => l.course_id === c.id).length;
     if (n) {
-      if (await confirm({ title: "Move its lessons first", text: `“${c.title}” still has ${n} lesson${n > 1 ? "s" : ""}. Move them to another course (Lessons tab → select → Move to course) or delete them, then delete the course.`, ok: "Go to its lessons" })) onGoto(c.id);
+      if (await confirm({ title: "Move its lessons first", text: `“${c.title}” still has ${n} lesson${n > 1 ? "s" : ""}. Move them to another guide (Lessons tab → select → Move to guide) or delete them, then delete the guide.`, ok: "Go to its lessons" })) onGoto(c.id);
       return;
     }
-    if (await confirm({ title: "Delete this course?", text: `“${c.title}” is empty and will be removed.`, ok: "Delete course", danger: true })) run(deleteCourse(c.id), "Course deleted", () => deleteCourse(c.id, true));
+    if (await confirm({ title: "Delete this guide?", text: `“${c.title}” is empty and will be removed.`, ok: "Delete guide", danger: true })) run(deleteCourse(c.id), "Guide deleted", () => deleteCourse(c.id, true));
   };
   const drop = (target: Course) => {
     const a = courses.find((c) => c.id === drag);
@@ -38,7 +38,7 @@ export function CoursesTab({ courses, lessons, canEdit, onEdit, onGoto }: { cour
     if (!a || a.id === target.id || a.panel !== target.panel) return;
     const ids = courses.filter((c) => c.panel === a.panel).map((c) => c.id).filter((id) => id !== a.id);
     ids.splice(ids.indexOf(target.id), 0, a.id);
-    run(reorderCourses(a.panel, ids), "Course order saved");
+    run(reorderCourses(a.panel, ids), "Guide order saved");
   };
 
   return (
@@ -52,8 +52,8 @@ export function CoursesTab({ courses, lessons, canEdit, onEdit, onGoto }: { cour
                 <Icon name={PANEL_ICON[p]} size={12} /> {PANEL_LABEL[p]}
               </span>
               <span className="tu-muted">
-                {cs.length} course{cs.length === 1 ? "" : "s"}
-                {p === "brand" ? " · Agencies see these too" : p === "agency" ? " · shown to Agencies on top of the Brand courses" : ""}
+                {cs.length} guide{cs.length === 1 ? "" : "s"}
+                {p === "brand" ? " · Agencies see these too" : p === "agency" ? " · shown to Agencies on top of the Brand guides" : ""}
                 {canEdit && cs.length > 1 ? " · drag to change the order" : ""}
               </span>
             </h3>
@@ -100,10 +100,10 @@ export function CoursesTab({ courses, lessons, canEdit, onEdit, onGoto }: { cour
                       </button>
                       {canEdit && (
                         <>
-                          <button type="button" className="icon-btn" onClick={() => onEdit(c)} title="Edit" aria-label="Edit course">
+                          <button type="button" className="icon-btn" onClick={() => onEdit(c)} title="Edit" aria-label="Edit guide">
                             <Icon name="edit" size={15} />
                           </button>
-                          <button type="button" className="icon-btn" onClick={() => remove(c)} title="Delete" aria-label="Delete course">
+                          <button type="button" className="icon-btn" onClick={() => remove(c)} title="Delete" aria-label="Delete guide">
                             <Icon name="trash" size={15} />
                           </button>
                         </>
@@ -134,19 +134,19 @@ export function CourseModal({ course, panel, onClose }: { course: Course | null;
   const [err, setErr] = useState<string | null>(null);
   const save = () =>
     start(async () => {
-      if (!d.title.trim()) return setErr("Give the course a name.");
+      if (!d.title.trim()) return setErr("Give the guide a name.");
       const r = await saveCourse({ id: course?.id, ...d });
       if (!r.ok) return setErr(r.error);
       onClose();
       router.refresh();
-      toast(course ? "Course saved" : `Course created for ${PANEL_PLURAL[d.panel]} — add its first lesson`);
+      toast(course ? "Guide saved" : `Guide created for ${PANEL_PLURAL[d.panel]} — add its first lesson`);
     });
   return (
     <div className="tu-modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-labelledby="tu-cm-t">
-        <h3 id="tu-cm-t">{course ? "Edit course" : `New ${PANEL_LABEL[d.panel]} course`}</h3>
+        <h3 id="tu-cm-t">{course ? "Edit guide" : `New ${PANEL_LABEL[d.panel]} guide`}</h3>
         <label className="tu-f">
-          <span>Course name</span>
+          <span>Guide name</span>
           <input className={`input${err && !d.title.trim() ? " input-error" : ""}`} value={d.title} onChange={(e) => { setD({ ...d, title: e.target.value }); setErr(null); }} placeholder="e.g. Run a campaign" maxLength={80} autoFocus />
         </label>
         <label className="tu-f">
@@ -180,7 +180,7 @@ export function CourseModal({ course, panel, onClose }: { course: Course | null;
             Cancel
           </button>
           <button type="button" className="btn btn-gold" onClick={save} disabled={pending}>
-            {pending ? "Saving…" : course ? "Save course" : "Create course"}
+            {pending ? "Saving…" : course ? "Save guide" : "Create guide"}
           </button>
         </div>
       </div>

@@ -9,6 +9,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { canManageClients, getActor } from "@/lib/workspace";
 import { notifyProfile } from "@/lib/notify";
 import { workspaceRoleAtLeast, type WorkspaceRole } from "@brandgills/shared";
+import { setupPending } from "@/lib/setup-pending";
 
 export type WorkspaceActionState = { error?: string; success?: string } | undefined;
 
@@ -85,7 +86,7 @@ export async function inviteWorkspaceMember(_prev: WorkspaceActionState, formDat
   const { error } = await admin
     .from("workspace_members")
     .upsert({ workspace_id: ctx.workspace.id, member_id: memberId, role, status: "active", invited_by: ctx.actorId, updated_at: new Date().toISOString() }, { onConflict: "workspace_id,member_id" });
-  if (error) return { error: /workspace_members/.test(error.message) ? "Team workspaces need migration 0051." : error.message };
+  if (error) return { error: /workspace_members/.test(error.message) ? setupPending("Team workspaces need migration 0051.") : error.message };
 
   const brandName = ctx.workspace.business_name || ctx.workspace.full_name || "a brand";
   if (!created) {
@@ -176,7 +177,7 @@ export async function createClientBrand(_prev: WorkspaceActionState, formData: F
     .eq("id", clientId);
   if (profileError) {
     await admin.auth.admin.deleteUser(clientId);
-    return { error: /managed_by/.test(profileError.message) ? "Client brands need migration 0051." : profileError.message };
+    return { error: /managed_by/.test(profileError.message) ? setupPending("Client brands need migration 0051.") : profileError.message };
   }
   await admin.from("brand_profiles").upsert({ profile_id: clientId, website: website || null }, { onConflict: "profile_id" });
   const { error } = await admin.from("workspace_members").insert({ workspace_id: clientId, member_id: agency.id, role: "owner", status: "active", invited_by: agency.id });

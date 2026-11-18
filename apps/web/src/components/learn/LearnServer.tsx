@@ -3,6 +3,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { WatchHow } from "@/components/learn/WatchHow";
 import { LessonClient } from "@/components/learn/LessonClient";
 import { LearnRich } from "@/components/learn/LearnRich";
+import { HowToUseLinks, HowToUseSections, type HowToUseFaq } from "@/components/learn/HowToUseExtras";
+import { HOW_TO_USE_INTRO } from "@/lib/how-to-use";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getLearnData, getWatchHelp, portalPages } from "@/lib/tutorials";
 import { isAgencyPortal } from "@/lib/portal";
 import { nowMs } from "@/lib/format";
@@ -25,16 +28,35 @@ export async function WatchHowMount({ profile }: { profile: Profile }) {
   if (!help || !Object.keys(help.map).length) return null;
   return <WatchHow map={help.map} panel={help.panel} base={await portalBase(profile)} tips={help.tips} tipsOff={help.tipsOff} helpful={help.helpful} lang={help.lang} />;
 }
-/** The Learn home (courseId null) or one course — the same page, with the video window. */
+/** Published FAQs (Admin → Website Content → FAQs) for the How to Use page. */
+async function howToUseFaqs(): Promise<HowToUseFaq[]> {
+  const { data } = await createAdminClient().from("cms_entries").select("id, title, body").eq("type", "faq").eq("published", true).order("sort_order").limit(30);
+  return (data ?? []) as HowToUseFaq[];
+}
+
+/** The How to Use home (courseId null) or one course — the same page, with the video window. */
 async function LearnView({ profile, courseId }: { profile: Profile; courseId: string | null }) {
   const data = await getLearnData(profile);
   if (!data || !data.settings.panels[data.panel].learn) notFound();
   const base = await portalBase(profile);
   if (courseId && !data.courses.some((c) => c.id === courseId)) notFound();
+  const panel = data.panel === "creator" || data.panel === "sales" ? data.panel : "brand";
+  const faqs = courseId ? [] : await howToUseFaqs();
   if (!data.courses.length)
     return (
       <div className="lr-page">
-        <EmptyState icon="video" title="Tutorials are on their way" desc="Short how-to videos for this portal will show up here soon." />
+        <section className="lr-hero htu-hero">
+          <div className="lr-hero-l">
+            <span className="lr-eyebrow">How to Use</span>
+            <h2>Welcome{profile.full_name ? `, ${(profile.business_name || profile.full_name).split(" ")[0]}` : ""} 👋</h2>
+            <p>{HOW_TO_USE_INTRO}</p>
+          </div>
+        </section>
+        <HowToUseLinks base={base} />
+        <div id="htu-videos">
+          <EmptyState icon="video" title="Video tutorials are on their way" desc="Short how-to videos for this portal will show up here soon. Start with the steps below." />
+        </div>
+        <HowToUseSections base={base} panel={panel} faqs={faqs} />
       </div>
     );
   const pages = portalPages(data.panel);
@@ -56,6 +78,8 @@ async function LearnView({ profile, courseId }: { profile: Profile; courseId: st
       allowDownload={data.settings.download}
       askHelpful={data.settings.helpful}
       now={nowMs()}
+      quickLinks={courseId ? undefined : <HowToUseLinks base={base} />}
+      below={courseId ? undefined : <HowToUseSections base={base} panel={panel} faqs={faqs} />}
     />
   );
 }

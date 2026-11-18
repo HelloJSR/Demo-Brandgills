@@ -10,6 +10,7 @@ import { isValidIban, isValidSwift } from "@/lib/iban";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings, salesPayoutFeeFor } from "@/lib/platform-settings";
 import { fmtCurrencyLocalized } from "@/lib/currency";
+import { setupPending } from "@/lib/setup-pending";
 
 export type SalesActionState = { error?: string; success?: string } | undefined;
 
@@ -52,7 +53,10 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
   // Recurring: each month after this one earns the recurring commission (lib/sales-recurring.ts).
   if (recurring && result.saleId) {
     const { error: recurringError } = await createAdminClient().from("referral_sales").update({ recurring: true }).eq("id", result.saleId);
-    if (recurringError) return { success: "Sale reported as pending. Recurring months need migration 0083 in Supabase; ask the admin." };
+    if (recurringError) {
+      setupPending("Recurring months need migration 0083 in Supabase.");
+      return { success: "Sale reported as pending." };
+    }
   }
   revalidatePath("/sales", "layout");
   revalidatePath("/admin/sales");
@@ -107,6 +111,7 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
   const { error } = await supabase.from("profiles").update(update).eq("id", me.id);
   if (error) return { error: error.message };
   revalidatePath("/sales/profile");
+  revalidatePath("/sales/payouts");
   return { success: "Payout details saved." };
 }
 
@@ -116,13 +121,13 @@ export async function saveSalesPayout(_prev: SalesActionState, formData: FormDat
 // -----------------------------------------------------------------------
 export async function requestSalesPayout(_prev: SalesActionState, _formData: FormData): Promise<SalesActionState> {
   const me = await requireRole("sales");
-  if (me.payout_method !== "bank" && me.payout_method !== "iban") return { error: "Add your bank details first (Profile & Payouts), so we know where to pay you." };
+  if (me.payout_method !== "bank" && me.payout_method !== "iban") return { error: "Add your bank details first (Payouts → Where you're paid), so we know where to pay you." };
 
   const admin = createAdminClient();
   const settings = await getPlatformSettings();
 
   const { data: open, error: openError } = await admin.from("sales_payout_requests").select("id").eq("sales_id", me.id).eq("status", "pending").limit(1);
-  if (openError) return { error: /sales_payout_requests/.test(openError.message) ? "Payout requests need migration 0070 — ask the admin to run it." : openError.message };
+  if (openError) return { error: /sales_payout_requests/.test(openError.message) ? setupPending("Payout requests need migration 0070 — ask the admin to run it.") : openError.message };
   if (open?.length) return { error: "You already have a payout request waiting for the admin. You can send another once it is paid." };
 
   const { data: approved, error } = await admin

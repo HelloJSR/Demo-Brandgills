@@ -24,6 +24,7 @@ import {
   type WaRecipient,
   type WaRound,
 } from "@/lib/whatsapp/types";
+import { setupPending } from "@/lib/setup-pending";
 
 export type WaActionState = { error?: string; success?: string } | undefined;
 
@@ -185,7 +186,7 @@ export async function uploadWaMedia(fd: FormData): Promise<{ error?: string; url
   const path = `${c.profile.id}/${randomUUID()}.${ext}`;
   const storage = createAdminClient().storage.from("wa-media");
   const { error } = await storage.upload(path, file, { contentType: file.type, upsert: false });
-  if (error) return { error: /bucket/i.test(error.message) ? "File storage isn't set up yet. Run migration 0066 in Supabase." : error.message };
+  if (error) return { error: /bucket/i.test(error.message) ? setupPending("File storage isn't set up yet. Run migration 0066 in Supabase.") : error.message };
   return { url: storage.getPublicUrl(path).data.publicUrl, name: file.name.slice(0, 120), mime: file.type, size: file.size, kind };
 }
 
@@ -956,7 +957,7 @@ export async function setWaAi(conversationId: string, on: boolean): Promise<WaAc
   const conv = await conversationFor(c, conversationId);
   if (!conv) return { error: "Conversation not found." };
   const { error } = await c.supabase.from("wa_conversations").update({ ai_enabled: on }).eq("id", conv.id).eq("brand_id", c.profile.id);
-  if (error) return { error: /ai_enabled/.test(error.message) ? "AI replies need the database update 0067_wa_ai_replies.sql." : error.message };
+  if (error) return { error: /ai_enabled/.test(error.message) ? setupPending("AI replies need the database update 0067_wa_ai_replies.sql.") : error.message };
   revalidatePath(`${BASE}/inbox`);
   return { success: on ? "AI is now answering this chat." : "AI is off for this chat." };
 }

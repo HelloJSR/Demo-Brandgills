@@ -70,13 +70,15 @@ export async function saveLesson(input: LessonInput): Promise<TutorialResult> {
     const admin = await editor();
     const title = clean(input.title, 140);
     if (!title) return { ok: false, error: "Give the lesson a title." };
-    if (!isId(input.course_id)) return { ok: false, error: "Choose which course it belongs to." };
-    const video = parseVideoUrl(String(input.video_url ?? ""));
-    if (!video) return { ok: false, error: "Add a YouTube, Vimeo, Loom, Google Drive or video-file link (https)." };
+    if (!isId(input.course_id)) return { ok: false, error: "Choose which guide it belongs to." };
+    // No video link = a text guide (steps only).
+    const videoUrl = String(input.video_url ?? "").trim();
+    const video = videoUrl ? parseVideoUrl(videoUrl) : null;
+    if (videoUrl && !video) return { ok: false, error: "Use a YouTube, Vimeo, Loom, Google Drive or video-file link (https), or leave it empty for a text guide." };
     const audience = (input.audience ?? []).filter((a): a is TutorialPanel => (TUTORIAL_PANELS as readonly string[]).includes(a));
     if (!audience.length) return { ok: false, error: "Choose at least one panel." };
-    const duration = Math.round(Number(input.duration_sec) || 0);
-    if (duration < 5 || duration > 4 * 3600) return { ok: false, error: "Add the video length (e.g. 2:35)." };
+    const duration = video ? Math.round(Number(input.duration_sec) || 0) : 0;
+    if (video && (duration < 5 || duration > 4 * 3600)) return { ok: false, error: "Add the video length (e.g. 2:35)." };
     const status = (LESSON_STATUSES as readonly string[]).includes(input.status) ? input.status : "draft";
     let publishAt: string | null = null;
     if (status === "scheduled") {
@@ -101,10 +103,10 @@ export async function saveLesson(input: LessonInput): Promise<TutorialResult> {
     const row = {
       course_id: input.course_id,
       title,
-      video_url: String(input.video_url).trim().slice(0, 600),
-      provider: video.provider,
+      video_url: videoUrl.slice(0, 600),
+      provider: video ? video.provider : "text",
       duration_sec: duration,
-      thumbnail_url: typeof input.thumbnail_url === "string" && /^https:\/\//.test(input.thumbnail_url) ? input.thumbnail_url.slice(0, 600) : video.provider === "youtube" ? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` : null,
+      thumbnail_url: typeof input.thumbnail_url === "string" && /^https:\/\//.test(input.thumbnail_url) ? input.thumbnail_url.slice(0, 600) : video?.provider === "youtube" ? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` : null,
       audience,
       filters,
       steps,
@@ -157,7 +159,7 @@ export async function moveLessons(lessonIds: string[], courseId: string): Promis
   try {
     const admin = await editor();
     const list = ids(lessonIds);
-    if (!list.length || !isId(courseId)) return { ok: false, error: "Choose a course." };
+    if (!list.length || !isId(courseId)) return { ok: false, error: "Choose a guide." };
     await createAdminClient().from("tutorial_lessons").update({ course_id: courseId, updated_at: new Date().toISOString() }).in("id", list);
     await logAdminAction(admin.id, "tutorial.move", { entityType: "tutorial_lesson", metadata: { count: list.length, courseId } });
     refresh();
@@ -224,7 +226,7 @@ export async function saveCourse(input: { id?: string; panel: TutorialPanel; tit
   try {
     const admin = await editor();
     const title = clean(input.title, 80);
-    if (!title) return { ok: false, error: "Give the course a name." };
+    if (!title) return { ok: false, error: "Give the guide a name." };
     const panel = (TUTORIAL_PANELS as readonly string[]).includes(input.panel) ? input.panel : null;
     if (!panel) return { ok: false, error: "Choose a panel." };
     const icon = (COURSE_ICONS as string[]).includes(input.icon) ? input.icon : "rocket";
@@ -235,7 +237,7 @@ export async function saveCourse(input: { id?: string; panel: TutorialPanel; tit
     else {
       const { count } = await db.from("tutorial_courses").select("id", { count: "exact", head: true }).eq("panel", panel);
       const { data, error } = await db.from("tutorial_courses").insert({ ...row, sort_order: (count ?? 0) * 10 + 10 }).select("id").single();
-      if (error || !data) return { ok: false, error: error?.message ?? "Couldn't save the course." };
+      if (error || !data) return { ok: false, error: error?.message ?? "Couldn't save the guide." };
       id = data.id as string;
     }
     await logAdminAction(admin.id, input.id ? "tutorial.course_edit" : "tutorial.course_create", { entityType: "tutorial_course", entityId: id, metadata: { title, panel } });
@@ -249,7 +251,7 @@ export async function saveCourse(input: { id?: string; panel: TutorialPanel; tit
 export async function setCourseVisible(courseId: string, visible: boolean): Promise<TutorialResult> {
   try {
     const admin = await editor();
-    if (!isId(courseId)) return { ok: false, error: "Course not found." };
+    if (!isId(courseId)) return { ok: false, error: "Guide not found." };
     await createAdminClient().from("tutorial_courses").update({ visible: !!visible }).eq("id", courseId);
     await logAdminAction(admin.id, visible ? "tutorial.course_show" : "tutorial.course_hide", { entityType: "tutorial_course", entityId: courseId });
     refresh();
@@ -262,7 +264,7 @@ export async function setCourseVisible(courseId: string, visible: boolean): Prom
 export async function deleteCourse(courseId: string, restore = false): Promise<TutorialResult> {
   try {
     const admin = await editor();
-    if (!isId(courseId)) return { ok: false, error: "Course not found." };
+    if (!isId(courseId)) return { ok: false, error: "Guide not found." };
     const db = createAdminClient();
     if (!restore) {
       const { count } = await db.from("tutorial_lessons").select("id", { count: "exact", head: true }).eq("course_id", courseId).is("deleted_at", null);

@@ -26,7 +26,8 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const inDates = (s: { created_at: string }) => (!fromIso || s.created_at >= fromIso) && (!toIso || s.created_at <= toIso);
   const ctx = { ...scoped, sales: withOnsite.filter(inDates), teamSales: scoped.teamSales.filter(inDates) };
-  const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+  // Money in the currency of the country picked at the top (else the member's own).
+  const money = (n: number) => fmtCurrencyLocalized(n, loc?.country || me.country);
   const own = ctx.sales.filter((s) => s.level === 0 && isLive(s));
 
   const group = <K extends string>(list: ReferralSale[], key: (s: ReferralSale) => K) => {

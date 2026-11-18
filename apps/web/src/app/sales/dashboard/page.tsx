@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { commissionStatusLabel, getSalesContext, isLive, monthlySeries, salesSummary, scopeSalesContext } from "@/lib/sales-portal";
+import { commissionStatusLabel, getSalesContext, isLive, monthlySeries, salesSummary, scopeSalesContext, scopeSalesDates } from "@/lib/sales-portal";
+import { FilterBar } from "@/components/admin/AdminUi";
+import { dateRange } from "@/lib/admin/data";
 import { getSalesLocation } from "@/lib/admin/location";
 import { countryName, parseLocation } from "@/lib/geo-regions";
 import { AreaChart, Donut } from "@/components/admin/AdminCharts";
@@ -17,11 +19,16 @@ import { REPEAT_SALE_MARKERS, salesActivityFor } from "@/lib/sales-activity";
 
 const STATUS_TONE: Record<string, string> = { pending: "warning", approved: "info", paid: "success", rejected: "danger", cancelled: "neutral" };
 
-export default async function SalesDashboardPage() {
+export default async function SalesDashboardPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; range?: string }> }) {
   const me = await requireRole("sales");
+  const params = await searchParams;
   const location = await getSalesLocation();
-  const ctx = scopeSalesContext(await getSalesContext(me), location);
+  const placeCtx = scopeSalesContext(await getSalesContext(me), location);
+  // The custom date filter narrows every number and list; the monthly target stays this month's.
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  const ctx = scopeSalesDates(placeCtx, fromIso, toIso);
   const s = salesSummary(ctx);
+  const monthTarget = salesSummary(placeCtx);
   // Recurring income: renewals of clients they brought in, and recurring on-site months.
   const settings = await getPlatformSettings();
   const activity = await salesActivityFor(me.id, settings);
@@ -29,7 +36,9 @@ export default async function SalesDashboardPage() {
   const recurringRows = ctx.sales.filter((x) => x.level === 0 && isLive(x) && REPEAT_SALE_MARKERS.some((m) => String(x.item_label ?? "").includes(m)));
   const recurringMonth = recurringRows.filter((x) => x.created_at.slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((n, x) => n + Number(x.commission_amount ?? 0), 0);
   const recurringAll = recurringRows.reduce((n, x) => n + Number(x.commission_amount ?? 0), 0);
-  const money = (n: number | null) => (n == null ? "—" : fmtCurrencyLocalized(n, me.country));
+  // Money in the currency of the country picked at the top (else the member's own).
+  const cc = location?.country || me.country;
+  const money = (n: number | null) => (n == null ? "—" : fmtCurrencyLocalized(n, cc));
   const series = monthlySeries(ctx, 6);
   const firstName = (me.full_name || "there").split(" ")[0];
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -90,9 +99,9 @@ export default async function SalesDashboardPage() {
           </div>
           <h2>Welcome back, {firstName}</h2>
           <p>
-            {s.target ? (
+            {monthTarget.target ? (
               <>
-                <b>{s.targetPct}%</b> of this month&apos;s target ({money(s.target)}) reached
+                <b>{monthTarget.targetPct}%</b> of this month&apos;s target ({money(monthTarget.target)}) reached
               </>
             ) : (
               <>No target set for this month yet</>
@@ -100,9 +109,9 @@ export default async function SalesDashboardPage() {
             {" · "}
             <b>{money(s.pending + s.approved)}</b> commission awaiting payout
           </p>
-          {s.target ? (
+          {monthTarget.target ? (
             <div className="sp-target-bar" aria-label="Monthly target progress">
-              <span style={{ width: `${Math.min(100, s.targetPct ?? 0)}%` }} />
+              <span style={{ width: `${Math.min(100, monthTarget.targetPct ?? 0)}%` }} />
             </div>
           ) : null}
         </div>
@@ -118,6 +127,10 @@ export default async function SalesDashboardPage() {
           </Link>
         </div>
       </section>
+
+      <div className="card" style={{ margin: "16px 0" }}>
+        <FilterBar basePath="/sales/dashboard" values={params} dates right={<span className="text-xs text-muted">{fromIso || toIso ? "Numbers and lists for the dates picked" : "Showing all time"}</span>} />
+      </div>
 
       {recurringPct > 0 && (
         <section className="adm-panel sp-recurring">
@@ -278,7 +291,7 @@ export default async function SalesDashboardPage() {
               Reports <Icon name="chevronRight" size={12} />
             </Link>
           </div>
-          <AreaChart data={series.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.revenue, me.country)) }))} label="Monthly sales revenue" />
+          <AreaChart data={series.map((m) => ({ label: m.label, count: Math.round(inrToLocal(m.revenue, cc)) }))} label="Monthly sales revenue" />
         </div>
         <div className="adm-panel">
           <div className="adm-panel-head">

@@ -7,6 +7,7 @@ import { currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/curr
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
 import { notifyAdmins } from "@/lib/notify";
+import { setupPending } from "@/lib/setup-pending";
 
 // Wallet top-ups by bank transfer (migration 0074). The brand pays into
 // BrandGills' bank account and reports the transfer; an admin checks the bank
@@ -28,7 +29,7 @@ export async function requestBankTopup(_prev: BankTopupState, fd: FormData): Pro
 
   const admin = createAdminClient();
   const { count, error: countError } = await admin.from("bank_topups").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).eq("status", "pending");
-  if (countError) return { error: missingTable(countError.message) ? "Bank transfer top-ups need migration 0074 — ask the admin to run it." : countError.message };
+  if (countError) return { error: missingTable(countError.message) ? setupPending("Bank transfer top-ups need migration 0074 — ask the admin to run it.") : countError.message };
   if ((count ?? 0) >= MAX_PENDING) return { error: `You already have ${MAX_PENDING} transfers waiting to be checked. We'll add them soon.` };
 
   const { error } = await admin.from("bank_topups").insert({

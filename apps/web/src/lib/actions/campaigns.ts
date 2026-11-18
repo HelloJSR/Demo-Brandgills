@@ -34,6 +34,7 @@ import {
   type CampaignContentRequirement,
   type CampaignEligibility,
 } from "@brandgills/shared";
+import { setupPending } from "@/lib/setup-pending";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
@@ -391,7 +392,7 @@ export async function setCampaignArchived(campaignId: string, archive: boolean):
     .update({ archived_at: archive ? new Date().toISOString() : null })
     .eq("id", campaignId)
     .eq("brand_id", profile.id);
-  if (error) return { error: /archived_at/.test(error.message) ? "Archiving isn't set up yet (run migration 0046)." : error.message };
+  if (error) return { error: /archived_at/.test(error.message) ? setupPending("Archiving isn't set up yet (run migration 0046).") : error.message };
   revalidatePath("/brand/campaigns");
   revalidatePath(`/brand/campaigns/${campaignId}`);
   return { success: archive ? "Campaign archived." : "Campaign restored." };

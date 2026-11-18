@@ -4,10 +4,11 @@ import "@/app/tutorials.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { HOW_TO_USE_INTRO } from "@/lib/how-to-use";
 import { LessonPlayer } from "@/components/learn/LessonPlayer";
 import { LessonHelpful } from "@/components/learn/LessonHelpful";
 import { recordTutorialView } from "@/lib/tutorial-actions";
-import { fmtTime, type TutorialCourse, type TutorialLesson } from "@/lib/tutorials-shared";
+import { fmtTime, isTextGuide, type TutorialCourse, type TutorialLesson } from "@/lib/tutorials-shared";
 
 export type RichCourse = TutorialCourse & { lessons: TutorialLesson[] };
 type Progress = Record<string, { pos: number; done: boolean }>;
@@ -44,7 +45,7 @@ function Thumb({ l, tint, children }: { l: TutorialLesson; tint: string; childre
           <span className="scr" />
         </>
       )}
-      <span className="logo">BrandGills Learn</span>
+      <span className="logo">BrandGills</span>
       {children}
     </span>
   );
@@ -64,6 +65,8 @@ export function LearnRich({
   allowDownload,
   askHelpful,
   now,
+  quickLinks,
+  below,
 }: {
   courses: RichCourse[];
   progress: Progress;
@@ -77,6 +80,9 @@ export function LearnRich({
   allowDownload: boolean;
   askHelpful: boolean;
   now: number;
+  /** How to Use: the quick links under the header, and Getting Started / FAQs / Support below the videos (home only). */
+  quickLinks?: React.ReactNode;
+  below?: React.ReactNode;
 }) {
   const [progress, setProgress] = useState(initialProgress);
   const [q, setQ] = useState("");
@@ -115,8 +121,8 @@ export function LearnRich({
             <span className="lr-play">
               <Icon name="play" size={20} />
             </span>
-            <span className="lr-watch">{s === "done" ? "Watch again" : s === "prog" ? "Continue" : "Watch now"}</span>
-            <span className="lr-dur">{fmtTime(l.duration_sec)}</span>
+            <span className="lr-watch">{s === "done" ? (isTextGuide(l) ? "Read again" : "Watch again") : s === "prog" ? "Continue" : isTextGuide(l) ? "Read guide" : "Watch now"}</span>
+            <span className="lr-dur">{isTextGuide(l) ? "Guide" : fmtTime(l.duration_sec)}</span>
             {s === "done" ? (
               <span className="lr-badge done">
                 <Icon name="check" size={12} /> Done
@@ -164,7 +170,7 @@ export function LearnRich({
     body = (
       <>
         <nav className="lr-crumb" aria-label="Breadcrumb">
-          <Link href={`${base}/learn`}>Learn</Link>
+          <Link href={`${base}/learn`}>How to Use</Link>
           <Icon name="chevronRight" size={13} />
           <b>{course.title}</b>
         </nav>
@@ -173,7 +179,7 @@ export function LearnRich({
             <Icon name={course.icon as IconName} size={30} />
           </span>
           <div>
-            <span className="lr-eyebrow">Course</span>
+            <span className="lr-eyebrow">Guide</span>
             <h2>{course.title}</h2>
             {course.blurb && <p>{course.blurb}</p>}
             <div className="facts">
@@ -195,12 +201,12 @@ export function LearnRich({
               </b>
             </span>
             <button type="button" className="btn btn-gold" onClick={() => setOpen(next.id)}>
-              <Icon name="play" size={13} /> {d === vs.length ? "Watch again" : d || progress[next.id]?.pos ? "Continue" : "Start course"}
+              <Icon name="play" size={13} /> {d === vs.length ? "Watch again" : d || progress[next.id]?.pos ? "Continue" : "Start guide"}
             </button>
           </div>
         </section>
         <div className="lr-bar">
-          <h3>All videos in this course</h3>
+          <h3>All videos in this guide</h3>
           <span className="lr-sp" />
           <div className="lr-chips">
             {[["all", "All", vs.length], ["new", "Not started", count("new")], ["prog", "In progress", count("prog")], ["done", "Done", d]].map(([k, n, c]) => (
@@ -235,9 +241,9 @@ export function LearnRich({
       <>
         <section className="lr-hero">
           <div className="lr-hero-l">
-            <span className="lr-eyebrow">BrandGills Learn</span>
+            <span className="lr-eyebrow">How to Use</span>
             <h2>Welcome back{name ? `, ${name}` : ""} 👋</h2>
-            <p>Short videos that show you exactly how to use BrandGills. Most take under 3 minutes — watch, then press “Try it now”.</p>
+            <p>{HOW_TO_USE_INTRO}</p>
             <div className="lr-stats">
               <div>
                 <span className="ic">
@@ -265,7 +271,7 @@ export function LearnRich({
                 </span>
                 <span>
                   <b>{ccount("done")}</b>
-                  <small>courses completed</small>
+                  <small>guides completed</small>
                 </span>
               </div>
             </div>
@@ -275,7 +281,7 @@ export function LearnRich({
                   <Icon name="play" size={13} /> {progress[cont.id]?.pos ? "Continue watching" : "Start watching"}
                 </button>
                 <a href="#lr-courses" className="btn btn-secondary">
-                  Browse all courses
+                  Browse all guides
                 </a>
               </div>
             )}
@@ -305,14 +311,16 @@ export function LearnRich({
           )}
         </section>
 
-        <div className="lr-bar">
+        {quickLinks}
+
+        <div className="lr-bar" id="htu-videos">
           <label className="lr-search">
             <Icon name="search" size={16} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search every video — e.g. “campaign”, “invoice”" aria-label="Search videos" />
           </label>
           {!results && (
             <div className="lr-chips">
-              {[["all", "All courses", courses.length], ["prog", "In progress", ccount("prog")], ["new", "Not started", ccount("new")], ["done", "Completed", ccount("done")]].map(([k, n, c]) => (
+              {[["all", "All guides", courses.length], ["prog", "In progress", ccount("prog")], ["new", "Not started", ccount("new")], ["done", "Completed", ccount("done")]].map(([k, n, c]) => (
                 <button key={k} type="button" className={filter === k ? "on" : ""} onClick={() => setFilter(String(k))}>
                   {n} <small>{c}</small>
                 </button>
@@ -338,16 +346,16 @@ export function LearnRich({
               </div>
             ) : (
               <div className="lr-empty">
-                <b>Nothing found</b>Try another word, or browse the courses.
+                <b>Nothing found</b>Try another word, or browse the guides.
               </div>
             )}
           </>
         ) : (
           <>
             <div className="lr-bar" id="lr-courses">
-              <h3>Your courses</h3>
+              <h3>Your guides</h3>
               <span className="lr-sub">
-                {courses.length} course{courses.length === 1 ? "" : "s"} · {all.length} video{all.length === 1 ? "" : "s"}
+                {courses.length} guide{courses.length === 1 ? "" : "s"} · {all.length} video{all.length === 1 ? "" : "s"}
               </span>
             </div>
             {shown.length ? (
@@ -398,7 +406,7 @@ export function LearnRich({
               </div>
             ) : (
               <div className="lr-empty">
-                <b>No courses here</b>Pick another filter.
+                <b>No guides here</b>Pick another filter.
               </div>
             )}
             {fresh.length > 0 && (
@@ -414,6 +422,7 @@ export function LearnRich({
             )}
           </>
         )}
+        {below}
       </>
     );
   }
@@ -471,7 +480,7 @@ export function LearnRich({
           <aside className="lr-wside">
             <div className="h">
               <b>
-                In this course · {vs.length}
+                In this guide · {vs.length}
               </b>
               <button type="button" className="icon-btn" onClick={() => setOpen(null)} aria-label="Close">
                 <Icon name="close" size={16} />

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/icons/Icon";
-import { StatusBadge } from "@/components/admin/AdminUi";
+import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mobileDigits } from "@/lib/mobile";
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, displayName } from "@/lib/admin/data";
@@ -28,7 +28,10 @@ interface Group {
   people: Person[];
 }
 
-export default async function AdminDuplicatesPage() {
+type Search = { q?: string; kind?: string; type?: string; status?: string };
+
+export default async function AdminDuplicatesPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
   const admin = createAdminClient();
 
   const [{ data: socials }, { data: profiles }] = await Promise.all([
@@ -81,6 +84,17 @@ export default async function AdminDuplicatesPage() {
   const involved = new Set(groups.flatMap((g) => g.people.map((p) => p.id)));
   const count = (kind: Group["kind"]) => groups.filter((g) => g.kind === kind).length;
 
+  // Filters: a name / username / handle, what they share, account type, account status.
+  const q = (params.q ?? "").trim().toLowerCase();
+  const KIND_KEY: Record<Group["kind"], string> = { "Social handle": "handle", "Platform account": "account", "Mobile number": "mobile" };
+  const shown = groups.filter((g) => {
+    if (params.kind && KIND_KEY[g.kind] !== params.kind) return false;
+    if (params.type && !g.people.some((p) => p.account_type === params.type)) return false;
+    if (params.status && !g.people.some((p) => p.status === params.status)) return false;
+    if (q && !`${g.label} ${g.people.map((p) => `${displayName(p)} ${p.username ?? ""}`).join(" ")}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
   return (
     <div>
       <PageHeader title="Duplicate Accounts" sub="Accounts that share a social handle, platform account or mobile number — one creator should have one BrandGills account." />
@@ -111,7 +125,37 @@ export default async function AdminDuplicatesPage() {
           <p>Every social handle, platform account and mobile number belongs to a single account.</p>
         </div>
       ) : (
-        groups.map((g, i) => (
+        <>
+          <FilterBar
+            basePath="/admin/duplicates"
+            values={{ q: params.q, kind: params.kind, type: params.type, status: params.status }}
+            search={{ placeholder: "Search name, username, handle or number" }}
+            selects={[
+              {
+                name: "kind",
+                label: "Shared",
+                options: [
+                  { value: "handle", label: "Social handle" },
+                  { value: "account", label: "Platform account" },
+                  { value: "mobile", label: "Mobile number" },
+                ],
+              },
+              {
+                name: "type",
+                label: "Account",
+                options: [
+                  { value: "creator", label: "Creator" },
+                  { value: "brand", label: "Brand" },
+                  { value: "agency", label: "Agency" },
+                  { value: "sales", label: "Sales" },
+                ],
+              },
+              { name: "status", label: "Status", options: Object.entries(ACCOUNT_STATUS_LABEL).map(([value, label]) => ({ value, label: String(label) })) },
+            ]}
+            right={<span className="text-xs text-muted">{shown.length === groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"}` : `${shown.length} of ${groups.length} group${groups.length === 1 ? "" : "s"}`}</span>}
+          />
+          {shown.length === 0 && <p className="text-sm text-muted" style={{ padding: 16 }}>No group matches these filters.</p>}
+          {shown.map((g, i) => (
           <section className="dup-group" key={i}>
             <div className="dup-group-head">
               <span className="dup-kind">{g.kind}</span>
@@ -141,7 +185,8 @@ export default async function AdminDuplicatesPage() {
                 ))}
             </div>
           </section>
-        ))
+          ))}
+        </>
       )}
     </div>
   );

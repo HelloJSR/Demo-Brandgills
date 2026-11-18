@@ -666,3 +666,51 @@ a.ln-course:hover { transform: translateY(-2px); border-color: var(--color-borde
 @media (prefers-reduced-motion: reduce) {
   .lr-page *, .lr-veil, .lr-win { animation: none !important; transition: none !important; }
 }
+
+/* How to Use (was Learn): quick links, Getting Started, FAQs, Contact Support */
+.htu-hero { grid-template-columns: minmax(0, 1fr); }
+.htu-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.htu-link { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); color: var(--color-text); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+.htu-link:hover { border-color: color-mix(in srgb, var(--color-gold) 55%, var(--color-border)); transform: translateY(-1px); }
+.htu-link > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.htu-link b { font-size: 14px; }
+.htu-link small { font-size: 12px; color: var(--color-muted); }
+.htu-ic { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; color: var(--color-gold); background: var(--color-gold-soft); }
+.htu-ic.lg { width: 46px; height: 46px; border-radius: 12px; }
+.htu-sec { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-surface); scroll-margin-top: 80px; }
+.htu-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.htu-head h3 { margin: 0; font-size: 17px; }
+.htu-head span { font-size: 12.5px; color: var(--color-muted); }
+.htu-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.htu-step { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--color-border); border-radius: 12px; color: var(--color-text); text-decoration: none; transition: border-color 0.15s; }
+.htu-step:hover { border-color: color-mix(in srgb, var(--color-gold) 55%, var(--color-border)); }
+.htu-step > svg:last-child { flex: none; color: var(--color-muted); }
+.htu-no { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--color-on-accent, #fff); background: var(--color-gold); }
+.htu-step-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.htu-step-t b { font-size: 13.5px; }
+.htu-step-t small { font-size: 12px; line-height: 1.45; color: var(--color-muted); }
+.htu-faqs { display: grid; gap: 8px; }
+.htu-faq { border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); }
+.htu-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; list-style: none; }
+.htu-faq summary::-webkit-details-marker { display: none; }
+.htu-faq summary svg { flex: none; color: var(--color-muted); transition: transform 0.15s; }
+.htu-faq[open] summary svg { transform: rotate(180deg); }
+.htu-faq-a { padding: 0 16px 14px; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
+.htu-muted { margin: 0; font-size: 13px; color: var(--color-muted); }
+.htu-support { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.htu-support > div { flex: 1; min-width: 220px; }
+.htu-support h3 { margin: 0; font-size: 16px; }
+.htu-support p { margin: 4px 0 0; font-size: 13px; color: var(--color-muted); }
+@media (max-width: 1000px) {
+  .htu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .htu-links, .htu-steps { grid-template-columns: minmax(0, 1fr); }
+  .htu-support .btn { width: 100%; }
+}
+
+/* A text guide (no video) in the lesson window. */
+.lp-guide { display: flex; align-items: center; gap: 14px; padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 10%, var(--color-surface)), var(--color-surface)); }
+.lp-guide-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; color: var(--color-gold); background: var(--color-gold-soft); }
+.lp-guide b { display: block; font-size: 15px; }
+.lp-guide small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--color-muted); }

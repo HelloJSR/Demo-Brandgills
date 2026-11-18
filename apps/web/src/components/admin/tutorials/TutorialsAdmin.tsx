@@ -14,7 +14,7 @@ import { TutorialPreview } from "./TutorialPreview";
 
 const TABS: [string, string, IconName][] = [
   ["lessons", "Lessons", "video"],
-  ["courses", "Courses", "grid"],
+  ["courses", "Guides", "grid"],
   ["pages", "“Watch how” pages", "link"],
   ["feedback", "Feedback", "chat"],
   ["analytics", "Analytics", "reports"],
@@ -90,7 +90,7 @@ function Inner({ initialTab, courses, lessons, feedback, analytics, settings, pa
             <Icon name="eye" size={14} /> Preview Learn page
           </button>
           {canEdit && (
-            <button type="button" className="btn btn-gold" onClick={() => setEditing({ id: null })} disabled={!courses.length} title={courses.length ? undefined : "Create a course first"}>
+            <button type="button" className="btn btn-gold" onClick={() => setEditing({ id: null })} disabled={!courses.length} title={courses.length ? undefined : "Create a guide first"}>
               <Icon name="plus" size={14} /> New lesson
             </button>
           )}

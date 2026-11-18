@@ -1,5 +1,8 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { countsForTarget, getSalesContext, isLive, salesSummary } from "@/lib/sales-portal";
+import { countsForTarget, getSalesContext, isLive, salesSummary, scopeSalesContext } from "@/lib/sales-portal";
+import { getSalesLocation } from "@/lib/admin/location";
+import { FilterBar } from "@/components/admin/AdminUi";
+import { dateRange } from "@/lib/admin/data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { SectionCard, StatusBadge } from "@/components/admin/AdminUi";
@@ -9,16 +12,23 @@ import { DataTable } from "@/components/ui/DataTable";
 import { DetailList, DetailSection } from "@/components/ui/DrawerRow";
 
 // §4.22 "Set individual or team-based sales targets and monitor achievements".
-export default async function SalesTargetsPage() {
+export default async function SalesTargetsPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; range?: string }> }) {
   const me = await requireRole("sales");
-  const ctx = await getSalesContext(me);
+  const params = await searchParams;
+  const { fromIso, toIso } = dateRange(params.from, params.to);
+  const loc = await getSalesLocation();
+  const ctx = scopeSalesContext(await getSalesContext(me), loc);
   const s = salesSummary(ctx);
-  const money = (n: number) => fmtCurrencyLocalized(n, me.country);
+  // Money in the currency of the country picked at the top (else the member's own).
+  const money = (n: number) => fmtCurrencyLocalized(n, loc?.country || me.country);
 
   // Achievement per month = own confirmed direct sales in that month (plus, for a Franchise Partner, the other sales in their area).
   const achieved = (period: string) =>
     ctx.sales.filter((x) => countsForTarget(x) && isLive(x) && x.created_at.slice(0, 7) === period.slice(0, 7)).reduce((a, b) => a + Number(b.sale_amount), 0);
-  const rows = ctx.targets.map((t) => ({ ...t, achieved: achieved(t.period) }));
+  // The custom date filter keeps the months that fall between the two days.
+  const rows = ctx.targets
+    .filter((t) => (!fromIso || t.period >= fromIso.slice(0, 7)) && (!toIso || t.period.slice(0, 7) <= toIso.slice(0, 7)))
+    .map((t) => ({ ...t, achieved: achieved(t.period) }));
   const pctOf = (r: { amount: number; achieved: number }) => (r.amount ? Math.round((r.achieved / r.amount) * 100) : 0);
   const isCurrent = (period: string) => period.slice(0, 7) === new Date().toISOString().slice(0, 7);
   const monthLabel = (period: string) => new Date(period).toLocaleDateString("en-GB", { month: "long", year: "numeric" });

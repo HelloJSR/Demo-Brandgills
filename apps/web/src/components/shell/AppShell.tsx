@@ -752,7 +752,7 @@ function AppShellInner({
                 </div>
                 <div className="profile-meta hide-mobile">
                   <div className="pname">{name}</div>
-                  <div className="prole">{roleLabel ?? ROLE_LABEL[role]}</div>
+                  <div className="prole" title={roleLabel ?? ROLE_LABEL[role]}>{roleLabel ?? ROLE_LABEL[role]}</div>
                 </div>
                 <Icon name="chevronDown" size={14} />
               </div>

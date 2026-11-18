@@ -46,6 +46,8 @@ import "./admin-skin.css";
 import "./commission-rules.css";
 import "./checkout-offers.css";
 import "./responsive.css";
+// Light theme: selected options / tabs / chips in a golden gradient (see the file).
+import "./gold-highlight.css";
 // Last: keeps every panel inside the screen at any size, zoom, phone or iOS (see the file).
 import "./ui-guard.css";
 import { OverflowCheck } from "@/components/dev/OverflowCheck";

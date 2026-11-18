@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { uiZoom } from "@/lib/ui-zoom";
+import { menuPosition, type MenuPosition } from "@/lib/menu-position";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 import type { FeatureConfig, FeatureItem, FeatureModule, FeaturePortal } from "@brandgills/shared";
 
@@ -56,7 +57,7 @@ function resultOf(item: FeatureItem, v: PlanValue, base: FeatureConfig | undefin
 /** A small themed dropdown (the browser's own <select> ignores the theme). */
 function ModeSelect({ value, choices, onChange, label }: { value: PlanMode; choices: Choice[]; onChange: (v: PlanMode) => void; label: string }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
+  const [pos, setPos] = useState<MenuPosition & { width: number }>({ top: 0, left: 0, maxHeight: 420, width: 0 });
   const btn = useRef<HTMLButtonElement>(null);
   const current = choices.find((c) => c.value === value) ?? choices[0];
   return (
@@ -69,9 +70,11 @@ function ModeSelect({ value, choices, onChange, label }: { value: PlanMode; choi
         aria-expanded={open}
         aria-label={label}
         onClick={() => {
+          // The whole list fits on screen (opens upward when there's more room above).
           const r = btn.current?.getBoundingClientRect();
           const z = uiZoom();
-          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z, width: Math.max(r.width / z, 230) });
+          const width = r ? Math.max(r.width / z, 230) : 230;
+          if (btn.current) setPos({ ...menuPosition(btn.current, { width }), width });
           setOpen((o) => !o);
         }}
       >
@@ -81,7 +84,7 @@ function ModeSelect({ value, choices, onChange, label }: { value: PlanMode; choi
       {open && (
         <>
           <div className="pa-shield" onClick={() => setOpen(false)} />
-          <div className="pa-menu" role="listbox" style={{ top: pos.top, left: pos.left, minWidth: pos.width }}>
+          <div className="pa-menu" role="listbox" style={{ top: pos.top, bottom: pos.bottom, left: pos.left, minWidth: pos.width, maxHeight: pos.maxHeight, overflowY: "auto" }}>
             {choices.map((c) => (
               <button
                 type="button"

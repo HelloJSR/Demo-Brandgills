@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { uiZoom } from "@/lib/ui-zoom";
+import { menuPosition, type MenuPosition } from "@/lib/menu-position";
 import type { AdminActionState } from "@/components/admin/ActionForm";
 
 export interface AddFunctionOption {
@@ -41,7 +42,7 @@ function Dropdown({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
+  const [pos, setPos] = useState<MenuPosition & { width: number }>({ top: 0, left: 0, maxHeight: 420, width: 0 });
   const btn = useRef<HTMLButtonElement>(null);
   const current = choices.find((c) => c.value === value);
   return (
@@ -56,9 +57,10 @@ function Dropdown({
         aria-label={label}
         disabled={disabled}
         onClick={() => {
+          // The whole list fits on screen (opens upward when there's more room above).
           const r = btn.current?.getBoundingClientRect();
           const z = uiZoom();
-          if (r) setPos({ top: r.bottom / z + 6, left: r.left / z, width: r.width / z });
+          if (r && btn.current) setPos({ ...menuPosition(btn.current, { width: Math.max(r.width / z, 300) }), width: r.width / z });
           setOpen((o) => !o);
         }}
       >
@@ -69,7 +71,7 @@ function Dropdown({
       {open && (
         <>
           <div className="pa-shield" onClick={() => setOpen(false)} />
-          <div className="pa-menu fx-add-menu" role="listbox" style={{ top: pos.top, left: pos.left, width: Math.max(pos.width, 300) }}>
+          <div className="pa-menu fx-add-menu" role="listbox" style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: Math.max(pos.width, 300), maxHeight: pos.maxHeight, overflowY: "auto" }}>
             {choices.map((c) => (
               <button
                 type="button"

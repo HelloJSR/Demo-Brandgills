@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { commissionStatusLabel, getSalesContext } from "@/lib/sales-portal";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { getSalesLocation } from "@/lib/admin/location";
 import { AdminFormPage, FormSection } from "@/components/admin/AdminFormPage";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { reportOnsiteSale } from "@/lib/actions/sales";
@@ -11,7 +13,7 @@ import { Icon } from "@/components/icons/Icon";
 // §4.22: track sales from the BrandGills On-Site Service website too.
 export default async function SalesRecordPage() {
   const me = await requireRole("sales");
-  const [ctx, settings] = await Promise.all([getSalesContext(me), getPlatformSettings()]);
+  const [ctx, settings, loc] = await Promise.all([getSalesContext(me), getPlatformSettings(), getSalesLocation()]);
   const currency = currencyForCountry(me.country);
   const pct = Number(me.sales_commission_pct ?? settings.sales.default_commission_pct);
   const recurringPct = Number(settings.sales.recurring_commission_pct) || 0;
@@ -120,12 +122,15 @@ export default async function SalesRecordPage() {
                 <tr key={r.id}>
                   <td>{r.item_label}</td>
                   <td>{fmtDate(r.created_at)}</td>
-                  <td>{fmtCurrencyLocalized(Number(r.sale_amount), me.country)}</td>
+                  <td>{fmtCurrencyLocalized(Number(r.sale_amount), loc?.country || me.country)}</td>
                   <td>{commissionStatusLabel(r.status)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <Link href="/sales/commissions?source=onsite" className="link text-sm" style={{ display: "inline-block", marginTop: 10 }}>
+            See every on-site sale, with date filters →
+          </Link>
         </FormSection>
       )}
     </AdminFormPage>

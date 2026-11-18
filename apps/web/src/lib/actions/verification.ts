@@ -7,6 +7,7 @@ import { getActor } from "@/lib/workspace";
 import { missingRequired, requirementsFor, uploadedDocs, VERIFICATION_BUCKET } from "@/lib/verification";
 import { workspaceRoleAtLeast, type VerificationAudience } from "@brandgills/shared";
 import { notifyAdmins } from "@/lib/notify";
+import { setupPending } from "@/lib/setup-pending";
 
 export type VerificationActionState = { error?: string; success?: string } | undefined;
 
@@ -70,7 +71,7 @@ export async function uploadVerificationDoc(audience: VerificationAudience, docK
   );
   if (error) {
     await bucket.remove([path]);
-    return { error: /verification_documents/.test(error.message) ? "Verification documents need migration 0052." : error.message };
+    return { error: /verification_documents/.test(error.message) ? setupPending("Verification documents need migration 0052.") : error.message };
   }
   if (existing?.file_path) await bucket.remove([existing.file_path]);
 

@@ -700,27 +700,88 @@ export function SalesTeamBoard({
       )}
 
       {showSponsor && sponsor && (
-        <div className="stx-pop-wrap" onClick={() => setShowSponsor(false)}>
-          <div className="stx-pop" role="dialog" aria-modal="true" aria-label={`${sponsor.name} contact details`} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="icon-btn stx-pop-x" aria-label="Close" onClick={() => setShowSponsor(false)}>
-              <Icon name="close" size={16} />
-            </button>
-            <div className="stx-pop-head">
-              <span className="stx-av xl lvl-0">{initials(sponsor.name) || "S"}</span>
+        <div className="stx-drawer-wrap" onClick={() => setShowSponsor(false)}>
+          {/* Same sliding panel as a team member's details; only who they are and how to reach them. */}
+          <aside className="stx-drawer" role="dialog" aria-modal="true" aria-label={`${sponsor.name} details`} onClick={(e) => e.stopPropagation()}>
+            <div className="stx-drawer-head">
+              <button type="button" className="icon-btn stx-drawer-x" aria-label="Close" onClick={() => setShowSponsor(false)}>
+                <Icon name="close" size={15} />
+              </button>
+              <Ring pct={null} size={64} stroke={4}>
+                <span className={`stx-av lg lvl-0${sponsor.photo ? " has-photo" : ""}`} style={sponsor.photo ? { backgroundImage: `url('${sponsor.photo}')` } : undefined}>
+                  {!sponsor.photo && (initials(sponsor.name) || "S")}
+                </span>
+              </Ring>
               <div>
                 <b>{sponsor.name}</b>
-                <small>Your sponsor{sponsor.code ? ` · ${sponsor.code}` : ""}</small>
+                <small>
+                  Your sponsor{sponsor.code ? ` · ${sponsor.code}` : ""}
+                  {sponsor.joinedLabel ? ` · joined ${sponsor.joinedLabel}` : ""}
+                </small>
+                <nav className="stx-crumbs" aria-label="Reporting line">
+                  <span>
+                    <button type="button" className="is-now" onClick={() => setShowSponsor(false)}>
+                      {sponsor.name}
+                    </button>
+                  </span>
+                  <span>
+                    <Icon name="chevronRight" size={11} />
+                    <button type="button" onClick={() => setShowSponsor(false)}>
+                      You
+                    </button>
+                  </span>
+                </nav>
               </div>
             </div>
-            <dl className="stx-pop-rows">
-              <dt>E-mail</dt>
-              <dd>{sponsor.email ? <a href={`mailto:${sponsor.email}`}>{sponsor.email}</a> : "—"}</dd>
-              <dt>Contact number</dt>
-              <dd>{sponsor.phone ? <a href={`tel:${sponsor.phone.replace(/[^\d+]/g, "")}`}>{sponsor.phone}</a> : "—"}</dd>
-              <dt>Location</dt>
-              <dd>{sponsor.location ?? "—"}</dd>
-            </dl>
-          </div>
+
+            <div className="stx-drawer-body">
+              <dl className="stx-facts">
+                <dt>Role</dt>
+                <dd>BBC - BrandGills Business Consultant</dd>
+                <dt>Referral code</dt>
+                <dd>{sponsor.code ?? "—"}</dd>
+                <dt>E-mail</dt>
+                <dd>{sponsor.email ? <a href={`mailto:${sponsor.email}`}>{sponsor.email}</a> : "—"}</dd>
+                <dt>Contact number</dt>
+                <dd>{sponsor.phone ? <a href={`tel:${sponsor.phone.replace(/[^\d+]/g, "")}`}>{sponsor.phone}</a> : "—"}</dd>
+                <dt>Location</dt>
+                <dd>{sponsor.location ?? "—"}</dd>
+                {sponsor.territory && (
+                  <>
+                    <dt>Area</dt>
+                    <dd>{sponsor.territory}</dd>
+                  </>
+                )}
+                {sponsor.engagement && (
+                  <>
+                    <dt>Engagement</dt>
+                    <dd>{sponsor.engagement}</dd>
+                  </>
+                )}
+                <dt>Joined</dt>
+                <dd>{sponsor.joinedLabel ?? "—"}</dd>
+              </dl>
+              <p className="stx-muted">Your sponsor is the person you report to. Reach out to them for help with leads, sales or your targets.</p>
+            </div>
+
+            <div className="stx-drawer-foot">
+              {sponsor.email && (
+                <a className="btn btn-secondary btn-sm" href={`mailto:${sponsor.email}`}>
+                  <Icon name="mail" size={13} /> E-mail
+                </a>
+              )}
+              {sponsor.phone && (
+                <a className="btn btn-secondary btn-sm" href={`tel:${sponsor.phone.replace(/[^\d+]/g, "")}`}>
+                  <Icon name="phone" size={13} /> Call
+                </a>
+              )}
+              {sponsor.phone && (
+                <a className="btn btn-gold btn-sm" href={`https://wa.me/${sponsor.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">
+                  <Icon name="chat" size={13} /> WhatsApp
+                </a>
+              )}
+            </div>
+          </aside>
         </div>
       )}
 

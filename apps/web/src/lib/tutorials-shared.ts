@@ -109,8 +109,11 @@ export function parseSettings(raw: unknown): TutorialSettings {
 
 /* ---------------- video links ---------------- */
 
-export type VideoProvider = "youtube" | "vimeo" | "loom" | "drive" | "file";
-export const PROVIDER_LABEL: Record<VideoProvider, string> = { youtube: "YouTube", vimeo: "Vimeo", loom: "Loom", drive: "Google Drive", file: "Video file" };
+/** "text": a written guide (steps only), no video. */
+export type VideoProvider = "youtube" | "vimeo" | "loom" | "drive" | "file" | "text";
+export const PROVIDER_LABEL: Record<VideoProvider, string> = { youtube: "YouTube", vimeo: "Vimeo", loom: "Loom", drive: "Google Drive", file: "Video file", text: "Text guide" };
+/** A lesson with no video link: a written, step-by-step guide. */
+export const isTextGuide = (l: { video_url?: string | null }) => !String(l.video_url ?? "").trim();
 
 /** Which service a pasted link is from, and its video id — null when it isn't a video link we can play. */
 export function parseVideoUrl(raw: string): { provider: VideoProvider; id: string } | null {

@@ -72,7 +72,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "",
       items: [
         { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
-        { id: "learn", label: "How to use", icon: "video", href: "/creator/learn" },
+        { id: "learn", label: "How to Use", icon: "video", href: "/creator/learn" },
         { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
       ],
     },
@@ -144,7 +144,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "",
       items: [
         { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
-        { id: "learn", label: "How to use", icon: "video", href: "/brand/learn" },
+        { id: "learn", label: "How to Use", icon: "video", href: "/brand/learn" },
         { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
       ],
     },
@@ -289,9 +289,10 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       section: "Account",
       items: [
         { id: "notifications", label: "Notifications", icon: "bell", href: "/sales/notifications" },
-        { id: "learn", label: "Learn", icon: "video", href: "/sales/learn" },
+        { id: "learn", label: "How to Use", icon: "video", href: "/sales/learn" },
         { id: "support", label: "Help & Support", icon: "chat", href: "/sales/support" },
-        { id: "profile", label: "Profile & Payouts", icon: "settings", href: "/sales/profile" },
+        { id: "profile", label: "My Profile", icon: "creators", href: "/sales/profile" },
+        { id: "payouts", label: "Payouts", icon: "wallet", href: "/sales/payouts" },
       ],
     },
   ],

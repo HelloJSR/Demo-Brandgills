@@ -173,8 +173,8 @@ export function LessonsTab({
           <option value="draft">Draft</option>
           <option value="scheduled">Scheduled</option>
         </select>
-        <select className="input tu-sel" value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">
-          <option value="all">All courses</option>
+        <select className="input tu-sel" value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Guide">
+          <option value="all">All guides</option>
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
               {PANEL_LABEL[c.panel]} · {c.title}
@@ -196,8 +196,8 @@ export function LessonsTab({
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => { const s = [...sel]; run(setLessonsStatus(s, "draft"), `${s.length} moved to drafts`); }}>
             Unpublish
           </button>
-          <select className="input tu-sel" value="" onChange={(e) => { const c = courses.find((x) => x.id === e.target.value); if (c) run(moveLessons([...sel], c.id), `Moved to “${c.title}”`); }} aria-label="Move to course">
-            <option value="">Move to course…</option>
+          <select className="input tu-sel" value="" onChange={(e) => { const c = courses.find((x) => x.id === e.target.value); if (c) run(moveLessons([...sel], c.id), `Moved to “${c.title}”`); }} aria-label="Move to guide">
+            <option value="">Move to guide…</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {PANEL_LABEL[c.panel]} · {c.title}
@@ -216,8 +216,8 @@ export function LessonsTab({
 
       {groups.length === 0 ? (
         <div className="card tu-empty">
-          <b>{courses.length ? "Nothing matches" : "No courses yet"}</b>
-          {courses.length ? "Try a different search or clear the filters." : "Create a course first (Courses tab), then add lessons to it."}
+          <b>{courses.length ? "Nothing matches" : "No guides yet"}</b>
+          {courses.length ? "Try a different search or clear the filters." : "Create a guide first (Guides tab), then add lessons to it."}
         </div>
       ) : (
         groups.map(({ c, ls }) => {
@@ -237,7 +237,7 @@ export function LessonsTab({
                 <div>
                   <b>{c.title}</b> {!c.visible && <span className="tu-pill draft">Hidden</span>}
                   <small>
-                    {PANEL_LABEL[c.panel]} course{c.panel === "brand" ? " · also shown to Agencies" : ""} · {ls.length} lesson{ls.length === 1 ? "" : "s"}
+                    {PANEL_LABEL[c.panel]} guide{c.panel === "brand" ? " · also shown to Agencies" : ""} · {ls.length} lesson{ls.length === 1 ? "" : "s"}
                     {!filtering && canEdit && ls.length > 1 ? " · drag rows to change the order" : ""}
                   </small>
                 </div>
@@ -247,7 +247,7 @@ export function LessonsTab({
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNew(c.id)}>
                       <Icon name="plus" size={13} /> Add lesson
                     </button>
-                    <button type="button" className="icon-btn" onClick={() => onEditCourse(c)} title="Edit course" aria-label="Edit course">
+                    <button type="button" className="icon-btn" onClick={() => onEditCourse(c)} title="Edit guide" aria-label="Edit guide">
                       <Icon name="edit" size={15} />
                     </button>
                   </>
@@ -255,7 +255,7 @@ export function LessonsTab({
               </div>
               {ls.length === 0 ? (
                 <div className="tu-empty">
-                  <b>No lessons in this course yet</b>
+                  <b>No lessons in this guide yet</b>
                   It shows on the {PANEL_LABEL[c.panel]} Learn page as soon as you publish its first lesson.
                 </div>
               ) : (

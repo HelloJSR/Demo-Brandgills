@@ -171,9 +171,10 @@ export function LessonEditor({
       const e: Record<string, string> = {};
       if (!d.title.trim()) e.title = "Give the lesson a title.";
       if (!d.audience.length) e.audience = "Choose at least one panel.";
-      if (!d.course_id) e.course_id = "Choose which course it belongs to.";
-      if (!parsed) e.video_url = "Add a video link or upload a video.";
-      if (parseTime(d.durText) < 5) e.duration = "Add the video length, e.g. 2:35.";
+      if (!d.course_id) e.course_id = "Choose which guide it belongs to.";
+      // The video is optional: without one the lesson is a text guide (its steps).
+      if (d.video_url.trim() && !parsed) e.video_url = "This link can't be played — use a YouTube, Vimeo, Loom or Google Drive link, or leave it empty for a text guide.";
+      if (parsed && parseTime(d.durText) < 5) e.duration = "Add the video length, e.g. 2:35.";
       if (!d.steps.some((s) => s[0].trim() || s[1].trim())) e.steps = "Add at least one step.";
       if (status === "scheduled" && !d.publish_at) e.publish_at = "Pick when it should go live.";
       setErrs(e);
@@ -254,9 +255,9 @@ export function LessonEditor({
             {err("title")}
           </label>
           <label className="tu-f" data-err="course_id">
-            <span>Course</span>
+            <span>Guide</span>
             <select className={`input${errs.course_id ? " input-error" : ""}`} value={d.course_id} onChange={(e) => { set({ course_id: e.target.value }); clearErr("course_id"); }}>
-              <option value="">Choose a course…</option>
+              <option value="">Choose a guide…</option>
               {okCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {PANEL_LABEL[c.panel]} · {c.title}
@@ -302,11 +303,11 @@ export function LessonEditor({
         </section>
 
         <section className="tu-sect" id="tl-video">
-          <h5>Video</h5>
+          <h5>Video <small style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>(optional)</small></h5>
           <label className="tu-f" data-err="video_url">
             <span>Video link</span>
             <input className={`input${errs.video_url || video.state === "error" ? " input-error" : ""}`} value={d.video_url} onChange={(e) => { set({ video_url: e.target.value }); clearErr("video_url"); }} onBlur={(e) => e.target.value !== (lesson?.video_url ?? "") && readVideo(e.target.value)} placeholder="Paste a YouTube, Vimeo, Loom or Google Drive link" />
-            {errs.video_url ? err("video_url") : video.state === "error" ? <span className="tu-err">{video.msg}</span> : <small>Use a public or unlisted video. We read the title, thumbnail and (on Vimeo and Loom) the length.</small>}
+            {errs.video_url ? err("video_url") : video.state === "error" ? <span className="tu-err">{video.msg}</span> : <small>Optional — leave it empty to publish a text guide (the steps below). Use a public or unlisted video; we read the title, thumbnail and (on Vimeo and Loom) the length.</small>}
           </label>
           {video.state === "loading" && (
             <div className="tu-vprev">
@@ -332,7 +333,7 @@ export function LessonEditor({
           )}
           <div className="tu-two">
             <label className="tu-f" data-err="duration">
-              <span>Length</span>
+              <span>Length {!parsed && <small style={{ fontWeight: 400 }}>(only with a video)</small>}</span>
               <input className={`input${errs.duration ? " input-error" : ""}`} value={d.durText} onChange={(e) => { set({ durText: e.target.value }); clearErr("duration"); }} placeholder="m:ss, e.g. 2:35" inputMode="numeric" />
               {err("duration")}
             </label>
