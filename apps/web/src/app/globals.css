@@ -12786,3 +12786,19 @@ textarea.is-invalid,
 /* Media kit PDF: BrandGills logo and company in the footer. */
 .pdfkit-brand-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .pdfkit-brand-foot img { display: block; height: 18px; width: auto; }
+
+/* Creator discovery: the Country → State → City picker sits in the filter grid like the other dropdowns. */
+.filter-field .loc-filter {
+  width: 100%;
+  min-width: 0;
+}
+.filter-field .loc-filter .custom-select-trigger,
+.filter-field .loc-filter .custom-select-trigger span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text);
+}
+/* Searchable dropdowns never run past the screen edge. */
+.custom-select-popover.cs-searchable {
+  max-width: calc(100vw - 32px);
+}

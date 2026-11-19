@@ -15,7 +15,7 @@ export const ALL_LOCATIONS: LocationValue = { country: "", state: "", city: "" }
 
 /** Short label for the trigger and filter chips. */
 export function locationLabel(v: LocationValue): string {
-  if (!v.country) return "All locations";
+  if (!v.country) return "All Locations";
   if (v.city) return `${v.city}, ${v.state}`;
   if (v.state) return `${v.state}, ${countryName(v.country)}`;
   return countryName(v.country);
@@ -177,7 +177,7 @@ export function CountryStateFilter({ regions, value, onChange, hideCounts }: { r
     const hits = q ? searchHits(Object.keys(REGIONS)) : [];
     body = (
       <>
-        {!q && row("all", "All locations", null, { country: "", state: "", city: "" })}
+        {!q && row("all", "All Locations", null, { country: "", state: "", city: "" })}
         {q && countries.length > 0 && heading("Countries")}
         {countries.map((c) =>
           row(c.value, c.label, c.count, { country: c.value, state: "", city: "" }, hasStates(c.value) ? () => go({ country: c.value, state: "" }) : undefined),

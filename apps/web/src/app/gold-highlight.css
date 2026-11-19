@@ -133,3 +133,15 @@ html:root[data-theme="light"] :is(
 ):not(#app.shell-admin *) {
   color: #8d6416;
 }
+
+/* Light theme: the chosen option in a dropdown list is golden too (the button skin
+   would otherwise paint it charcoal). The Admin panel keeps its own skin. */
+html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.selected, .loc-filter-option.selected):not(#app.shell-admin *) {
+  background: linear-gradient(135deg, #ffd978 0%, #f5bb27 52%, #d9a21b 100%) !important;
+  border-color: #d9a21b !important;
+  color: #1c1608 !important;
+  box-shadow: none !important;
+}
+html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.selected, .loc-filter-option.selected):not(#app.shell-admin *) :is(svg, em, span) {
+  color: #1c1608 !important;
+}

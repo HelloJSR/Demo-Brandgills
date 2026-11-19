@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Icon } from "@/components/icons/Icon";
+import { ALL_LOCATIONS, CountryStateFilter, type LocationValue } from "@/components/ui/CountryStateFilter";
+import type { Region } from "@/lib/geo-regions";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 
 export type DiscoverySortBy = "relevance" | "followers_desc" | "engagement_desc" | "rating_desc" | "price_asc";
@@ -10,7 +12,7 @@ export type DiscoverySortBy = "relevance" | "followers_desc" | "engagement_desc"
 export interface DiscoveryFilters {
   category: string;
   platform: string;
-  location: string;
+  location: LocationValue;
   language: string;
   nationality: string;
   minFollowers: number;
@@ -26,7 +28,7 @@ export interface DiscoveryFilters {
 export const DEFAULT_FILTERS: DiscoveryFilters = {
   category: "",
   platform: "",
-  location: "",
+  location: ALL_LOCATIONS,
   language: "",
   nationality: "",
   minFollowers: 0,
@@ -90,7 +92,7 @@ export function countActiveFilters(filters: DiscoveryFilters): number {
   let n = 0;
   if (filters.category) n++;
   if (filters.platform) n++;
-  if (filters.location) n++;
+  if (filters.location.country) n++;
   if (filters.language) n++;
   if (filters.nationality) n++;
   if (filters.minFollowers > 0 || filters.maxFollowers !== Infinity) n++;
@@ -122,7 +124,7 @@ export function DiscoveryFilterBar({
   onQuickToggle,
   categoryOptions,
   platformOptions,
-  locationOptions,
+  regions,
   languageOptions,
   nationalityOptions = [],
   country,
@@ -138,7 +140,8 @@ export function DiscoveryFilterBar({
   onQuickToggle: (patch: Partial<DiscoveryFilters>) => void;
   categoryOptions: string[];
   platformOptions: string[];
-  locationOptions: string[];
+  /** Parsed creator locations: the location picker shows how many creators are in each place. */
+  regions: Region[];
   languageOptions: string[];
   /** Nationalities found among the creators: ISO code and country name. */
   nationalityOptions?: { value: string; label: string }[];
@@ -177,13 +180,7 @@ export function DiscoveryFilterBar({
           />
         </FilterField>
         <FilterField label="Location">
-          <CustomSelect
-            ariaLabel="Location"
-            icon="globe"
-            value={draft.location}
-            onChange={(v) => set("location", v)}
-            options={[{ label: "All Locations", value: "" }, ...locationOptions.map((l) => ({ label: l, value: l }))]}
-          />
+          <CountryStateFilter regions={regions} value={draft.location} onChange={(v) => set("location", v)} />
         </FilterField>
         <FilterField label="Language">
           <CustomSelect

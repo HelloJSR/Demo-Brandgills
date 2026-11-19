@@ -14,7 +14,19 @@ import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getRecommendations, MATCH_TIER_LABEL, type BrandPrefs, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
 import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
-import { countryName } from "@/lib/geo-regions";
+import { countryName, parseLocation } from "@/lib/geo-regions";
+import { COUNTRY_OPTIONS } from "@/lib/currency";
+import { CAMPAIGN_LANGUAGES } from "@brandgills/shared";
+
+/** Platforms a creator can connect (social_accounts.platform). */
+const CREATOR_PLATFORMS = ["Instagram", "YouTube", "TikTok", "Facebook", "Snapchat", "X", "LinkedIn", "Pinterest"];
+
+/** The base list plus extra values not already in it (case-insensitive), A to Z. */
+function mergeSorted(base: readonly string[], extra: string[]): string[] {
+  const seen = new Set(base.map((x) => x.toLowerCase()));
+  const more = new Set(extra.map((x) => x.trim()).filter((x) => x && !seen.has(x.toLowerCase())));
+  return [...base, ...more].sort((a, b) => a.localeCompare(b));
+}
 
 type ViewMode = "grid" | "list" | "compact";
 type DiscoveryTab = "all" | "recommended" | "trending" | "saved" | "recent";
@@ -150,8 +162,11 @@ export function CreatorDiscoveryGrid({
   initialRecent = [],
   trending = {},
   prefs = null,
+  niches = [],
 }: {
   creators: DiscoveryCreator[];
+  /** Admin's niche list (Admin → Niches) for the Category filter. */
+  niches?: string[];
   country: string | null;
   initialShortlist?: string[];
   initialRecent?: string[];
@@ -206,20 +221,20 @@ export function CreatorDiscoveryGrid({
     setAppliedFilters((a) => ({ ...a, ...patch }));
   }
 
-  const categoryOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.categories))).sort(), [creators]);
-  const platformOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.platforms))).sort(), [creators]);
-  const locationOptions = useMemo(
-    () => Array.from(new Set(creators.map((c) => c.location).filter(Boolean))).sort() as string[],
-    [creators],
-  );
-  const languageOptions = useMemo(() => Array.from(new Set(creators.flatMap((c) => c.languages))).sort(), [creators]);
-  const nationalityOptions = useMemo(
-    () =>
-      Array.from(new Set(creators.map((c) => c.nationality).filter((n): n is string => !!n)))
-        .map((code) => ({ value: code, label: countryName(code) || code }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [creators],
-  );
+  // Every filter lists the full set (admin niches, all platforms, languages, countries),
+  // plus anything creators typed that isn't in those lists.
+  const categoryOptions = useMemo(() => mergeSorted(niches, creators.flatMap((c) => c.categories)), [creators, niches]);
+  const platformOptions = useMemo(() => mergeSorted(CREATOR_PLATFORMS, creators.flatMap((c) => c.platforms)), [creators]);
+  const languageOptions = useMemo(() => mergeSorted(CAMPAIGN_LANGUAGES, creators.flatMap((c) => c.languages)), [creators]);
+  const regionById = useMemo(() => new Map(creators.map((c) => [c.id, parseLocation(c.location)])), [creators]);
+  const regions = useMemo(() => Array.from(regionById.values()), [regionById]);
+  const nationalityOptions = useMemo(() => {
+    const known = new Set(COUNTRY_OPTIONS.map((c) => c.code));
+    const extra = Array.from(new Set(creators.map((c) => c.nationality).filter((n): n is string => !!n && !known.has(n))));
+    return [...COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label })), ...extra.map((code) => ({ value: code, label: countryName(code) || code }))].sort((a, b) =>
+      a.label.localeCompare(b.label),
+    );
+  }, [creators]);
   const verifiedCount = useMemo(() => creators.filter((c) => c.verified).length, [creators]);
 
   // Recommendations are a separate curated rail — not affected by the
@@ -248,7 +263,13 @@ export function CreatorDiscoveryGrid({
   const filtered = creators.filter((c) => {
     if (appliedFilters.category && !c.categories.includes(appliedFilters.category)) return false;
     if (appliedFilters.platform && !c.platforms.includes(appliedFilters.platform)) return false;
-    if (appliedFilters.location && c.location !== appliedFilters.location) return false;
+    const loc = appliedFilters.location;
+    if (loc.country) {
+      const r = regionById.get(c.id);
+      if (!r || r.country !== loc.country) return false;
+      if (loc.state && r.state !== loc.state) return false;
+      if (loc.city && r.city !== loc.city) return false;
+    }
     if (appliedFilters.language && !c.languages.includes(appliedFilters.language)) return false;
     if (appliedFilters.nationality && c.nationality !== appliedFilters.nationality) return false;
     if (c.followers < appliedFilters.minFollowers) return false;
@@ -522,7 +543,7 @@ export function CreatorDiscoveryGrid({
           onQuickToggle={quickToggle}
           categoryOptions={categoryOptions}
           platformOptions={platformOptions}
-          locationOptions={locationOptions}
+          regions={regions}
           languageOptions={languageOptions}
           nationalityOptions={nationalityOptions}
           country={country}
