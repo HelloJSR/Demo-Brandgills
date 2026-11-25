@@ -54,7 +54,7 @@ async function LearnView({ profile, courseId }: { profile: Profile; courseId: st
         </section>
         <HowToUseLinks base={base} />
         <div id="htu-videos">
-          <EmptyState icon="video" title="Video tutorials are on their way" desc="Short how-to videos for this portal will show up here soon. Start with the steps below." />
+          <EmptyState icon="video" title="Video guides are on their way" desc="Short how-to videos for this portal will show up here soon. Start with the steps below." />
         </div>
         <HowToUseSections base={base} panel={panel} faqs={faqs} />
       </div>

@@ -38,7 +38,7 @@ const STEPS: Record<HowToUsePanel, { title: string; text: string; path: string; 
 /** The four quick links under the header. */
 export function HowToUseLinks({ base }: { base: string }) {
   const links: { href: string; label: string; text: string; icon: IconName }[] = [
-    { href: "#htu-videos", label: "Video Tutorials", text: "Short videos, step by step", icon: "video" },
+    { href: "#htu-videos", label: "Video Guides", text: "Short videos, step by step", icon: "video" },
     { href: "#htu-start", label: "Getting Started", text: "Your first steps here", icon: "flag" },
     { href: "#htu-faq", label: "FAQs", text: "Answers to common questions", icon: "info" },
     { href: `${base}/support`, label: "Contact Support", text: "Talk to the BrandGills team", icon: "chat" },
