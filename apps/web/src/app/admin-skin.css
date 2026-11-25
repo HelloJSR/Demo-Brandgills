@@ -689,6 +689,41 @@
   background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
+/* Light theme: the membership plan card in the menu is charcoal like the current menu item, not yellow. */
+html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .menu-plan.on) {
+  border-color: transparent !important;
+  background: var(--brand-btn-bg) !important;
+  box-shadow: var(--brand-nav-shadow) !important;
+  color: #ffffff !important;
+}
+html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .menu-plan.on) :is(b, strong, span, em, p) {
+  color: #ffffff !important;
+}
+html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .menu-plan.on) small {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .menu-plan.on) svg {
+  color: #d9a856 !important;
+}
+/* Sub-menu pages (WiFi Marketing, Loyalty, Google Reviews …): the current one gets the same pill. */
+#app:not(.shell-admin) .sidebar .nav-subitem.active {
+  border: 1px solid var(--brand-btn-border);
+  background: var(--brand-btn-bg);
+  color: var(--brand-btn-fg);
+  font-weight: 600;
+  box-shadow: var(--brand-nav-shadow);
+}
+#app:not(.shell-admin) .sidebar .nav-subitem.active :is(.label, .nav-ic) {
+  color: var(--brand-btn-fg);
+  opacity: 1;
+}
+#app:not(.shell-admin) .sidebar .nav-subitem.active .nav-ic {
+  color: var(--brand-btn-ic);
+}
+#app:not(.shell-admin) .sidebar .nav-subitem {
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
 
 /* Admin light theme: gold is charcoal there, so the marks painted with it carry white text. */
 :root[data-theme="light"] #app.shell-admin :is(.tv-crown, .tv-variant.win .tv-vl, .tv-step.next .n, .mp-badge, .ag-av, .chat-focus-mark, .cd-fit-pill.ok, .cd-step-dot) {
@@ -876,6 +911,6 @@
 /* Light theme menu: the selected item (and, in Admin, the hovered one) keeps the charcoal
    gradient and white name, with its icon in the brand gold. Admin sub-menu items too. */
 :root[data-theme="light"] #app.shell-admin .sidebar :is(.nav-item.active, .nav-item:hover, .nav-subitem.active) :is(.nav-ic-tile, .nav-ic),
-:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item.active :is(.nav-ic-tile, .nav-ic) {
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar :is(.nav-item.active, .nav-subitem.active) :is(.nav-ic-tile, .nav-ic) {
   color: #d9a856 !important;
 }

@@ -12,8 +12,8 @@ import { verifiedBrandIds } from "@/lib/verification";
 import { brandNeedsMembership } from "@/lib/brand-membership";
 import { orgLabel } from "@/lib/portal";
 
-export default async function BrandCampaignsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const { view } = await searchParams;
+export default async function BrandCampaignsPage({ searchParams }: { searchParams: Promise<{ view?: string; deleted?: string }> }) {
+  const { view, deleted } = await searchParams;
   const showArchived = view === "archived";
   const profile = await getCurrentProfile();
   const supabase = await createClient();
@@ -32,6 +32,19 @@ export default async function BrandCampaignsPage({ searchParams }: { searchParam
 
   return (
     <div>
+      {deleted && (
+        <div className="vg-banner vg-banner-info" style={{ marginBottom: 16 }}>
+          <span className="vg-banner-icon">
+            <Icon name="checkCircle" size={22} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="vg-banner-top">
+              <b>Campaign deleted</b>
+            </div>
+            <p>Any secured budget it still had is back in your wallet.</p>
+          </div>
+        </div>
+      )}
       {needsPlan && (
         <div className="vg-banner vg-banner-info" style={{ marginBottom: 16 }}>
           <span className="vg-banner-icon">

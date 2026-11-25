@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ADMIN_CURRENCY_CODE, fmtAdmin, fromAdmin, toAdmin } from "@/lib/format";
-import { reorderPackages, saveCreditPackage, setPackageActive } from "@/app/admin/pricing/actions";
+import { deletePackage, reorderPackages, saveCreditPackage, setPackageActive } from "@/app/admin/pricing/actions";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { PACKAGE_AUDIENCES, TAG_OPTIONS, audienceLabel, type PackageRow } from "@/app/admin/pricing/fields";
 import type { PricingInsights } from "@/lib/admin/pricing-data";
 
@@ -119,6 +120,7 @@ function PackCard({
   busy,
   onToggle,
   onEdit,
+  onDelete,
   onDragStart,
   onDrop,
 }: {
@@ -130,6 +132,7 @@ function PackCard({
   busy: boolean;
   onToggle: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   onDragStart: () => void;
   onDrop: () => void;
 }) {
@@ -183,9 +186,14 @@ function PackCard({
 
       <footer>
         <span className="pp-meta">{p.active ? <><Icon name="eye" size={12} /> Visible to users</> : <><Icon name="lock" size={12} /> Hidden</>}</span>
-        <button type="button" className="pp-btn" onClick={onEdit}>
-          <Icon name="edit" size={13} /> Edit
-        </button>
+        <span style={{ display: "flex", gap: 6 }}>
+          <button type="button" className="pp-btn" onClick={onDelete} disabled={busy} aria-label={`Delete ${p.label}`} title="Delete">
+            <Icon name="trash" size={13} />
+          </button>
+          <button type="button" className="pp-btn" onClick={onEdit}>
+            <Icon name="edit" size={13} /> Edit
+          </button>
+        </span>
       </footer>
     </article>
   );
@@ -212,6 +220,7 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
   const [toast, setToast] = useState<{ text: string; bad?: boolean; undo?: () => void } | null>(null);
   const timer = useRef<number | null>(null);
   const [busy, startBusy] = useTransition();
+  const [confirm, confirmEl] = useConfirm();
   const [deal, setDeal] = useState(1000);
   const [creatorPct, setCreatorPct] = useState(fees.creatorPct);
   const [brandPct, setBrandPct] = useState(fees.brandPct);
@@ -224,6 +233,17 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
 
   const base = packs[0];
   const best = insights.best;
+
+  async function remove(p: PackageRow) {
+    if (!(await confirm({ title: `Delete ${p.label}?`, message: "It disappears from Wallet → Buy Credits for good. Past purchases keep their own record. To take it off sale for a while, use the switch to hide it instead.", confirmLabel: "Delete package", tone: "danger", icon: "trash" }))) return;
+    startBusy(async () => {
+      const res = await deletePackage(p.id);
+      if (res?.error) return flash(res.error, { bad: true });
+      setPacks((list) => list.filter((x) => x.id !== p.id));
+      flash(`${p.label} deleted.`);
+      router.refresh();
+    });
+  }
 
   function toggle(p: PackageRow) {
     const prev = packs;
@@ -372,7 +392,7 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
           ) : (
             <div className="pp-packs">
               {packs.map((p, i) => (
-                <PackCard key={p.id} p={p} index={i} base={base} sales={insights.perPackage[p.id]} dragging={dragId === p.id} busy={busy} onToggle={() => toggle(p)} onEdit={() => openEdit(p)} onDragStart={() => setDragId(p.id)} onDrop={() => drop(p.id)} />
+                <PackCard key={p.id} p={p} index={i} base={base} sales={insights.perPackage[p.id]} dragging={dragId === p.id} busy={busy} onToggle={() => toggle(p)} onEdit={() => openEdit(p)} onDelete={() => void remove(p)} onDragStart={() => setDragId(p.id)} onDrop={() => drop(p.id)} />
               ))}
             </div>
           )}
@@ -596,6 +616,7 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
           )}
         </div>
       )}
+      {confirmEl}
     </div>
   );
 }

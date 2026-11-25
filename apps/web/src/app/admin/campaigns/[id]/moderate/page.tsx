@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/admin/AdminUi";
 import { humanize, isUuid } from "@/lib/admin/data";
 import { CAMPAIGN_STATUS_TONE } from "@/lib/admin/status";
 import { fmtAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
-import { setCampaignStatus } from "../../actions";
+import { adminDeleteCampaign, setCampaignStatus } from "../../actions";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 
 export default async function ModerateCampaignPage({ params }: { params: Promise<{ id: string }> }) {
@@ -46,6 +46,7 @@ export default async function ModerateCampaignPage({ params }: { params: Promise
                 Choose…
               </option>
               <option value="published">Re-publish</option>
+              <option value="paused">Pause (hide from creators)</option>
               <option value="draft">Unpublish (back to draft)</option>
               <option value="cancelled">Cancel campaign</option>
               <option value="archived">Archive</option>
@@ -62,6 +63,20 @@ export default async function ModerateCampaignPage({ params }: { params: Promise
           <div className="field" style={{ maxWidth: 280 }}>
             <label htmlFor="refund_amount">Refund to brand wallet ({ADMIN_CURRENCY_CODE})</label>
             <input id="refund_amount" name="refund_amount" type="number" min="0" step="0.01" placeholder="0" />
+          </div>
+        </FormSection>
+      </ActionForm>
+      <div style={{ height: 16 }} />
+      <ActionForm
+        action={adminDeleteCampaign.bind(null, id)}
+        submitLabel="Delete campaign"
+        submitClassName="btn btn-secondary"
+        confirmMessage="Delete this campaign for good? Its applications are removed and any unused secured budget goes back to the brand's wallet. The brand is notified."
+      >
+        <FormSection title="Delete campaign" hint="Only for a campaign with no collaborations. Otherwise cancel or archive it above.">
+          <div className="field">
+            <label htmlFor="del_reason">Reason (sent to the brand)</label>
+            <AiTextarea id="del_reason" name="reason" rows={3} placeholder="e.g. Duplicate brief posted by mistake." />
           </div>
         </FormSection>
       </ActionForm>

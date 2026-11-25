@@ -16,6 +16,8 @@ import type { MembershipPlan } from "@brandgills/shared";
 import { AUDIENCE_LABEL } from "./fields";
 import { isTrialPlanName } from "@/lib/trial";
 import { getAdminMoney } from "@/lib/admin/money";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { deleteMembershipPlan, setPlanState } from "./actions";
 
 type Search = { from?: string; to?: string; range?: string };
 
@@ -92,7 +94,7 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                   <h4>{p.name}</h4>
                   <p>{AUDIENCE_LABEL[p.audience]}</p>
                 </div>
-                <StatusBadge tone={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Inactive"}</StatusBadge>
+                <StatusBadge tone={p.active ? "success" : p.draft ? "warning" : "neutral"}>{p.active ? "Live" : p.draft ? "Draft" : "Hidden"}</StatusBadge>
               </div>
               <div className="adm-price">
                 {fmtAdmin(Number(p.price_inr))} <small>/ {p.duration_days} days</small>
@@ -115,16 +117,36 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                   <b>{Object.keys(parsePlanAccess(p.access)).length || "None"}</b>
                 </div>
               </div>
-              <div className="adm-summary-foot">
-                <span className="text-xs text-muted">{membersByPlan[p.name] ?? 0} active members</span>
-                <span style={{ display: "flex", gap: 6 }}>
+              <div className="adm-plan-foot">
+                <span className="text-xs text-muted">
+                  {(membersByPlan[p.name] ?? 0).toLocaleString("en-US")} active member{(membersByPlan[p.name] ?? 0) === 1 ? "" : "s"}
+                  {(membersByPlan[p.name] ?? 0) > 0 ? " · hide it instead of deleting" : " · safe to delete"}
+                </span>
+                <div className="adm-plan-acts">
+                  {p.active ? (
+                    <ActionForm action={setPlanState.bind(null, p.id, "hidden")} submitLabel="Hide" submitClassName="btn btn-secondary btn-sm" confirmMessage={`Hide "${p.name}"? Nobody new can buy it; current members keep it until it expires.`} inline />
+                  ) : (
+                    <ActionForm action={setPlanState.bind(null, p.id, "live")} submitLabel={p.draft ? "Publish" : "Show"} submitClassName="btn btn-secondary btn-sm" inline />
+                  )}
+                  {p.draft ? (
+                    <ActionForm action={setPlanState.bind(null, p.id, "hidden")} submitLabel="Out of draft" submitClassName="btn btn-secondary btn-sm" inline />
+                  ) : (
+                    <ActionForm action={setPlanState.bind(null, p.id, "draft")} submitLabel="Move to draft" submitClassName="btn btn-secondary btn-sm" confirmMessage={`Move "${p.name}" to drafts? It is hidden from users until you publish it.`} inline />
+                  )}
+                  {(membersByPlan[p.name] ?? 0) > 0 ? (
+                    <button type="button" className="btn btn-secondary btn-sm" disabled title={`${membersByPlan[p.name]} member(s) are on this plan right now. Hide it instead: they keep it until it expires and nobody new can buy it.`}>
+                      <Icon name="lock" size={12} /> Delete
+                    </button>
+                  ) : (
+                    <ActionForm action={deleteMembershipPlan.bind(null, p.id)} submitLabel="Delete" submitClassName="btn btn-secondary btn-sm adm-del" confirmMessage={`Delete "${p.name}" for good? Past purchases keep their plan name in the reports.`} inline />
+                  )}
                   <Link href={`/admin/memberships/${p.id}/access`} className="btn btn-secondary btn-sm">
                     <Icon name="lock" size={13} /> Access
                   </Link>
-                  <Link href={`/admin/memberships/${p.id}`} className="btn btn-secondary btn-sm">
+                  <Link href={`/admin/memberships/${p.id}`} className="btn btn-secondary btn-sm adm-span2">
                     <Icon name="edit" size={13} /> Edit
                   </Link>
-                </span>
+                </div>
               </div>
             </div>
           ))}

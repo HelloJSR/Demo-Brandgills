@@ -201,3 +201,14 @@ export async function notifyAnnouncement(id: string, _prev: AdminActionState, _f
   revalidatePath("/admin/announcements");
   return { success: `Sent to ${sent} users.` };
 }
+
+export async function deleteAnnouncement(id: string, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+  const { data: gone, error } = await supabase.from("announcements").delete().eq("id", id).select("id, title");
+  if (error) return { error: error.message };
+  if (!gone?.length) return { error: "Announcement not found." };
+  await logAdminAction(admin.id, "announcement.delete", { entityType: "announcement", entityId: id, metadata: { title: gone[0].title } });
+  revalidateAll();
+  return { success: "Announcement deleted." };
+}

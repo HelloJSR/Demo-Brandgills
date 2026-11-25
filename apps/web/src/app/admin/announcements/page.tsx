@@ -11,7 +11,7 @@ import { announcementStatus, type AnnouncementStatus } from "@/lib/announcements
 import { ROLE_LABEL } from "@/lib/nav-config";
 import { fmtDateTime, nowMs } from "@/lib/format";
 import type { Announcement } from "@brandgills/shared";
-import { notifyAnnouncement, setAnnouncementActive } from "./actions";
+import { deleteAnnouncement, notifyAnnouncement, setAnnouncementActive } from "./actions";
 
 type Search = { status?: string };
 
@@ -115,6 +115,13 @@ export default async function AdminAnnouncementsPage({ searchParams }: { searchP
                         inline
                       />
                     )}
+                    <ActionForm
+                      action={deleteAnnouncement.bind(null, a.id)}
+                      submitLabel="Delete"
+                      submitClassName="btn btn-ghost btn-sm"
+                      confirmMessage="Delete this announcement for good? Notifications already sent stay in people's inboxes."
+                      inline
+                    />
                   </div>
                 </>
               }

@@ -41,6 +41,7 @@ const WALLET_KIND: Record<string, { kind: BillingKind; title: string }> = {
   escrow_deposit: { kind: "wallet", title: "Wallet top-up" },
   escrow_hold: { kind: "escrow", title: "Funds secured" },
   campaign_escrow_lock: { kind: "escrow", title: "Campaign funds secured" },
+  campaign_escrow_refund: { kind: "refund", title: "Unused campaign funds returned" },
   brand_platform_fee: { kind: "escrow", title: "Platform fee" },
   brand_fee_refund: { kind: "refund", title: "Platform fee refund" },
   brand_fee_hold: { kind: "escrow", title: "Platform fee secured" },

@@ -82,3 +82,15 @@ export async function reorderPackages(ids: string[]): Promise<AdminActionState> 
   revalidateWallets();
   return { success: "Order updated." };
 }
+
+/** Deletes a credit package for good (past purchases keep their own record). */
+export async function deletePackage(packageId: string): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+  const { data: gone, error } = await supabase.from("credit_packages").delete().eq("id", String(packageId)).select("id, label");
+  if (error) return { error: error.message };
+  if (!gone?.length) return { error: "Package not found." };
+  await logAdminAction(admin.id, "credit_package.delete", { entityType: "credit_package", entityId: String(packageId), metadata: { label: gone[0].label } });
+  revalidateWallets();
+  return { success: "Package deleted." };
+}

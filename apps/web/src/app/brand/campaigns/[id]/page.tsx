@@ -20,6 +20,7 @@ const STATUS_TONE: Record<string, string> = {
   draft: "neutral",
   published: "info",
   applications_open: "success",
+  paused: "neutral",
   creator_selection: "warning",
   negotiation: "warning",
   agreement_pending: "warning",
@@ -75,7 +76,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
           </>
         }
       />
-      <CampaignManageActions campaignId={c.id} archived={!!c.archived_at} canArchive={["draft", "completed", "cancelled"].includes(c.status)} />
+      <CampaignManageActions campaignId={c.id} status={c.status} archived={!!c.archived_at} canArchive={["draft", "completed", "cancelled"].includes(c.status)} />
 
       <div
         className={`campaign-detail-cover mb-16${c.cover_url ? " banner-fit" : " cbc-cover-empty"}`}

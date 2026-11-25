@@ -47,6 +47,7 @@ const WALLET_TYPES = [
   "escrow_refund",
   // Secured with a paid campaign (budget + brand fee), the brand fee held with a deal, paid over or returned.
   "campaign_escrow_lock",
+  "campaign_escrow_refund",
   "brand_fee_hold",
   "brand_platform_fee",
   "brand_fee_hold_refund",

@@ -57,6 +57,8 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
     ? await supabase.from("membership_plans").update(row).eq("id", planId).select("id").single()
     : await supabase.from("membership_plans").insert(row).select("id").single();
   if (result.error) return { error: result.error.message };
+  // Turning a plan on from the form also takes it out of drafts (column from migration 0093; ignored before it).
+  if (active) await supabase.from("membership_plans").update({ draft: false }).eq("id", result.data.id);
 
   await logAdminAction(admin.id, planId ? "membership_plan.update" : "membership_plan.create", { entityType: "membership_plan", entityId: planId ?? name, metadata: row });
   revalidatePath("/admin/memberships");
@@ -117,4 +119,41 @@ export async function savePlanAccess(planId: string, _prev: AdminActionState, fo
   revalidatePath("/brand", "layout");
   const n = Object.keys(access).length + Object.keys(limits).length;
   return { success: n ? `Saved — ${n} custom setting${n === 1 ? "" : "s"} are live for this plan's members.` : "Saved — this plan now follows the default access everywhere." };
+}
+
+// Quick state from the plan card: live (shown to users), hidden, or draft
+// (still being prepared; also hidden). Draft needs migration 0093.
+export async function setPlanState(planId: string, state: "live" | "hidden" | "draft"): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+  const row = state === "live" ? { active: true, draft: false } : state === "hidden" ? { active: false, draft: false } : { active: false, draft: true };
+  let { error } = await supabase.from("membership_plans").update(row).eq("id", planId);
+  if (error && /draft/.test(error.message)) {
+    if (state === "draft") return { error: "Drafts need migration 0093_pause_and_draft.sql. Run it in Supabase, then try again." };
+    ({ error } = await supabase.from("membership_plans").update({ active: row.active }).eq("id", planId));
+  }
+  if (error) return { error: error.message };
+  await logAdminAction(admin.id, `membership_plan.${state}`, { entityType: "membership_plan", entityId: planId });
+  revalidatePath("/admin/memberships");
+  revalidatePath("/brand/wallet");
+  revalidatePath("/creator/wallet");
+  return { success: state === "live" ? "Plan is live: users can see and buy it." : state === "hidden" ? "Plan hidden from users. Current members keep it until it expires." : "Plan moved to drafts." };
+}
+
+// Deletes a plan nobody is on right now. Past purchases keep their plan name
+// (membership_subscriptions.plan_id goes empty), so reports stay correct.
+export async function deleteMembershipPlan(planId: string): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const db = createAdminClient();
+  const { data: plan } = await db.from("membership_plans").select("id, name").eq("id", planId).maybeSingle();
+  if (!plan) return { error: "Plan not found." };
+  const { count } = await db.from("profiles").select("id", { count: "exact", head: true }).eq("membership_plan", plan.name).gt("membership_expires_at", new Date().toISOString());
+  if (count) return { error: `${count} member${count === 1 ? " is" : "s are"} on this plan right now, so it can't be deleted. Hide it instead: they keep it until it expires and nobody new can buy it.` };
+  const { error } = await db.from("membership_plans").delete().eq("id", planId);
+  if (error) return { error: error.message };
+  await logAdminAction(admin.id, "membership_plan.delete", { entityType: "membership_plan", entityId: planId, metadata: { name: plan.name } });
+  revalidatePath("/admin/memberships");
+  revalidatePath("/brand/wallet");
+  revalidatePath("/creator/wallet");
+  return { success: `"${plan.name}" deleted.` };
 }

@@ -147,7 +147,7 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
 
         <div>
           <SectionCard title="Moderation">
-            <p className="text-xs text-muted mb-12">Re-publish, unpublish, cancel or archive — with an optional refund. The brand is notified.</p>
+            <p className="text-xs text-muted mb-12">Re-publish, pause, unpublish, cancel, archive or delete — with an optional refund. The brand is notified.</p>
             <Link href={`/admin/campaigns/${id}/moderate`} className="adm-manage-link">
               <span className="adm-manage-icon">
                 <Icon name="flag" size={14} />

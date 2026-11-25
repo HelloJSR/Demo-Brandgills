@@ -780,18 +780,22 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
       .select("type, amount, platform_fee")
       .eq("campaign_id", collab.campaign_id)
       .eq("profile_id", profile.id)
-      .in("type", ["campaign_escrow_lock", "campaign_escrow_release", "campaign_escrow_release_undo", "campaign_fee_release", "campaign_fee_release_undo"]);
+      .in("type", ["campaign_escrow_lock", "campaign_escrow_release", "campaign_escrow_release_undo", "campaign_fee_release", "campaign_fee_release_undo", "campaign_escrow_refund"]);
     const list = (rows ?? []) as { type: string; amount: number; platform_fee: number | null }[];
     const sumOf = (type: string) => list.filter((r) => r.type === type).reduce((s, r) => s + Number(r.amount), 0);
     const locks = list.filter((r) => r.type === "campaign_escrow_lock");
     if (locks.length) {
       const lockedFee = locks.reduce((s, r) => s + Number(r.platform_fee ?? 0), 0);
       const lockedBudget = sumOf("campaign_escrow_lock") - lockedFee;
-      const budgetLeft = lockedBudget - sumOf("campaign_escrow_release") + sumOf("campaign_escrow_release_undo");
+      // Money already returned to the wallet (campaign closed) can't fund anything any more.
+      const feeRemaining = lockedFee - sumOf("campaign_fee_release") + sumOf("campaign_fee_release_undo");
+      const budgetRemaining = lockedBudget - sumOf("campaign_escrow_release") + sumOf("campaign_escrow_release_undo");
+      const totalLeft = Math.max(0, budgetRemaining + feeRemaining - sumOf("campaign_escrow_refund"));
+      const budgetLeft = Math.min(budgetRemaining, totalLeft);
       fromCampaign = round2(Math.max(0, Math.min(amount, budgetLeft)));
       if (lockedFee > 0 && lockedBudget > 0) {
         campaignPct = (lockedFee / lockedBudget) * 100;
-        const feeLeft = lockedFee - sumOf("campaign_fee_release") + sumOf("campaign_fee_release_undo");
+        const feeLeft = Math.min(feeRemaining, totalLeft - fromCampaign);
         feeFromCampaign = round2(Math.max(0, Math.min(feeLeft, platformFeeFor(fromCampaign, campaignPct))));
       }
     }

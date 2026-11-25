@@ -37,6 +37,7 @@ import {
   type CampaignEligibility,
 } from "@brandgills/shared";
 import { setupPending } from "@/lib/setup-pending";
+import { refundUnusedCampaignFunds, unusedCampaignFunds } from "@/lib/campaign-funds";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
@@ -427,6 +428,75 @@ export async function setCampaignArchived(campaignId: string, archive: boolean):
   revalidatePath("/brand/campaigns");
   revalidatePath(`/brand/campaigns/${campaignId}`);
   return { success: archive ? "Campaign archived." : "Campaign restored." };
+}
+
+// -----------------------------------------------------------------------
+// Brand: pause / resume, close and delete a campaign.
+//  - Pause: hidden from creators and closed to new applications (status
+//    "paused", migration 0093). Resume puts back the status it had.
+//  - Close: the brief ends (status "completed"). Collaborations already
+//    running carry on; secured money nobody used goes back to the wallet.
+//  - Delete: only while no collaboration has started from it. Applications
+//    go with it and unused secured money goes back to the wallet.
+// -----------------------------------------------------------------------
+const PAUSABLE = new Set(["published", "applications_open", "creator_selection"]);
+const ENDED = new Set(["completed", "cancelled", "archived"]);
+
+async function ownCampaign(campaignId: string) {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("campaigns").select("*").eq("id", campaignId).eq("brand_id", profile.id).maybeSingle();
+  return { profile, supabase, c: c as { id: string; title: string; status: string; paused_from?: string | null } | null };
+}
+
+export async function setCampaignPaused(campaignId: string, pause: boolean): Promise<ActionState> {
+  const { profile, supabase, c } = await ownCampaign(campaignId);
+  if (!c) return { error: "Campaign not found." };
+  if (pause && !PAUSABLE.has(c.status)) return { error: "Only a campaign that is live or choosing creators can be paused." };
+  if (!pause && c.status !== "paused") return { error: "This campaign isn't paused." };
+  const row = pause ? { status: "paused", paused_from: c.status } : { status: c.paused_from && PAUSABLE.has(c.paused_from) ? c.paused_from : "applications_open", paused_from: null };
+  const { data: done, error } = await supabase.from("campaigns").update(row).eq("id", campaignId).eq("brand_id", profile.id).select("id");
+  if (error) {
+    if (/paused|enum|paused_from/i.test(error.message)) return { error: setupPending("Pausing campaigns needs migration 0093_pause_and_draft.sql. Run it in Supabase, then try again.") };
+    return { error: "Couldn't update the campaign. Please try again." };
+  }
+  if (!done?.length) return { error: "Couldn't update the campaign. Your role may not allow it: ask a workspace admin." };
+  revalidateCampaigns();
+  revalidatePath(`/brand/campaigns/${campaignId}`);
+  return { success: pause ? "Campaign paused. Creators can't see it or apply until you resume it." : "Campaign resumed. Creators can see it and apply again." };
+}
+
+export async function closeCampaign(campaignId: string): Promise<ActionState> {
+  const { profile, supabase, c } = await ownCampaign(campaignId);
+  if (!c) return { error: "Campaign not found." };
+  if (ENDED.has(c.status)) return { error: "This campaign has already ended." };
+  if (c.status === "draft") return { error: "A draft isn't live yet. Delete it instead." };
+  const { data: done, error } = await supabase.from("campaigns").update({ status: "completed" }).eq("id", campaignId).eq("brand_id", profile.id).select("id");
+  if (error || !done?.length) return { error: "Couldn't close the campaign. Your role may not allow it: ask a workspace admin." };
+  const refund = await refundUnusedCampaignFunds(campaignId, profile.id, c.title, "closed");
+  revalidateCampaigns();
+  revalidatePath(`/brand/campaigns/${campaignId}`);
+  if ("error" in refund) return { success: "Campaign closed. Returning the unused funds didn't go through: please contact support." };
+  return { success: `Campaign closed.${refund.amount > 0 ? ` ${fmtCurrencyLocalized(refund.amount, profile.country)} of unused funds went back to your wallet.` : ""}` };
+}
+
+export async function deleteCampaign(campaignId: string): Promise<ActionState> {
+  const { profile, supabase, c } = await ownCampaign(campaignId);
+  if (!c) return { error: "Campaign not found." };
+  const { count } = await createAdminClient().from("collaborations").select("id", { count: "exact", head: true }).eq("campaign_id", campaignId);
+  if (count) return { error: `This campaign has ${count} collaboration${count === 1 ? "" : "s"}, so it can't be deleted. Close it instead: running collaborations carry on and you can archive it afterwards.` };
+  // Work out the unused money first: deleting the campaign unlinks its ledger rows.
+  const amount = await unusedCampaignFunds(campaignId, profile.id);
+  const { data: gone, error } = await supabase.from("campaigns").delete().eq("id", campaignId).eq("brand_id", profile.id).select("id");
+  if (error || !gone?.length) return { error: "Couldn't delete the campaign. Your role may not allow it: ask a workspace admin." };
+  if (amount > 0) {
+    const { error: refundError } = await createAdminClient()
+      .from("wallet_transactions")
+      .insert({ profile_id: profile.id, type: "campaign_escrow_refund", description: `Unused funds returned: campaign "${c.title}" was deleted`, amount, direction: "credit" });
+    if (refundError) console.error(`deleteCampaign: refund of ${amount} for campaign ${campaignId} (brand ${profile.id}) failed:`, refundError.message);
+  }
+  revalidateCampaigns();
+  redirect(`/brand/campaigns?deleted=1`);
 }
 
 // Access Control → "Duplicate a campaign": gate, then open the pre-filled form.

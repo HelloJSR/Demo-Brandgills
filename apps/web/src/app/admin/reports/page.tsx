@@ -117,7 +117,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     ["Funds secured for collaborations", fmtAdmin(walletSum("escrow_hold"))],
     ["Payouts released to creators", fmtAdmin(walletSum("collaboration_payout"))],
     ["Platform fee (creator fee, on withdrawals)", fmtAdmin(commission)],
-    ["Secured amounts, net in this period (campaigns + deals)", fmtAdmin(walletSum("campaign_escrow_lock") - walletSum("campaign_escrow_release") - walletSum("campaign_fee_release") + walletSum("escrow_hold") + walletSum("brand_fee_hold") - walletSum("collaboration_payout") - walletSum("escrow_refund") - walletSum("brand_fee_hold_release") - walletSum("brand_fee_hold_refund"))],
+    ["Secured amounts, net in this period (campaigns + deals)", fmtAdmin(walletSum("campaign_escrow_lock") - walletSum("campaign_escrow_release") - walletSum("campaign_fee_release") - walletSum("campaign_escrow_refund") + walletSum("escrow_hold") + walletSum("brand_fee_hold") - walletSum("collaboration_payout") - walletSum("escrow_refund") - walletSum("brand_fee_hold_release") - walletSum("brand_fee_hold_refund"))],
     ["Platform fee (brand fee, net of returns)", fmtAdmin(walletSum("brand_platform_fee") - walletSum("brand_fee_refund"))],
     ["Credit package sales", fmtAdmin(creditSales)],
     ["Membership sales", fmtAdmin(membershipSales)],

@@ -1703,6 +1703,8 @@ export interface MembershipPlan {
   ai_monthly_limit: number | null;
   features: string[];
   active: boolean;
+  /** Still being prepared; also inactive (migration 0093). */
+  draft?: boolean;
   sort_order: number;
   created_at: string;
   updated_at: string;
