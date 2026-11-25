@@ -2,41 +2,49 @@ import { FormSection } from "@/components/admin/AdminFormPage";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { MembershipPlan } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { audienceKinds, PLAN_AUDIENCE_KINDS, type PlanAudienceKind } from "@/lib/plan-audience";
+import { ValidityField } from "./ValidityField";
 
-export const AUDIENCE_LABEL: Record<MembershipPlan["audience"], string> = {
-  creator: "Creator",
-  brand: "Brand",
-  agency: "Agency",
-  all: "Everyone",
+const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
+  creator: { label: "Creator", text: "Influencers and content creators" },
+  brand: { label: "Brand", text: "Businesses running their own campaigns" },
+  agency: { label: "Agency", text: "Agencies working for their clients" },
 };
 
 export function PlanFields({ plan }: { plan?: MembershipPlan }) {
   return (
     <>
-      <FormSection title="Plan" hint="Name, who can buy it, and the price.">
+      <FormSection title="Plan" hint="Name, price, how long it lasts, and who can buy it.">
+        <div className="field">
+          <label htmlFor="name">Plan name</label>
+          <input id="name" name="name" defaultValue={plan?.name} placeholder="e.g. Creator Pro" required />
+        </div>
         <div className="adm-fields-2">
-          <div className="field">
-            <label htmlFor="name">Plan name</label>
-            <input id="name" name="name" defaultValue={plan?.name} placeholder="e.g. Creator Pro" required />
-          </div>
-          <div className="field">
-            <label htmlFor="audience">Available to</label>
-            <select id="audience" name="audience" defaultValue={plan?.audience ?? "all"}>
-              {(Object.keys(AUDIENCE_LABEL) as MembershipPlan["audience"][]).map((a) => (
-                <option key={a} value={a}>
-                  {AUDIENCE_LABEL[a]}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="field">
             <label htmlFor="price">Price ({ADMIN_CURRENCY_CODE})</label>
             <input id="price" name="price" type="number" min="0" step="0.01" defaultValue={toAdmin(plan?.price_inr ?? 0)} required />
           </div>
           <div className="field">
-            <label htmlFor="duration_days">Duration (days)</label>
-            <input id="duration_days" name="duration_days" type="number" min="1" step="1" defaultValue={plan?.duration_days ?? 30} required />
+            <label htmlFor="trial_days">Free trial (days)</label>
+            <input id="trial_days" name="trial_days" type="number" min="0" max="365" step="1" defaultValue={plan?.trial_days ?? 0} />
+            <span className="hint">0 = no trial. Members can start this plan free for these days, once per account, then buy it to keep it.</span>
           </div>
+        </div>
+        <ValidityField days={plan?.duration_days ?? 30} />
+        <div className="field">
+          <label>Available to</label>
+          <div className="adm-check-grid" role="group" aria-label="Available to">
+            {PLAN_AUDIENCE_KINDS.map((k) => (
+              <label className="adm-toggle-row" key={k}>
+                <input type="checkbox" name="audience_kind" value={k} defaultChecked={audienceKinds(plan?.audience ?? "all").includes(k)} />
+                <div>
+                  <b>{KIND_TEXT[k].label}</b>
+                  <span>{KIND_TEXT[k].text}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+          <span className="hint">Tick one or more. All three ticked = everyone.</span>
         </div>
       </FormSection>
 

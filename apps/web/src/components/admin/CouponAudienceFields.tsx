@@ -4,6 +4,7 @@ import "@/app/coupon-plan-select.css";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { fmtAdmin } from "@/lib/format";
+import { audienceKinds, audienceLabel } from "@/lib/plan-audience";
 
 export interface CouponPlanOption {
   id: string;
@@ -14,13 +15,13 @@ export interface CouponPlanOption {
 }
 
 const EVERYONE = "creator,brand,agency";
+const KINDS = ["creator", "brand", "agency"];
 const OPTIONS = [
   { value: "creator", label: "Creators" },
   { value: "brand", label: "Brands" },
   { value: "agency", label: "Agencies" },
   { value: EVERYONE, label: "Everyone" },
 ];
-const PLAN_LABEL: Record<string, string> = { creator: "Creator plan", brand: "Brand plan", agency: "Agency plan" };
 const WORD: Record<string, string> = { creator: "creators", brand: "brands", agency: "agencies" };
 
 // Who the coupon is for, then a dropdown of only the plans those accounts can buy.
@@ -53,15 +54,18 @@ export function CouponAudienceFields({ audiences, planIds, plans }: { audiences:
     };
   }, [open]);
 
-  // A coupon saved earlier for a mix of accounts keeps that mix as its own choice.
-  const options = OPTIONS.some((o) => o.value === initial) ? OPTIONS : [...OPTIONS, { value: initial, label: initial.split(",").map((a) => OPTIONS.find((o) => o.value === a)?.label).join(" and ") }];
   const chosen = audience.split(",");
-  const fits = (p: CouponPlanOption, list: string[]) => p.audience === "all" || list.includes(p.audience);
+  const fits = (p: CouponPlanOption, list: string[]) => audienceKinds(p.audience).some((k) => list.includes(k));
   // A coupon can't be used on a plan that is switched off or free, so those only stay listed while this coupon already has them.
   const shown = plans.filter((p) => fits(p, chosen) && ((p.active && Number(p.price_inr) > 0) || ticked.includes(p.id)));
   const selected = shown.filter((p) => ticked.includes(p.id));
   const who = audience === EVERYONE ? "every account" : chosen.map((a) => WORD[a]).join(" and ");
-  const whoTitle = options.find((o) => o.value === audience)?.label ?? "";
+  const whoTitle = audience === EVERYONE ? "Everyone" : chosen.map((a) => OPTIONS.find((o) => o.value === a)?.label).join(" and ");
+  /** Ticks or unticks one kind of account; at least one stays ticked. */
+  const toggleKind = (kind: string) => {
+    const next = KINDS.filter((k) => (k === kind ? !chosen.includes(k) : chosen.includes(k)));
+    if (next.length) changeAudience(next.join(","));
+  };
   const toggle = (id: string) => setTicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
   function changeAudience(next: string) {
@@ -77,12 +81,20 @@ export function CouponAudienceFields({ audiences, planIds, plans }: { audiences:
     <>
       <div className="adm-fields-2 cps-fields">
         <div className="field">
-          <label htmlFor="coupon_audience">Coupon is for</label>
-          <select id="coupon_audience" name="coupon_audience" value={audience} onChange={(e) => changeAudience(e.target.value)}>
-            {options.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+          <label id="coupon_audience_label">Coupon is for</label>
+          <div className="cps-kinds" role="group" aria-labelledby="coupon_audience_label">
+            {OPTIONS.filter((o) => o.value !== EVERYONE).map((o) => (
+              <button key={o.value} type="button" role="checkbox" aria-checked={chosen.includes(o.value)} className={`cps-kind${chosen.includes(o.value) ? " on" : ""}`} onClick={() => toggleKind(o.value)}>
+                <span className="cps-box"><Icon name="check" size={12} /></span>
+                {o.label}
+              </button>
             ))}
-          </select>
+            <button type="button" className={`cps-kind cps-kind-all${audience === EVERYONE ? " on" : ""}`} aria-pressed={audience === EVERYONE} onClick={() => changeAudience(EVERYONE)}>
+              Everyone
+            </button>
+          </div>
+          <input type="hidden" name="coupon_audience" value={audience} />
+          <div className="hint">Tick one or more.</div>
         </div>
         <div className="field" ref={rootRef}>
           <label htmlFor="coupon_plans">Plans</label>
@@ -107,7 +119,7 @@ export function CouponAudienceFields({ audiences, planIds, plans }: { audiences:
                     <span className="cps-box"><Icon name="check" size={12} /></span>
                     <span className="cps-nm">
                       <b>{p.name}</b>
-                      <small>{PLAN_LABEL[p.audience] ?? "All accounts"}</small>
+                      <small>{p.audience === "all" ? "All accounts" : `${audienceLabel(p.audience)} plan`}</small>
                     </span>
                     <span className="cps-price">{fmtAdmin(Number(p.price_inr))}</span>
                   </button>

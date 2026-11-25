@@ -238,7 +238,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   });
 
   // The brand fee is secured together with the budget and paid to BrandGills deal by deal as the work completes.
-  const brandFeePct = campaignType === "paid" ? brandFeePctFor(await getPlatformSettings()) : 0;
+  const brandFeePct = campaignType === "paid" ? brandFeePctFor(await getPlatformSettings(), profile) : 0;
   const brandFee = platformFeeFor(budget, brandFeePct);
   const toSecure = Math.round((budget + brandFee) * 100) / 100;
   if (campaignType === "paid") {

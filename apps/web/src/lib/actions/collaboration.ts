@@ -764,7 +764,7 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
     return { success: "The creator can start. Nothing was taken from your wallet." };
   }
   const admin = createAdminClient();
-  const brandFeePct = brandFeePctFor(await getPlatformSettings());
+  const brandFeePct = brandFeePctFor(await getPlatformSettings(), profile);
   const round2 = (n: number) => Math.round(n * 100) / 100;
 
   // The campaign's budget was already secured when the brief was posted — and,

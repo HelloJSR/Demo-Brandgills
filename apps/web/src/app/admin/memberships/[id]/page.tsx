@@ -8,8 +8,11 @@ import { StatusBadge } from "@/components/admin/AdminUi";
 import { isUuid } from "@/lib/admin/data";
 import { fmtAdmin } from "@/lib/format";
 import type { MembershipPlan } from "@brandgills/shared";
-import { AUDIENCE_LABEL, PlanFields } from "../fields";
-import { saveMembershipPlan } from "../actions";
+import { PlanFields } from "../fields";
+import { audienceLabel } from "@/lib/plan-audience";
+import { perLabel } from "@/lib/plan-period";
+import { deleteMembershipPlanFromEdit, saveMembershipPlan } from "../actions";
+import { nowMs } from "@/lib/format";
 
 export default async function EditMembershipPlanPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,6 +21,8 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
   const { data } = await supabase.from("membership_plans").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const plan = data as MembershipPlan;
+  const { count: members } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("membership_plan", plan.name).gt("membership_expires_at", new Date(nowMs()).toISOString());
+  const onPlan = members ?? 0;
 
   return (
     <AdminFormPage
@@ -30,7 +35,7 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
         <>
           <StatusBadge tone={plan.active ? "success" : "neutral"}>{plan.active ? "Active" : "Inactive"}</StatusBadge>
           <span>
-            {AUDIENCE_LABEL[plan.audience]} · {fmtAdmin(Number(plan.price_inr))} / {plan.duration_days} days
+            {audienceLabel(plan.audience)} · {fmtAdmin(Number(plan.price_inr))} / {perLabel(plan.duration_days)}
           </span>
         </>
       }
@@ -46,6 +51,24 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
       <ActionForm action={saveMembershipPlan.bind(null, plan.id)} submitLabel="Save changes" redirectTo="/admin/memberships" cancelHref="/admin/memberships">
         <PlanFields plan={plan} />
       </ActionForm>
+
+      <section className="adm-danger-zone">
+        <div>
+          <h4>Delete this plan</h4>
+          <p>
+            {onPlan > 0
+              ? `${onPlan.toLocaleString("en-US")} member${onPlan === 1 ? " is" : "s are"} on this plan right now, so it can't be deleted. Hide it instead from the plans list: they keep it until it expires and nobody new can buy it.`
+              : "Nobody is on this plan right now, so it can be deleted. Past purchases keep the plan name in the reports."}
+          </p>
+        </div>
+        {onPlan > 0 ? (
+          <button type="button" className="btn btn-secondary btn-sm" disabled>
+            <Icon name="lock" size={12} /> Delete plan
+          </button>
+        ) : (
+          <ActionForm action={deleteMembershipPlanFromEdit.bind(null, plan.id)} submitLabel="Delete plan" pendingLabel="Deleting…" submitClassName="btn btn-secondary btn-sm adm-del" confirmMessage={`Delete "${plan.name}" for good? Past purchases keep their plan name in the reports.`} inline />
+        )}
+      </section>
     </AdminFormPage>
   );
 }

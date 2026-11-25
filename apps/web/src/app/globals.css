@@ -12228,9 +12228,99 @@ tr.drw-row:focus-visible {
 }
 .mp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   gap: 16px;
   align-items: stretch;
+}
+/* Two or three plans don't stretch across a wide screen. */
+@media (min-width: 900px) {
+  .mp-grid {
+    grid-template-columns: repeat(auto-fit, minmax(270px, 360px));
+  }
+}
+/* A single plan: one card, price and button on the left, what's included on the right. */
+.mp-grid.one {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
+}
+@media (min-width: 720px) {
+  .mp-grid.one .mp-card:not(.bare) {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: 28px;
+    align-content: start;
+  }
+  .mp-grid.one .mp-card:not(.bare) > :not(.mp-list) {
+    grid-column: 1;
+  }
+  .mp-grid.one .mp-card:not(.bare) > .mp-credits {
+    justify-self: start;
+  }
+  .mp-grid.one .mp-card:not(.bare) > .mp-list {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: start;
+    margin: 0;
+    padding: 0 0 0 28px;
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+  .mp-grid.one .mp-card.bare {
+    max-width: 420px;
+  }
+}
+.mp-card.bare .mp-action {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.mp-trial-tag {
+  align-self: flex-start;
+  justify-self: start;
+}
+.mp-or-buy {
+  margin-top: 8px;
+}
+.mp-trial-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--color-muted);
+}
+.mp-permonth {
+  margin-top: -6px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+/* Monthly / Quarterly / Yearly switch: the site's tab bar (.fx-tabs). */
+.mp-billing {
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 480px) {
+  .mp-billing {
+    display: flex;
+    width: 100%;
+  }
+  .mp-billing button {
+    flex: 1;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .mp-billing .mp-save-word {
+    display: none;
+  }
+}
+.mp-billing i {
+  font-style: normal;
+}
+@media (min-width: 481px) {
+  .mp-billing .mp-save-minus {
+    display: none;
+  }
 }
 .mp-card {
   position: relative;
@@ -12308,6 +12398,7 @@ tr.drw-row:focus-visible {
   border-top: 1px solid var(--color-border);
   list-style: none;
   flex: 1;
+  align-content: start;
 }
 .mp-list li {
   display: flex;

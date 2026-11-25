@@ -6,6 +6,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { parsePlanAccess, planHighlights } from "@/lib/plan-access";
 import { parsePlanLimits, type PlanUsageRow } from "@/lib/plan-limits";
 import { hasActiveMembership } from "@/lib/brand-membership";
+import { onPlanTrial, planTrialEligibility } from "@/lib/membership";
 import { fmtDate } from "@/lib/format";
 import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { referralDiscountFor, referralDiscountText } from "@/lib/referral";
@@ -27,6 +28,9 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
   const active = hasActiveMembership(profile);
   const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - nowMs()) / 86_400_000)) : null;
   const current = active ? list.find((p) => p.name === profile.membership_plan) : undefined;
+  // Free trials on plans (migration 0095): who may start one, and whether the current plan is one.
+  const anyTrial = list.some((p) => (p.trial_days ?? 0) > 0);
+  const [trialCheck, trialNow] = await Promise.all([anyTrial ? planTrialEligibility(profile) : Promise.resolve({ ok: false as const, why: "" }), active ? onPlanTrial(profile) : Promise.resolve(false)]);
   const periodDays = current?.duration_days ?? 30;
   const elapsedPct = active && daysLeft !== null ? Math.min(100, Math.max(0, Math.round(((periodDays - daysLeft) / periodDays) * 100))) : 0;
 
@@ -38,11 +42,11 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
             <Icon name={active ? "loyalty" : "lock"} size={24} />
           </span>
           <div className="mr-hero-text">
-            <small>{active ? "Your membership" : "No active plan"}</small>
+            <small>{active ? (trialNow ? "Your free trial" : "Your membership") : "No active plan"}</small>
             <h2>{active ? profile.membership_plan : "Choose a plan to unlock your panel"}</h2>
             <p>
               {active
-                ? `Valid until ${fmtDate(profile.membership_expires_at as string)} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
+                ? `${trialNow ? "Free until" : "Valid until"} ${fmtDate(profile.membership_expires_at as string)} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left${trialNow ? ". Buy the plan below to keep it after the trial." : ""}`
                 : isCreator
                   ? "Finding collaborations, chats, agreements, deliverables, AI tools and more come with a plan. Your profile, social accounts, wallet, notifications, events and support are always open."
                   : "Campaigns, creator discovery, collaborations, AI tools and more come with a plan. Your profile, wallet, notifications, events and support are always open."}
@@ -97,6 +101,8 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
           country={profile.country}
           currentPlan={active ? profile.membership_plan : null}
           daysLeft={daysLeft}
+          trialOk={trialCheck.ok}
+          onTrial={trialNow}
         />
       ) : (
         <div className="card mt-16">

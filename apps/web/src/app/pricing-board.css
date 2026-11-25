@@ -828,3 +828,7 @@ a.pp-link {
 .shell-console .content:has(> .pp) {
   background-image: none;
 }
+
+/* Delete on a credit pack card: red text so it reads as a delete. */
+.pp-btn.pp-del { color: var(--color-danger, #e5484d); }
+.pp-btn.pp-del:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-danger, #e5484d) 45%, transparent); }

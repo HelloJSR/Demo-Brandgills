@@ -187,8 +187,8 @@ function PackCard({
       <footer>
         <span className="pp-meta">{p.active ? <><Icon name="eye" size={12} /> Visible to users</> : <><Icon name="lock" size={12} /> Hidden</>}</span>
         <span style={{ display: "flex", gap: 6 }}>
-          <button type="button" className="pp-btn" onClick={onDelete} disabled={busy} aria-label={`Delete ${p.label}`} title="Delete">
-            <Icon name="trash" size={13} />
+          <button type="button" className="pp-btn pp-del" onClick={onDelete} disabled={busy} aria-label={`Delete ${p.label}`}>
+            <Icon name="trash" size={13} /> Delete
           </button>
           <button type="button" className="pp-btn" onClick={onEdit}>
             <Icon name="edit" size={13} /> Edit

@@ -17,6 +17,9 @@ export interface PriceItem {
   inr: number;
   /** Who can buy it. "all" shows under every account type. */
   audience: PriceAudience;
+  /** A plan for a mix of accounts (e.g. Brand + Agency): the kinds it covers, and how to name them. */
+  kinds?: PriceAudience[];
+  who?: string;
 }
 
 const BASE_COUNTRY = "AE";
@@ -122,7 +125,8 @@ export function CountryPricing({
   const own = currencyForCountry(country);
   const isBase = country === BASE_COUNTRY;
   const kindItems = kind === "membership" ? plans : packs;
-  const fits = (it: PriceItem) => audience === "all" || it.audience === audience || it.audience === "all";
+  const covers = (it: PriceItem, key: PriceAudience) => it.audience === key || (it.kinds ? it.kinds.includes(key) : it.audience === "all");
+  const fits = (it: PriceItem) => audience === "all" || covers(it, audience);
   const items = kindItems.filter(fits);
   const auto = (it: PriceItem) => round(baseInrNow(kind, it) * cur.perInr, cur);
 
@@ -205,7 +209,7 @@ export function CountryPricing({
   const listed = matches.filter((c) => added.includes(c.code));
   const hlCode = free[Math.min(hl, free.length - 1)]?.code;
 
-  const counts = (key: PriceAudience) => (key === "all" ? kindItems.length : kindItems.filter((it) => it.audience === key || it.audience === "all").length);
+  const counts = (key: PriceAudience) => (key === "all" ? kindItems.length : kindItems.filter((it) => covers(it, key)).length);
   const onSale = items.filter((it) => isBase || !cell(kind, it.id, country).hidden);
   const firstPaid = onSale.find((it) => priceOf(it) > 0);
   const whoLabel = audience === "all" ? "" : ` · ${WHO[audience]}`;
@@ -364,7 +368,7 @@ export function CountryPricing({
                 <div className="cp-nm">
                   <b>
                     {it.name}
-                    <span className="cp-aud">{WHO[it.audience]}</span>
+                    <span className="cp-aud">{it.who ?? WHO[it.audience]}</span>
                   </b>
                   <small>{it.sub}</small>
                 </div>

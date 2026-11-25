@@ -8,16 +8,19 @@ export default async function CommissionSettingsPage() {
   const settings = await getPlatformSettings();
   const creator = settings.commission.default_pct;
   const brand = settings.commission.brand_pct;
+  const agencySet = settings.commission.agency_pct;
+  const agency = agencySet === null || agencySet === undefined ? null : Number(agencySet);
   // Worked example, so the effect of the two numbers is obvious (AED 1,000 deal).
   const deal = 1000;
   const creatorFee = Math.round(deal * creator) / 100;
   const brandFee = Math.round(deal * brand) / 100;
+  const agencyFee = Math.round(deal * (agency ?? brand)) / 100;
   return (
     <AdminFormPage
       backHref="/admin/pricing"
       backLabel="Credits & Commission"
       title="Platform fees"
-      description="What BrandGills earns: one fee from the brand, secured with the campaign, and one from the creator, taken when they withdraw. They apply to every campaign type."
+      description="What BrandGills earns: one fee from the brand or agency, secured with the campaign, and one from the creator, taken when they withdraw. They apply to every campaign type."
       icon="dirham"
     >
       <ActionForm action={savePlatformSettings.bind(null, "commission")} submitLabel="Save fees" redirectTo="/admin/pricing" cancelHref="/admin/pricing">
@@ -33,6 +36,12 @@ export default async function CommissionSettingsPage() {
             <input id="brand_pct" name="brand_pct" type="number" min="0" max="100" step="0.1" defaultValue={brand} />
           </div>
         </FormSection>
+        <FormSection title="Agency fee" hint="The same fee for agency accounts: added on top of the budget when an agency posts a paid campaign or secures a deal, and shown to them before they pay. Leave it blank to charge agencies the brand fee.">
+          <div className="field" style={{ maxWidth: 260 }}>
+            <label htmlFor="agency_pct">Agency fee (%)</label>
+            <input id="agency_pct" name="agency_pct" type="number" min="0" max="100" step="0.1" defaultValue={agency ?? ""} placeholder={`Same as brand (${brand}%)`} />
+          </div>
+        </FormSection>
         <FormSection title="Example" hint={`On a ${fmtAdmin(deal)} collaboration, at the rates currently saved.`}>
           <div className="pf-example">
             <div>
@@ -40,6 +49,13 @@ export default async function CommissionSettingsPage() {
               <b>{fmtAdmin(deal + brandFee)}</b>
               <small>
                 {fmtAdmin(deal)} + {fmtAdmin(brandFee)} brand fee
+              </small>
+            </div>
+            <div>
+              <span>Agency secures</span>
+              <b>{fmtAdmin(deal + agencyFee)}</b>
+              <small>
+                {fmtAdmin(deal)} + {fmtAdmin(agencyFee)} agency fee{agency === null ? " (brand rate)" : ""}
               </small>
             </div>
             <div>
@@ -53,7 +69,7 @@ export default async function CommissionSettingsPage() {
               <span>BrandGills earns</span>
               <b>{fmtAdmin(creatorFee + brandFee)}</b>
               <small>
-                {fmtAdmin(creatorFee)} + {fmtAdmin(brandFee)}
+                {fmtAdmin(creatorFee)} + {fmtAdmin(brandFee)} (with a brand){agencyFee !== brandFee ? ` · ${fmtAdmin(creatorFee + agencyFee)} with an agency` : ""}
               </small>
             </div>
           </div>

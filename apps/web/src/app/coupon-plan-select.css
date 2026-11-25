@@ -25,3 +25,11 @@
 .cps-summary { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); font-size: 13px; color: var(--color-text-secondary); }
 .cps-summary svg { flex: none; margin-top: 2px; color: var(--color-gold); }
 .cps-summary b { color: var(--color-text); }
+
+/* "Coupon is for": tick Creators, Brands and/or Agencies, or Everyone. */
+.cps-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.cps-kind { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cps-kind:hover { border-color: var(--color-border-strong); }
+.cps-kind.on { border-color: var(--color-gold); }
+.cps-kind[aria-checked="true"] .cps-box { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-on-accent); }
+.cps-kind-all.on { border-color: var(--brand-btn-border, transparent); background: var(--brand-btn-bg); color: var(--brand-btn-fg, #fff); }

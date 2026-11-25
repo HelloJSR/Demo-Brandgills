@@ -13,7 +13,8 @@ import { OWNER_JOIN, geoCols, geoPeople, geoWhere } from "@/lib/admin/geo-scope"
 import { fmtDate, nowMs } from "@/lib/format";
 import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
-import { AUDIENCE_LABEL } from "./fields";
+import { audienceLabel } from "@/lib/plan-audience";
+import { perLabel } from "@/lib/plan-period";
 import { isTrialPlanName } from "@/lib/trial";
 import { getAdminMoney } from "@/lib/admin/money";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -92,12 +93,12 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                 </span>
                 <div className="adm-summary-title">
                   <h4>{p.name}</h4>
-                  <p>{AUDIENCE_LABEL[p.audience]}</p>
+                  <p>{audienceLabel(p.audience)}</p>
                 </div>
                 <StatusBadge tone={p.active ? "success" : p.draft ? "warning" : "neutral"}>{p.active ? "Live" : p.draft ? "Draft" : "Hidden"}</StatusBadge>
               </div>
               <div className="adm-price">
-                {fmtAdmin(Number(p.price_inr))} <small>/ {p.duration_days} days</small>
+                {fmtAdmin(Number(p.price_inr))} <small>/ {perLabel(p.duration_days)}</small>
               </div>
               <div className="adm-summary-rows">
                 <div>
@@ -115,6 +116,10 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                 <div>
                   <span>Custom access rules</span>
                   <b>{Object.keys(parsePlanAccess(p.access)).length || "None"}</b>
+                </div>
+                <div>
+                  <span>Free trial</span>
+                  <b>{(p.trial_days ?? 0) > 0 ? `${p.trial_days} days` : "None"}</b>
                 </div>
               </div>
               <div className="adm-plan-foot">

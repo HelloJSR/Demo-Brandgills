@@ -127,10 +127,11 @@ export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { pro
       </div>
 
       <div className="form-section" id="contact-details">
-        <FormSectionTitle icon="mail" kicker={"Contact Details"} title={"How creators & support can reach you"} />
+        <FormSectionTitle icon="mail" kicker={"Contact Details"} title={"How the BrandGills team can reach you"} />
         <div className="field">
           <label htmlFor="mobile">Contact Phone</label>
-          <input id="mobile" name="mobile" type="tel" defaultValue={profile.mobile ?? ""} placeholder="+91 98765 43210" />
+          <input id="mobile" name="mobile" type="tel" defaultValue={profile.mobile ?? ""} placeholder="+971 50 123 4567" />
+          <div className="hint">Private: only you and the BrandGills team see this number. Creators never see it.</div>
         </div>
       </div>
 

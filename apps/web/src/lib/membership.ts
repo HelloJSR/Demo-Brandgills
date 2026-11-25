@@ -7,6 +7,7 @@ import { recordRedemption, type RedeemedCoupon } from "@/lib/coupons";
 import type { Profile } from "@brandgills/shared";
 import { planFits } from "@/lib/plan-audience";
 import { countryPrice } from "@/lib/country-pricing";
+import { isTrialPlanName } from "@/lib/trial";
 
 export type MembershipResult = { error: string } | { success: string };
 
@@ -151,4 +152,27 @@ export async function activateMembership(profile: Profile, planId: string, paidI
   revalidatePath("/brand/campaigns");
   revalidatePath("/brand/campaigns/new");
   return { success: renewing ? `${plan.name} renewed until ${expiresAt.toLocaleDateString("en-IN")}.` : `${plan.name} is now active.` };
+}
+
+/**
+ * Can this account start a plan's free trial? Once per account (any plan),
+ * and not while a paid plan is running. Someone on the sign-up trial
+ * (Admin → Trial Version) may still switch to a plan's trial.
+ * False before migration 0095.
+ */
+export async function planTrialEligibility(profile: Pick<Profile, "id" | "membership_plan" | "membership_expires_at">): Promise<{ ok: true } | { ok: false; why: string }> {
+  const { count, error } = await createAdminClient().from("membership_subscriptions").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).eq("is_trial", true);
+  if (error) return { ok: false, why: "Free trials aren't switched on yet." };
+  if (count) return { ok: false, why: "You've already used your free trial. Choose a plan to keep going." };
+  const running = !!profile.membership_plan && !!profile.membership_expires_at && new Date(profile.membership_expires_at).getTime() > Date.now();
+  if (running && !isTrialPlanName(profile.membership_plan)) return { ok: false, why: "Your plan is still running, so a free trial isn't needed." };
+  return { ok: true };
+}
+
+/** True when the member's current plan came from a plan's free trial. */
+export async function onPlanTrial(profile: Pick<Profile, "id" | "membership_plan" | "membership_expires_at">): Promise<boolean> {
+  if (!profile.membership_plan || !profile.membership_expires_at || new Date(profile.membership_expires_at).getTime() <= Date.now()) return false;
+  const { data, error } = await createAdminClient().from("membership_subscriptions").select("is_trial, plan_name, expires_at").eq("profile_id", profile.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error || !data) return false;
+  return !!data.is_trial && data.plan_name === profile.membership_plan;
 }

@@ -11,6 +11,7 @@ import { FEATURE_KEYS, FEATURE_MODES, featureItem, type FeatureMode, PLAN_LIMITS
 import { PLAN_RULE_KEYS } from "@/lib/plan-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanAccess } from "@/lib/plan-access";
+import { audienceFromKinds } from "@/lib/plan-audience";
 
 // Create (planId = null) or update a membership plan (§4.10/§4.18 "Create,
 // modify, activate, deactivate, and manage membership plans, pricing, and
@@ -19,10 +20,11 @@ import type { PlanAccess } from "@/lib/plan-access";
 export async function saveMembershipPlan(planId: string | null, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   const admin = await requireRole("admin");
   const name = String(formData.get("name") ?? "").trim();
-  const audience = String(formData.get("audience") ?? "all");
+  const audience = audienceFromKinds(formData.getAll("audience_kind").map(String));
   // Entered in the admin currency (AED); stored in INR.
   const price = fromAdmin(Number(formData.get("price")));
   const duration = Math.round(Number(formData.get("duration_days")));
+  const trialDays = Math.round(Number(formData.get("trial_days") ?? 0)) || 0;
   const credits = Math.round(Number(formData.get("credits_included") ?? 0));
   const aiLimitRaw = String(formData.get("ai_monthly_limit") ?? "").trim();
   const features = String(formData.get("features") ?? "")
@@ -34,9 +36,10 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   const active = formData.get("active") === "on";
 
   if (!name) return { error: "Give the plan a name." };
-  if (!["creator", "brand", "agency", "all"].includes(audience)) return { error: "Choose who the plan is for." };
+  if (!audience) return { error: "Tick at least one: Creator, Brand or Agency." };
   if (!(price >= 0)) return { error: "Enter a valid price." };
-  if (!(duration > 0)) return { error: "Duration must be at least 1 day." };
+  if (!(duration > 0)) return { error: "Validity must be at least 1 day." };
+  if (!(trialDays >= 0 && trialDays <= 365)) return { error: "The free trial can be 0 to 365 days." };
   if (!(credits >= 0)) return { error: "Included credits can't be negative." };
   const aiLimit = aiLimitRaw === "" ? null : Math.round(Number(aiLimitRaw));
   if (aiLimit !== null && !(aiLimit >= 0)) return { error: "AI limit must be 0 or more (blank = unlimited)." };
@@ -56,14 +59,19 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   const result = planId
     ? await supabase.from("membership_plans").update(row).eq("id", planId).select("id").single()
     : await supabase.from("membership_plans").insert(row).select("id").single();
-  if (result.error) return { error: result.error.message };
+  if (result.error) return { error: /audience_check/.test(result.error.message) ? "A plan for more than one kind of account needs migration 0094_plan_audience_mix.sql. Run it in Supabase, then save again." : result.error.message };
   // Turning a plan on from the form also takes it out of drafts (column from migration 0093; ignored before it).
   if (active) await supabase.from("membership_plans").update({ draft: false }).eq("id", result.data.id);
+  // The free trial (column from migration 0095). Saved on its own so the rest of the plan saves before it is run.
+  const { error: trialError } = await supabase.from("membership_plans").update({ trial_days: trialDays }).eq("id", result.data.id);
+  if (trialError && trialDays > 0) return { error: "Plan saved, but the free trial needs migration 0095_plan_trial.sql. Run it in Supabase, then save again." };
 
   await logAdminAction(admin.id, planId ? "membership_plan.update" : "membership_plan.create", { entityType: "membership_plan", entityId: planId ?? name, metadata: row });
   revalidatePath("/admin/memberships");
   revalidatePath("/brand/wallet");
   revalidatePath("/creator/wallet");
+  revalidatePath("/brand/membership");
+  revalidatePath("/creator/membership");
   // A new plan goes straight on to step 2: choosing what its members get.
   if (!planId) redirect(`/admin/memberships/${result.data.id}/access?created=1`);
   return { success: "Plan updated." };
@@ -156,4 +164,11 @@ export async function deleteMembershipPlan(planId: string): Promise<AdminActionS
   revalidatePath("/brand/wallet");
   revalidatePath("/creator/wallet");
   return { success: `"${plan.name}" deleted.` };
+}
+
+// The same, from the plan's edit page: back to the plans list once it is gone.
+export async function deleteMembershipPlanFromEdit(planId: string): Promise<AdminActionState> {
+  const result = await deleteMembershipPlan(planId);
+  if (result?.error) return result;
+  redirect("/admin/memberships");
 }

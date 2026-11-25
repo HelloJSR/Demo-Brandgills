@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CountryPricing, type PriceAudience, type PriceItem } from "@/components/admin/CountryPricing";
 import { getCountryPriceRows } from "@/lib/country-pricing";
 import { isTrialPlanName } from "@/lib/trial";
+import { audienceKinds, audienceLabel } from "@/lib/plan-audience";
 
 // Admin → Credits & Commission → Country Pricing: a price per country for the
 // membership plans and credit packs. The UAE price is the base for the rest.
@@ -24,9 +25,10 @@ export default async function AdminCountryPricingPage() {
     .map((p) => ({
       id: p.id,
       name: p.name,
-      sub: [WHO[p.audience] ?? p.audience, `${p.duration_days} days`, p.credits_included > 0 ? `${p.credits_included.toLocaleString("en-US")} credits` : null].filter(Boolean).join(" · "),
+      sub: [WHO[p.audience] ?? audienceLabel(p.audience), `${p.duration_days} days`, p.credits_included > 0 ? `${p.credits_included.toLocaleString("en-US")} credits` : null].filter(Boolean).join(" · "),
       inr: Number(p.price_inr),
       audience: audienceOf(p.audience),
+      ...(p.audience.includes(",") ? { kinds: audienceKinds(p.audience), who: audienceLabel(p.audience) } : {}),
     }));
   const packItems: PriceItem[] = ((packs ?? []) as { id: string; label: string; credits: number; price_inr: number; audience?: string | null }[]).map((p) => ({
     id: p.id,

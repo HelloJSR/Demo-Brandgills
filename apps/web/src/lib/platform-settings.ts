@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { mergePlatformSettings, type CampaignBriefType, type CreditPackage, type PlatformSettings } from "@brandgills/shared";
+import { mergePlatformSettings, type CampaignBriefType, type CreditPackage, type PlatformSettings, type Profile } from "@brandgills/shared";
+import { planAudienceOf } from "@/lib/plan-audience";
 
 // Admin-configured platform settings (Admin → Credits & Commission /
 // Settings). Read through the service-role client so it works the same from
@@ -41,9 +42,14 @@ export function commissionPctFor(settings: PlatformSettings, _campaignType?: Cam
   return Math.max(0, Math.min(100, Number(settings.commission.default_pct) || 0));
 }
 
-/** Brand fee %: what the brand pays on top of the agreed amount when it secures the funds. */
-export function brandFeePctFor(settings: PlatformSettings): number {
-  return Math.max(0, Math.min(100, Number(settings.commission.brand_pct) || 0));
+/**
+ * Brand fee %: what the brand pays on top of the agreed amount when it secures
+ * the funds. An agency pays the agency fee instead, when the admin has set one.
+ */
+export function brandFeePctFor(settings: PlatformSettings, payer?: Pick<Profile, "account_type" | "metadata"> | null): number {
+  const agencyPct = settings.commission.agency_pct;
+  const pct = payer && planAudienceOf(payer) === "agency" && agencyPct !== null && agencyPct !== undefined && Number.isFinite(Number(agencyPct)) ? Number(agencyPct) : Number(settings.commission.brand_pct);
+  return Math.max(0, Math.min(100, pct || 0));
 }
 
 /** Commission % that applies to one collaboration (via its campaign's type). */

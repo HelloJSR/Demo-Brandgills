@@ -11,5 +11,5 @@ export default async function BrandCollaborationDetailPage({ params }: { params:
   if (!collab) notFound();
   const feePct = await getCommissionPctForCollaboration(collab.id);
 
-  return <CollaborationDetail collab={collab} viewerId={profile.id} viewerRole="brand" currencyCountry={profile.country} feePct={feePct} brandFeePct={brandFeePctFor(await getPlatformSettings())} />;
+  return <CollaborationDetail collab={collab} viewerId={profile.id} viewerRole="brand" currencyCountry={profile.country} feePct={feePct} brandFeePct={brandFeePctFor(await getPlatformSettings(), profile)} />;
 }

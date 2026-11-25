@@ -103,7 +103,11 @@ function parseSection(section: Section, fd: FormData): object | string {
       if (typeof creator === "string") return creator;
       const brand = num(fd, "brand_pct", { min: 0, max: 100 });
       if (typeof brand === "string") return brand;
-      return { default_pct: creator, brand_pct: brand, by_campaign_type: {} };
+      // Agency fee: blank = agencies pay the brand fee.
+      const agencyRaw = text(fd, "agency_pct");
+      const agency = agencyRaw === "" ? null : num(fd, "agency_pct", { min: 0, max: 100 });
+      if (typeof agency === "string") return agency;
+      return { default_pct: creator, brand_pct: brand, agency_pct: agency, by_campaign_type: {} };
     }
     case "payouts": {
       // Entered in the admin currency (AED); stored in INR.

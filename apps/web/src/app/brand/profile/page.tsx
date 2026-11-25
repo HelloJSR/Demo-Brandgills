@@ -486,32 +486,37 @@ export default async function BrandProfilePage({ searchParams }: { searchParams:
                     )}
                   </div>
                   <div className="grid grid-3 profile-social-grid">
-                    <div className="card social-profile-card">
-                      <div className="flex items-center gap-8">
-                        <span className="brand-contact-icon-box">
-                          <Icon name="mail" size={15} />
-                        </span>
-                        <span className="text-xs text-muted">Email</span>
+                    {/* E-mail and phone are private: only the account and the BrandGills team see them, never creators. */}
+                    {!isPreview && (
+                      <div className="card social-profile-card">
+                        <div className="flex items-center gap-8">
+                          <span className="brand-contact-icon-box">
+                            <Icon name="mail" size={15} />
+                          </span>
+                          <span className="text-xs text-muted">Email · private</span>
+                        </div>
+                        <div className="social-handle">{userData.user?.email || "—"}</div>
                       </div>
-                      <div className="social-handle">{userData.user?.email || "—"}</div>
-                    </div>
-                    <div className="card social-profile-card">
-                      <div className="flex items-center gap-8">
-                        <span className="brand-contact-icon-box">
-                          <Icon name="phone" size={15} />
-                        </span>
-                        <span className="text-xs text-muted">Phone</span>
+                    )}
+                    {!isPreview && (
+                      <div className="card social-profile-card">
+                        <div className="flex items-center gap-8">
+                          <span className="brand-contact-icon-box">
+                            <Icon name="phone" size={15} />
+                          </span>
+                          <span className="text-xs text-muted">Phone · private</span>
+                        </div>
+                        <div className="social-handle">
+                          {profile.mobile ? (
+                            profile.mobile
+                          ) : (
+                            <>
+                              — <Link href={editLink("#contact-details")!}>Add Phone</Link>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <div className="social-handle">
-                        {profile.mobile ? (
-                          profile.mobile
-                        ) : (
-                          <>
-                            — {!isPreview && <Link href={editLink("#contact-details")!}>Add Phone</Link>}
-                          </>
-                        )}
-                      </div>
-                    </div>
+                    )}
                     <div className="card social-profile-card">
                       <div className="flex items-center gap-8">
                         <span className="brand-contact-icon-box">

@@ -968,6 +968,8 @@ export interface PlatformSettings {
     default_pct: number;
     /** Brand fee: the % the brand pays on top of the agreed amount when it secures the funds. */
     brand_pct: number;
+    /** Agency fee: the same, for agency accounts. Empty = the brand fee applies to agencies too. */
+    agency_pct?: number | null;
     /** No longer used — every campaign type now has the same two fees. */
     by_campaign_type: Partial<Record<CampaignBriefType, number>>;
   };
@@ -1696,7 +1698,8 @@ export interface MembershipPlan {
   access?: Record<string, FeatureConfig> | null;
   id: string;
   name: string;
-  audience: "creator" | "brand" | "agency" | "all";
+  /** Who can buy it; a mix is the kinds joined by commas (migration 0094). */
+  audience: "creator" | "brand" | "agency" | "all" | "creator,brand" | "creator,agency" | "brand,agency";
   price_inr: number;
   duration_days: number;
   credits_included: number;
@@ -1705,6 +1708,8 @@ export interface MembershipPlan {
   active: boolean;
   /** Still being prepared; also inactive (migration 0093). */
   draft?: boolean;
+  /** Free trial length in days, 0 = no trial (migration 0095). */
+  trial_days?: number;
   sort_order: number;
   created_at: string;
   updated_at: string;

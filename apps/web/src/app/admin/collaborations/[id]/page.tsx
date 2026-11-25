@@ -12,7 +12,7 @@ import { displayName, getProfilesMap, humanize, isUuid } from "@/lib/admin/data"
 import { AGREEMENT_STATUS_TONE, COLLAB_STAGE_TONE, DELIVERABLE_STATUS_TONE } from "@/lib/admin/status";
 import { brandFeePctFor, commissionPctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { fmtDate, fmtDateTime } from "@/lib/format";
-import { COLLAB_STAGE_LABEL, type CollabStage } from "@brandgills/shared";
+import { COLLAB_STAGE_LABEL, type CollabStage, type Profile } from "@brandgills/shared";
 import { setChatLock } from "../actions";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getDealChat } from "@/lib/admin/chats";
@@ -94,7 +94,8 @@ export default async function AdminCollaborationDetailPage({ params, searchParam
   const amount = Number(c.amount ?? 0);
   const pct = commissionPctFor(settings, c.campaigns?.campaign_type);
   const fee = platformFeeFor(amount, pct);
-  const brandPct = brandFeePctFor(settings);
+  const { data: payer } = await supabase.from("profiles").select("account_type, metadata").eq("id", c.brand_id).maybeSingle();
+  const brandPct = brandFeePctFor(settings, payer as Pick<Profile, "account_type" | "metadata"> | null);
   const brandFee = platformFeeFor(amount, brandPct);
   const escrowHeld = ESCROW_HELD_STAGES.includes(c.stage);
   const closed = CLOSED_STAGES.includes(c.stage);

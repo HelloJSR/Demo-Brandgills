@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ReferralLinkCard } from "@/components/sales/ReferralLinkCard";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { plansForCountry } from "@/lib/country-pricing";
+import { audienceLabel } from "@/lib/plan-audience";
 
 const STEPS = [
   { title: "Share", text: "Send your link or QR to creators and brands." },
@@ -76,7 +77,7 @@ export default async function SalesReferralPage() {
                       <b>{p.name}</b>
                       <div className="text-xs text-muted">{p.duration_days} days</div>
                     </td>
-                    <td style={{ textTransform: "capitalize" }}>{p.audience === "all" ? "Everyone" : p.audience === "agency" ? "Agencies" : `${p.audience}s`}</td>
+                    <td>{audienceLabel(p.audience)}</td>
                     <td>{fmtCurrencyLocalized(Number(p.price_inr), cc)}</td>
                     <td className="admin-amount-in">{fmtCurrencyLocalized((Number(p.price_inr) * myPct) / 100, cc)}</td>
                   </tr>

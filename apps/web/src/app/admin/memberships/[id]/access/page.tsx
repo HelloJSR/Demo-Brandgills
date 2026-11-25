@@ -10,7 +10,8 @@ import { parsePlanAccess } from "@/lib/plan-access";
 import { parsePlanLimits } from "@/lib/plan-limits";
 import { fmtAdmin } from "@/lib/format";
 import { featureModules, PLAN_LIMITS, type FeatureConfig, type FeaturePortal, type MembershipPlan } from "@brandgills/shared";
-import { AUDIENCE_LABEL } from "../../fields";
+import { audienceKinds, audienceLabel } from "@/lib/plan-audience";
+import { perLabel } from "@/lib/plan-period";
 import { savePlanAccess } from "../../actions";
 
 // Admin → Membership Plans → one plan → Access & credits: which screens and
@@ -24,7 +25,8 @@ export default async function PlanAccessPage({ params, searchParams }: { params:
   if (!data) notFound();
   const plan = data as MembershipPlan;
 
-  const portalIds: FeaturePortal[] = plan.audience === "creator" ? ["creator"] : plan.audience === "brand" || plan.audience === "agency" ? ["brand"] : ["creator", "brand"];
+  const kinds = audienceKinds(plan.audience);
+  const portalIds: FeaturePortal[] = [...(kinds.includes("creator") ? ["creator" as const] : []), ...(kinds.some((k) => k !== "creator") ? ["brand" as const] : [])];
   const portals = portalIds.map((p) => ({
     id: p,
     label: p === "creator" ? "Creator portal" : "Brand portal",
@@ -55,7 +57,7 @@ export default async function PlanAccessPage({ params, searchParams }: { params:
         <div>
           <h2>{plan.name}</h2>
           <p>
-            {AUDIENCE_LABEL[plan.audience]} · {fmtAdmin(Number(plan.price_inr))} / {plan.duration_days} days
+            {audienceLabel(plan.audience)} · {fmtAdmin(Number(plan.price_inr))} / {perLabel(plan.duration_days)}
           </p>
         </div>
         <StatusBadge tone={plan.active ? "success" : "neutral"}>{plan.active ? "Active" : "Inactive"}</StatusBadge>
