@@ -854,6 +854,11 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .m
 :root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active) .nav-ic-tile .nav-ic {
   color: #18181b;
 }
+/* Light theme: a hovered menu item keeps its dark name (only the soft background shows), as before. */
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active),
+:root[data-theme="light"] #app:not(.shell-admin) .sidebar .nav-item:hover:not(.active) .label {
+  color: #18181b;
+}
 
 /* ============================================================================
    Gold labels, in every portal: badges, tags, ribbons, step numbers, check
