@@ -2,7 +2,8 @@ import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCreditPackages, getPlatformSettings } from "@/lib/platform-settings";
-import { countryPrice } from "@/lib/country-pricing";
+import { membershipPrice } from "@/lib/country-pricing";
+import { parsePlanRef } from "@/lib/plan-billing";
 import { AI_MARKETING_LIVE } from "@/lib/ai-marketing";
 import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/currency";
 import { activateMembership, upgradeCreditFor } from "@/lib/membership";
@@ -280,9 +281,11 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
   // Membership — the coupon the payment was started with is counted now that it is paid.
   let coupon: RedeemedCoupon | undefined;
   if (row.coupon_code) {
-    const [found, { data: plan }] = await Promise.all([findCoupon(String(row.coupon_code)), admin.from("membership_plans").select("name, price_inr").eq("id", String(row.reference)).maybeSingle()]);
+    const ref = parsePlanRef(String(row.reference));
+    // "*": price_yearly_inr only exists once migration 0096 has been run.
+    const [found, { data: plan }] = await Promise.all([findCoupon(String(row.coupon_code)), admin.from("membership_plans").select("*").eq("id", ref.planId).maybeSingle()]);
     if (found && plan) {
-      const listPrice = (await countryPrice("membership", String(row.reference), Number(plan.price_inr), profile.country)).priceInr;
+      const listPrice = (await membershipPrice(plan, profile.country, ref.yearly)).priceInr;
       // What the coupon took off is the list price less what was paid, not counting an upgrade's credit.
       const upgrade = await upgradeCreditFor(profile, String(plan.name), listPrice);
       coupon = { id: found.id, code: found.code, originalInr: listPrice, discountInr: Math.max(0, listPrice - (upgrade?.creditInr ?? 0) - inr) };

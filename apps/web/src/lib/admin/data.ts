@@ -17,6 +17,8 @@ export interface AdminPendingCounts {
   verifications: number;
   withdrawals: number;
   openTickets: number;
+  /** On-site sales reported by sales members, waiting for the admin to check the invoice. */
+  onsiteReviews: number;
 }
 
 export const getAdminPendingCounts = cache(async (): Promise<AdminPendingCounts> => {
@@ -32,7 +34,7 @@ export const getAdminPendingCounts = cache(async (): Promise<AdminPendingCounts>
     return out as unknown as Q;
   };
   const owned = <C extends string>(cols: C, join: string): C => (geo.country ? ((cols + ", " + join) as C) : cols);
-  const [approvals, verifications, withdrawals, openTickets] = await Promise.all([
+  const [approvals, verifications, withdrawals, openTickets, onsiteReviews] = await Promise.all([
     where(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending_approval"), "country", "id"),
     where(supabase.from("creator_profiles").select(owned("profile_id", "profiles!inner(country)"), { count: "exact", head: true }).eq("verification_status", "pending"), "profiles.country", "profile_id"),
     where(supabase.from("withdrawal_requests").select(owned("id", "profiles!inner(country)"), { count: "exact", head: true }).eq("status", "pending"), "profiles.country", "creator_id"),
@@ -41,12 +43,15 @@ export const getAdminPendingCounts = cache(async (): Promise<AdminPendingCounts>
       "owner.country",
       "profile_id",
     ),
+    // On-site sales have no customer account, so the place picked in the top bar doesn't narrow them.
+    supabase.from("referral_sales").select("id", { count: "exact", head: true }).eq("source", "onsite").eq("level", 0).eq("status", "pending"),
   ]);
   return {
     approvals: approvals.count ?? 0,
     verifications: verifications.count ?? 0,
     withdrawals: withdrawals.count ?? 0,
     openTickets: openTickets.count ?? 0,
+    onsiteReviews: onsiteReviews.count ?? 0,
   };
 });
 

@@ -121,6 +121,10 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                   <span>Free trial</span>
                   <b>{(p.trial_days ?? 0) > 0 ? `${p.trial_days} days` : "None"}</b>
                 </div>
+                <div>
+                  <span>Yearly price</span>
+                  <b>{p.price_yearly_inr && Number(p.price_yearly_inr) > 0 ? fmtAdmin(Number(p.price_yearly_inr)) : "None"}</b>
+                </div>
               </div>
               <div className="adm-plan-foot">
                 <span className="text-xs text-muted">

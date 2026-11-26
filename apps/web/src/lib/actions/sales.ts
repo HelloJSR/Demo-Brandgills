@@ -58,6 +58,13 @@ export async function reportOnsiteSale(_prev: SalesActionState, formData: FormDa
       return { success: "Sale reported as pending." };
     }
   }
+  // The admin checks the order against its invoice before the commission counts.
+  await notifyAdmins({
+    category: "payment",
+    title: "On-site sale to review",
+    sub: `${me.full_name || "A sales member"} reported ${service} for ${customer} (${fmtCurrencyLocalized(localToInr(amountLocal, me.country), me.country)}) · ref ${reference}`,
+    link: "/admin/sales/referrals?src=onsite&status=pending",
+  });
   revalidatePath("/sales", "layout");
   revalidatePath("/admin/sales");
   revalidatePath("/admin/sales/tree");

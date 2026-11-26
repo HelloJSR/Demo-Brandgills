@@ -25,6 +25,8 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   const price = fromAdmin(Number(formData.get("price")));
   const duration = Math.round(Number(formData.get("duration_days")));
   const trialDays = Math.round(Number(formData.get("trial_days") ?? 0)) || 0;
+  const yearlyRaw = String(formData.get("price_yearly") ?? "").trim();
+  const priceYearly = yearlyRaw === "" ? null : fromAdmin(Number(yearlyRaw));
   const credits = Math.round(Number(formData.get("credits_included") ?? 0));
   const aiLimitRaw = String(formData.get("ai_monthly_limit") ?? "").trim();
   const features = String(formData.get("features") ?? "")
@@ -40,6 +42,7 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   if (!(price >= 0)) return { error: "Enter a valid price." };
   if (!(duration > 0)) return { error: "Validity must be at least 1 day." };
   if (!(trialDays >= 0 && trialDays <= 365)) return { error: "The free trial can be 0 to 365 days." };
+  if (priceYearly !== null && !(priceYearly > 0)) return { error: "Enter a yearly price above 0, or leave it blank for no yearly option." };
   if (!(credits >= 0)) return { error: "Included credits can't be negative." };
   const aiLimit = aiLimitRaw === "" ? null : Math.round(Number(aiLimitRaw));
   if (aiLimit !== null && !(aiLimit >= 0)) return { error: "AI limit must be 0 or more (blank = unlimited)." };
@@ -65,6 +68,9 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   // The free trial (column from migration 0095). Saved on its own so the rest of the plan saves before it is run.
   const { error: trialError } = await supabase.from("membership_plans").update({ trial_days: trialDays }).eq("id", result.data.id);
   if (trialError && trialDays > 0) return { error: "Plan saved, but the free trial needs migration 0095_plan_trial.sql. Run it in Supabase, then save again." };
+  // The yearly price (column from migration 0096), saved on its own for the same reason.
+  const { error: yearlyError } = await supabase.from("membership_plans").update({ price_yearly_inr: priceYearly }).eq("id", result.data.id);
+  if (yearlyError && priceYearly !== null) return { error: "Plan saved, but the yearly price needs migration 0096_plan_yearly_price.sql. Run it in Supabase, then save again." };
 
   await logAdminAction(admin.id, planId ? "membership_plan.update" : "membership_plan.create", { entityType: "membership_plan", entityId: planId ?? name, metadata: row });
   revalidatePath("/admin/memberships");

@@ -959,3 +959,38 @@
 a.db-project {
   color: var(--db-text);
 }
+
+/* Brand (and agency) Overview, light mode: the gold is the logo's own "AI" gold, #C48E23. */
+:root[data-theme="light"] #app.portal-brand .db {
+  --db-accent: #C48E23;
+  --db-accent-2: #CE9623;
+  --db-accent-soft: rgba(196, 142, 35, 0.1);
+  --db-glow: 0 0 36px -8px rgba(196, 142, 35, 0.35);
+  --color-gold: #C48E23;
+  --color-gold-light: #CE9623;
+  --color-gold-soft: rgba(196, 142, 35, 0.11);
+}
+:root[data-theme="light"] #app.portal-brand .db .db-bar i {
+  box-shadow: 0 0 10px rgba(196, 142, 35, 0.45);
+}
+:root[data-theme="light"] #app.portal-brand .db .db-ring {
+  border-color: rgba(196, 142, 35, 0.55);
+}
+:root[data-theme="light"] #app.portal-brand .db .db-ring.r1 {
+  border-color: rgba(196, 142, 35, 0.18);
+}
+:root[data-theme="light"] #app.portal-brand .db .db-ring.r2 {
+  border-top-color: var(--db-accent);
+  border-right-color: transparent;
+  border-bottom-color: rgba(196, 142, 35, 0.25);
+  border-left-color: rgba(196, 142, 35, 0.55);
+}
+:root[data-theme="light"] #app.portal-brand .db .db-service:hover {
+  border-color: rgba(196, 142, 35, 0.45);
+}
+:root[data-theme="light"] #app.portal-brand .db .db-service-ic {
+  border-color: rgba(196, 142, 35, 0.5);
+}
+:root[data-theme="light"] #app.portal-brand .db :is(.db-tag.gold, .db-tag.warning) {
+  border-color: rgba(196, 142, 35, 0.35);
+}

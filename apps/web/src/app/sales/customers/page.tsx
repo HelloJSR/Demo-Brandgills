@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
-import { NETWORK_DEPTH, getSalesContext, inSalesLocation, scopeSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
+import { NETWORK_DEPTH, commissionStatusLabel, getSalesContext, inSalesLocation, scopeSalesContext, type ReferredCustomer, type SalesMemberNode } from "@/lib/sales-portal";
 import { getSalesLocation } from "@/lib/admin/location";
 import { getLeads, LEAD_STATUS_META, type SalesLead } from "@/lib/sales-leads";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,6 +15,7 @@ import { PAGE_SIZE, pageFrom, dateRange } from "@/lib/admin/data";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate, initialsOf } from "@/lib/format";
 import "../../sales-customers.css";
+import type { ReferralSale } from "@brandgills/shared";
 
 type View = "all" | "direct" | "network";
 type Search = { q?: string; type?: string; stage?: string; payment?: string; from?: string; to?: string; range?: string; page?: string; view?: string };
@@ -80,12 +81,44 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
     set.add(sale.status);
     commissionOf.set(sale.customer_id, set);
   }
+  // On-site clients: on-site sales the admin checked and approved (Sales → Report On-site Sale),
+  // and the ones the admin later marked expired. A recurring sale's monthly rows count with it.
+  const onsiteRow = new Map<string, { sale: ReferralSale; months: ReferralSale[] }>();
+  const onsiteClients: ReferredCustomer[] = fullCtx.sales
+    .filter((s) => s.level === 0 && s.source === "onsite" && !s.recurring_parent_id && (s.status === "approved" || s.status === "paid" || !!s.expired_at))
+    .map((s) => {
+      const months = fullCtx.sales.filter((m) => m.level === 0 && m.recurring_parent_id === s.id);
+      const live = [s, ...months].filter((m) => m.status === "approved" || m.status === "paid");
+      const id = `onsite-${s.id}`;
+      onsiteRow.set(id, { sale: s, months });
+      commissionOf.set(id, new Set([s, ...months].map((m) => m.status)));
+      return {
+        id,
+        name: s.customer_name || "On-site client",
+        accountType: "onsite",
+        kind: "On-site client",
+        status: s.expired_at ? "expired" : "active",
+        joinedAt: s.approved_at || s.created_at,
+        membershipPlan: null,
+        purchases: Math.max(1, live.length),
+        revenue: live.reduce((n, m) => n + Number(m.sale_amount), 0),
+        source: "direct" as const,
+        agentId: null,
+        agentName: null,
+        level: 0,
+        overridePct: null,
+        earned: live.reduce((n, m) => n + Number(m.commission_amount), 0),
+        country: null,
+        place: null,
+      };
+    });
   const hasCommission = (c: ReferredCustomer, status: string) => commissionOf.get(c.id)?.has(status) ?? false;
 
   const matches = (c: ReferredCustomer) =>
     (!q || c.name.toLowerCase().includes(q) || (c.agentName ?? "").toLowerCase().includes(q)) &&
     (params.type !== "creator" || c.accountType === "creator") &&
     (params.type !== "brand" || c.accountType === "brand" || c.accountType === "agency") &&
+    (params.type !== "onsite" || c.accountType === "onsite") &&
     (params.stage !== "lead" || c.purchases === 0) &&
     (params.stage !== "customer" || c.purchases > 0) &&
     (params.payment !== "paid" || hasCommission(c, "paid")) &&
@@ -93,7 +126,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
     // Cancelled: the sale was cancelled, or BrandGills rejected the commission.
     (params.payment !== "cancelled" || hasCommission(c, "cancelled") || hasCommission(c, "rejected"));
 
-  const direct = [...ctx.customers, ...paidLeads];
+  const direct = [...ctx.customers, ...paidLeads, ...onsiteClients];
   const network = ctx.networkCustomers;
   const all = [...direct, ...network].sort((a, b) => (a.joinedAt < b.joinedAt ? 1 : -1));
   const inView = view === "direct" ? direct : view === "network" ? network : all;
@@ -140,6 +173,7 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
               options: [
                 { value: "creator", label: "Creators" },
                 { value: "brand", label: "Brands & agencies" },
+                { value: "onsite", label: "On-site clients" },
               ],
             },
             {
@@ -208,6 +242,8 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                         render: (c: ReferredCustomer) =>
                           leadRow.has(c.id) ? (
                             <span className="scx-src direct">My lead</span>
+                          ) : onsiteRow.has(c.id) ? (
+                            <span className="scx-src direct">On-site</span>
                           ) : c.source === "direct" ? (
                             <span className="scx-src direct">Direct</span>
                           ) : (
@@ -235,9 +271,61 @@ export default async function SalesCustomersPage({ searchParams }: { searchParam
                 { label: "Membership", render: (c) => c.membershipPlan || "—" },
                 { label: "Revenue", render: (c) => (c.revenue ? money(c.revenue) : "—") },
                 { label: "Your commission", render: (c) => (c.earned ? <b className="scx-earn">{money(c.earned)}</b> : "—") },
-                { label: "Account status", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
+                { label: "Account status", render: (c) => <StatusBadge tone={c.status === "active" ? "success" : c.status === "expired" ? "danger" : "neutral"}>{c.status.replace(/_/g, " ")}</StatusBadge> },
               ]}
               drawer={(c) => {
+                const onsite = onsiteRow.get(c.id);
+                if (onsite) {
+                  const { sale, months } = onsite;
+                  return {
+                    title: c.name,
+                    sub: (
+                      <>
+                        {sale.expired_at ? <StatusBadge tone="danger">Expired</StatusBadge> : <StatusBadge tone="success">Active</StatusBadge>}
+                        <span>On-site client</span>
+                      </>
+                    ),
+                    body: (
+                      <>
+                        <DetailSection title="Client">
+                          <DetailList
+                            items={[
+                              { label: "Service", value: String(sale.item_label).replace(/ \(recurring month \d+\)$/, "") },
+                              { label: "Sale type", value: months.length || sale.recurring ? "Recurring monthly" : "One-time" },
+                              { label: "Reported", value: fmtDate(sale.created_at) },
+                              { label: "Approved", value: sale.approved_at ? fmtDate(sale.approved_at) : "—" },
+                              ...(sale.expired_at ? [{ label: "Expired", value: `${fmtDate(sale.expired_at)} · commission stopped` }] : []),
+                              { label: "Revenue", value: c.revenue ? money(c.revenue) : "—" },
+                              { label: "Your commission", value: c.earned ? money(c.earned) : "—" },
+                            ]}
+                          />
+                        </DetailSection>
+                        <DetailSection title="Sales">
+                          <table className="dtable">
+                            <thead>
+                              <tr>
+                                <th>Item</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {[sale, ...months].map((p) => (
+                                <tr key={p.id}>
+                                  <td>{p.item_label}</td>
+                                  <td>{fmtDate(p.created_at)}</td>
+                                  <td>{money(Number(p.sale_amount))}</td>
+                                  <td>{commissionStatusLabel(p.status)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </DetailSection>
+                      </>
+                    ),
+                  };
+                }
                 const paidLead = leadRow.get(c.id);
                 if (paidLead)
                   return {

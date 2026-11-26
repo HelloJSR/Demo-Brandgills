@@ -12,7 +12,8 @@ import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { stripeConfigured } from "@/lib/stripe";
 import { activateMembership, planTrialEligibility, upgradeCreditFor } from "@/lib/membership";
 import { checkCoupon } from "@/lib/coupons";
-import { countryPrice } from "@/lib/country-pricing";
+import { countryPrice, membershipPrice } from "@/lib/country-pricing";
+import { hasYearlyPrice, parsePlanRef } from "@/lib/plan-billing";
 import { gateActionFeature } from "@/lib/features";
 import { setupPending } from "@/lib/setup-pending";
 
@@ -236,10 +237,14 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
 // Free plans activate straight away. With Stripe connected, a paid plan is
 // only activated after its payment is verified (lib/actions/payments.ts).
 // -----------------------------------------------------------------------
+/** `planId` is the plan id, or "<id>:yearly" for the plan at its yearly price (lib/plan-billing.ts). */
 export async function subscribeMembership(planId: string, couponCode: string | undefined, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
-  const { data: plan } = await createAdminClient().from("membership_plans").select("id, name, price_inr").eq("id", planId).maybeSingle();
-  const price = plan ? await countryPrice("membership", plan.id, Number(plan.price_inr), profile.country) : null;
+  const ref = parsePlanRef(planId);
+  // "*": price_yearly_inr only exists once migration 0096 has been run.
+  const { data: plan } = await createAdminClient().from("membership_plans").select("*").eq("id", ref.planId).maybeSingle();
+  if (ref.yearly && plan && !hasYearlyPrice(plan)) return { error: "This plan has no yearly price." };
+  const price = plan ? await membershipPrice(plan, profile.country, ref.yearly) : null;
   if (price?.hidden && profile.membership_plan !== plan?.name) return { error: "This plan isn't available in your country." };
   if (stripeConfigured() && price && price.priceInr > 0) return { error: "Please pay online to choose this plan." };
   // No payment gateway (demo activation): a coupon still works, the plan is just activated at the lower price.

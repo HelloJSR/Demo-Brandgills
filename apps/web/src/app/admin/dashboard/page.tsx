@@ -55,6 +55,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     { label: "Creator verifications", count: pending.verifications, href: "/admin/verifications", icon: "shield" },
     { label: "Payout requests", count: pending.withdrawals, href: "/admin/withdrawals", icon: "wallet" },
     { label: "Support tickets awaiting reply", count: pending.openTickets, href: "/admin/support", icon: "chat" },
+    { label: "On-site sales to review", count: pending.onsiteReviews, href: "/admin/sales/referrals?src=onsite&status=pending", icon: "coin" },
     { label: "Agreements awaiting signature", count: data.attention.unsignedAgreements, href: "/admin/agreements?status=pending_signature", icon: "agreement" },
     { label: "Overdue deliverables", count: data.attention.overdueDeliverables, href: "/admin/deliverables?overdue=1", icon: "clock" },
   ];

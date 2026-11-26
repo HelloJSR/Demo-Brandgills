@@ -31,7 +31,8 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
   // Free trials on plans (migration 0095): who may start one, and whether the current plan is one.
   const anyTrial = list.some((p) => (p.trial_days ?? 0) > 0);
   const [trialCheck, trialNow] = await Promise.all([anyTrial ? planTrialEligibility(profile) : Promise.resolve({ ok: false as const, why: "" }), active ? onPlanTrial(profile) : Promise.resolve(false)]);
-  const periodDays = current?.duration_days ?? 30;
+  // A plan bought yearly runs longer than its own validity.
+  const periodDays = daysLeft !== null && daysLeft > (current?.duration_days ?? 30) ? 365 : (current?.duration_days ?? 30);
   const elapsedPct = active && daysLeft !== null ? Math.min(100, Math.max(0, Math.round(((periodDays - daysLeft) / periodDays) * 100))) : 0;
 
   return (

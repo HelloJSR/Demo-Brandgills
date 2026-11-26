@@ -547,6 +547,65 @@ export async function setReferralStatus(saleId: string, status: string, _prev: A
 }
 
 // -----------------------------------------------------------------------
+// Expire an approved on-site client (e.g. they never bought the plan). The
+// client shows as Expired in the sales member's My Clients, recurring months
+// stop, and every commission on it that isn't paid yet (the sale, its
+// recurring months, and the team / franchise commissions they made) is
+// cancelled. Paid commission stays. Needs migration 0097.
+// -----------------------------------------------------------------------
+export async function expireOnsiteClient(saleId: string, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 200);
+  const db = createAdminClient();
+
+  const { data: row } = await db.from("referral_sales").select("*").eq("id", saleId).maybeSingle();
+  if (!row) return { error: "Sale not found." };
+  // A recurring month belongs to the first sale: expire that one.
+  const parentId: string = row.recurring_parent_id ?? row.id;
+  const { data: parent } = parentId === row.id ? { data: row } : await db.from("referral_sales").select("*").eq("id", parentId).maybeSingle();
+  if (!parent) return { error: "Sale not found." };
+  if (parent.source !== "onsite" || Number(parent.level) !== 0) return { error: "Only an on-site client can be expired." };
+  if (!("expired_at" in parent)) return { error: "Expiring clients needs migration 0097_onsite_client_expiry.sql. Run it in Supabase, then try again." };
+  if (parent.expired_at) return { error: "This client is already expired." };
+  if (!["approved", "paid"].includes(parent.status)) return { error: "Only an approved client can be expired. A sale still in review can be rejected instead." };
+
+  const now = new Date().toISOString();
+  const { error } = await db.from("referral_sales").update({ expired_at: now, recurring: false }).eq("id", parentId);
+  if (error) return { error: error.message };
+
+  // Every row of this client: the sale, its recurring months, and the commissions they made up the team.
+  const { data: months } = await db.from("referral_sales").select("id").eq("recurring_parent_id", parentId);
+  const saleIds = [parentId, ...((months ?? []) as { id: string }[]).map((m) => m.id)];
+  const why = `Client expired${reason ? `: ${reason}` : ""}`;
+  const cancel = async (column: "id" | "source_sale_id") =>
+    (await db.from("referral_sales").update({ status: "cancelled", note: why }).in(column, saleIds).in("status", ["pending", "approved"]).is("payout_request_id", null).select("id")).data?.length ?? 0;
+  const stopped = (await cancel("id")) + (await cancel("source_sale_id"));
+  // Commission already in a payout request is left for Payout Requests to settle.
+  const { count: inPayout } = await db.from("referral_sales").select("id", { count: "exact", head: true }).in("id", saleIds).eq("status", "approved").not("payout_request_id", "is", null);
+
+  await logAdminAction(admin.id, "sales.onsite_client_expired", {
+    targetUserId: parent.sales_id,
+    entityType: "referral_sale",
+    entityId: parentId,
+    notes: reason || null,
+    metadata: { client: parent.customer_name, commissions_stopped: stopped },
+  });
+  await notifyUser(parent.sales_id, {
+    category: "payment",
+    title: "On-site client expired",
+    sub: `${parent.customer_name ?? "Your client"} (${String(parent.item_label).replace(/ \(recurring month \d+\)$/, "")}) is expired. Its commission has stopped.${reason ? ` Reason: ${reason}` : ""}`,
+    link: "/sales/customers",
+  });
+  revalidatePath("/admin/sales");
+  revalidatePath("/admin/sales/tree");
+  revalidatePath("/admin/sales/referrals");
+  revalidatePath("/sales", "layout");
+  return {
+    success: `${parent.customer_name ?? "Client"} expired. ${stopped} unpaid commission${stopped === 1 ? "" : "s"} stopped.${inPayout ? ` ${inPayout} already in a payout request: settle ${inPayout === 1 ? "it" : "them"} in Payout Requests.` : ""}`,
+  };
+}
+
+// -----------------------------------------------------------------------
 // Active / inactive switch on the Team Members table. Inactive members
 // can't sign in and don't earn team overrides (their level still counts,
 // so everyone above keeps their normal depth — see sales-commission.ts).

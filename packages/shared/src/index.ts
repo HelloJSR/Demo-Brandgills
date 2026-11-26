@@ -1710,6 +1710,8 @@ export interface MembershipPlan {
   draft?: boolean;
   /** Free trial length in days, 0 = no trial (migration 0095). */
   trial_days?: number;
+  /** Price when bought yearly (365 days); null = no yearly option (migration 0096). */
+  price_yearly_inr?: number | null;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -1832,6 +1834,12 @@ export interface ReferralSale {
   earned_from_id: string | null;
   /** Set on a Franchise Partner's commission (migration 0080); null for own and team commission. */
   franchise_kind?: FranchiseKind | null;
+  /** Recurring on-site sale (migration 0083): the first row, and the monthly rows linked to it. */
+  recurring?: boolean;
+  recurring_parent_id?: string | null;
+  recurring_month?: number | null;
+  /** An approved on-site client the admin marked expired (migration 0097); its unpaid commission stops. */
+  expired_at?: string | null;
   note: string | null;
   created_at: string;
   approved_at: string | null;

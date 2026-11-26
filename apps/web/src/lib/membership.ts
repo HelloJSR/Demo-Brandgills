@@ -6,7 +6,8 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { recordRedemption, type RedeemedCoupon } from "@/lib/coupons";
 import type { Profile } from "@brandgills/shared";
 import { planFits } from "@/lib/plan-audience";
-import { countryPrice } from "@/lib/country-pricing";
+import { membershipPrice } from "@/lib/country-pricing";
+import { hasYearlyPrice, parsePlanRef, YEAR_DAYS, yearlyCredits } from "@/lib/plan-billing";
 import { isTrialPlanName } from "@/lib/trial";
 
 export type MembershipResult = { error: string } | { success: string };
@@ -70,19 +71,24 @@ export async function upgradeCreditFor(profile: Pick<Profile, "id" | "membership
   return { creditInr: unused.creditInr, fromPlan, daysLeft: unused.daysLeft };
 }
 
-export async function activateMembership(profile: Profile, planId: string, paidInr?: number, paymentId?: string, coupon?: RedeemedCoupon): Promise<MembershipResult> {
+/**
+ * Activates a plan. `planRefOrId` is the plan id, or "<id>:yearly" for the plan
+ * bought at its yearly price (365 days, a year of its included credits).
+ */
+export async function activateMembership(profile: Profile, planRefOrId: string, paidInr?: number, paymentId?: string, coupon?: RedeemedCoupon): Promise<MembershipResult> {
   const admin = createAdminClient();
+  const { planId, yearly } = parsePlanRef(planRefOrId);
 
-  const { data: plan } = await admin
-    .from("membership_plans")
-    .select("id, name, audience, price_inr, duration_days, credits_included, active")
-    .eq("id", planId)
-    .maybeSingle();
+  // "*": price_yearly_inr only exists once migration 0096 has been run.
+  const { data: plan } = await admin.from("membership_plans").select("*").eq("id", planId).maybeSingle();
   if (!plan || !plan.active) return { error: "This plan isn't available." };
   const audienceOk = planFits(plan, profile);
   if (!audienceOk) return { error: "This plan isn't available for your account type." };
+  if (yearly && !hasYearlyPrice(plan)) return { error: "This plan has no yearly price." };
+  const days = yearly ? YEAR_DAYS : Number(plan.duration_days);
+  const creditsIncluded = yearly ? yearlyCredits(plan) : Number(plan.credits_included);
 
-  const listPrice = (await countryPrice("membership", plan.id, Number(plan.price_inr), profile.country)).priceInr;
+  const listPrice = (await membershipPrice(plan, profile.country, yearly)).priceInr;
   const upgrade = await upgradeCreditFor(profile, plan.name, listPrice);
   const dueInr = Math.max(0, listPrice - (upgrade?.creditInr ?? 0));
   const price = paidInr ?? dueInr;
@@ -92,7 +98,7 @@ export async function activateMembership(profile: Profile, planId: string, paidI
   const currentExpiry = profile.membership_expires_at ? new Date(profile.membership_expires_at).getTime() : 0;
   const renewing = profile.membership_plan === plan.name && currentExpiry > now;
   const startsAt = new Date(renewing ? currentExpiry : now);
-  const expiresAt = new Date(startsAt.getTime() + plan.duration_days * 86_400_000);
+  const expiresAt = new Date(startsAt.getTime() + days * 86_400_000);
 
   const { error } = await admin.from("profiles").update({ membership_plan: plan.name, membership_expires_at: expiresAt.toISOString() }).eq("id", profile.id);
   if (error) return { error: error.message };
@@ -111,12 +117,12 @@ export async function activateMembership(profile: Profile, planId: string, paidI
   // Before migration 0082 the purchase is still recorded, just without the credit.
   if (subError && upgrade) await admin.from("membership_subscriptions").insert(subscription);
 
-  if (plan.credits_included > 0) {
+  if (creditsIncluded > 0) {
     await admin.from("credit_transactions").insert({
       profile_id: profile.id,
       type: "membership_credits",
-      description: `${plan.name} membership — included credits`,
-      amount: plan.credits_included,
+      description: `${plan.name} membership${yearly ? " (yearly)" : ""} — included credits`,
+      amount: creditsIncluded,
       direction: "credit",
     });
   }
@@ -139,7 +145,7 @@ export async function activateMembership(profile: Profile, planId: string, paidI
         customerId: profile.id,
         source: "platform",
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
+        itemLabel: `${plan.name} membership${yearly ? " · yearly" : ""}${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
         saleAmount: price,
         paymentVerified: !!paymentId,
         note: paymentId ? `Paid online (${paymentId})` : null,

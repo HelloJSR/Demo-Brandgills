@@ -19,18 +19,24 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           <label htmlFor="name">Plan name</label>
           <input id="name" name="name" defaultValue={plan?.name} placeholder="e.g. Creator Pro" required />
         </div>
-        <div className="adm-fields-2">
+        <ValidityField days={plan?.duration_days ?? 30} />
+        <div className="adm-fields-3">
           <div className="field">
             <label htmlFor="price">Price ({ADMIN_CURRENCY_CODE})</label>
             <input id="price" name="price" type="number" min="0" step="0.01" defaultValue={toAdmin(plan?.price_inr ?? 0)} required />
+            <span className="hint">For one validity period (e.g. a month).</span>
+          </div>
+          <div className="field">
+            <label htmlFor="price_yearly">Yearly price ({ADMIN_CURRENCY_CODE})</label>
+            <input id="price_yearly" name="price_yearly" type="number" min="0" step="0.01" defaultValue={plan?.price_yearly_inr ? toAdmin(plan.price_yearly_inr) : ""} placeholder="Blank = no yearly option" />
+            <span className="hint">Shown when members switch to Yearly. Lasts 365 days, with a year of the included credits.</span>
           </div>
           <div className="field">
             <label htmlFor="trial_days">Free trial (days)</label>
             <input id="trial_days" name="trial_days" type="number" min="0" max="365" step="1" defaultValue={plan?.trial_days ?? 0} />
-            <span className="hint">0 = no trial. Members can start this plan free for these days, once per account, then buy it to keep it.</span>
+            <span className="hint">0 = no trial. Once per account, then they buy it to keep it.</span>
           </div>
         </div>
-        <ValidityField days={plan?.duration_days ?? 30} />
         <div className="field">
           <label>Available to</label>
           <div className="adm-check-grid" role="group" aria-label="Available to">

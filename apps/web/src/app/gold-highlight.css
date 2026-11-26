@@ -1,7 +1,7 @@
 /* Light theme: every selected option, tab, chip or card that is highlighted
-   gets the golden gradient instead of a flat tint, with dark text on it — in
-   every portal (Creator, Brand, Agency, Sales, Admin) and on public pages.
-   Dark theme is unchanged. :is(#app#app, body) only raises the priority so each
+   gets the charcoal gradient of the selected menu item and the buttons, with
+   white text on it — in every portal (Creator, Brand, Agency, Sales, Admin) and
+   on public pages. No yellow. Dark theme is unchanged. :is(#app#app, body) only raises the priority so each
    portal's own highlight colour (e.g. the Admin panel's charcoal) gives way. */
 
 html:root[data-theme="light"] :is(#app#app, body) :is(
@@ -65,12 +65,12 @@ html:root[data-theme="light"] :is(#app#app, body) :is(
   .wa-cl-table tbody tr.is-selected
 ),
 html:root[data-theme="light"] :is(#app#app, body) :is(.gx-tcard.active, .lp-cc.on) {
-  background: linear-gradient(135deg, #ffd978 0%, #f5bb27 52%, #d9a21b 100%);
-  border-color: #d9a21b;
-  color: #1c1608;
+  background: var(--brand-btn-bg, linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%));
+  border-color: transparent;
+  color: #ffffff;
 }
 
-/* Text inside a highlighted item stays dark on the gradient (titles were gold, hints grey). */
+/* Text inside a highlighted item is white on the charcoal (titles were gold, hints grey). */
 html:root[data-theme="light"] :is(#app#app, body) :is(
   .dr-type-card.current,
   .ann-kind-option.selected,
@@ -94,16 +94,16 @@ html:root[data-theme="light"] :is(#app#app, body) :is(
   .wa-cl-table tbody tr.is-selected
 ) :is(b, strong, span, em, p, h3, h4, h5, time, .rc-title, .role-title),
 html:root[data-theme="light"] :is(#app#app, body) :is(.gx-tcard.active, .lp-cc.on) :is(b, strong, span, small, em, p, h3, h4, h5, time) {
-  color: #1c1608;
+  color: #ffffff;
 }
 html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:checked), .role-opt.active, .platform-tile:has(input:checked)) :is(.rc-sub, .role-desc, small) {
-  color: rgba(28, 22, 8, 0.72);
+  color: rgba(255, 255, 255, 0.72);
 }
 
-/* Icon tiles inside a highlighted card: a light glass tile on the gradient. */
+/* Icon tiles inside a highlighted card: a soft glass tile with the brand-gold icon, as in the menu. */
 html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:checked) .rc-icon, .role-opt.active .role-icon) {
-  background: rgba(255, 255, 255, 0.5);
-  color: #1c1608;
+  background: rgba(255, 255, 255, 0.12);
+  color: #d9a856;
 }
 
 /* Light theme: gold label text (kickers, eyebrows, breadcrumb links, preview labels).
@@ -134,14 +134,14 @@ html:root[data-theme="light"] :is(
   color: #8d6416;
 }
 
-/* Light theme: the chosen option in a dropdown list is golden too (the button skin
-   would otherwise paint it charcoal). The Admin panel keeps its own skin. */
+/* Light theme: the chosen option in a dropdown list is charcoal with white text, like
+   every other selected item. The Admin panel keeps its own skin. */
 html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.selected, .loc-filter-option.selected):not(#app.shell-admin *) {
-  background: linear-gradient(135deg, #ffd978 0%, #f5bb27 52%, #d9a21b 100%) !important;
-  border-color: #d9a21b !important;
-  color: #1c1608 !important;
+  background: var(--brand-btn-bg, linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%)) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
   box-shadow: none !important;
 }
 html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.selected, .loc-filter-option.selected):not(#app.shell-admin *) :is(svg, em, span) {
-  color: #1c1608 !important;
+  color: #ffffff !important;
 }

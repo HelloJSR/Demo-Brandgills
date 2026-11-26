@@ -23,7 +23,12 @@ export default async function SalesDashboardPage({ searchParams }: { searchParam
   const me = await requireRole("sales");
   const params = await searchParams;
   const location = await getSalesLocation();
-  const placeCtx = scopeSalesContext(await getSalesContext(me), location);
+  const fullCtx = await getSalesContext(me);
+  const placeCtx = scopeSalesContext(fullCtx, location);
+  // On-site sales the member reported that the admin hasn't checked yet (Sales → Report On-site Sale).
+  const inReview = fullCtx.sales.filter((x) => x.level === 0 && x.source === "onsite" && x.status === "pending" && !x.recurring_parent_id);
+  // On-site clients the admin marked expired in the last 30 days.
+  const recentlyExpired = fullCtx.sales.filter((x) => x.level === 0 && x.source === "onsite" && !!x.expired_at && Date.now() - new Date(x.expired_at).getTime() < 30 * 86_400_000);
   // The custom date filter narrows every number and list; the monthly target stays this month's.
   const { fromIso, toIso } = dateRange(params.from, params.to);
   const ctx = scopeSalesDates(placeCtx, fromIso, toIso);
@@ -131,6 +136,53 @@ export default async function SalesDashboardPage({ searchParams }: { searchParam
       <div className="card" style={{ margin: "16px 0" }}>
         <FilterBar basePath="/sales/dashboard" values={params} dates right={<span className="text-xs text-muted">{fromIso || toIso ? "Numbers and lists for the dates picked" : "Showing all time"}</span>} />
       </div>
+
+      {(inReview.length > 0 || recentlyExpired.length > 0) && (
+        <section className="adm-panel sp-review">
+          <div className="sp-recurring-head">
+            <span className="sp-recurring-ic">
+              <Icon name="clock" size={16} />
+            </span>
+            <div>
+              <b>On-site sales</b>
+              <span>
+                {inReview.length > 0
+                  ? `${inReview.length} sale${inReview.length === 1 ? " is" : "s are"} pending review. BrandGills checks each order against its invoice; once approved, the client moves to My Clients.`
+                  : "Nothing waiting for review."}
+              </span>
+            </div>
+            <Link href="/sales/commissions?source=onsite" className="btn btn-secondary btn-sm">
+              See all <Icon name="chevronRight" size={12} />
+            </Link>
+          </div>
+          <ul className="sp-review-list">
+            {inReview.slice(0, 5).map((x) => (
+              <li key={x.id}>
+                <div>
+                  <b>{x.customer_name || "Client"}</b>
+                  <small>
+                    {x.item_label} · reported {fmtDate(x.created_at)}
+                  </small>
+                </div>
+                <span className="sp-review-amt">{money(Number(x.sale_amount))}</span>
+                <StatusBadge tone="warning">Pending review</StatusBadge>
+              </li>
+            ))}
+            {recentlyExpired.slice(0, 3).map((x) => (
+              <li key={x.id}>
+                <div>
+                  <b>{x.customer_name || "Client"}</b>
+                  <small>
+                    {String(x.item_label).replace(/ \(recurring month \d+\)$/, "")} · expired {fmtDate(x.expired_at as string)}, commission stopped
+                  </small>
+                </div>
+                <span className="sp-review-amt">{money(Number(x.sale_amount))}</span>
+                <StatusBadge tone="danger">Expired</StatusBadge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {recurringPct > 0 && (
         <section className="adm-panel sp-recurring">

@@ -6,6 +6,7 @@ import { PayButton } from "@/components/wallet/PayButton";
 import { startPlanTrial, subscribeMembership, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { PLAN_PERIODS, perLabel, planPeriod, type PlanPeriod } from "@/lib/plan-period";
+import { hasYearlyPrice, planRef, YEAR_DAYS, yearlyCredits, yearlySavingPct } from "@/lib/plan-billing";
 import type { MembershipPlan } from "@brandgills/shared";
 
 const NOT_INCLUDED = /^Not included:\s*/i;
@@ -27,6 +28,35 @@ function savingVsMonthly(plan: MembershipPlan, monthly: MembershipPlan[]): numbe
   return pct > 0 ? pct : null;
 }
 
+/**
+ * One way to buy a plan: for its own validity, or (yearly) at its yearly price.
+ * `price_inr`, `duration_days` and `credits_included` are what this way costs and gives.
+ */
+interface Offer extends MembershipPlan {
+  key: string;
+  /** What checkout is told: the plan id, or "<id>:yearly". */
+  ref: string;
+  yearly: boolean;
+}
+
+function offersOf(plan: MembershipPlan): Offer[] {
+  const own: Offer = { ...plan, key: plan.id, ref: plan.id, yearly: false };
+  // A plan that already runs a year needs no separate yearly price.
+  if (!hasYearlyPrice(plan) || planPeriod(plan.duration_days) === "yearly") return [own];
+  return [
+    own,
+    {
+      ...plan,
+      key: `${plan.id}:yearly`,
+      ref: planRef(plan.id, true),
+      yearly: true,
+      price_inr: Number(plan.price_yearly_inr),
+      duration_days: YEAR_DAYS,
+      credits_included: yearlyCredits(plan),
+    },
+  ];
+}
+
 function PlanCard({
   plan,
   country,
@@ -37,7 +67,7 @@ function PlanCard({
   saving,
   trial,
 }: {
-  plan: MembershipPlan;
+  plan: Offer;
   country: string | null;
   isCurrent: boolean;
   actionLabel: string;
@@ -47,7 +77,7 @@ function PlanCard({
   /** Free trial days this member can start on this plan (0 = none). */
   trial: number;
 }) {
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.id, undefined), undefined);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.ref, undefined), undefined);
   const [trialState, trialAction, trialPending] = useActionState<ActionState, FormData>(startPlanTrial.bind(null, plan.id), undefined);
 
   // What the plan includes: the admin's own lines first, then the quantity
@@ -121,7 +151,7 @@ function PlanCard({
         )}
         <div className={trial > 0 ? "mp-or-buy" : undefined}>
           {payments?.enabled && paid ? (
-            <PayButton purpose="membership" reference={plan.id} label={trial > 0 ? "Buy now" : actionLabel} className={payClass} />
+            <PayButton purpose="membership" reference={plan.ref} label={trial > 0 ? "Buy now" : actionLabel} className={payClass} />
           ) : (
             <form action={formAction}>
               <button type="submit" className={payClass} disabled={pending}>
@@ -162,18 +192,23 @@ export function MembershipPlans({
   onTrial?: boolean;
 }) {
   const active = !!currentPlan && daysLeft !== null;
-  // Monthly / Quarterly / Yearly / Other tabs: only the periods that have plans, and only when there are two or more.
-  const periods = PLAN_PERIODS.filter((p) => plans.some((plan) => planPeriod(plan.duration_days) === p.key));
+  // Every way to buy each plan: its own validity, plus its yearly price when it has one.
+  const offers = plans.flatMap(offersOf);
+  // Monthly / Quarterly / Yearly / Other tabs: only the periods that have offers, and only when there are two or more.
+  const periods = PLAN_PERIODS.filter((p) => offers.some((o) => planPeriod(o.duration_days) === p.key));
   const currentPeriod = active ? plans.find((p) => p.name === currentPlan) : undefined;
   const [period, setPeriod] = useState<PlanPeriod>(() => (currentPeriod ? planPeriod(currentPeriod.duration_days) : periods[0]?.key ?? "monthly"));
 
   if (plans.length === 0) return null;
 
   const tabs = periods.length > 1;
-  const shown = tabs ? plans.filter((p) => planPeriod(p.duration_days) === period) : plans;
+  const shown = tabs ? offers.filter((o) => planPeriod(o.duration_days) === period) : offers;
   const monthly = plans.filter((p) => planPeriod(p.duration_days) === "monthly");
-  const savings: Record<string, number | null> = Object.fromEntries(plans.filter((p) => planPeriod(p.duration_days) !== "monthly").map((p) => [p.id, savingVsMonthly(p, monthly)]));
-  const bestSaving = (key: PlanPeriod) => Math.max(0, ...plans.filter((p) => planPeriod(p.duration_days) === key).map((p) => savings[p.id] ?? 0));
+  // Saving: a yearly price against a year of the plan's own price; a plan that runs longer against its monthly twin.
+  const savings: Record<string, number | null> = Object.fromEntries(
+    offers.filter((o) => planPeriod(o.duration_days) !== "monthly").map((o) => [o.key, o.yearly ? yearlySavingPct(plans.find((p) => p.id === o.id)!) : savingVsMonthly(o, monthly)]),
+  );
+  const bestSaving = (key: PlanPeriod) => Math.max(0, ...offers.filter((o) => planPeriod(o.duration_days) === key).map((o) => savings[o.key] ?? 0));
 
   const current = active ? plans.find((p) => p.name === currentPlan) : undefined;
   /** What choosing this plan does for this member. */
@@ -181,7 +216,9 @@ export function MembershipPlans({
     if (!active) return "Choose plan";
     if (plan.name === currentPlan) return onTrial ? "Buy this plan" : "Renew plan";
     if (onTrial) return "Choose plan";
-    return current && Number(plan.price_inr) <= Number(current.price_inr) ? "Switch to this plan" : "Upgrade membership";
+    // Compared per day, so a yearly price isn't mistaken for a bigger plan.
+    const perDay = (p: { price_inr: number; duration_days: number }) => Number(p.price_inr) / Math.max(1, p.duration_days);
+    return current && perDay(plan) <= perDay(current) ? "Switch to this plan" : "Upgrade membership";
   };
 
   return (
@@ -223,14 +260,14 @@ export function MembershipPlans({
       <div className={`mp-grid${shown.length === 1 ? " one" : ""}`}>
         {shown.map((p) => (
           <PlanCard
-            key={p.id}
+            key={p.key}
             plan={p}
             country={country}
             isCurrent={active && p.name === currentPlan}
             actionLabel={actionFor(p)}
             payments={payments}
             highlights={highlights[p.id] ?? []}
-            saving={savings[p.id]}
+            saving={savings[p.key]}
             trial={trialOk && Number(p.price_inr) > 0 ? (p.trial_days ?? 0) : 0}
           />
         ))}

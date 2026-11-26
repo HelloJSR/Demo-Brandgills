@@ -86,6 +86,8 @@ export const NETWORK_DEPTH = 2;
 /** How a commission status reads to sales members ("approved" = confirmed and added to their earnings). */
 export function commissionStatusLabel(status: string): string {
   if (status === "approved") return "Completed";
+  // Waiting for the admin to check the order / invoice.
+  if (status === "pending") return "Pending review";
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 

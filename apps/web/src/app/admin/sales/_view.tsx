@@ -16,7 +16,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { fmtDate } from "@/lib/format";
 import { REFERRAL_STATUSES, businessTypeOf, isTeamSale, saleKindLabel, type FranchiseKind, type ReferralSale } from "@brandgills/shared";
 import { franchiseTitle, listFranchisePartners } from "@/lib/franchise";
-import { resendSalesInvite, setReferralStatus } from "./actions";
+import { expireOnsiteClient, resendSalesInvite, setReferralStatus } from "./actions";
 import { getAdminMoney } from "@/lib/admin/money";
 import { runSalesAutoDeactivate } from "@/lib/sales-auto-deactivate";
 import { getLocationScope } from "@/lib/admin/location";
@@ -25,6 +25,8 @@ import { idsInScope } from "@/lib/admin/geo-scope";
 export type Search = {
   tab?: string;
   status?: string;
+  /** Referral Sales: where the sale happened (onsite / platform). */
+  src?: string;
   sales?: string;
   q?: string;
   from?: string;
@@ -96,6 +98,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (params.status && (REFERRAL_STATUSES as readonly string[]).includes(params.status)) salesQuery = salesQuery.eq("status", params.status);
   if (params.sales && /^[0-9a-f-]{36}$/i.test(params.sales)) salesQuery = salesQuery.eq("sales_id", params.sales);
+  if (params.src === "onsite" || params.src === "platform") salesQuery = salesQuery.eq("source", params.src);
   // Search: the member's name, the customer, or the item sold.
   const q = sanitizeSearch(params.q);
   if (q) {
@@ -115,7 +118,9 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
   // The top-bar location: a sale belongs to its customer's place, a member to their own place or to where they sold.
   const placeIds = await idsInScope(await getLocationScope());
   const inPlace = placeIds ? new Set(placeIds) : null;
-  if (placeIds) salesQuery = salesQuery.in("customer_id", placeIds);
+  // On-site sales have no BrandGills customer account (customer_id is empty), so a place picked in
+  // the top bar must not hide them: they stay listed for the admin to review.
+  if (placeIds) salesQuery = salesQuery.or(`customer_id.in.(${placeIds.join(",")}),customer_id.is.null`);
 
   const [settings, { data: members }, { data: allSales }, { data: referred }, { data: targets }, { data: sales, count }, franchise] = await Promise.all([
     getPlatformSettings(),
@@ -632,7 +637,17 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
             values={params}
             search={{ placeholder: "Search member, customer or item" }}
             dates
-            selects={[{ name: "status", label: "Commission", options: REFERRAL_STATUSES.map((s) => ({ value: s, label: humanize(s) })) }]}
+            selects={[
+              { name: "status", label: "Commission", options: REFERRAL_STATUSES.map((s) => ({ value: s, label: humanize(s) })) },
+              {
+                name: "src",
+                label: "Source",
+                options: [
+                  { value: "onsite", label: "On-site sales" },
+                  { value: "platform", label: "Platform sales" },
+                ],
+              },
+            ]}
             right={
               <ExportCsvButton
                 filename="brandgills-referral-sales.csv"
@@ -683,7 +698,20 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
               { label: "ID", render: (s) => <span className="mono">{saleRef(s)}</span>, nowrap: true },
               { label: "Amount", render: (s) => fmtAdmin(Number(s.sale_amount)), align: "right" as const, nowrap: true },
               { label: "Commission", render: (s) => `${fmtAdmin(Number(s.commission_amount))} (${s.commission_pct}%)`, align: "right" as const, nowrap: true },
-              { label: "Status", render: (s) => <StatusBadge tone={REFERRAL_TONE[s.status]}>{humanize(s.status)}</StatusBadge> },
+              {
+                label: "Status",
+                render: (s) => (
+                  <>
+                    <StatusBadge tone={REFERRAL_TONE[s.status]}>{s.status === "pending" && s.source === "onsite" && s.level === 0 ? "Pending review" : humanize(s.status)}</StatusBadge>
+                    {s.expired_at && (
+                      <>
+                        {" "}
+                        <StatusBadge tone="danger">Client expired</StatusBadge>
+                      </>
+                    )}
+                  </>
+                ),
+              },
               {
                 label: "",
                 render: (s) => (
@@ -697,6 +725,17 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                     {(s.status === "pending" || s.status === "approved") && (
                       <ActionForm action={setReferralStatus.bind(null, s.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline confirmMessage="Reject this commission?" />
                     )}
+                    {s.source === "onsite" && s.level === 0 && !s.recurring_parent_id && (s.status === "approved" || s.status === "paid") && !s.expired_at && (
+                      <ActionForm
+                        action={expireOnsiteClient.bind(null, s.id)}
+                        submitLabel="Expire client"
+                        submitClassName="btn btn-ghost btn-sm adm-del"
+                        inline
+                        confirmMessage={`Expire ${s.customer_name || "this client"}? It shows as Expired in the sales member's My Clients, recurring months stop, and its unpaid commission is cancelled. Paid commission stays.`}
+                      >
+                        <input name="reason" placeholder="Reason (optional)" className="admin-input-sm" maxLength={200} />
+                      </ActionForm>
+                    )}
                   </div>
                 ),
               },
@@ -706,6 +745,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
               sub: (
                 <>
                   <StatusBadge tone={REFERRAL_TONE[s.status]}>{humanize(s.status)}</StatusBadge>
+                  {s.expired_at && <StatusBadge tone="danger">Client expired</StatusBadge>}
                   {s.level > 0 ? <StatusBadge tone="gold">{saleKindLabel(s)}</StatusBadge> : <StatusBadge tone="info">Direct</StatusBadge>}
                 </>
               ),
@@ -734,6 +774,7 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                         { label: "Status", value: humanize(s.status) },
                         { label: "Approved", value: s.approved_at ? fmtDate(s.approved_at) : null },
                         { label: "Paid", value: s.paid_at ? fmtDate(s.paid_at) : null },
+                        { label: "Client expired", value: s.expired_at ? fmtDate(s.expired_at) : null },
                       ]}
                     />
                   </DetailSection>
@@ -746,6 +787,17 @@ export async function SalesAdminView({ tab, params }: { tab: SalesTab; params: S
                     )}
                     {(s.status === "pending" || s.status === "approved") && (
                       <ActionForm action={setReferralStatus.bind(null, s.id, "rejected")} submitLabel="Reject" submitClassName="btn btn-ghost btn-sm" inline confirmMessage="Reject this commission?" />
+                    )}
+                    {s.source === "onsite" && s.level === 0 && !s.recurring_parent_id && (s.status === "approved" || s.status === "paid") && !s.expired_at && (
+                      <ActionForm
+                        action={expireOnsiteClient.bind(null, s.id)}
+                        submitLabel="Expire client"
+                        submitClassName="btn btn-ghost btn-sm adm-del"
+                        inline
+                        confirmMessage={`Expire ${s.customer_name || "this client"}? It shows as Expired in the sales member's My Clients, recurring months stop, and its unpaid commission is cancelled. Paid commission stays.`}
+                      >
+                        <input name="reason" placeholder="Reason (optional)" className="admin-input-sm" maxLength={200} />
+                      </ActionForm>
                     )}
                   </div>
                 </>

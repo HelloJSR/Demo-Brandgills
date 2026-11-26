@@ -24,7 +24,7 @@ export default async function SalesRecordPage() {
       backHref="/sales/commissions"
       backLabel="Sales & Commissions"
       title="Report an on-site sale"
-      description={`A service you sold on brandgills.com. It's added as pending; once an admin verifies the order your ${pct}% commission is approved.`}
+      description={`A service you sold on brandgills.com. It goes to the admin for review first (Pending review). Once the admin checks the invoice and approves it, the client shows in My Clients and your ${pct}% commission is approved.`}
       icon="plus"
     >
       <ActionForm action={reportOnsiteSale} submitLabel="Report sale" redirectTo="/sales/commissions" cancelHref="/sales/commissions">

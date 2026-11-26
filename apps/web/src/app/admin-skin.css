@@ -919,3 +919,29 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .m
 :root[data-theme="light"] #app:not(.shell-admin) .sidebar :is(.nav-item.active, .nav-subitem.active) :is(.nav-ic-tile, .nav-ic) {
   color: #d9a856 !important;
 }
+
+/* Light theme: the menu's logo block keeps the dark-mode look (silver letters, gold "AI")
+   on the same charcoal as the selected menu item, edge to edge, in every portal. */
+:root[data-theme="light"] #app .sidebar .sidebar-brand {
+  border-bottom-color: transparent;
+  background: linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%);
+}
+:root[data-theme="light"] #app .sidebar .sidebar-brand .brand-text .tag {
+  color: #d9a856;
+}
+:root[data-theme="light"] #app .sidebar .sidebar-brand .brand-text .name {
+  color: #ffffff;
+}
+:root[data-theme="light"] #app.shell-admin .sidebar .sidebar-brand::after {
+  background: linear-gradient(90deg, rgba(217, 168, 86, 0.55), rgba(217, 168, 86, 0.14) 55%, transparent);
+}
+/* The logo block is exactly as tall as the top bar, so its edge lines up with the top bar's line. */
+@media (min-width: 981px) {
+  #app.shell-console .sidebar .sidebar-brand {
+    box-sizing: border-box;
+    height: 60px;
+    min-height: 60px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}

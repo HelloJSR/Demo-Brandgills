@@ -997,3 +997,59 @@
     height: 22px;
   }
 }
+
+/* Sales dashboard: on-site sales pending review / expired */
+.sp-review {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.sp-review .sp-recurring-head .btn {
+  flex-shrink: 0;
+}
+.sp-review-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-review-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+}
+.sp-review-list li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.sp-review-list b {
+  font-size: 13px;
+}
+.sp-review-list small {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-review-amt {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .sp-review-list li {
+    flex-wrap: wrap;
+  }
+  .sp-review-list li > div {
+    flex-basis: 100%;
+  }
+}

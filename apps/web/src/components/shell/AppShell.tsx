@@ -375,7 +375,7 @@ function AppShellInner({
           )}
           <div className="brand-text">
             {!branding?.logoUrl && (!branding?.name || branding.name === "BrandGills") ? (
-              <BrandLogo className="sidebar-logo" priority />
+              <BrandLogo className="sidebar-logo" tone="onDark" priority />
             ) : (
               <div className="name">
                 {branding?.name || "BrandGills"}
