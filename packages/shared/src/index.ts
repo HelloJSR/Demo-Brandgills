@@ -1634,8 +1634,9 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   ai: {
     provider: "gemini",
     text_model: "gemini-3.6-flash",
-    image_model: "gemini-3.1-flash-image",
-    video_model: "veo-3.1-fast-generate-preview",
+    // The proposal (§3.3): OpenAI GPT Image (gpt-image-1 is retired; gpt-image-2 replaces it) and Kling 3.0 Standard for video.
+    image_model: "gpt-image-2",
+    video_model: "kling-3.0",
     enabled: false,
     credits_per_text: 1,
     credits_per_image: 5,

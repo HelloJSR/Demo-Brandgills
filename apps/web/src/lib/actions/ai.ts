@@ -6,7 +6,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getFeatureConfig, pageAccess } from "@/lib/features";
-import { aiAvailability, checkVideo, downloadVideo, generateImage, generateText, imageProviderOf, startVideo } from "@/lib/ai";
+import { aiAvailability, checkVideo, downloadVideo, generateImage, generateText, imageProviderOf, startVideo, videoProviderOf } from "@/lib/ai";
 import { cleanVoice, freeLeft, getAiAllowance, getBrandVoice, portalOf, voiceInstruction, type BrandVoice } from "@/lib/ai-studio";
 import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, featureCost, type AiTool, type FeaturePortal, type PlatformSettings, type Profile } from "@brandgills/shared";
 import { setupPending } from "@/lib/setup-pending";
@@ -72,7 +72,7 @@ async function beginAiRun(toolId: string, prompt: string): Promise<AiRun | { err
     }
   }
 
-  const provider = tool.kind === "image" ? imageProviderOf(settings) : tool.kind === "video" ? "gemini" : settings.ai.provider;
+  const provider = tool.kind === "image" ? imageProviderOf(settings) : tool.kind === "video" ? (videoProviderOf(settings) === "kling" ? "kling" : "gemini") : settings.ai.provider;
   const log = (row: Record<string, unknown>) =>
     admin
       .from("ai_usage_logs")
@@ -116,7 +116,7 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
   if ("error" in begun) return { error: begun.error };
   const run = begun;
   const { profile, portal, tool, settings, cost, nextFree, admin, log } = run;
-  const provider = tool.kind === "image" ? imageProviderOf(settings) : tool.kind === "video" ? "gemini" : settings.ai.provider;
+  const provider = tool.kind === "image" ? imageProviderOf(settings) : tool.kind === "video" ? (videoProviderOf(settings) === "kling" ? "kling" : "gemini") : settings.ai.provider;
 
   const brief = tool.instruction ? `${tool.instruction} ${prompt}` : prompt;
   try {
@@ -282,12 +282,18 @@ const MEDIA_BUCKET = "ai-media";
 // What the user sees when a provider fails. The raw provider message (with
 // its links and model names) stays in ai_usage_logs for Admin → AI Usage.
 function friendlyError(raw: string): string {
-  if (/quota|billing|rate.?limit|exceeded|resource.?exhausted|429/i.test(raw)) {
+  // Includes the provider's own account running dry (Kling: "Account balance not enough") —
+  // that's BrandGills' balance with the provider, not the user's credits.
+  if (/quota|billing|rate.?limit|exceeded|resource.?exhausted|429|balance|insufficient|not enough|arrear|payment required|402|no credits remaining|add credits/i.test(raw)) {
     return "This AI tool has reached its usage limit for now. Please try again later — BrandGills has been notified.";
   }
   if (/high demand|overloaded|unavailable|try again later|503/i.test(raw)) return "The AI is busy right now. Please try again in a minute.";
   if (/safety|blocked|policy|filtered|responsible/i.test(raw)) return "That request was blocked by the AI's safety filters — try describing it differently.";
   if (/api key|permission|unauthori[sz]ed|401|403/i.test(raw)) return "The AI service isn't set up correctly yet. BrandGills has been notified.";
+  // A retired or misspelt model name (e.g. an old Veo preview): the admin has to pick a current one.
+  if (/not found|not supported|no longer available|does not exist|unknown model|model_not_found|deprecated/i.test(raw)) {
+    return "This AI model isn't available any more. BrandGills needs to pick a current model (Admin → AI Usage → Settings).";
+  }
   if (raw.length > 160 || /https?:\/\//.test(raw)) return "Couldn't generate this time. Please try again.";
   return `Couldn't generate: ${raw}`;
 }
