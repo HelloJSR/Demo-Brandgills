@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WiFi Captive Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4f5;--panel:#fff;--alt:#f6f6f7;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;--gold:#d9a856;--gold-ink:#8f6a1a;--gold-soft:rgba(217,168,86,.12);
+--on-bg:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);--on-line:transparent;--on-fg:#fff;--on-ic:#d9a856;--on-shadow:0 8px 18px -8px rgba(0,0,0,.45);
+--tile:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);--tile-fg:#d9a856;--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--warn:#b8631a;--warn-bg:rgba(184,99,26,.12)}
+:root[data-theme="dark"]{--bg:#09090d;--panel:#111113;--alt:#17171b;--line:#26262a;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b8b2;--muted:#93948e;--gold-ink:#d9a856;--gold-soft:rgba(217,168,86,.14);
+--on-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--on-line:rgba(201,167,106,.32);--on-ic:#d9b87a;--on-shadow:none;
+--tile:rgba(185,154,94,.18);--tile-fg:#b99a5e;--ok:#34c98b;--ok-bg:rgba(52,201,139,.12);--warn:#e8b23d;--warn-bg:rgba(232,178,61,.14)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+svg.i{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 24px 60px}
+.note{display:flex;gap:10px;align-items:center;padding:9px 14px;margin-bottom:18px;border:1px dashed var(--line2);border-radius:8px;font-size:12.5px;color:var(--text2)}
+.note .sp{flex:1}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold-ink)}
+h1{margin:0;font-size:24px}
+.sub{margin:4px 0 16px;color:var(--muted);font-size:13.5px;max-width:720px}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:18px;max-width:100%;overflow-x:auto}
+.seg button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:8px 16px;border-radius:7px;font-weight:600;font-size:13px;color:var(--text2);white-space:nowrap}
+.seg button svg{width:14px;height:14px}
+.seg button.on{background:var(--on-bg);color:var(--on-fg);box-shadow:var(--on-shadow)}
+.seg button.on svg{color:var(--on-ic)}
+.view{display:none}.view.on{display:block}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.card-h{padding:14px 16px;border-bottom:1px solid var(--line)}
+.card-h h2{margin:0;font-size:15px}.card-h p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 16px;border:1px solid var(--on-line);border-radius:8px;background:var(--on-bg);color:var(--on-fg);font-weight:600;font-size:13px;box-shadow:var(--on-shadow)}
+.btn svg{color:var(--on-ic)}
+.btn.sec{background:var(--panel);border-color:var(--line2);color:var(--text);box-shadow:none}
+.btn.sec svg{color:var(--text2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- flow ---------- */
+.flow{display:grid;grid-template-columns:300px 360px minmax(0,1fr);gap:20px;align-items:start}
+.steps{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left;width:100%}
+.step .n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--text2)}
+.step b{display:block;font-size:13.5px}.step span{font-size:12px;color:var(--muted)}
+.step.on{border-color:var(--text)}:root[data-theme="dark"] .step.on{border-color:var(--gold)}
+.step.on .n,.step.done .n{background:var(--on-bg);border-color:var(--on-line);color:var(--on-ic)}
+.returning{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:12px;border:1px dashed var(--line2);border-radius:10px;font-size:12.5px;color:var(--text2)}
+.returning b{display:block;color:var(--text);font-size:13px}
+.sw{position:relative;width:38px;height:22px;flex:none;border:1px solid var(--line2);border-radius:11px;background:var(--alt)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.2s}
+.sw.on{background:var(--gold-soft);border-color:var(--gold)}.sw.on::after{left:18px;background:var(--gold)}
+.nav{display:flex;gap:8px;margin-top:12px}
+
+/* phone */
+.phone{position:relative;width:340px;height:690px;margin:0 auto;padding:12px;border-radius:46px;background:#0b0b0d;box-shadow:0 30px 60px -24px rgba(0,0,0,.55),inset 0 0 0 2px #2a2a2e}
+.screen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:36px;background:#f2f2f7;color:#111}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:110px;height:30px;border-radius:16px;background:#0b0b0d;z-index:5}
+.sbar{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-size:13px;font-weight:600;z-index:4}
+.sbar .r{display:flex;gap:5px;align-items:center}
+.sbar svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.scr{position:absolute;inset:0;padding-top:46px;display:none;flex-direction:column}
+.scr.on{display:flex}
+/* camera */
+.cam{background:#1c1c1e;color:#fff}
+.cam .vf{flex:1;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#3a3a3a,#141414 70%)}
+.tent{width:190px;padding:16px 14px;border-radius:10px;background:#fff;color:#111;text-align:center;transform:rotate(-3deg);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tent b{display:block;font-size:13px}.tent small{display:block;margin-top:2px;font-size:10px;color:#666}
+.tent .qr{width:110px;height:110px;margin:10px auto 6px;background:
+ conic-gradient(#111 0 25%,transparent 0 50%,#111 0 75%,transparent 0) 0 0/22px 22px;border:6px solid #fff;outline:2px solid #111;image-rendering:pixelated}
+.frame{position:absolute;width:150px;height:150px;border:3px solid #ffd60a;border-radius:16px;top:50%;left:50%;transform:translate(-50%,-50%)}
+.banner{position:absolute;top:54px;left:12px;right:12px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(40,40,42,.92);backdrop-filter:blur(10px);font-size:12.5px;cursor:pointer;z-index:3}
+.banner svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+.banner b{display:block;font-size:13px}
+.shutter{height:110px;display:grid;place-items:center}.shutter i{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.2)}
+/* ios alert */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:6}
+.alert{width:250px;border-radius:14px;background:rgba(242,242,247,.97);text-align:center;overflow:hidden}
+.alert div{padding:16px 14px 14px}.alert b{display:block;font-size:15px}.alert p{margin:4px 0 0;font-size:12.5px;color:#333}
+.alert .acts{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #c8c8cc;padding:0}
+.alert .acts button{padding:11px;border:0;background:none;font-size:15px;color:#0a84ff}
+.alert .acts button+button{border-left:1px solid #c8c8cc;font-weight:600}
+/* captive sheet */
+.sheet{background:#f2f2f7}
+.sheet-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9f9fb;border-bottom:1px solid #d8d8dc;font-size:14px}
+.sheet-bar b{font-size:14px}.sheet-bar span{color:#0a84ff}
+.portal{flex:1;overflow-y:auto;background:#fff}
+.p-hero{position:relative;height:120px;background:radial-gradient(120% 120% at 100% 0%,rgba(217,168,86,.28),transparent 55%),linear-gradient(135deg,#060607 0%,#18181b 55%,#3a3a3e 100%);border-bottom:2px solid #d9a856;display:flex;align-items:flex-end;padding:0 16px 14px}
+.p-logo{position:absolute;left:16px;bottom:-26px;display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);color:#d9a856;font-weight:800;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.25),inset 0 0 0 1px rgba(217,168,86,.45)}
+.p-hero small{margin-left:auto;color:rgba(255,255,255,.85);font-size:11px}
+.p-body{padding:36px 16px 18px}
+.p-body h3{margin:0;font-size:19px;color:#111}
+.p-body p.lead{margin:3px 0 14px;font-size:12.5px;color:#555}
+.p-f{margin-bottom:10px}
+.p-f label{display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:#222}
+.p-f label i{font-style:normal;font-weight:400;color:#888}
+.p-in{display:flex;align-items:center;height:42px;border:1px solid #d4d4d8;border-radius:8px;background:#fff;overflow:hidden}
+.p-in:focus-within{border-color:#d9a856;box-shadow:0 0 0 3px rgba(217,168,86,.18)}
+.p-in span{padding:0 10px;height:100%;display:grid;place-items:center;border-right:1px solid #e4e4e7;background:#f6f6f7;font-size:13px;color:#444}
+.p-in input{flex:1;min-width:0;height:100%;padding:0 12px;border:0;outline:0;background:none;font-size:14px;color:#111}
+.p-chk{display:flex;gap:9px;align-items:flex-start;margin:8px 0;font-size:11.5px;color:#444;cursor:pointer}
+.p-chk input{margin-top:2px;accent-color:#18181b;width:16px;height:16px;flex:none}
+.p-btn{width:100%;height:46px;margin-top:8px;border:0;border-radius:8px;background:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 18px -8px rgba(0,0,0,.45),inset 0 -2px 0 #d9a856}
+.p-btn:disabled{opacity:.45}
+.p-foot{margin-top:12px;text-align:center;font-size:10.5px;color:#999}
+.p-err{margin-top:4px;font-size:11px;color:#c0392b}
+.otp{display:flex;gap:8px;justify-content:center;margin:16px 0 8px}
+.otp input{width:40px;height:48px;border:1px solid #d4d4d8;border-radius:8px;background:#fff;text-align:center;font-size:20px;font-weight:600;color:#111;outline:0}
+.otp input:focus{border-color:#d9a856;box-shadow:0 0 0 3px rgba(217,168,86,.18)}
+.p-resend{text-align:center;font-size:12px;color:#666}
+.done-ic{display:grid;place-items:center;width:64px;height:64px;margin:6px auto 12px;border-radius:50%;background:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);box-shadow:inset 0 0 0 1px rgba(217,168,86,.45)}
+.done-ic svg{width:30px;height:30px;stroke:#d9a856;fill:none;stroke-width:2.5}
+.center{text-align:center}
+.p-cta{display:flex;align-items:center;gap:10px;padding:12px;margin-top:10px;border:1px solid #e4e4e7;border-radius:10px;background:#fff;font-size:13px;color:#222;text-align:left;width:100%}
+.p-cta svg{width:18px;height:18px;stroke:#b8873a;fill:none;stroke-width:2}
+.p-cta b{display:block;font-size:13px}.p-cta small{color:#777;font-size:11.5px}
+.p-cta .go{margin-left:auto;color:#999}
+.toast-p{position:absolute;top:58px;left:12px;right:12px;display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:12.5px;color:#222;z-index:6}
+.toast-p .dot{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#3a3a3f,#060607);color:#d9a856;font-weight:700}
+.home{background:linear-gradient(160deg,#a8c0ff,#3f2b96)}
+.home .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:30px 22px}
+.home .apps i{display:block;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.35)}
+.explain{display:grid;gap:12px}
+.explain .card-b{padding:14px 16px;font-size:13px;color:var(--text2)}
+.explain .card-b p{margin:0 0 8px}
+.explain .card-b b{color:var(--text)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:6px 0 0;font-size:12.5px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;color:var(--text);font-weight:600}
+.ev{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.ev li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
+.ev li svg{margin-top:2px;color:var(--ok)}
+
+/* ---------- setup ---------- */
+.setup{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.setup .phone{position:sticky;top:16px}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0 0 10px;font-size:13.5px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fl label{display:block;margin-bottom:5px;font-size:12.5px;font-weight:600}
+.fl input[type=text],.fl select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);outline:0}
+.fl input:focus,.fl select:focus{border-color:var(--gold)}
+.hint{margin-top:4px;font-size:11.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);font-size:12.5px;font-weight:600;color:var(--text2)}
+.chip.on{background:var(--on-bg);border-color:var(--on-line);color:var(--on-fg);box-shadow:var(--on-shadow)}
+.fields{display:grid;gap:6px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:7px}
+.frow b{font-size:13px}.frow small{display:block;font-size:11.5px;color:var(--muted)}
+.frow select{height:30px;padding:0 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);font-size:12px}
+.colors{display:flex;gap:8px}
+.colors button{width:30px;height:30px;border-radius:8px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.colors button.on{border-color:var(--text)}
+.router{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.router .tile{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--tile);color:var(--tile-fg)}
+.router b{display:block;font-size:13.5px}.router small{font-size:12px;color:var(--muted)}
+.pill{margin-left:auto;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.savebar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
+.savebar span{flex:1;font-size:12.5px;color:var(--muted)}
+
+/* ---------- dashboard ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.kpi small{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.kpi small svg{width:13px;height:13px;color:var(--gold)}
+.kpi b{display:block;margin-top:6px;font-size:24px}
+.kpi span{font-size:12px;color:var(--text2)}
+.dash2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding:16px 16px 0}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.chart i{display:block;width:100%;max-width:26px;border-radius:4px 4px 0 0;background:var(--line2)}
+.chart div.peak i{background:var(--gold)}
+.chart span{font-size:10.5px;color:var(--muted)}
+.split{padding:16px;display:grid;gap:12px}
+.bar2{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--alt)}
+.bar2 i{display:block;height:100%}
+.legend{display:grid;gap:6px;font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:2px}
+.legend b{margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;border-bottom:1px solid var(--line);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left}
+td{padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.tag.new{background:var(--gold-soft);color:var(--gold-ink)}.tag.ret{background:var(--ok-bg);color:var(--ok)}
+.yes{color:var(--ok);font-weight:600}.no{color:var(--muted)}
+.tbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tbar h2{margin:0;font-size:15px;flex:1}
+.tbar select{height:34px;padding:0 8px;border:1px solid var(--line2);border-radius:7px;background:var(--panel)}
+.tablewrap{overflow-x:auto}
+@media (max-width:1100px){.flow{grid-template-columns:minmax(0,1fr) 360px}.flow .explain{grid-column:1/-1}.setup{grid-template-columns:minmax(0,1fr)}.setup .phone{position:static}.dash2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.wrap{padding:16px}.flow{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}.phone{transform:scale(.92);transform-origin:top center}.note{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><span><b>Prototype.</b> Sample brand "Brew &amp; Co" and sample customers. Nothing is saved.</span><span class="sp"></span><button class="link" id="theme" type="button">Switch theme</button></div>
+  <h1>WiFi Captive Portal</h1>
+  <p class="sub">Customers scan the table QR, join the outlet WiFi, fill the brand's form and get online. Every visit lands in the brand's customer list.</p>
+
+  <div class="seg" id="tabs">
+    <button type="button" data-v="flow" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Customer flow</button>
+    <button type="button" data-v="setup"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Brand setup</button>
+    <button type="button" data-v="dash"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Brand dashboard</button>
+  </div>
+
+  <!-- ===== CUSTOMER FLOW ===== -->
+  <section class="view on" id="v-flow">
+    <div class="flow">
+      <div>
+        <div class="steps" id="steps"></div>
+        <div class="returning"><span><b>Returning customer</b>Already filled the form before</span><button class="sw" id="retSw" type="button" aria-label="Returning customer"></button></div>
+        <div class="nav"><button class="btn sec" id="back" type="button"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Back</button><button class="btn" id="next" type="button">Next<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+      </div>
+
+      <div class="phone"><div class="screen" id="screen">
+        <div class="notch"></div>
+        <div class="sbar" id="sbar"><span>9:41</span><span class="r"><svg viewBox="0 0 24 24"><path d="M2 20h2M7 16h2v4H7zM12 12h2v8h-2zM17 8h2v12h-2z"/></svg><svg id="wifiIc" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><svg viewBox="0 0 26 24"><rect x="2" y="7" width="19" height="10" rx="2.5"/><path d="M23 10.5v3"/></svg></span></div>
+
+        <!-- 1 camera -->
+        <div class="scr cam" data-s="0">
+          <div class="vf"><div class="tent"><b>Free WiFi</b><small>Scan to connect</small><div class="qr"></div><small>Brew &amp; Co · Marina Walk</small></div><div class="frame"></div></div>
+          <div class="banner" data-go="1"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><span><b>Wi-Fi QR code</b>Join "BrewCo Free WiFi" network</span></div>
+          <div class="shutter"><i></i></div>
+        </div>
+        <!-- 2 join alert -->
+        <div class="scr cam" data-s="1">
+          <div class="vf"><div class="tent"><b>Free WiFi</b><small>Scan to connect</small><div class="qr"></div><small>Brew &amp; Co · Marina Walk</small></div></div>
+          <div class="shutter"><i></i></div>
+          <div class="dim"><div class="alert"><div><b>Join Wi-Fi Network</b><p>Join "BrewCo Free WiFi"?</p></div><div class="acts"><button type="button" data-go="0">Cancel</button><button type="button" data-go="2">Join</button></div></div></div>
+        </div>
+        <!-- 3 portal form -->
+        <div class="scr sheet" data-s="2">
+          <div class="sheet-bar"><span>Cancel</span><b>BrewCo Free WiFi</b><span style="opacity:0">x</span></div>
+          <div class="portal" id="portalForm"></div>
+        </div>
+        <!-- 4 otp -->
+        <div class="scr sheet" data-s="3">
+          <div class="sheet-bar"><span data-go="2">Back</span><b>BrewCo Free WiFi</b><span style="opacity:0">x</span></div>
+          <div class="portal"><div class="p-body" style="padding-top:28px">
+            <h3 class="center">Enter the code</h3>
+            <p class="lead center" id="otpTo">We sent a 6-digit code on WhatsApp</p>
+            <div class="otp" id="otp"></div>
+            <p class="p-resend">Didn't get it? <b style="color:#8f6a1a">Resend in 0:24</b></p>
+            <button class="p-btn" type="button" id="verify" disabled>Verify &amp; connect</button>
+          </div></div>
+        </div>
+        <!-- 5 connected -->
+        <div class="scr sheet" data-s="4">
+          <div class="sheet-bar"><span style="opacity:0">x</span><b>BrewCo Free WiFi</b><span data-go="5">Done</span></div>
+          <div class="portal"><div class="p-body" style="padding-top:26px">
+            <div class="done-ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+            <h3 class="center" id="doneTitle">You're online</h3>
+            <p class="lead center">Enjoy 2 hours of free WiFi at Brew &amp; Co.</p>
+            <button class="p-cta" type="button"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg><span><b>Rate us on Google</b><small>Takes 30 seconds</small></span><span class="go">›</span></button>
+            <button class="p-cta" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span><b>Follow @brewandco</b><small>New drinks every week</small></span><span class="go">›</span></button>
+            <p class="p-foot">Powered by BrandGills</p>
+          </div></div>
+        </div>
+        <!-- 6 home (connected) -->
+        <div class="scr home" data-s="5"><div class="apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div id="retToast"></div>
+      </div></div>
+
+      <div class="explain" id="explain"></div>
+    </div>
+  </section>
+
+  <!-- ===== BRAND SETUP ===== -->
+  <section class="view" id="v-setup">
+    <div class="setup">
+      <div class="card">
+        <div class="card-h"><h2>WiFi login page · Marina Walk</h2><p>What customers see when they join your WiFi. Changes show on the phone as you type.</p></div>
+        <div class="sec"><h3>Outlet &amp; router</h3>
+          <div class="row2">
+            <div class="fl"><label>Outlet</label><select id="sOutlet"><option>Marina Walk</option><option>JLT Cluster D</option><option>Downtown</option></select></div>
+            <div class="fl"><label>WiFi name</label><input type="text" id="sSsid" value="BrewCo Free WiFi"></div>
+          </div>
+          <div class="router" style="margin-top:12px"><span class="tile"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 17.5h.01M10 17.5h.01M12 10V7M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0"/></svg></span><span><b>TP-Link Omada · EAP245</b><small>Last seen 1 min ago · 23 people online</small></span><span class="pill ok">Connected</span></div>
+        </div>
+        <div class="sec"><h3>Look</h3>
+          <div class="row2">
+            <div class="fl"><label>Welcome title</label><input type="text" id="sTitle" value="Welcome to Brew &amp; Co"></div>
+            <div class="fl"><label>Short line</label><input type="text" id="sLine" value="Free WiFi for our guests. Takes 10 seconds."></div>
+          </div>
+          <div class="fl" style="margin-top:12px"><label>Logo</label><div class="router" style="padding:10px"><span class="tile" style="font-weight:800;font-size:12px">B&amp;C</span><span><b>brewandco-logo.png</b><small>Square PNG or JPG, at least 200 px. The page uses the BrandGills black and gold.</small></span><button class="btn sec" type="button" style="margin-left:auto;min-height:32px">Change</button></div></div>
+        </div>
+        <div class="sec"><h3>Form fields</h3>
+          <div class="fields" id="fields"></div>
+          <div class="hint">Mobile number is always asked: it is how a returning customer is recognised.</div>
+        </div>
+        <div class="sec"><h3>Checking the number</h3>
+          <div class="chips" data-k="otp"></div>
+          <div class="hint">A code makes sure the number is real. Off is fastest for customers.</div>
+        </div>
+        <div class="sec"><h3>After they connect</h3>
+          <div class="row2">
+            <div class="fl"><label>Free WiFi for</label><div class="chips" data-k="session"></div></div>
+            <div class="fl"><label>Skip the form for returning customers for</label><div class="chips" data-k="remember"></div></div>
+          </div>
+          <div class="fl" style="margin-top:12px"><label>Then show</label><div class="chips" data-k="after"></div></div>
+          <div class="fl" style="margin-top:12px"><label>Languages</label><div class="chips" data-k="lang"></div></div>
+        </div>
+        <div class="savebar"><span>Table QR posters update on their own. Print them once.</span><button class="btn sec" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download QR poster</button><button class="btn" type="button" id="saveSetup">Save</button></div>
+      </div>
+      <div class="phone"><div class="screen"><div class="notch"></div><div class="sbar"><span>9:41</span><span></span></div>
+        <div class="scr sheet on"><div class="sheet-bar"><span>Cancel</span><b id="pvSsid">BrewCo Free WiFi</b><span style="opacity:0">x</span></div><div class="portal" id="portalPreview"></div></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section class="view" id="v-dash">
+    <div class="kpis">
+      <div class="kpi"><small><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 21a6 6 0 0 0-4-5.6"/></svg>Customers</small><b class="num">1,284</b><span>+96 this week</span></div>
+      <div class="kpi"><small><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg>Visits today</small><b class="num">57</b><span>23 online now</span></div>
+      <div class="kpi"><small><svg class="i" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Come back</small><b class="num">38%</b><span>visited more than once</span></div>
+      <div class="kpi"><small><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Offers allowed</small><b class="num">71%</b><span>said yes to messages</span></div>
+    </div>
+    <div class="dash2">
+      <div class="card"><div class="card-h"><h2>When people visit</h2><p>WiFi logins by hour, last 30 days. Busiest hours in gold.</p></div><div class="chart" id="hours"></div><div style="height:14px"></div></div>
+      <div class="card"><div class="card-h"><h2>New and returning</h2><p>This month, all outlets</p></div>
+        <div class="split"><div class="bar2"><i style="width:62%;background:var(--gold)"></i><i style="width:38%;background:var(--ok)"></i></div>
+          <div class="legend"><span><i style="background:var(--gold)"></i>New customers<b class="num">412</b></span><span><i style="background:var(--ok)"></i>Returning<b class="num">253</b></span><span><i style="background:var(--line2)"></i>Average visits per customer<b class="num">2.4</b></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tbar"><h2>Recent visits</h2><select><option>All outlets</option><option>Marina Walk</option><option>JLT Cluster D</option><option>Downtown</option></select><select><option>Last 7 days</option><option>Today</option><option>Last 30 days</option></select><button class="btn sec" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>CSV / PDF</button></div>
+      <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Outlet</th><th>When</th><th>Visit</th><th>Type</th><th>Offers</th></tr></thead><tbody id="visits"></tbody></table></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const STEPS=[
+  ["Scan the table QR","The camera sees a WiFi QR and offers to join"],
+  ["Join the WiFi","One tap on Join, no password to type"],
+  ["Fill the form","The brand's page opens on its own"],
+  ["Check the number","Optional 6-digit code on WhatsApp"],
+  ["Online","Internet on, plus a Google review link"],
+  ["Back to the phone","Visit saved in the brand's dashboard"],
+];
+const EXPLAIN=[
+  {t:"What's on the table",b:"<p>A small card with a <b>WiFi QR code</b>. It holds the WiFi name, so the camera offers to join straight away. One poster per outlet, printed once.</p>"},
+  {t:"Joining",b:"<p>The WiFi has no password. It is open, but nothing works until the form is filled. The router sends every new phone to the brand's page.</p>"},
+  {t:"The brand's page",b:"<p>Opens <b>on its own</b> in the phone's WiFi login window. Brand's logo and fields, in the BrandGills black and gold. Only the mobile number and the WiFi terms are required.</p><dl class='kv'><dt>Phone keyboard</dt><dd>Offers to fill name and number in one tap</dd><dt>Marketing</dt><dd>Separate box, never ticked for them</dd></dl>"},
+  {t:"Checking the number",b:"<p>Optional, the brand chooses: WhatsApp, SMS, e-mail or off. Stops fake numbers.</p>"},
+  {t:"Online",b:"<p>BrandGills tells the router to let this phone in for the time the brand set (here 2 hours). The page then offers a <b>Google review</b> and Instagram.</p>"},
+  {t:"Saved for the brand",b:"<ul class='ev'><li><svg class='i' viewBox='0 0 24 24'><path d='M20 6 9 17l-5-5'/></svg>Customer added, or matched by mobile number</li><li><svg class='i' viewBox='0 0 24 24'><path d='M20 6 9 17l-5-5'/></svg>Visit recorded: outlet, date, time, visit number</li><li><svg class='i' viewBox='0 0 24 24'><path d='M20 6 9 17l-5-5'/></svg>Consent saved with the exact wording</li><li><svg class='i' viewBox='0 0 24 24'><path d='M20 6 9 17l-5-5'/></svg>Phone remembered for 30 days: next visit skips the form</li></ul>"},
+];
+let step=0,returning=false;
+const cfg={color:"#2f4a3a",title:"Welcome to Brew & Co",line:"Free WiFi for our guests. Takes 10 seconds.",ssid:"BrewCo Free WiFi",
+  fields:{name:"Required",email:"Optional",birthday:"Optional",gender:"Hidden"},otp:"WhatsApp",session:"2 hours",remember:"30 days",after:"Google review",lang:["English","العربية"]};
+const OPTS={otp:["Off","WhatsApp","SMS","E-mail"],session:["1 hour","2 hours","4 hours","All day"],remember:["Off","7 days","30 days","90 days"],after:["Google review","Instagram","Website","Nothing"],lang:["English","العربية","हिन्दी"]};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+function portalHtml(preview){
+  const f=cfg.fields,show=k=>f[k]!=="Hidden",opt=k=>f[k]==="Optional"?" <i>(optional)</i>":"";
+  return `<div class="p-hero"><span class="p-logo">B&amp;C</span><small>${cfg.lang.includes("العربية")?"العربية · EN":"EN"}</small></div>
+  <div class="p-body"><h3>${esc(cfg.title)}</h3><p class="lead">${esc(cfg.line)}</p>
+  <div class="p-f"><label>Mobile number</label><div class="p-in"><span>+971</span><input ${preview?"disabled":""} id="pMob" inputmode="tel" autocomplete="tel-national" placeholder="50 123 4567"></div><div class="p-err" id="pErr"></div></div>
+  ${show("name")?`<div class="p-f"><label>Your name${opt("name")}</label><div class="p-in"><input ${preview?"disabled":""} id="pName" autocomplete="name" placeholder="Riya Sharma"></div></div>`:""}
+  ${show("email")?`<div class="p-f"><label>E-mail${opt("email")}</label><div class="p-in"><input ${preview?"disabled":""} autocomplete="email" placeholder="you@email.com"></div></div>`:""}
+  ${show("birthday")?`<div class="p-f"><label>Birthday${opt("birthday")}</label><div class="p-in"><input ${preview?"disabled":""} autocomplete="bday" placeholder="DD / MM"></div></div>`:""}
+  ${show("gender")?`<div class="p-f"><label>Gender${opt("gender")}</label><div class="p-in"><input ${preview?"disabled":""} placeholder="Choose"></div></div>`:""}
+  <label class="p-chk"><input type="checkbox" id="pTerms" ${preview?"disabled":""}><span>I accept the WiFi terms and the privacy notice.</span></label>
+  <label class="p-chk"><input type="checkbox" ${preview?"disabled":""}><span>Send me offers from Brew &amp; Co on WhatsApp and e-mail.</span></label>
+  <button class="p-btn" type="button" id="pGo" ${preview?"disabled":""}>Connect to WiFi</button>
+  <p class="p-foot">Powered by BrandGills</p></div>`;
+}
+function setColor(){}
+
+function renderFlow(){
+  $("#steps").innerHTML=STEPS.map(([b,s],i)=>{const skip=returning&&(i===2||i===3);return `<button type="button" class="step${i===step?" on":""}${i<step?" done":""}" data-step="${i}" ${skip?'style="opacity:.45"':""}><span class="n">${i<step?"✓":i+1}</span><span><b>${b}</b><span>${skip?"Skipped: phone remembered":s}</span></span></button>`}).join("");
+  $$("#screen .scr").forEach(s=>s.classList.toggle("on",+s.dataset.s===step));
+  $("#sbar").style.color=step<=1?"#fff":step===5?"#fff":"#111";
+  $("#wifiIc").style.opacity=step>=2?1:.35;
+  const e=EXPLAIN[step];$("#explain").innerHTML=`<div class="card"><div class="card-h"><h2>${step+1}. ${e.t}</h2></div><div class="card-b">${e.b}</div></div>`+(step===5||returning?`<div class="card"><div class="card-h"><h2>Returning customer</h2><p>Turn it on at the left and press Join</p></div><div class="card-b"><p>The router remembers the phone. Next visit: <b>Join → online</b>, no form, and the visit is still counted.</p></div></div>`:"");
+  $("#back").disabled=step===0;$("#next").textContent=step===5?"Start again":"Next";
+  $("#retToast").innerHTML="";
+  if(step===2){$("#portalForm").innerHTML=portalHtml(false);bindForm()}
+  if(step===3){const m=$("#pMob")?.value||"50 123 4567";$("#otpTo").textContent="We sent a 6-digit code on WhatsApp to +971 "+m;$("#otp").innerHTML=Array.from({length:6},()=>'<input inputmode="numeric" maxlength="1">').join("");bindOtp()}
+  if(step===4){$("#doneTitle").textContent=returning?"Welcome back, Riya":"You're online"}
+}
+function bindForm(){
+  $("#pGo").onclick=()=>{const m=$("#pMob").value.replace(/\D/g,"");if(m.length<8){$("#pErr").textContent="Enter your mobile number";return}if(!$("#pTerms").checked){$("#pErr").textContent="Please accept the WiFi terms";return}go(cfg.otp==="Off"?4:3)};
+}
+function bindOtp(){const ins=$$("#otp input");ins[0].focus();ins.forEach((el,i)=>el.addEventListener("input",()=>{el.value=el.value.replace(/\D/g,"");if(el.value&&ins[i+1])ins[i+1].focus();$("#verify").disabled=!ins.every(x=>x.value)}));$("#verify").onclick=()=>go(4)}
+function go(s){
+  if(returning&&s===2){step=5;renderFlow();$("#retToast").innerHTML=`<div class="toast-p"><span class="dot">B&amp;C</span><span><b>Welcome back, Riya</b><br>Connected to BrewCo Free WiFi · visit 4</span></div>`;$$(".step")[5]?.classList.add("on");return}
+  step=s;renderFlow();
+}
+
+function renderSetup(){
+  $("#fields").innerHTML=[["name","Name","Shown as “Welcome back, Riya”"],["email","E-mail","For receipts and offers"],["birthday","Birthday","Day and month only, for birthday offers"],["gender","Gender","For audience reports"]].map(([k,l,s])=>`<div class="frow"><span><b>${l}</b><small>${s}</small></span><select data-field="${k}">${["Required","Optional","Hidden"].map(o=>`<option ${cfg.fields[k]===o?"selected":""}>${o}</option>`).join("")}</select></div>`).join("");
+  $$("#v-setup .chips").forEach(c=>{const k=c.dataset.k;c.innerHTML=OPTS[k].map(o=>{const on=Array.isArray(cfg[k])?cfg[k].includes(o):cfg[k]===o;return `<button type="button" class="chip${on?" on":""}" data-opt="${k}" data-v="${o}">${o}</button>`}).join("")});
+  $("#pvSsid").textContent=cfg.ssid;$("#portalPreview").innerHTML=portalHtml(true);setColor();
+}
+function renderDash(){
+  const h=[2,1,1,0,0,1,4,9,14,11,8,13,22,19,10,8,12,17,24,21,15,9,5,3],max=Math.max(...h),top=[...h].sort((a,b)=>b-a).slice(0,3);
+  $("#hours").innerHTML=h.map((v,i)=>`<div class="${top.includes(v)&&v>0?"peak":""}" title="${i}:00 · ${v*7} logins"><i style="height:${Math.max(3,v/max*100)}%"></i><span>${i%3===0?i:""}</span></div>`).join("");
+  const V=[["Riya Sharma","50 ••• 4567","Marina Walk","Today, 18:42",4,"ret",true],["Omar Haddad","55 ••• 1209","Marina Walk","Today, 18:30",1,"new",true],["Ananya Rao","52 ••• 8841","JLT Cluster D","Today, 17:55",2,"ret",false],["Lucas Martin","56 ••• 3320","Downtown","Today, 17:12",1,"new",true],["Fatima Al Ali","50 ••• 7781","Marina Walk","Today, 16:48",7,"ret",true],["—","58 ••• 0042","Downtown","Today, 16:20",1,"new",false]];
+  $("#visits").innerHTML=V.map(([n,m,o,w,v,t,c])=>`<tr><td><b>${n}</b></td><td class="num">+971 ${m}</td><td>${o}</td><td>${w}</td><td class="num">${v===1?"1st":v===2?"2nd":v===3?"3rd":v+"th"}</td><td><span class="tag ${t}">${t==="new"?"New":"Returning"}</span></td><td class="${c?"yes":"no"}">${c?"Yes":"No"}</td></tr>`).join("");
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-go],[data-step],button");if(!b)return;
+  if(b.dataset.go!==undefined){go(+b.dataset.go);return}
+  if(b.dataset.step!==undefined){step=+b.dataset.step;renderFlow();return}
+  if(b.id==="next"){
+    if(step===5){go(0);return}
+    if(step===2){const m=$("#pMob"),n=$("#pName"),tm=$("#pTerms");if(m&&!m.value)m.value="50 123 4567";if(n&&!n.value)n.value="Riya Sharma";if(tm)tm.checked=true;$("#pGo").click();return}
+    if(step===3){go(4);return}
+    go(step+1);return}
+  if(b.id==="back"){step=Math.max(0,step-1);renderFlow();return}
+  if(b.id==="retSw"){returning=!returning;b.classList.toggle("on",returning);step=0;renderFlow();return}
+  if(b.dataset.v&&b.closest("#tabs")){$$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+b.dataset.v));return}
+  if(b.dataset.opt){const k=b.dataset.opt,v=b.dataset.v;if(Array.isArray(cfg[k])){cfg[k]=cfg[k].includes(v)?cfg[k].filter(x=>x!==v):[...cfg[k],v];if(!cfg[k].length)cfg[k]=["English"]}else cfg[k]=v;renderSetup();return}
+  if(b.id==="saveSetup"){b.textContent="Saved";setTimeout(()=>b.textContent="Save",1200);return}
+  if(b.id==="theme"){const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";return}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="sTitle"){cfg.title=t.value;renderSetup()}else if(t.id==="sLine"){cfg.line=t.value;renderSetup()}else if(t.id==="sSsid"){cfg.ssid=t.value;$("#pvSsid").textContent=t.value}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.field){cfg.fields[t.dataset.field]=t.value;renderSetup()}});
+setColor();renderFlow();renderSetup();renderDash();
+</script>
+</body>
+</html>

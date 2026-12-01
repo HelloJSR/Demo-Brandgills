@@ -7,12 +7,13 @@ import { Modal } from "@/components/ui/Modal";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { addEmailContact, addTagToEmailContacts, bulkAddEmailContacts, deleteEmailContacts, importCreatorsAsContacts, setEmailSubscribed, updateEmailContact, type EmailActionState } from "@/lib/actions/email-suite";
 import type { EmailContact } from "@/lib/email-suite/types";
+import { syncCaptiveContacts } from "@/lib/actions/captive-contacts";
 import { TagChip, tagColor } from "@/components/whatsapp/WaContacts";
 import { anchorFrom, useCloseOnOutside } from "@/components/whatsapp/popAnchor";
 
 type FilterKey = "tag" | "status" | "source";
 
-const SOURCE_LABEL: Record<EmailContact["source"], string> = { manual: "Added by hand", import: "Imported list", creator: "Your creators", unsubscribe: "Unsubscribed" };
+const SOURCE_LABEL: Record<EmailContact["source"], string> = { manual: "Added by hand", import: "Imported list", creator: "Your creators", unsubscribe: "Unsubscribed", captive_portal: "Captive Portal" };
 const MAX_ROWS = 500;
 
 /** "25-Sep-26, 11:03" */
@@ -170,6 +171,9 @@ export function EmailAudience({ contacts }: { contacts: EmailContact[] }) {
                 </button>
                 <button type="button" disabled={busy} onClick={() => { setAddMenu(false); run(importCreatorsAsContacts); }}>
                   <Icon name="creators" size={13} /> Import My Creators
+                </button>
+                <button type="button" disabled={busy} onClick={() => { setAddMenu(false); run(syncCaptiveContacts); }}>
+                  <Icon name="wifi" size={13} /> Sync from Captive Portal
                 </button>
               </span>
             )}

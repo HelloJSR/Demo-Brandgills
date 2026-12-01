@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loyalty and Coupons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#f4f4f5;--card:#fff;--panel:#fff;--text:#18181b;--text2:#52525b;--muted:#71717a;--line:#e4e4e7;--field:#fff;
+--gold:#d9a856;--t-gold:#faf3e3;--t-grey:#f4f4f5;
+--pill:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);--pill-shadow:0 8px 18px -8px rgba(0,0,0,.45);
+--nav-on:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);--nav-ic:#d9a856;--tile:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);--tile-fg:#d9a856;
+--soft:#f1f1f3;--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--warn:#a16207;--warn-bg:rgba(202,138,4,.12);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.1);--shadow:0 1px 2px rgba(0,0,0,.04);--glow:rgba(217,168,86,.06)}
+:root[data-theme="dark"]{--canvas:#09090d;--card:#111116;--panel:linear-gradient(160deg,#1a1814,#111116 75%);--text:#f5f5f2;--text2:#b3b2c0;--muted:#8c8b9c;--line:#22222b;--field:#0f0f13;
+--t-gold:rgba(217,168,86,.10);--t-grey:#17171e;
+--pill:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--pill-shadow:none;
+--nav-on:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--nav-ic:#d9b87a;--tile:rgba(185,154,94,.18);--tile-fg:#b99a5e;
+--soft:#17171e;--ok:#34c98b;--ok-bg:rgba(52,201,139,.12);--warn:#e7b04b;--warn-bg:rgba(231,176,75,.12);--bad:#e2685c;--bad-bg:rgba(226,104,92,.12);--shadow:none;--glow:rgba(217,168,86,.07)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:var(--canvas);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh;background:radial-gradient(40% 30% at 100% 0%,var(--glow),transparent 70%),var(--canvas)}
+.side{display:flex;flex-direction:column;gap:2px;padding:20px 14px;background:var(--card);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 6px 20px}
+.brand .mk{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:var(--tile);color:var(--tile-fg);font-weight:800;font-size:13px}
+.brand b{font-size:16px;font-weight:600}
+.sec-l{padding:14px 10px 6px;font-size:12.5px;color:var(--muted)}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;border-radius:8px;background:none;color:var(--text2);font-size:14px;text-align:left;width:100%}
+.nav:hover{color:var(--text)}
+.nav.on{background:var(--nav-on);color:#fff;font-weight:600;box-shadow:var(--pill-shadow)}
+.nav.on svg{color:var(--nav-ic)}
+.nav .tag{margin-left:auto;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--tile-fg);font-size:11px;font-weight:700}
+.side .sp{flex:1}
+.main{min-width:0;padding:24px 26px 40px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.top .sp{flex:1}
+.note{margin-bottom:16px;padding:9px 14px;border:1px dashed var(--line);border-radius:8px;font-size:12.5px;color:var(--text2)}
+.note b{color:var(--text)}
+.view{display:none}.view.on{display:block}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow);min-width:0}
+.ch{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 12px;flex-wrap:wrap}
+.ch .tt{flex:1;min-width:0}
+.ch h2{margin:0;font-size:16px;font-weight:600}
+.ch p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.cb{padding:0 20px 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 15px;border:0;border-radius:8px;background:var(--pill);color:#fff;font-weight:600;font-size:13px;box-shadow:var(--pill-shadow);white-space:nowrap}
+.btn svg{color:var(--nav-ic);width:16px;height:16px}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.ghost svg{color:currentColor}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px}
+.btn.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:default}
+.iconbtn{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+.iconbtn svg{width:16px;height:16px}
+.pills{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--soft);width:fit-content;flex-wrap:wrap}
+.pills button{height:30px;padding:0 13px;border:0;border-radius:999px;background:none;color:var(--text2);font-size:12.5px;font-weight:600}
+.pills button.on{background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.warn{background:var(--warn-bg);color:var(--warn)}.badge.bad{background:var(--bad-bg);color:var(--bad)}.badge.n{background:var(--soft);color:var(--text2)}.badge.g{background:var(--t-gold);color:var(--gold)}
+.tile{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--tile);color:var(--tile-fg)}
+.muted{color:var(--muted)}
+.in{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);outline:0}
+.in:focus{border-color:var(--gold)}
+textarea.in{height:auto;min-height:76px;padding:10px 12px;resize:vertical}
+.fl{display:grid;gap:6px}
+.fl>label{font-size:12.5px;font-weight:600;color:var(--text2)}
+.fl small{font-size:11.5px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.err{font-size:12.5px;color:var(--bad)}
+.grid{display:grid;gap:16px}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kp{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.kp small{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.kp small .tile{width:28px;height:28px;border-radius:8px}
+.kp small .tile svg{width:15px;height:15px}
+.kp b{display:block;margin-top:10px;font-size:24px;font-weight:700}
+.kp span{font-size:12px;color:var(--ok);font-weight:600}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:180px;padding-top:10px}
+.bars div{flex:1;display:grid;justify-items:center;gap:6px;height:100%;align-content:end}
+.bars i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--text);opacity:.5}
+.bars div.last i{background:#d9a856;opacity:1}
+.bars small{font-size:11px;color:var(--muted)}
+.bars em{font-style:normal;font-size:11px;color:var(--text2)}
+/* tables */
+.tr{display:grid;gap:12px;align-items:center;padding:11px 20px;border-bottom:1px solid var(--line);font-size:13px}
+.tr.head{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tr.row{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.tr.row:hover{background:var(--t-grey)}
+.t-coupons{grid-template-columns:minmax(0,1.6fr) 120px 130px 90px 120px 100px}
+.t-members{grid-template-columns:minmax(0,1.6fr) 140px 100px 90px 90px 110px}
+.t-perf{grid-template-columns:minmax(0,1.4fr) 70px 70px 1fr}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who small{display:block;font-size:11.5px;color:var(--muted)}
+.av{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:var(--tile);color:var(--tile-fg);font-weight:700;font-size:12px}
+.meter{height:7px;border-radius:999px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:#d9a856;border-radius:999px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;flex:1 1 220px;max-width:300px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--muted)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;color:var(--text)}
+.tier{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.tier.Silver{background:rgba(160,160,175,.16);color:#a3a3b2}.tier.Gold{background:rgba(217,168,86,.16);color:#d9a856}.tier.Platinum{background:rgba(140,190,230,.16);color:#8fc1e6}
+.wal{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text2)}
+.wal svg{width:14px;height:14px}
+/* loyalty program */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.rule{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rule:last-child{border:0}
+.rule>div{flex:1;min-width:0}
+.rule b{display:block;font-size:13.5px}.rule small{font-size:12px;color:var(--muted)}
+.rule .in{width:96px;height:36px;text-align:right}
+.unit{font-size:12px;color:var(--muted);width:70px}
+.sw{position:relative;width:38px;height:22px;flex:none;border:0;border-radius:999px;background:var(--line);transition:.15s;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:#d9a856}.sw.on::after{left:19px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tc{display:grid;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--t-grey)}
+.tc b{font-size:14px}.tc small{font-size:12px;color:var(--muted)}
+.tc .in{height:34px}
+.rewards{display:grid;gap:8px}
+.rw{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--t-grey)}
+.rw>div{flex:1;min-width:0}
+.rw b{display:block;font-size:13.5px}.rw small{font-size:12px;color:var(--muted)}
+.pts{font-weight:700;color:var(--gold);white-space:nowrap}
+.calc{padding:14px;border-radius:10px;background:var(--t-gold);font-size:13px;line-height:1.6}
+.calc b{color:var(--text)}
+.savebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13px;color:var(--muted)}
+/* coupons */
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ticket{position:relative;display:flex;min-height:132px;border-radius:12px;overflow:hidden;background:#111;color:#fff;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
+.ticket .l{flex:1;display:grid;align-content:space-between;gap:8px;padding:16px}
+.ticket .r{display:grid;place-items:center;width:110px;padding:12px;border-left:2px dashed rgba(255,255,255,.18);background:rgba(217,168,86,.1);text-align:center}
+.ticket .r b{font-size:24px;line-height:1;color:#d9a856}
+.ticket .r small{font-size:10.5px;color:#c4c4c8;letter-spacing:.06em;text-transform:uppercase}
+.ticket::before,.ticket::after{content:"";position:absolute;right:101px;width:18px;height:18px;border-radius:50%;background:var(--notch,var(--canvas))}
+.result .ticket,.mb .ticket{--notch:var(--card)}
+.ticket::before{top:-9px}.ticket::after{bottom:-9px}
+.ticket .nm{font-size:15px;font-weight:700}
+.ticket .ds{font-size:12px;color:#c4c4c8}
+.ticket .cd{display:inline-block;padding:3px 9px;border:1px dashed rgba(217,168,86,.6);border-radius:6px;color:#efcd8c;font-size:12px;letter-spacing:.08em}
+.stepbar{display:flex;gap:6px;margin-bottom:18px}
+.stp{flex:1;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:var(--t-grey);font-size:12.5px;color:var(--muted)}
+.stp .n{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:11.5px}
+.stp.on{background:var(--t-gold);color:var(--text)}.stp.on .n{background:#d9a856;border-color:#d9a856;color:#111}
+.stp.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ty{display:grid;gap:6px;justify-items:start;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--t-grey);text-align:left;color:var(--text)}
+.ty:hover{border-color:var(--gold)}
+.ty.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:var(--t-gold)}
+.ty b{font-size:13.5px}.ty small{font-size:11.5px;color:var(--muted)}
+.wiz{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipb{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--t-grey);color:var(--text2);font-size:12.5px;font-weight:600}
+.chipb.on{border-color:var(--gold);background:var(--t-gold);color:var(--text)}
+.chipb svg{width:12px;height:12px}
+.codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;max-height:170px;overflow-y:auto;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.codes span{padding:5px 8px;border-radius:6px;background:var(--t-grey);font-size:12px;text-align:center;letter-spacing:.05em}
+.codes span.used{text-decoration:line-through;color:var(--muted)}
+/* wallet */
+.wgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swb{width:34px;height:34px;border-radius:9px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.swb.on{border-color:#d9a856}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:20px;justify-items:center;padding:24px;border-radius:12px;border:1px solid var(--line);background:repeating-conic-gradient(var(--soft) 0 25%,transparent 0 50%) 0 0/22px 22px}
+.phone{width:280px;padding:16px 14px 18px;border:8px solid #1b1b1f;border-radius:36px;background:#000;box-shadow:0 24px 50px -24px rgba(0,0,0,.7)}
+.phone .lbl{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:12px;color:#9a9aa3;font-size:11.5px;font-weight:600}
+.pass{border-radius:14px;overflow:hidden;color:#fff;font-size:12px}
+.pass .ph{display:flex;align-items:center;gap:8px;padding:12px 14px}
+.pass .lg{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;font-weight:800;font-size:11px}
+.pass .ph b{font-size:14px}
+.pass .ph .rt{margin-left:auto;text-align:right}
+.pass .ph .rt small{display:block;font-size:9px;opacity:.75;letter-spacing:.06em;text-transform:uppercase}
+.pass .ph .rt span{font-size:15px;font-weight:700}
+.pass .strip{display:flex;align-items:flex-end;justify-content:space-between;height:86px;padding:10px 14px;background-size:cover;position:relative}
+.pass .strip .big{font-size:30px;font-weight:700;line-height:1}
+.pass .strip small{display:block;font-size:9.5px;opacity:.8;letter-spacing:.06em;text-transform:uppercase}
+.pass .fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px 14px}
+.pass .fields small{display:block;font-size:9px;opacity:.7;letter-spacing:.06em;text-transform:uppercase}
+.pass .fields b{font-size:12.5px}
+.pass .bc{display:grid;justify-items:center;gap:4px;padding:12px 14px 16px}
+.pass .bc .q{padding:8px;border-radius:8px;background:#fff}
+.pass .bc small{font-size:10px;opacity:.8}
+.gpass{border-radius:18px;overflow:hidden;color:#fff;font-size:12px}
+.gpass .gh{display:flex;align-items:center;gap:10px;padding:14px}
+.gpass .gh .lg{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;font-size:11px}
+.gpass .gh b{font-size:13.5px}
+.gpass .gt{padding:0 14px 6px;font-size:20px;font-weight:600}
+.gpass .gf{display:flex;gap:22px;padding:8px 14px 12px}
+.gpass .gf small{display:block;font-size:10px;opacity:.75}
+.gpass .gf b{font-size:14px}
+.gpass .gq{display:grid;justify-items:center;gap:6px;padding:14px;margin:0 14px 14px;border-radius:14px;background:#fff;color:#111}
+.gpass .gq small{font-size:10.5px;color:#555}
+.notif{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin-top:12px;border-radius:16px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);color:#fff;font-size:12px}
+.notif .lg{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:7px;font-weight:800;font-size:10px}
+.notif b{display:block;font-size:12px}
+.notif small{display:block;color:rgba(255,255,255,.8);line-height:1.35}
+.addw{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.addw span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:#000;border:1px solid #333;color:#fff;font-size:11px;font-weight:600}
+.hist{display:grid;gap:8px}
+.hi{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--t-grey)}
+.hi>div{flex:1;min-width:0}.hi b{display:block;font-size:13px}.hi small{font-size:12px;color:var(--muted)}
+/* staff */
+.staff{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
+.scanbox{display:grid;gap:12px}
+.scan{position:relative;display:grid;place-items:center;height:170px;border-radius:12px;background:#0b0b0e;overflow:hidden;color:#9a9aa3;font-size:12.5px}
+.scan::before{content:"";position:absolute;inset:26px 70px;border:2px solid rgba(217,168,86,.7);border-radius:12px}
+.scan::after{content:"";position:absolute;left:70px;right:70px;top:30px;height:2px;background:#d9a856;box-shadow:0 0 12px #d9a856;animation:scanl 2s ease-in-out infinite alternate}
+@keyframes scanl{to{top:calc(100% - 30px)}}
+.scan span{position:relative;z-index:1;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.6)}
+.codein{display:flex;gap:8px}
+.codein .in{height:46px;font-family:"IBM Plex Mono",monospace;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+.codein .btn{height:46px}
+.tries{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted);align-items:center}
+.tries button{padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--t-grey);color:var(--text2);font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.result{display:grid;gap:14px;padding:22px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.result.ok{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.result.bad{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.result .hd{display:flex;align-items:center;gap:14px}
+.result .big{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%}
+.result.ok .big{background:var(--ok-bg);color:var(--ok)}.result.bad .big{background:var(--bad-bg);color:var(--bad)}
+.result .big svg{width:26px;height:26px}
+.result h3{margin:0;font-size:18px}
+.result p{margin:2px 0 0;color:var(--text2);font-size:13px}
+.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:13.5px}
+.sum dt{color:var(--muted)}.sum dd{margin:0;text-align:right;font-weight:600}
+.sum .tot{font-size:18px;color:var(--gold)}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty .tile{margin:0 auto 10px}
+/* drawer / modal */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:none}.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(440px,100%);overflow-y:auto;background:var(--card);border-left:1px solid var(--line);box-shadow:-20px 0 50px -20px rgba(0,0,0,.5);transform:translateX(105%);transition:transform .22s}
+.drawer.on{transform:none}
+.dr-h{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.dr-h>div{flex:1;min-width:0}.dr-h b{display:block;font-size:17px}.dr-h small{font-size:12.5px;color:var(--muted)}
+.av.lg{width:50px;height:50px;font-size:16px}
+.drawer section{padding:14px 20px;border-bottom:1px solid var(--line)}
+.drawer h4{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ptsbig{display:flex;align-items:center;gap:16px}
+.ptsbig b{font-size:30px;font-weight:700;color:var(--gold)}
+.ptsbig .meter{flex:1}
+.tl{display:grid;margin:0;padding:0;list-style:none}
+.tl li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.tl li:last-child{border:0}
+.tl .p{font-weight:700}.tl .p.plus{color:var(--ok)}.tl .p.minus{color:var(--bad)}
+.modal{position:fixed;left:50%;top:50%;z-index:43;width:min(720px,calc(100% - 32px));max-height:calc(100vh - 40px);display:none;flex-direction:column;transform:translate(-50%,-50%);border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 30px 70px -20px rgba(0,0,0,.6);overflow:hidden}
+.modal.on{display:flex}.modal.wide{width:min(1000px,calc(100% - 32px))}
+.mh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.mh h3{margin:0;font-size:16px;flex:1}
+.mb{display:grid;gap:14px;padding:18px 20px;overflow-y:auto}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.mf .l{margin-right:auto}
+.toast{position:fixed;left:50%;bottom:24px;z-index:70;transform:translate(-50%,20px);opacity:0;padding:11px 18px;border-radius:10px;background:var(--text);color:var(--card);font-size:13px;font-weight:600;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+/* ===== upgrades ===== */
+.mb16{margin-bottom:16px}
+/* 1. stamp card */
+.ptypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pt{display:grid;gap:6px;justify-items:start;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--t-grey);text-align:left;color:var(--text)}
+.pt:hover{border-color:var(--gold)}
+.pt.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:var(--t-gold)}
+.pt b{font-size:14px}.pt small{font-size:12px;color:var(--muted)}
+.stgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.scard{position:relative;display:grid;gap:14px;padding:18px;border-radius:16px;background:linear-gradient(150deg,#1d1a14,#0d0d0f 70%);color:#fff;box-shadow:0 20px 40px -24px rgba(0,0,0,.8);overflow:hidden}
+.scard .h{display:flex;align-items:center;gap:10px}
+.scard .lg{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#d9a856;color:#111;font-weight:800;font-size:12px}
+.scard .h b{font-size:14px}.scard .h small{display:block;font-size:11px;color:#b9b9c0}
+.scard .h .cnt{margin-left:auto;font-size:13px;font-weight:700;color:#efcd8c}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.stamp{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(217,168,86,.45);color:rgba(217,168,86,.5)}
+.stamp svg{width:46%;height:46%}
+.stamp.on{border:0;background:radial-gradient(circle at 35% 30%,#f3d595,#d9a856 55%,#a77a2c);color:#1a1408;box-shadow:inset 0 -3px 6px rgba(0,0,0,.25)}
+.stamp.gift{border-style:solid;border-color:#d9a856;color:#d9a856}
+.stamp.new{animation:stampIn .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stampIn{0%{transform:scale(2.2) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.scard .ft{font-size:12px;color:#c9c9cf}
+.scard .ready{display:none;padding:10px 12px;border-radius:10px;background:rgba(217,168,86,.18);color:#efcd8c;font-weight:700;font-size:13px;text-align:center}
+.scard.full .ready{display:block;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.burst{position:absolute;inset:0;pointer-events:none}
+.burst i{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:2px;background:#d9a856;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(320deg);opacity:0}}
+.wstamps{display:flex;gap:5px;padding:0 14px 10px}
+.wstamps span{flex:1;aspect-ratio:1;max-width:20px;border-radius:50%;border:1px dashed currentColor;opacity:.45}
+.wstamps span.on{opacity:1;border:0;background:#d9a856}
+/* 2. return on rewards */
+.roi-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 20px 16px}
+.roi-top div{padding:14px;border-radius:10px;background:var(--t-grey)}
+.roi-top div:last-child{background:var(--t-gold)}
+.roi-top small{display:block;font-size:12px;color:var(--muted)}
+.roi-top b{display:block;margin-top:6px;font-size:24px;font-weight:700}
+.roi-top div:last-child b{color:var(--gold)}
+.roi-top em{font-style:normal;font-size:12px;color:var(--text2)}
+.t-roi{grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 90px}
+.dual{display:grid;gap:4px}
+.dual div{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.dual i{display:block;height:8px;border-radius:999px}
+.dual .g i{background:#d9a856}.dual .s i{background:var(--text);opacity:.55}
+.x{font-weight:700;font-size:15px;text-align:right}
+.x.good{color:var(--ok)}.x.meh{color:var(--warn)}
+.roi-note{padding:12px 20px;font-size:12.5px;color:var(--text2);border-top:1px solid var(--line)}
+/* 3. funnel + churn */
+.funnel{display:grid;gap:10px}
+.fs{display:grid;grid-template-columns:150px minmax(0,1fr) 46px;gap:12px;align-items:center;font-size:13px}
+.fs .bar{height:28px;border-radius:7px;background:var(--soft);overflow:hidden}
+.fs .bar i{display:flex;align-items:center;height:100%;padding-left:10px;border-radius:7px;background:linear-gradient(90deg,rgba(217,168,86,.85),rgba(217,168,86,.45));color:#111;font-weight:700;font-size:12px;white-space:nowrap}
+.fs em{font-style:normal;text-align:right;font-size:12px;color:var(--muted)}
+.fs .drop{color:var(--bad)}
+.churn{display:grid;gap:8px}
+.cr{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--t-grey)}
+.cr>div{flex:1;min-width:0}.cr b{display:block;font-size:13.5px}.cr small{font-size:12px;color:var(--muted)}
+.gap{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.gap i{display:block;height:5px;border-radius:3px}
+.banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;margin-bottom:16px;border:1px solid var(--warn);border-radius:12px;background:var(--warn-bg)}
+.banner>div{flex:1;min-width:200px}.banner b{display:block}.banner small{color:var(--text2)}
+.avs{display:flex}.avs .av{width:30px;height:30px;margin-left:-8px;border:2px solid var(--card);font-size:10.5px}.avs .av:first-child{margin-left:0}
+/* 4. share kit */
+.kit{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.kitstage{display:grid;place-items:center;min-height:460px;padding:20px;border-radius:12px;border:1px solid var(--line);background:repeating-conic-gradient(var(--soft) 0 25%,transparent 0 50%) 0 0/22px 22px}
+.kitstage canvas{display:block;max-width:100%;max-height:440px;border-radius:12px;box-shadow:0 24px 50px -24px rgba(0,0,0,.7)}
+.fmts{display:grid;gap:8px}
+.fm{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--t-grey);text-align:left;color:var(--text)}
+.fm.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:var(--t-gold)}
+.fm i{display:block;flex:none;border:1.5px solid currentColor;border-radius:3px;opacity:.7}
+.fm b{display:block;font-size:13px}.fm small{font-size:11.5px;color:var(--muted)}
+.caption{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+/* 5. staff mode */
+.smode{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:#0b0b0e;color:#f5f5f2}
+.smode.on{display:flex}
+.sm-h{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid #22222b;flex-wrap:wrap}
+.sm-h .who{flex:1}
+.sm-h b{font-size:15px}.sm-h small{color:#8c8b9c;font-size:12.5px}
+.smode .btn.ghost{background:#17171e;border-color:#2a2a33;color:#f5f5f2}
+.sm-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:22px;overflow:auto}
+.sm-pin{flex:1;display:grid;place-items:center;align-content:center;gap:18px;padding:22px;text-align:center}
+.sm-pin h2{margin:0;font-size:24px}
+.dots{display:flex;gap:14px;justify-content:center}
+.dots span{width:16px;height:16px;border-radius:50%;border:2px solid #d9a856}
+.dots span.on{background:#d9a856}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,84px);gap:12px;justify-content:center}
+.keypad button{height:70px;border:1px solid #2a2a33;border-radius:16px;background:#17171e;color:#f5f5f2;font-size:24px;font-weight:600}
+.keypad button:active{background:#22222b}
+.sm-in{display:grid;gap:14px;align-content:start}
+.sm-in input{height:72px;padding:0 20px;border:2px solid #2a2a33;border-radius:16px;background:#111116;color:#fff;font-family:"IBM Plex Mono",monospace;font-size:28px;letter-spacing:.1em;text-transform:uppercase;outline:0}
+.sm-in input:focus{border-color:#d9a856}
+.sm-in .big{height:64px;font-size:18px;border-radius:14px}
+.sm-res{display:grid;place-items:center;align-content:center;gap:16px;min-height:420px;padding:28px;border-radius:22px;background:#111116;border:2px solid #22222b;text-align:center}
+.sm-res.ok{background:linear-gradient(160deg,#0f2a1f,#0b1a14);border-color:#34c98b}
+.sm-res.bad{background:linear-gradient(160deg,#2c1210,#1a0b0a);border-color:#e2685c}
+.sm-res .ic{display:grid;place-items:center;width:110px;height:110px;border-radius:50%}
+.sm-res.ok .ic{background:rgba(52,201,139,.18);color:#34c98b}.sm-res.bad .ic{background:rgba(226,104,92,.18);color:#e2685c}
+.sm-res .ic svg{width:58px;height:58px;stroke-width:2.4}
+.sm-res h2{margin:0;font-size:30px}
+.sm-res p{margin:0;max-width:420px;color:#c9c9cf;font-size:16px}
+.sm-res .pay{font-size:40px;font-weight:700;color:#d9a856}
+.sm-res input{width:220px;height:56px;padding:0 16px;border:2px solid #2a2a33;border-radius:14px;background:#0b0b0e;color:#fff;font-size:22px;text-align:center;outline:0}
+.sm-res .btn{height:58px;padding:0 30px;font-size:17px;border-radius:14px}
+.smode .tries button{background:#17171e;border-color:#2a2a33;color:#b3b2c0}
+.undo{display:flex;align-items:center;gap:10px;color:#c9c9cf;font-size:14px}
+.sumgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sumgrid div{padding:14px;border-radius:12px;background:var(--t-grey)}
+.sumgrid small{display:block;font-size:12px;color:var(--muted)}.sumgrid b{display:block;margin-top:6px;font-size:22px}
+@media (max-width:1100px){.stgrid,.kit,.sm-body{grid-template-columns:minmax(0,1fr)}.ptypes,.roi-top{grid-template-columns:1fr}.sumgrid{grid-template-columns:1fr 1fr}.t-roi{grid-template-columns:minmax(0,1fr) 80px}.t-roi>:nth-child(2){display:none}}
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.cgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:1100px){.dgrid,.lgrid,.wgrid,.staff,.wiz{grid-template-columns:minmax(0,1fr)}.phones{grid-template-columns:1fr}.types{grid-template-columns:1fr 1fr}.t-coupons,.t-members{grid-template-columns:minmax(0,1.6fr) 100px 90px}.t-coupons>:nth-child(n+4),.t-members>:nth-child(n+4){display:none}}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;padding:10px}.side .brand,.sec-l,.side .sp{display:none}.nav{width:auto;white-space:nowrap}.main{padding:16px}.kpis,.cgrid{grid-template-columns:1fr 1fr}.row2,.row3,.tiers{grid-template-columns:1fr}.stp span:last-child{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="mk">BC</span><b>Brew &amp; Co</b></div>
+    <div class="sec-l">Loyalty &amp; Coupons</div>
+    <button class="nav on" type="button" data-v="dash"></button>
+    <button class="nav" type="button" data-v="program"></button>
+    <button class="nav" type="button" data-v="coupons"></button>
+    <button class="nav" type="button" data-v="wallet"></button>
+    <button class="nav" type="button" data-v="members"></button>
+    <div class="sec-l">At the counter</div>
+    <button class="nav" type="button" data-v="staff"></button>
+    <span class="sp"></span>
+    <button class="nav" type="button" id="theme"></button>
+  </aside>
+  <main class="main">
+    <div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topAct"></div></div>
+    <div class="note"><b>Prototype.</b> Sample brand and customers. Everything works here but nothing is saved: a page refresh starts again.</div>
+
+    <section class="view on" id="v-dash"></section>
+    <section class="view" id="v-program"></section>
+    <section class="view" id="v-coupons"></section>
+    <section class="view" id="v-wallet"></section>
+    <section class="view" id="v-members"></section>
+    <section class="view" id="v-staff"></section>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Member details"></aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="smode" id="sm" role="dialog" aria-label="Staff mode"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const I=(d,c="i")=>`<svg class="${c}" viewBox="0 0 24 24">${d}</svg>`;
+const IC={
+  dash:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  ticket:'<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2"/>',
+  wallet:'<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M2 10h20M16 15h2"/><path d="M6 6V4h12v2"/>',
+  users:'<circle cx="9" cy="7" r="3"/><path d="M3 21a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 21a6 6 0 0 0-4-5.7"/>',
+  scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',alert:'<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',gift:'<path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
+  percent:'<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-2.5-1.5c-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2A2.5 2.5 0 0 1 9.5 15M12 6v1.5M12 16.5V18"/>',
+  cup:'<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/>',repeat:'<path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  apple:'<path d="M16 3c-1 .1-2.2.7-2.9 1.6-.6.7-1.1 1.8-.9 2.9 1.1 0 2.2-.6 2.9-1.5.6-.8 1-1.8.9-3zM19.5 16.6c-.5 1.1-.8 1.6-1.4 2.6-.9 1.4-2.2 3.1-3.8 3.1-1.4 0-1.8-.9-3.7-.9s-2.3.9-3.7.9c-1.6 0-2.8-1.6-3.7-3-2.5-3.9-2.8-8.4-1.2-10.8 1.1-1.7 2.9-2.7 4.6-2.7s2.8.9 4.2.9 2.3-.9 4.3-.9c1.5 0 3.1.8 4.2 2.3-3.7 2-3.1 7.3.2 8.5z"/>',
+  google:'<path d="M21 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3c1.8-1.6 2.9-4 2.9-6.8z"/><path d="M12 21c2.5 0 4.6-.8 6.1-2.2l-3-2.3c-.8.6-1.9.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H3.8v2.4A9 9 0 0 0 12 21z"/><path d="M6.9 13.6a5.4 5.4 0 0 1 0-3.4V7.8H3.8a9 9 0 0 0 0 8.2z"/><path d="M12 6.6c1.3 0 2.5.5 3.5 1.4l2.6-2.6A9 9 0 0 0 3.8 7.8l3.1 2.4C7.6 8.2 9.6 6.6 12 6.6z"/>',
+  store:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',play:'<path d="m7 4 13 8-13 8z"/>'
+};
+const NAV={dash:["Dashboard","dash"],program:["Loyalty program","star"],coupons:["Coupons","ticket"],wallet:["Wallet card","wallet"],members:["Members","users"],staff:["Redeem at counter","scan"]};
+$$(".nav[data-v]").forEach(n=>{const [l,ic]=NAV[n.dataset.v];n.innerHTML=`${I(IC[ic])}${l}`});
+$("#theme").innerHTML=`${I(IC.moon)}Switch theme`;
+const toastEl=$("#toast");function toast(t){toastEl.textContent=t;toastEl.classList.add("show");clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove("show"),2600)}
+function openModal(html,wide){const m=$("#modal");m.className="modal on"+(wide?" wide":"");m.innerHTML=html;$("#scrim").classList.add("on")}
+function closeModal(){const m=$("#modal");m.className="modal";m.onclick=m.oninput=m.onchange=null;if(!$("#drawer").classList.contains("on"))$("#scrim").classList.remove("on")}
+function closeDrawer(){openMember=null;$("#drawer").classList.remove("on");if(!$("#modal").classList.contains("on"))$("#scrim").classList.remove("on")}
+const closeTop=()=>{$("#modal").classList.contains("on")?closeModal():closeDrawer()};
+$("#scrim").onclick=closeTop;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTop()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-close]")&&!$("#modal").onclick)closeModal()});
+const fmtD=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const TODAY=new Date(2026,10,16);const DAY=86400000;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const AED=n=>`AED ${Number(n).toLocaleString("en-US",{maximumFractionDigits:2})}`;
+const ini=n=>n.split(" ").map(w=>w[0]).join("").slice(0,2);
+const ALPH="ABCDEFGHJKMNPQRTUVWXYZ2346789";const rcode=(p="BREW")=>p+"-"+Array.from({length:4},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join("");
+
+/* ================= STATE ================= */
+const STORES=["Marina Walk","JLT Cluster D","Downtown"];
+const program={on:true,perAed:1,visitBonus:10,birthdayBonus:50,signupBonus:25,expiryMonths:12,
+  tiers:[{name:"Silver",min:0,mult:1},{name:"Gold",min:500,mult:1.25},{name:"Platinum",min:1500,mult:1.5}],
+  rewards:[{id:"r1",name:"Free coffee",pts:100,ic:"cup"},{id:"r2",name:"Free pastry",pts:150,ic:"gift"},{id:"r3",name:"20% off the bill",pts:250,ic:"percent"},{id:"r4",name:"Breakfast for two",pts:600,ic:"star"}]};
+let dirty=false;
+const tierOf=life=>[...program.tiers].reverse().find(t=>life>=t.min)||program.tiers[0];
+const NAMES=["Riya Sharma","Omar Haddad","Fatima Al Ali","Lucas Martin","Ananya Rao","Ahmed Khan","Sara Ibrahim","Daniel Costa","Meera Nair","Yusuf Ali","Chloe Dubois","Arjun Mehta","Layla Hassan","Noah Weber","Priya Kapoor","Hamza Saeed"];
+const members=NAMES.map((n,i)=>{const life=[220,1840,640,90,40,980,1520,30,760,310,25,1290,450,60,880,150][i];const pts=Math.round(life*[.4,.3,.5,.9,1,.35,.2,1,.45,.6,1,.25,.7,1,.4,.8][i]);
+  return{id:i,name:n,mobile:"97150"+String(1000000+i*48271).slice(0,7),life,pts,visits:Math.max(1,Math.round(life/38)),spend:Math.round(life*1.0),store:STORES[i%3],wallet:[ "apple","google",null,"apple","google","apple","google",null,"apple","google",null,"apple","google",null,"apple","google"][i],
+  joined:new Date(TODAY-[40,300,120,9,3,210,260,2,150,70,1,190,95,5,170,20][i]*DAY),last:new Date(TODAY-[1,2,6,3,0,12,1,2,40,5,1,8,3,4,33,0][i]*DAY),bday:i%5===1,
+  history:[{d:"12 Nov",t:"Purchase at "+STORES[i%3],p:Math.round(life*.08)},{d:"02 Nov",t:"Visit bonus",p:program.visitBonus},...(i%3===0?[{d:"28 Oct",t:"Reward: Free coffee",p:-100}]:[])]}});
+const pastDate=n=>iso(new Date(TODAY-n*DAY)),futDate=n=>iso(new Date(+TODAY+n*DAY));
+let coupons=[
+  {id:"c1",name:"Welcome 15% off",type:"percent",value:15,product:"",minSpend:30,start:pastDate(60),end:futDate(45),perCustomer:1,total:500,stores:[...STORES],mode:"unique",shared:"",target:"New members",status:"on",codes:[]},
+  {id:"c2",name:"AED 20 off weekend",type:"amount",value:20,product:"",minSpend:80,start:pastDate(10),end:futDate(20),perCustomer:2,total:300,stores:["Marina Walk","Downtown"],mode:"shared",shared:"WEEKEND20",target:"Everyone",status:"on",codes:[],sharedUsed:[]},
+  {id:"c3",name:"Free croissant",type:"product",value:0,product:"Croissant",minSpend:0,start:pastDate(30),end:pastDate(2),perCustomer:1,total:200,stores:[...STORES],mode:"unique",shared:"",target:"Gold & Platinum",status:"on",codes:[]},
+  {id:"c4",name:"5th visit free coffee",type:"visit",value:5,product:"Coffee",minSpend:0,start:pastDate(90),end:futDate(120),perCustomer:5,total:1000,stores:[...STORES],mode:"unique",shared:"",target:"Everyone",status:"paused",codes:[]},
+];
+// Codes already handed out (some used) so the numbers and the counter screen have something to work with.
+function seedCodes(c,n,used){for(let i=0;i<n;i++){const m=members[(i*5+c.id.length)%members.length];c.codes.push({code:rcode(c.id==="c1"?"WELC":c.id==="c3"?"CRSN":"VST5"),member:m.id,used:i<used?{at:STORES[i%3],d:new Date(TODAY-(i%9)*DAY)}:null})}}
+seedCodes(coupons[0],48,21);seedCodes(coupons[2],30,18);seedCodes(coupons[3],60,12);
+coupons[1].sharedUsed=Array.from({length:37},(_,i)=>({member:members[i%members.length].id,at:STORES[i%2?0:2],d:new Date(TODAY-(i%7)*DAY)}));
+// Fixed demo codes for the counter screen.
+coupons[0].codes[30].code="WELC-7K2Q";coupons[0].codes[0].code="WELC-USED";coupons[2].codes[25].code="CRSN-4PXT";
+const wallet={color:"#111111",accent:"#d9a856",title:"Brew & Co Rewards",show:"points",strip:"gold",history:[{t:"Double points this weekend",b:"Earn 2× points on every order Fri–Sun.",to:"All card holders",n:9,d:"10 Nov"}]};
+let staffStore="Marina Walk";
+const redemptions=[];
+
+/* ================= NAV ================= */
+const TITLE={dash:"Loyalty & Coupons",program:"Loyalty program",coupons:"Coupons",wallet:"Wallet card",members:"Members",staff:"Redeem at the counter"};
+let view="dash";
+function show(v){view=v;$$(".nav[data-v]").forEach(n=>n.classList.toggle("on",n.dataset.v===v));$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("#title").textContent=TITLE[v];
+  $("#topAct").innerHTML=v==="coupons"?`<button class="btn" type="button" id="newCoupon">${I(IC.plus)}New coupon</button>`:v==="dash"?`<button class="btn ghost" type="button" data-go="staff">${I(IC.scan)}Open counter screen</button>`:"";
+  RENDER[v]();window.scrollTo({top:0})}
+$$(".nav[data-v]").forEach(n=>n.onclick=()=>show(n.dataset.v));
+$("#theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){show(g.dataset.go)}if(e.target.closest("#newCoupon"))couponWizard()});
+
+/* ================= helpers for coupons ================= */
+const issued=c=>c.mode==="shared"?c.total:c.codes.length;
+const usedN=c=>c.mode==="shared"?c.sharedUsed.length:c.codes.filter(x=>x.used).length;
+const cState=c=>c.status==="paused"?["n","Paused"]:parse(c.end)<TODAY?["bad","Expired"]:parse(c.start)>TODAY?["warn","Starts "+fmtD(parse(c.start))]:["ok","Live"];
+const cValue=c=>c.type==="percent"?[`${c.value}%`,"off"]:c.type==="amount"?[`${c.value}`,"AED off"]:c.type==="product"?["Free",c.product||"item"]:[`${c.value}th`,"visit free"];
+const cDesc=c=>c.type==="percent"?`${c.value}% off the bill`:c.type==="amount"?`AED ${c.value} off the bill`:c.type==="product"?`A free ${c.product||"item"}`:`Every ${c.value}th visit: free ${c.product||"item"}`;
+function ticket(c,code){const [v,s]=cValue(c);return `<div class="ticket"><div class="l"><div><div class="nm">${esc(c.name||"Coupon name")}</div><div class="ds">${esc(cDesc(c))}${c.minSpend?` · min. AED ${c.minSpend}`:""}</div></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="cd mono">${esc(code||(c.mode==="shared"?c.shared||"CODE":"BREW-XXXX"))}</span><span class="ds">Until ${c.end?fmtD(parse(c.end)):"…"}</span></div></div><div class="r"><div><b>${v}</b><br><small>${esc(s)}</small></div></div></div>`}
+
+/* ================= 1. DASHBOARD ================= */
+function rDash(){
+  const active=members.filter(m=>TODAY-m.last<=30*DAY).length,repeat=members.filter(m=>m.visits>1).length;
+  const iss=coupons.reduce((n,c)=>n+issued(c),0),use=coupons.reduce((n,c)=>n+usedN(c),0);
+  const outstanding=members.reduce((n,m)=>n+m.pts,0);
+  const weeks=[6,9,7,12,10,14,11,16];
+  $("#v-dash").innerHTML=`<div class="kpis">
+    ${[["users","Members",members.length,"+4 this week"],["repeat","Active (30 days)",active,`${Math.round(active/members.length*100)}% of members`],["star","Come back",`${Math.round(repeat/members.length*100)}%`,"2+ visits"],["ticket","Coupons used",`${use} / ${iss}`,`${iss?Math.round(use/iss*100):0}% redeemed`],["coin","Points not yet used",outstanding.toLocaleString("en-US"),`≈ ${AED(Math.round(outstanding/10))} in rewards`]].map(([ic,l,v,s])=>`<div class="kp"><small><span class="tile">${I(IC[ic])}</span>${l}</small><b class="num">${v}</b><span>${s}</span></div>`).join("")}</div>
+  <div class="dgrid">
+    <div class="card"><div class="ch"><div class="tt"><h2>New members per week</h2><p>People who joined the loyalty program</p></div></div><div class="cb"><div class="bars">${weeks.map((w,i)=>`<div class="${i===weeks.length-1?"last":""}"><em>${w}</em><i style="height:${w/16*140}px"></i><small>${i===weeks.length-1?"This wk":"W"+(i+1)}</small></div>`).join("")}</div></div></div>
+    <div class="card"><div class="ch"><div class="tt"><h2>Wallet cards</h2><p>Members who saved the card on their phone</p></div></div><div class="cb" style="display:grid;gap:12px">
+      ${[["apple","Apple Wallet",members.filter(m=>m.wallet==="apple").length],["google","Google Wallet",members.filter(m=>m.wallet==="google").length],["x","Not saved yet",members.filter(m=>!m.wallet).length]].map(([ic,l,n])=>`<div style="display:grid;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span class="wal">${I(IC[ic])}${l}</span><b>${n}</b></div><div class="meter"><i style="width:${n/members.length*100}%"></i></div></div>`).join("")}
+      <button class="btn ghost sm" type="button" data-go="wallet">${I(IC.bell)}Send a card update</button></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="ch"><div class="tt"><h2>Coupon results</h2><p>How many were given and how many were used</p></div><button class="btn ghost sm" type="button" data-go="coupons">All coupons</button></div>
+    <div class="tr head t-perf"><span>Coupon</span><span>Given</span><span>Used</span><span>Used %</span></div>
+    ${coupons.map(c=>{const i=issued(c),u=usedN(c),p=i?Math.round(u/i*100):0;return `<div class="tr t-perf"><span class="who"><span class="tile" style="width:32px;height:32px">${I(IC.ticket)}</span><span><b>${esc(c.name)}</b><small>${esc(cDesc(c))}</small></span></span><span class="num">${i}</span><span class="num">${u}</span><span style="display:flex;align-items:center;gap:10px"><span class="meter" style="flex:1"><i style="width:${p}%"></i></span><b class="num" style="width:38px;text-align:right">${p}%</b></span></div>`}).join("")}
+  </div>
+  <div class="card" style="margin-top:16px"><div class="ch"><div class="tt"><h2>Latest at the counter</h2><p>Coupons and rewards your staff redeemed</p></div></div><div class="cb">${redemptions.length?`<div class="hist">${redemptions.slice(0,6).map(r=>`<div class="hi"><span class="tile">${I(IC[r.ic])}</span><div><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div></div>`).join("")}</div>`:`<div class="empty" style="padding:18px">Nothing yet today. Try the <b>Redeem at counter</b> screen.</div>`}</div></div>`;
+}
+
+/* ================= 2. LOYALTY PROGRAM ================= */
+function rProgram(){
+  const p=program;
+  $("#v-program").innerHTML=`<div class="lgrid">
+   <div class="grid">
+    <div class="card"><div class="ch"><div class="tt"><h2>How members earn points</h2><p>Points are added at the counter or when a bill is linked to their mobile</p></div><button class="sw${p.on?" on":""}" type="button" id="pOn" aria-label="Loyalty program on or off"></button></div>
+     <div class="cb">
+      <div class="rule"><div><b>Points for every AED spent</b><small>e.g. 1 point per AED 1</small></div><input class="in num" type="number" min="0" step="0.5" data-p="perAed" value="${p.perAed}"><span class="unit">per AED</span></div>
+      <div class="rule"><div><b>Bonus for each visit</b><small>Once a day, when they log in to the WiFi or show their card</small></div><input class="in num" type="number" min="0" data-p="visitBonus" value="${p.visitBonus}"><span class="unit">points</span></div>
+      <div class="rule"><div><b>Joining bonus</b><small>When someone joins the program</small></div><input class="in num" type="number" min="0" data-p="signupBonus" value="${p.signupBonus}"><span class="unit">points</span></div>
+      <div class="rule"><div><b>Birthday bonus</b><small>Added on the birthday from the WiFi form</small></div><input class="in num" type="number" min="0" data-p="birthdayBonus" value="${p.birthdayBonus}"><span class="unit">points</span></div>
+      <div class="rule"><div><b>Points expire after</b><small>0 = points never expire</small></div><input class="in num" type="number" min="0" data-p="expiryMonths" value="${p.expiryMonths}"><span class="unit">months</span></div>
+     </div></div>
+    <div class="card"><div class="ch"><div class="tt"><h2>Levels</h2><p>Members move up as they collect points and earn faster</p></div></div>
+     <div class="cb"><div class="tiers">${p.tiers.map((t,i)=>`<div class="tc"><span class="tier ${t.name}">${I(IC.star)}${t.name}</span><small>From (lifetime points)</small><input class="in num" type="number" min="0" data-tier="${i}" data-k="min" value="${t.min}" ${i===0?"disabled":""}><small>Points speed</small><input class="in num" type="number" min="1" step="0.05" data-tier="${i}" data-k="mult" value="${t.mult}"></div>`).join("")}</div></div></div>
+   </div>
+   <div class="grid">
+    <div class="card"><div class="ch"><div class="tt"><h2>Rewards</h2><p>What members can get with their points</p></div><button class="btn ghost sm" type="button" id="addReward">${I(IC.plus)}Add reward</button></div>
+     <div class="cb rewards">${p.rewards.map(r=>`<div class="rw"><span class="tile">${I(IC[r.ic]||IC.gift)}</span><div><b>${esc(r.name)}</b><small>${members.filter(m=>m.pts>=r.pts).length} members can get this now</small></div><span class="pts">${r.pts} pts</span><button class="iconbtn" type="button" data-editr="${r.id}" aria-label="Edit ${esc(r.name)}">${I(IC.edit)}</button><button class="iconbtn" type="button" data-delr="${r.id}" aria-label="Remove ${esc(r.name)}">${I(IC.trash)}</button></div>`).join("")||`<div class="empty">No rewards yet.</div>`}</div></div>
+    <div class="card"><div class="ch"><div class="tt"><h2>Try it</h2><p>See what a member earns for one bill</p></div></div>
+     <div class="cb"><div class="row2"><div class="fl"><label for="tBill">Bill (AED)</label><input class="in num" id="tBill" type="number" value="85"></div><div class="fl"><label for="tTier">Level</label><select class="in" id="tTier">${p.tiers.map(t=>`<option>${t.name}</option>`).join("")}</select></div></div><div class="calc" id="calc" style="margin-top:12px"></div></div></div>
+   </div></div>
+   <div class="savebar"><span id="saveTxt">${dirty?"You have changes that aren't saved yet.":"All changes saved."}</span><button class="btn" type="button" id="saveProg" ${dirty?"":"disabled"}>Save program</button></div>`;
+  calc();
+}
+function calc(){const bill=+($("#tBill")?.value||0),t=program.tiers.find(x=>x.name===$("#tTier")?.value)||program.tiers[0];const base=Math.floor(bill*program.perAed),got=Math.round(base*t.mult)+program.visitBonus;const next=program.rewards.slice().sort((a,b)=>a.pts-b.pts)[0];
+  if($("#calc"))$("#calc").innerHTML=`A <b>${t.name}</b> member paying <b>${AED(bill)}</b> gets <b>${base}</b> points${t.mult!==1?` × ${t.mult} = <b>${Math.round(base*t.mult)}</b>`:""} + <b>${program.visitBonus}</b> visit bonus = <b style="color:var(--gold)">${got} points</b>.${next?`<br>They need about <b>${Math.ceil(next.pts/Math.max(1,got))}</b> visits like this for a <b>${esc(next.name)}</b>.`:""}`}
+function markDirty(){dirty=true;$("#saveTxt").textContent="You have changes that aren't saved yet.";$("#saveProg").disabled=false}
+$("#v-program").addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.p){program[t.dataset.p]=Math.max(0,+t.value||0);markDirty();calc();return}
+  if(t.dataset.tier){program.tiers[+t.dataset.tier][t.dataset.k]=Math.max(t.dataset.k==="mult"?1:0,+t.value||0);markDirty();calc();return}
+  if(t.id==="tBill")calc()});
+$("#v-program").addEventListener("change",e=>{if(e.target.id==="tTier")calc()});
+$("#v-program").addEventListener("click",e=>{
+  if(e.target.closest("#pOn")){program.on=!program.on;markDirty();e.target.closest("#pOn").classList.toggle("on",program.on);toast(program.on?"Program is on":"Program paused: members keep their points");return}
+  if(e.target.closest("#saveProg")){const t=program.tiers;if(!(t[1].min<t[2].min)){toast("Platinum must start higher than Gold");return}dirty=false;rProgram();toast("Loyalty program saved");return}
+  if(e.target.closest("#addReward"))return rewardModal(null);
+  const ed=e.target.closest("[data-editr]");if(ed)return rewardModal(program.rewards.find(r=>r.id===ed.dataset.editr));
+  const dl=e.target.closest("[data-delr]");if(dl){const r=program.rewards.find(x=>x.id===dl.dataset.delr);program.rewards=program.rewards.filter(x=>x!==r);markDirty();rProgram();toast(`${r.name} removed`)}
+});
+function rewardModal(r){
+  openModal(`<div class="mh"><h3>${r?"Edit reward":"Add a reward"}</h3><button class="iconbtn" type="button" data-close aria-label="Close">${I(IC.x)}</button></div>
+  <div class="mb"><div class="fl"><label for="rwName">Reward</label><input class="in" id="rwName" value="${esc(r?.name||"")}" placeholder="e.g. Free smoothie"></div>
+  <div class="row2"><div class="fl"><label for="rwPts">Points needed</label><input class="in num" id="rwPts" type="number" min="1" value="${r?.pts||200}"></div><div class="fl"><label>Icon</label><div class="chips" id="rwIc">${["cup","gift","percent","star"].map(ic=>`<button type="button" class="chipb${(r?.ic||"gift")===ic?" on":""}" data-ic="${ic}">${I(IC[ic])}</button>`).join("")}</div></div></div>
+  <div class="err" id="rwErr"></div></div>
+  <div class="mf"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="rwSave">${r?"Save":"Add reward"}</button></div>`);
+  let ic=r?.ic||"gift";
+  $("#modal").onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();const b=e.target.closest("[data-ic]");if(b){ic=b.dataset.ic;$$("#rwIc .chipb").forEach(x=>x.classList.toggle("on",x===b));return}
+    if(e.target.closest("#rwSave")){const name=$("#rwName").value.trim(),pts=Math.round(+$("#rwPts").value);if(!name){$("#rwErr").textContent="Name the reward.";return}if(!(pts>0)){$("#rwErr").textContent="Points must be more than 0.";return}
+      if(r)Object.assign(r,{name,pts,ic});else program.rewards.push({id:"r"+Date.now(),name,pts,ic});program.rewards.sort((a,b)=>a.pts-b.pts);closeModal();dirty=true;rProgram();toast(r?"Reward saved":`${name} added`)}};
+}
+
+/* ================= 3. COUPONS ================= */
+let cFilter="all";
+function rCoupons(){
+  const list=coupons.filter(c=>cFilter==="all"||cState(c)[1].toLowerCase().startsWith(cFilter));
+  $("#v-coupons").innerHTML=`<div class="cgrid">${coupons.slice(0,4).map(c=>ticket(c,c.mode==="shared"?c.shared:null)).join("")}</div>
+  <div class="card"><div class="toolbar"><div class="pills" id="cF">${[["all","All"],["live","Live"],["paused","Paused"],["expired","Expired"]].map(([k,l])=>`<button type="button" class="${cFilter===k?"on":""}" data-cf="${k}">${l}</button>`).join("")}</div></div>
+   <div class="tr head t-coupons"><span>Coupon</span><span>Code</span><span>For</span><span>Used</span><span>Valid until</span><span>Status</span></div>
+   ${list.map(c=>{const [cls,l]=cState(c);return `<button type="button" class="tr row t-coupons" data-c="${c.id}"><span class="who"><span class="tile" style="width:32px;height:32px">${I(IC[c.type==="percent"?"percent":c.type==="amount"?"coin":c.type==="product"?"gift":"repeat"])}</span><span><b>${esc(c.name)}</b><small>${esc(cDesc(c))}${c.minSpend?` · min. AED ${c.minSpend}`:""}</small></span></span><span class="mono" style="font-size:12px">${c.mode==="shared"?esc(c.shared):"Own code each"}</span><span>${esc(c.target)}</span><span class="num">${usedN(c)} / ${issued(c)}</span><span>${fmtD(parse(c.end))}</span><span><span class="badge ${cls}">${l}</span></span></button>`}).join("")||`<div class="empty">No coupons here.</div>`}
+  </div>`;
+}
+$("#v-coupons").addEventListener("click",e=>{const f=e.target.closest("[data-cf]");if(f){cFilter=f.dataset.cf;rCoupons();return}const r=e.target.closest("[data-c]");if(r)couponDetail(coupons.find(c=>c.id===r.dataset.c))});
+function couponDetail(c){
+  const [cls,l]=cState(c);const codes=c.mode==="shared"?[]:c.codes;
+  openModal(`<div class="mh"><span class="tile">${I(IC.ticket)}</span><h3>${esc(c.name)}</h3><span class="badge ${cls}">${l}</span><button class="iconbtn" type="button" data-close aria-label="Close">${I(IC.x)}</button></div>
+  <div class="mb">${ticket(c,c.mode==="shared"?c.shared:codes.find(x=>!x.used)?.code)}
+   <dl class="sum"><dt>Gives</dt><dd>${esc(cDesc(c))}</dd><dt>Minimum bill</dt><dd>${c.minSpend?AED(c.minSpend):"None"}</dd><dt>Valid</dt><dd>${fmtD(parse(c.start))} – ${fmtD(parse(c.end))}</dd><dt>Uses per guest</dt><dd>${c.perCustomer}</dd><dt>Total limit</dt><dd>${c.total}</dd><dt>Stores</dt><dd>${c.stores.length===STORES.length?"All stores":c.stores.map(esc).join(", ")}</dd><dt>For</dt><dd>${esc(c.target)}</dd><dt>Used</dt><dd>${usedN(c)} of ${issued(c)} given</dd></dl>
+   ${c.mode==="shared"?`<div class="fl"><label>Shared code</label><div class="codein"><input class="in" value="${esc(c.shared)}" readonly><button class="btn ghost" type="button" data-copy="${esc(c.shared)}">${I(IC.copy)}Copy</button></div><small>Anyone can use this code, up to ${c.perCustomer} time${c.perCustomer>1?"s":""} per guest.</small></div>`
+   :`<div class="fl"><label>Codes given (${codes.length}) · crossed out = used</label><div class="codes mono">${codes.map(x=>`<span class="${x.used?"used":""}" title="${esc(members[x.member]?.name||"")}">${x.code}</span>`).join("")||"<span>None yet</span>"}</div></div>`}
+  </div>
+  <div class="mf"><button class="btn danger l" type="button" id="cDel">${I(IC.trash)}Delete</button>${c.mode==="unique"?`<button class="btn ghost" type="button" id="cCsv">${I(IC.dl)}Codes CSV</button>`:""}<button class="btn ghost" type="button" id="cPause">${I(IC[c.status==="paused"?"play":"pause"])}${c.status==="paused"?"Turn on":"Pause"}</button>${c.mode==="unique"?`<button class="btn" type="button" id="cMore">${I(IC.plus)}Give to more members</button>`:""}</div>`);
+  $("#modal").onclick=e=>{
+    if(e.target.closest("[data-close]"))return closeModal();
+    const cp=e.target.closest("[data-copy]");if(cp){navigator.clipboard?.writeText(cp.dataset.copy);toast("Code copied");return}
+    if(e.target.closest("#cPause")){c.status=c.status==="paused"?"on":"paused";couponDetail(c);rCoupons();toast(c.status==="paused"?"Coupon paused: codes stop working":"Coupon is on");return}
+    if(e.target.closest("#cCsv")){const csv="﻿Code,Member,Mobile,Used,Store\r\n"+codes.map(x=>{const m=members[x.member];return [x.code,m?.name,"+"+m?.mobile,x.used?fmtD(x.used.d):"No",x.used?.at||""].map(v=>`"${v??""}"`).join(",")}).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`${c.name.toLowerCase().replace(/\W+/g,"-")}-codes.csv`;a.click();toast(`Downloaded ${codes.length} codes`);return}
+    if(e.target.closest("#cMore")){const have=new Set(c.codes.map(x=>x.member));const add=members.filter(m=>!have.has(m.id));add.forEach(m=>c.codes.push({code:rcode(c.name.replace(/[^A-Z]/gi,"").slice(0,4).toUpperCase()||"BREW"),member:m.id,used:null}));couponDetail(c);rCoupons();toast(add.length?`${add.length} new codes given`:"Every member already has a code");return}
+    if(e.target.closest("#cDel")){if(issued(c)&&!e.target.closest("#cDel").dataset.sure){const b=e.target.closest("#cDel");b.dataset.sure="1";b.innerHTML=`${I(IC.trash)}Sure? Codes stop working`;return}coupons=coupons.filter(x=>x!==c);closeModal();rCoupons();toast("Coupon deleted")}
+  };
+}
+const TYPES=[["percent","% off","e.g. 15% off the bill","percent"],["amount","Amount off","e.g. AED 20 off","coin"],["product","Free item","e.g. a free croissant","gift"],["visit","Visit reward","e.g. every 5th visit","repeat"]];
+const TARGETS=[["Everyone","All members",m=>true],["New members","Joined in the last 30 days",m=>TODAY-m.joined<=30*DAY],["Gold & Platinum","Top levels",m=>tierOf(m.life).name!=="Silver"],["Birthday this month","From the WiFi form",m=>m.bday],["Not seen in 30 days","Bring them back",m=>TODAY-m.last>30*DAY]];
+function couponWizard(){
+  const c={id:"c"+Date.now(),name:"",type:"percent",value:10,product:"",minSpend:0,start:iso(TODAY),end:futDate(30),perCustomer:1,total:200,stores:[...STORES],mode:"unique",shared:"",target:"Everyone",status:"on",codes:[],sharedUsed:[]};
+  let step=0;
+  const render=()=>{
+    const S=["Type","Details","Rules","Codes"];let body="";
+    if(step===0)body=`<div class="types">${TYPES.map(([k,l,s,ic])=>`<button type="button" class="ty${c.type===k?" on":""}" data-ty="${k}"><span class="tile">${I(IC[ic])}</span><b>${l}</b><small>${s}</small></button>`).join("")}</div>`;
+    if(step===1)body=`<div class="fl"><label for="wName">Coupon name</label><input class="in" id="wName" value="${esc(c.name)}" placeholder="e.g. Ramadan 20% off" maxlength="40"></div>
+      ${c.type==="percent"?`<div class="fl"><label for="wVal">Discount (%)</label><input class="in num" id="wVal" type="number" min="1" max="100" value="${c.value}"></div>`:c.type==="amount"?`<div class="fl"><label for="wVal">Discount (AED)</label><input class="in num" id="wVal" type="number" min="1" value="${c.value}"></div>`:c.type==="product"?`<div class="fl"><label for="wProd">Free item</label><input class="in" id="wProd" value="${esc(c.product)}" placeholder="e.g. Croissant"></div>`:`<div class="row2"><div class="fl"><label for="wVal">Every which visit</label><input class="in num" id="wVal" type="number" min="2" value="${c.value||5}"></div><div class="fl"><label for="wProd">Free item</label><input class="in" id="wProd" value="${esc(c.product)}" placeholder="e.g. Coffee"></div></div>`}
+      <div class="fl"><label for="wMin">Minimum bill (AED, 0 = none)</label><input class="in num" id="wMin" type="number" min="0" value="${c.minSpend}"></div>`;
+    if(step===2)body=`<div class="row2"><div class="fl"><label for="wStart">Starts</label><input class="in" id="wStart" type="date" value="${c.start}"></div><div class="fl"><label for="wEnd">Ends</label><input class="in" id="wEnd" type="date" value="${c.end}"></div></div>
+      <div class="row2"><div class="fl"><label for="wPer">Uses per guest</label><input class="in num" id="wPer" type="number" min="1" value="${c.perCustomer}"></div><div class="fl"><label for="wTot">Total uses (all guests)</label><input class="in num" id="wTot" type="number" min="1" value="${c.total}"></div></div>
+      <div class="fl"><label>Works at</label><div class="chips" id="wStores">${STORES.map(s=>`<button type="button" class="chipb${c.stores.includes(s)?" on":""}" data-st="${s}">${c.stores.includes(s)?I(IC.check):""}${s}</button>`).join("")}</div></div>`;
+    if(step===3){const t=TARGETS.find(x=>x[0]===c.target);const who=members.filter(t[2]);body=`<div class="fl"><label>How guests get it</label><div class="pills" id="wMode"><button type="button" class="${c.mode==="unique"?"on":""}" data-mode="unique">Own code per guest</button><button type="button" class="${c.mode==="shared"?"on":""}" data-mode="shared">One code for everyone</button></div><small>${c.mode==="unique"?"Safest: each code works once, so it can't be shared or copied.":"Easy to print on a poster or post on Instagram."}</small></div>
+      ${c.mode==="shared"?`<div class="fl"><label for="wShared">Code</label><div class="codein"><input class="in" id="wShared" value="${esc(c.shared)}" maxlength="14" placeholder="e.g. RAMADAN20"><button class="btn ghost" type="button" id="wGen">Make one</button></div></div>`
+      :`<div class="fl"><label>Give codes to</label><div class="chips" id="wTarget">${TARGETS.map(([n,s,f])=>`<button type="button" class="chipb${c.target===n?" on":""}" data-tg="${n}">${n} · ${members.filter(f).length}</button>`).join("")}</div><small>${esc(t[1])}. They get the code on their wallet card${t[0]==="Everyone"?"":" and by WhatsApp"}.</small></div>
+      <div class="fl"><label>${who.length} codes will be made</label><div class="codes mono">${who.slice(0,12).map(()=>`<span>${rcode((c.name.replace(/[^A-Z]/gi,"").slice(0,4)||"BREW").toUpperCase())}</span>`).join("")}${who.length>12?`<span>+${who.length-12} more</span>`:""}</div></div>`}`}
+    openModal(`<div class="mh"><span class="tile">${I(IC.ticket)}</span><h3>New coupon</h3><button class="iconbtn" type="button" data-close aria-label="Close">${I(IC.x)}</button></div>
+    <div class="mb"><div class="stepbar">${S.map((t,i)=>`<div class="stp${i===step?" on":""}${i<step?" done":""}"><span class="n">${i<step?"✓":i+1}</span><span>${t}</span></div>`).join("")}</div>
+     <div class="wiz"><div style="display:grid;gap:14px;align-content:start">${body}<div class="err" id="wErr"></div></div><div style="display:grid;gap:8px;align-content:start"><small class="muted">Preview</small><div id="wPrev">${ticket(c,c.mode==="shared"?c.shared:null)}</div><small class="muted" id="wPrevNote">${c.stores.length===STORES.length?"All stores":c.stores.join(", ")} · ${c.perCustomer} use${c.perCustomer>1?"s":""} per guest</small></div></div></div>
+    <div class="mf">${step?`<button class="btn ghost l" type="button" id="wBack">Back</button>`:""}<button class="btn" type="button" id="wNext">${step===3?`${I(IC.check)}Create coupon`:"Next"}</button></div>`,true);
+  };
+  const read=()=>{const v=id=>$("#"+id)?.value;if($("#wName"))c.name=v("wName").trim();if($("#wVal"))c.value=+v("wVal")||0;if($("#wProd"))c.product=v("wProd").trim();if($("#wMin"))c.minSpend=Math.max(0,+v("wMin")||0);if($("#wStart"))c.start=v("wStart");if($("#wEnd"))c.end=v("wEnd");if($("#wPer"))c.perCustomer=Math.max(1,+v("wPer")||1);if($("#wTot"))c.total=Math.max(1,+v("wTot")||1);if($("#wShared"))c.shared=v("wShared").toUpperCase().replace(/[^A-Z0-9]/g,"")};
+  const preview=()=>{read();$("#wPrev").innerHTML=ticket(c,c.mode==="shared"?c.shared:null)};
+  const check=()=>{read();
+    if(step===1){if(!c.name)return"Give the coupon a name.";if((c.type==="percent")&&(c.value<1||c.value>100))return"The discount must be between 1 and 100%.";if(c.type==="amount"&&c.value<1)return"Enter the discount amount.";if((c.type==="product"||c.type==="visit")&&!c.product)return"Write the free item.";if(c.type==="visit"&&c.value<2)return"Pick the 2nd visit or later."}
+    if(step===2){if(!c.start||!c.end)return"Pick both dates.";if(parse(c.end)<parse(c.start))return"The end date must be after the start date.";if(!c.stores.length)return"Pick at least one store.";if(c.perCustomer>c.total)return"Uses per guest can't be more than the total."}
+    if(step===3&&c.mode==="shared"){if(c.shared.length<4)return"The code needs at least 4 letters or numbers.";if(coupons.some(x=>x.mode==="shared"&&x.shared===c.shared))return"Another coupon already uses this code."}
+    return""};
+  render();
+  $("#modal").oninput=preview;
+  $("#modal").onclick=e=>{
+    if(e.target.closest("[data-close]"))return closeModal();
+    const ty=e.target.closest("[data-ty]");if(ty){c.type=ty.dataset.ty;if(c.type==="visit")c.value=5;if(c.type==="percent")c.value=10;if(c.type==="amount")c.value=20;render();return}
+    const st=e.target.closest("[data-st]");if(st){read();const s=st.dataset.st;c.stores=c.stores.includes(s)?c.stores.filter(x=>x!==s):[...c.stores,s];render();return}
+    const md=e.target.closest("[data-mode]");if(md){read();c.mode=md.dataset.mode;if(c.mode==="shared"&&!c.shared)c.shared=(c.name.replace(/[^A-Z0-9]/gi,"").slice(0,8)||"BREW").toUpperCase()+((c.type==="percent"||c.type==="amount")&&!/[0-9]/.test(c.name)?c.value:"");render();return}
+    const tg=e.target.closest("[data-tg]");if(tg){c.target=tg.dataset.tg;render();return}
+    if(e.target.closest("#wGen")){c.shared=rcode("BREW").replace("-","");render();return}
+    if(e.target.closest("#wBack")){read();step--;render();return}
+    if(e.target.closest("#wNext")){const err=check();if(err){$("#wErr").textContent=err;return}
+      if(step<3){step++;render();return}
+      if(c.mode==="unique"){const t=TARGETS.find(x=>x[0]===c.target);members.filter(t[2]).forEach(m=>c.codes.push({code:rcode((c.name.replace(/[^A-Z]/gi,"").slice(0,4)||"BREW").toUpperCase()),member:m.id,used:null}))}else c.target="Everyone";
+      coupons.unshift(c);closeModal();cFilter="all";rCoupons();toast(c.mode==="unique"?`"${c.name}" created · ${c.codes.length} codes given`:`"${c.name}" created · code ${c.shared}`)}
+  };
+}
+
+/* ================= 4. WALLET CARD ================= */
+const COLORS=[["#111111","#d9a856"],["#1c1a17","#efcd8c"],["#f6f3ec","#8f6a1a"],["#0f2a2a","#7dd3c0"],["#2b1220","#f0a6c8"],["#13213c","#9cc3ff"]];
+function lum(hex){const n=parseInt(hex.slice(1),16);return((n>>16)*299+((n>>8&255)*587)+((n&255)*114))/1000}
+function rWallet(){
+  const m=members[1],t=tierOf(m.life),fg=lum(wallet.color)>150?"#18181b":"#ffffff",next=program.rewards.find(r=>r.pts>m.pts);
+  const big=wallet.show==="points"?[m.pts.toLocaleString("en-US"),"Points"]:wallet.show==="tier"?[t.name,"Level"]:[next?`${next.pts-m.pts}`:"0",next?`Points to ${next.name}`:"Reward ready"];
+  const stripBg=wallet.strip==="gold"?`linear-gradient(120deg,${wallet.accent}55,${wallet.accent}11 60%),${wallet.color}`:wallet.strip==="plain"?wallet.color:`radial-gradient(circle at 85% 30%,${wallet.accent}88,transparent 55%),${wallet.color}`;
+  $("#v-wallet").innerHTML=`<div class="wgrid">
+   <div class="grid">
+    <div class="card"><div class="ch"><div class="tt"><h2>Card design</h2><p>Members save this card in Apple Wallet or Google Wallet</p></div></div><div class="cb" style="display:grid;gap:14px">
+     <div class="fl"><label for="wTitle">Card name</label><input class="in" id="wTitle" value="${esc(wallet.title)}" maxlength="28"></div>
+     <div class="fl"><label>Colours</label><div class="swatches">${COLORS.map(([bg,ac])=>`<button type="button" class="swb${wallet.color===bg?" on":""}" data-col="${bg}" data-ac="${ac}" style="background:linear-gradient(135deg,${bg} 55%,${ac} 55%)" aria-label="Colour ${bg}"></button>`).join("")}<input type="color" id="wCustom" value="${wallet.color}" title="Own colour" style="width:34px;height:34px;padding:0;border:0;border-radius:9px;background:none"></div></div>
+     <div class="fl"><label>Big number on the card</label><div class="pills" id="wShow">${[["points","Points"],["tier","Level"],["next","To next reward"]].map(([k,l])=>`<button type="button" class="${wallet.show===k?"on":""}" data-show="${k}">${l}</button>`).join("")}</div></div>
+     <div class="fl"><label>Background</label><div class="pills" id="wStrip">${[["gold","Soft shine"],["glow","Glow"],["plain","Plain"]].map(([k,l])=>`<button type="button" class="${wallet.strip===k?"on":""}" data-strip="${k}">${l}</button>`).join("")}</div></div>
+     <button class="btn" type="button" id="wSave">${I(IC.check)}Save card design</button><small class="muted">Saved changes reach every card on members' phones by themselves.</small>
+    </div></div>
+    <div class="card"><div class="ch"><div class="tt"><h2>Send a card update</h2><p>Shows on the phone's lock screen, like an app notification</p></div></div><div class="cb" style="display:grid;gap:12px">
+     <div class="fl"><label for="nTitle">Title</label><input class="in" id="nTitle" value="Double points this weekend" maxlength="40"></div>
+     <div class="fl"><label for="nBody">Message</label><textarea class="in" id="nBody" maxlength="140">Earn 2× points on every order Fri–Sun at Brew &amp; Co.</textarea></div>
+     <div class="fl"><label>Send to</label><select class="in" id="nTo"><option value="all">All card holders · ${members.filter(x=>x.wallet).length}</option>${program.tiers.map(x=>`<option value="${x.name}">${x.name} members · ${members.filter(y=>y.wallet&&tierOf(y.life).name===x.name).length}</option>`).join("")}<option value="near">Close to a reward · ${members.filter(y=>y.wallet&&program.rewards.some(r=>r.pts>y.pts&&r.pts-y.pts<=40)).length}</option></select></div>
+     <button class="btn" type="button" id="nSend">${I(IC.send)}Send update</button>
+    </div></div>
+    <div class="card"><div class="ch"><div class="tt"><h2>Sent updates</h2></div></div><div class="cb hist">${wallet.history.map(h=>`<div class="hi"><span class="tile">${I(IC.bell)}</span><div><b>${esc(h.t)}</b><small>${esc(h.b)}</small><small style="display:block">${esc(h.d)} · ${esc(h.to)} · ${h.n} phones</small></div></div>`).join("")}</div></div>
+   </div>
+   <div class="phones">
+    <div><div class="phone"><div class="lbl">${I(IC.apple)}Apple Wallet</div>
+     <div class="pass" style="background:${wallet.color};color:${fg}"><div class="ph"><span class="lg" style="background:${wallet.accent};color:#111">BC</span><b>${esc(wallet.title)}</b><span class="rt"><small>Level</small><span>${t.name}</span></span></div>
+      <div class="strip" style="background:${stripBg}"><div><small>${esc(big[1])}</small><span class="big">${esc(big[0])}</span></div><span style="font-size:22px;opacity:.9;color:${wallet.accent}">★</span></div>
+      <div class="fields"><div><small>Member</small><b>${esc(m.name.split(" ")[0])}</b></div><div><small>Visits</small><b>${m.visits}</b></div><div><small>Next reward</small><b>${next?esc(next.name):"Ready"}</b></div></div>
+      <div class="bc"><div class="q" id="qApple"></div><small>Show at the counter · ${m.mobile.slice(-4)}</small></div></div>
+     <div class="notif" id="nPrev"><span class="lg" style="background:${wallet.accent};color:#111">BC</span><div><b id="nPrevT"></b><small id="nPrevB"></small></div></div>
+    </div><div class="addw"><span>${I(IC.apple)}Add to Apple Wallet</span></div></div>
+    <div><div class="phone"><div class="lbl">${I(IC.google)}Google Wallet</div>
+     <div class="gpass" style="background:${wallet.color};color:${fg}"><div class="gh"><span class="lg" style="background:${wallet.accent};color:#111">BC</span><b>Brew &amp; Co</b></div><div class="gt">${esc(wallet.title)}</div>
+      <div class="gf"><div><small>${esc(big[1])}</small><b>${esc(big[0])}</b></div><div><small>Level</small><b>${t.name}</b></div><div><small>Member</small><b>${esc(m.name.split(" ")[0])}</b></div></div>
+      <div class="gq"><div id="qGoogle"></div><small>Member ${m.mobile.slice(-4)}</small></div></div>
+    </div><div class="addw"><span>${I(IC.google)}Add to Google Wallet</span></div></div>
+   </div></div>`;
+  if(window.QRCode){new QRCode($("#qApple"),{text:"BREW-MEMBER-"+m.mobile,width:96,height:96});new QRCode($("#qGoogle"),{text:"BREW-MEMBER-"+m.mobile,width:110,height:110})}
+  notifPrev();
+}
+function notifPrev(){if($("#nPrevT")){$("#nPrevT").textContent=$("#nTitle").value||"Title";$("#nPrevB").textContent=$("#nBody").value||"Message"}}
+let wDraft=null;
+$("#v-wallet").addEventListener("input",e=>{if(e.target.id==="wTitle"){wallet.title=e.target.value||"Rewards card";rWalletKeep("wTitle")}if(e.target.id==="wCustom"){wallet.color=e.target.value;rWalletKeep()}if(e.target.id==="nTitle"||e.target.id==="nBody")notifPrev()});
+function rWalletKeep(focusId){const n=[$("#nTitle")?.value,$("#nBody")?.value,$("#nTo")?.value];const pos=focusId?$("#"+focusId).selectionStart:null;rWallet();if(n[0]!==undefined){$("#nTitle").value=n[0];$("#nBody").value=n[1];$("#nTo").value=n[2];notifPrev()}if(focusId){const el=$("#"+focusId);el.focus();el.setSelectionRange(pos,pos)}}
+$("#v-wallet").addEventListener("click",e=>{
+  const c=e.target.closest("[data-col]");if(c){wallet.color=c.dataset.col;wallet.accent=c.dataset.ac;rWalletKeep();return}
+  const s=e.target.closest("[data-show]");if(s){wallet.show=s.dataset.show;rWalletKeep();return}
+  const st=e.target.closest("[data-strip]");if(st){wallet.strip=st.dataset.strip;rWalletKeep();return}
+  if(e.target.closest("#wSave")){toast(`Card saved · ${members.filter(m=>m.wallet).length} phones update by themselves`);return}
+  if(e.target.closest("#nSend")){const t=$("#nTitle").value.trim(),b=$("#nBody").value.trim(),to=$("#nTo").value;if(!t||!b){toast("Write a title and a message");return}
+    const list=members.filter(m=>m.wallet&&(to==="all"||(to==="near"?program.rewards.some(r=>r.pts>m.pts&&r.pts-m.pts<=40):tierOf(m.life).name===to)));if(!list.length){toast("Nobody in this group has the card yet");return}
+    wallet.history.unshift({t,b,to:$("#nTo").selectedOptions[0].text.split(" · ")[0],n:list.length,d:"Today"});rWallet();toast(`Update sent to ${list.length} phones`)}
+});
+
+/* ================= 5. MEMBERS ================= */
+let mQ="",mTier="all",openMember=null;
+function rMembers(){
+  const q=mQ.trim().toLowerCase();const list=members.filter(m=>(mTier==="all"||tierOf(m.life).name===mTier)&&(!q||m.name.toLowerCase().includes(q)||m.mobile.includes(q.replace(/\D/g,"")||"~")));
+  $("#v-members").innerHTML=`<div class="card"><div class="toolbar"><label class="search">${I(IC.search)}<input id="mQ" value="${esc(mQ)}" placeholder="Name or mobile"></label><div class="pills" id="mT">${["all",...program.tiers.map(t=>t.name)].map(t=>`<button type="button" class="${mTier===t?"on":""}" data-tier="${t}">${t==="all"?"All levels":t}</button>`).join("")}</div><span style="flex:1"></span><button class="btn ghost sm" type="button" id="mCsv">${I(IC.dl)}Download</button></div>
+   <div class="tr head t-members"><span>Member</span><span>Mobile</span><span>Level</span><span>Points</span><span>Visits</span><span>Wallet card</span></div>
+   <div id="mRows">${list.map(m=>{const t=tierOf(m.life);return `<button type="button" class="tr row t-members" data-m="${m.id}"><span class="who"><span class="av">${ini(m.name)}</span><span><b>${esc(m.name)}</b><small>${m.store} · last visit ${Math.round((TODAY-m.last)/DAY)||"today"}${Math.round((TODAY-m.last)/DAY)?" days ago":""}</small></span></span><span class="num">+${m.mobile.slice(0,3)} ••• ${m.mobile.slice(-4)}</span><span><span class="tier ${t.name}">${t.name}</span></span><span class="num pts">${m.pts}</span><span class="num">${m.visits}</span><span class="wal">${m.wallet?I(IC[m.wallet])+(m.wallet==="apple"?"Apple":"Google"):"Not saved"}</span></button>`}).join("")||`<div class="empty">No member matches.</div>`}</div>
+   <div class="toolbar" style="border:0;font-size:12.5px;color:var(--muted)">${list.length} of ${members.length} members</div></div>`;
+}
+$("#v-members").addEventListener("input",e=>{if(e.target.id==="mQ"){mQ=e.target.value;const p=e.target.selectionStart;rMembers();const el=$("#mQ");el.focus();el.setSelectionRange(p,p)}});
+$("#v-members").addEventListener("click",e=>{const t=e.target.closest("[data-tier]");if(t){mTier=t.dataset.tier;rMembers();return}const r=e.target.closest("[data-m]");if(r){memberDrawer(+r.dataset.m);return}
+  if(e.target.closest("#mCsv")){const csv="﻿Name,Mobile,Level,Points,Lifetime points,Visits,Wallet\r\n"+members.map(m=>[m.name,"+"+m.mobile,tierOf(m.life).name,m.pts,m.life,m.visits,m.wallet||"No"].map(v=>`"${v}"`).join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="loyalty-members.csv";a.click();toast(`Downloaded ${members.length} members`)}});
+function memberDrawer(id){
+  const m=members.find(x=>x.id===id);openMember=id;const t=tierOf(m.life),nt=program.tiers.find(x=>x.min>m.life);
+  const myCodes=coupons.flatMap(c=>c.mode==="unique"?c.codes.filter(x=>x.member===id).map(x=>({c,x})):[]);
+  const d=$("#drawer");
+  d.innerHTML=`<div class="dr-h"><span class="av lg">${ini(m.name)}</span><div><b>${esc(m.name)}</b><small>+${m.mobile} · member since ${fmtD(m.joined)}</small></div><button class="iconbtn" type="button" id="drX" aria-label="Close">${I(IC.x)}</button></div>
+  <section><h4>Points</h4><div class="ptsbig"><b class="num">${m.pts}</b><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span class="tier ${t.name}">${t.name}</span><span class="muted">${nt?`${nt.min-m.life} to ${nt.name}`:"Top level"}</span></div><div class="meter"><i style="width:${nt?Math.min(100,(m.life-t.min)/(nt.min-t.min)*100):100}%"></i></div></div></div>
+   <div class="row2" style="margin-top:12px"><input class="in num" id="adjN" type="number" placeholder="Points, e.g. 50"><input class="in" id="adjWhy" placeholder="Reason, e.g. Sorry for the wait"></div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost sm" type="button" data-adj="1">${I(IC.plus)}Add points</button><button class="btn ghost sm" type="button" data-adj="-1">Remove points</button></div></section>
+  <section><h4>Rewards they can get</h4>${program.rewards.map(r=>`<div class="rw" style="margin-bottom:6px"><span class="tile">${I(IC[r.ic]||IC.gift)}</span><div><b>${esc(r.name)}</b><small>${r.pts} points</small></div>${m.pts>=r.pts?`<span class="badge ok">Ready</span>`:`<span class="badge n">${r.pts-m.pts} more</span>`}</div>`).join("")}</section>
+  <section><h4>Their coupon codes</h4>${myCodes.length?myCodes.map(({c,x})=>`<div class="rw" style="margin-bottom:6px"><span class="tile">${I(IC.ticket)}</span><div><b>${esc(c.name)}</b><small class="mono">${x.code}</small></div>${x.used?`<span class="badge n">Used</span>`:cState(c)[1]==="Live"?`<span class="badge ok">Ready</span>`:`<span class="badge ${cState(c)[0]}">${cState(c)[1]}</span>`}</div>`).join(""):`<small class="muted">No codes yet.</small>`}</section>
+  <section><h4>Wallet card</h4><span class="wal">${m.wallet?`${I(IC[m.wallet])}Saved in ${m.wallet==="apple"?"Apple":"Google"} Wallet`:"Not saved yet"}</span>${m.wallet?"":`<div style="margin-top:8px"><button class="btn ghost sm" type="button" id="drLink">${I(IC.send)}Send card link on WhatsApp</button></div>`}</section>
+  <section><h4>Points history</h4><ul class="tl">${m.history.map(h=>`<li><span><b style="font-weight:600">${esc(h.t)}</b><br><small class="muted">${esc(h.d)}</small></span><span class="p ${h.p>=0?"plus":"minus"}">${h.p>=0?"+":""}${h.p}</span></li>`).join("")}</ul></section>`;
+  d.classList.add("on");$("#scrim").classList.add("on");
+  d.onclick=e=>{
+    if(e.target.closest("#drX"))return closeDrawer();
+    const a=e.target.closest("[data-adj]");if(a){const n=Math.round(+$("#adjN").value),why=$("#adjWhy").value.trim();if(!(n>0)){toast("Enter how many points");return}if(!why){toast("Write a reason so the team knows why");return}const s=+a.dataset.adj;if(s<0&&n>m.pts){toast(`They only have ${m.pts} points`);return}
+      m.pts+=s*n;if(s>0)m.life+=n;m.history.unshift({d:"Today",t:(s>0?"Added by staff: ":"Removed by staff: ")+why,p:s*n});memberDrawer(id);rMembers();toast(`${s>0?"Added":"Removed"} ${n} points`);return}
+    if(e.target.closest("#drLink")){toast(`Card link sent to ${m.name.split(" ")[0]} on WhatsApp (prototype)`);return}
+  };
+}
+
+/* ================= 6. STAFF / COUNTER ================= */
+let lastResult=null;
+function rStaff(){
+  $("#v-staff").innerHTML=`<div class="staff"><div class="card"><div class="ch"><div class="tt"><h2>Scan or type</h2><p>A coupon code, or the member's mobile for points</p></div></div><div class="cb scanbox">
+    <div class="fl"><label>You are at</label><select class="in" id="sStore">${STORES.map(s=>`<option ${s===staffStore?"selected":""}>${s}</option>`).join("")}</select></div>
+    <div class="scan"><span>Point the camera at the code</span></div>
+    <div class="codein"><input class="in" id="sCode" placeholder="Code or mobile" autocomplete="off"><button class="btn" type="button" id="sCheck">Check</button></div>
+    <div class="tries">Try: ${["WELC-7K2Q","WELC-USED","CRSN-4PXT","WEEKEND20","FAKE-1234","971501096542"].map(c=>`<button type="button" data-try="${c}">${c}</button>`).join("")}</div>
+  </div></div>
+  <div id="sResult">${lastResult||`<div class="result"><div class="empty"><span class="tile">${I(IC.scan)}</span>Scan a code to check it. BrandGills tells you straight away if it's good, used, expired or for another store.</div></div>`}</div></div>`;
+}
+function resBad(title,why,extra=""){return `<div class="result bad"><div class="hd"><span class="big">${I(IC.x)}</span><div><h3>${title}</h3><p>${why}</p></div></div>${extra}<button class="btn ghost" type="button" id="sAgain">Check another</button></div>`}
+function checkCode(raw){
+  const v=raw.trim().toUpperCase().replace(/\s/g,"");if(!v){toast("Type a code or mobile");return}
+  const digits=v.replace(/\D/g,"");
+  if(/^\+?\d{8,15}$/.test(v)){const m=members.find(x=>x.mobile===digits||x.mobile.endsWith(digits));if(!m){lastResult=resBad("No member with this number","Ask them to join: they can scan the WiFi poster or the loyalty QR.");return rStaffKeep()}return memberAtCounter(m)}
+  if(v.startsWith("BREW-MEMBER-")){const m=members.find(x=>x.mobile===v.slice(12));if(m)return memberAtCounter(m)}
+  let c=coupons.find(x=>x.mode==="shared"&&x.shared===v),code=null;
+  if(!c){for(const x of coupons){const f=x.codes.find(k=>k.code===v);if(f){c=x;code=f;break}}}
+  if(!c){lastResult=resBad("This code doesn't exist","Check the letters and try again. Codes look like WELC-7K2Q.");return rStaffKeep()}
+  if(c.status==="paused"){lastResult=resBad("This coupon is paused",`"${esc(c.name)}" was paused by the brand. It can't be used right now.`);return rStaffKeep()}
+  if(parse(c.end)<TODAY){lastResult=resBad("This coupon has expired",`"${esc(c.name)}" ended on ${fmtD(parse(c.end))}.`);return rStaffKeep()}
+  if(parse(c.start)>TODAY){lastResult=resBad("Not started yet",`"${esc(c.name)}" starts on ${fmtD(parse(c.start))}.`);return rStaffKeep()}
+  if(code?.used){lastResult=resBad("Already used",`This code was used on ${fmtD(code.used.d)} at ${esc(code.used.at)}. Each code works once.`);return rStaffKeep()}
+  if(!c.stores.includes(staffStore)){lastResult=resBad("Not for this store",`"${esc(c.name)}" works at ${c.stores.map(esc).join(", ")}.`);return rStaffKeep()}
+  const usedTotal=usedN(c);if(usedTotal>=c.total){lastResult=resBad("Limit reached",`All ${c.total} uses of "${esc(c.name)}" are gone.`);return rStaffKeep()}
+  const m=code?members[code.member]:null;
+  lastResult=`<div class="result ok"><div class="hd"><span class="big">${I(IC.check)}</span><div><h3>Good to use</h3><p>${esc(c.name)}${m?` · for ${esc(m.name)}`:""}</p></div></div>${ticket(c,code?code.code:c.shared)}
+   ${c.type==="percent"||c.type==="amount"?`<div class="row2"><div class="fl"><label for="sBill">Bill (AED)</label><input class="in num" id="sBill" type="number" min="0" value="${Math.max(c.minSpend,60)}"></div><div class="fl"><label>&nbsp;</label><small class="muted" style="align-self:center">${c.minSpend?`Needs a bill of at least AED ${c.minSpend}.`:"No minimum bill."}</small></div></div><dl class="sum" id="sSum"></dl>`:`<dl class="sum"><dt>Give the guest</dt><dd class="tot">${esc(c.product||"Free item")}</dd></dl>`}
+   <div class="err" id="sErr"></div><div style="display:flex;gap:8px"><button class="btn" type="button" id="sRedeem" data-c="${c.id}" data-code="${code?code.code:""}">${I(IC.check)}Redeem now</button><button class="btn ghost" type="button" id="sAgain">Cancel</button></div></div>`;
+  rStaffKeep();sumUpd();
+}
+function sumUpd(){const b=$("#sBill");if(!b)return;const c=coupons.find(x=>x.id===$("#sRedeem").dataset.c);const bill=+b.value||0;const off=c.type==="percent"?bill*c.value/100:Math.min(c.value,bill);const ok=bill>=c.minSpend;
+  $("#sSum").innerHTML=`<dt>Bill</dt><dd>${AED(bill)}</dd><dt>Discount</dt><dd>− ${AED(off.toFixed(2))}</dd><dt>Guest pays</dt><dd class="tot">${AED((bill-off).toFixed(2))}</dd>`;$("#sErr").textContent=ok?"":`The bill must be at least AED ${c.minSpend} for this coupon.`;$("#sRedeem").disabled=!ok}
+function memberAtCounter(m){const t=tierOf(m.life);
+  lastResult=`<div class="result ok"><div class="hd"><span class="av lg">${ini(m.name)}</span><div><h3>${esc(m.name)}</h3><p><span class="tier ${t.name}">${t.name}</span> · <b class="pts">${m.pts} points</b></p></div></div>
+   <div class="fl"><label for="sAmt">Add a purchase: bill (AED)</label><div class="codein"><input class="in num" id="sAmt" type="number" min="1" placeholder="e.g. 85" style="font-family:inherit;letter-spacing:0"><button class="btn" type="button" id="sAddPts" data-m="${m.id}">${I(IC.plus)}Add points</button></div><small id="sPtsPrev">Points speed for ${t.name}: ${t.mult}×</small></div>
+   <div class="fl"><label>Or use points for a reward</label>${program.rewards.map(r=>`<div class="rw"><span class="tile">${I(IC[r.ic]||IC.gift)}</span><div><b>${esc(r.name)}</b><small>${r.pts} points</small></div><button class="btn ${m.pts>=r.pts?"":"ghost "}sm" type="button" data-rew="${r.id}" data-m="${m.id}" ${m.pts>=r.pts?"":"disabled"}>${m.pts>=r.pts?"Give":r.pts-m.pts+" more"}</button></div>`).join("")}</div>
+   <button class="btn ghost" type="button" id="sAgain">Done</button></div>`;rStaffKeep()}
+function rStaffKeep(){const v=$("#sCode")?.value;rStaff();if(v)$("#sCode").value=v}
+$("#v-staff").addEventListener("change",e=>{if(e.target.id==="sStore"){staffStore=e.target.value;toast(`Counter set to ${staffStore}`)}});
+$("#v-staff").addEventListener("input",e=>{if(e.target.id==="sBill")sumUpd();if(e.target.id==="sAmt"){const m=members.find(x=>x.id===+$("#sAddPts").dataset.m),t=tierOf(m.life),n=Math.round(Math.floor((+e.target.value||0)*program.perAed)*t.mult)+program.visitBonus;$("#sPtsPrev").textContent=e.target.value?`They get ${n} points (with the ${program.visitBonus} visit bonus).`:`Points speed for ${t.name}: ${t.mult}×`}});
+$("#v-staff").addEventListener("keydown",e=>{if(e.target.id==="sCode"&&e.key==="Enter")checkCode(e.target.value)});
+$("#v-staff").addEventListener("click",e=>{
+  const tr=e.target.closest("[data-try]");if(tr){$("#sCode").value=tr.dataset.try;checkCode(tr.dataset.try);return}
+  if(e.target.closest("#sCheck"))return checkCode($("#sCode").value);
+  if(e.target.closest("#sAgain")){lastResult=null;rStaff();$("#sCode").focus();return}
+  const rd=e.target.closest("#sRedeem");if(rd){const c=coupons.find(x=>x.id===rd.dataset.c);const bill=+($("#sBill")?.value||0);
+    if(rd.dataset.code){const k=c.codes.find(x=>x.code===rd.dataset.code);k.used={at:staffStore,d:TODAY}}else c.sharedUsed.push({member:null,at:staffStore,d:TODAY});
+    const off=c.type==="percent"?bill*c.value/100:c.type==="amount"?Math.min(c.value,bill):0;
+    redemptions.unshift({ic:"ticket",t:`${c.name} redeemed`,s:`${staffStore} · ${rd.dataset.code||c.shared}${off?` · AED ${off.toFixed(2)} off`:""} · just now`});
+    lastResult=`<div class="result ok"><div class="hd"><span class="big">${I(IC.check)}</span><div><h3>Redeemed</h3><p>${esc(c.name)} · ${esc(staffStore)}${off?` · AED ${off.toFixed(2)} off`:""}</p></div></div><small class="muted">The code is now used. If someone tries it again, they'll see "Already used".</small><button class="btn" type="button" id="sAgain">Next customer</button></div>`;rStaff();toast("Coupon redeemed");return}
+  const ap=e.target.closest("#sAddPts");if(ap){const m=members.find(x=>x.id===+ap.dataset.m);const bill=+$("#sAmt").value;if(!(bill>0)){toast("Enter the bill amount");return}const t=tierOf(m.life),n=Math.round(Math.floor(bill*program.perAed)*t.mult)+program.visitBonus;const before=t.name;
+    m.pts+=n;m.life+=n;m.visits++;m.last=TODAY;m.history.unshift({d:"Today",t:`Purchase at ${staffStore} (${AED(bill)})`,p:n});redemptions.unshift({ic:"coin",t:`${n} points to ${m.name}`,s:`${staffStore} · bill ${AED(bill)} · just now`});
+    memberAtCounter(m);const after=tierOf(m.life).name;toast(after!==before?`+${n} points · ${m.name.split(" ")[0]} moved up to ${after}!`:`+${n} points added`);return}
+  const rw=e.target.closest("[data-rew]");if(rw){const m=members.find(x=>x.id===+rw.dataset.m),r=program.rewards.find(x=>x.id===rw.dataset.rew);if(m.pts<r.pts)return;m.pts-=r.pts;m.history.unshift({d:"Today",t:`Reward: ${r.name}`,p:-r.pts});redemptions.unshift({ic:"gift",t:`${r.name} for ${m.name}`,s:`${staffStore} · ${r.pts} points used · just now`});memberAtCounter(m);toast(`${r.name} given · ${m.pts} points left`);return}
+});
+
+/* ================= start ================= */
+const RENDER={dash:rDash,program:rProgram,coupons:rCoupons,wallet:rWallet,members:rMembers,staff:rStaff};
+
+/* =====================================================================
+   UPGRADES: 1 stamp card · 2 return on rewards · 3 journey + leaving
+             4 coupon share kit · 5 staff mode
+   ===================================================================== */
+const PRODUCT_COST={Croissant:9,Coffee:14};
+const billOf=i=>[64,92,48,135,78,110,56,180,88,72,150,66][i%12];
+coupons.forEach(c=>{c.codes.forEach((k,i)=>{if(k.used&&!k.used.bill)k.used.bill=billOf(i)});(c.sharedUsed||[]).forEach((u,i)=>{if(!u.bill)u.bill=Math.max(c.minSpend,billOf(i+3))})});
+program.rewards.forEach(r=>{r.cost=r.cost??({r1:6,r2:5,r3:15,r4:38}[r.id]||8)});
+program.mode="both";program.stamps={need:10,reward:"Free coffee",rule:"visit",minBill:15};
+members.forEach((m,i)=>{m.stamps=[3,7,9,1,0,5,8,0,6,2,0,4,9,1,7,3][i];if(m.life>=700&&!m.history.some(h=>h.t.startsWith("Reward:")))m.history.push({d:"20 Oct",t:"Reward: Free pastry",p:-150});if(m.life<300)m.history=m.history.filter(h=>!h.t.startsWith("Reward:"));m.rewards=m.history.filter(h=>h.t.startsWith("Reward:")).length});
+const stampsOn=()=>program.mode!=="points",pointsOn=()=>program.mode!=="stamps";
+const discountOf=(c,bill)=>c.type==="percent"?bill*c.value/100:c.type==="amount"?Math.min(c.value,bill):(PRODUCT_COST[c.product]||10);
+const usesOf=c=>c.mode==="shared"?c.sharedUsed:c.codes.filter(k=>k.used).map(k=>k.used);
+const r0=n=>Math.round(n).toLocaleString("en-US");
+
+/* ---------- 1. STAMP CARD ---------- */
+function stampCard(m,opts={}){
+  const need=program.stamps.need,have=Math.min(m?m.stamps:opts.have??6,need);
+  const cells=Array.from({length:need},(_,i)=>{const last=i===need-1;const on=i<have;return `<span class="stamp${on?" on":""}${!on&&last?" gift":""}${opts.fresh===i?" new":""}">${on?I(IC.check):last?I(IC.gift):I(IC.cup)}</span>`}).join("");
+  return `<div class="scard${have>=need?" full":""}" id="${opts.id||""}"><div class="h"><span class="lg">BC</span><div><b>Brew &amp; Co</b><small>Stamp card${m?" · "+esc(m.name.split(" ")[0]):""}</small></div><span class="cnt">${have} / ${need}</span></div>
+   <div class="stamps" style="grid-template-columns:repeat(${need<=10?5:Math.ceil(need/2)},1fr)">${cells}</div>
+   <div class="ft">${have>=need?"":`${need-have} more ${need-have===1?"stamp":"stamps"} for a <b style="color:#efcd8c">${esc(program.stamps.reward)}</b>`}</div><div class="ready">🎉 ${esc(program.stamps.reward)} is ready!</div><div class="burst"></div></div>`;
+}
+function burst(el){const b=el.querySelector(".burst");if(!b)return;b.innerHTML=Array.from({length:22},(_,i)=>{const a=i/22*Math.PI*2,d=70+Math.random()*60;return `<i style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;background:${i%3?"#d9a856":"#efcd8c"};animation-delay:${Math.random()*.1}s"></i>`}).join("")}
+let demoHave=6;
+const baseProgram=rProgram;
+rProgram=function(){
+  baseProgram();
+  const p=program,s=p.stamps;
+  $("#v-program").insertAdjacentHTML("afterbegin",`<div class="card mb16"><div class="ch"><div class="tt"><h2>How members collect</h2><p>Points, a stamp card, or both. Many cafés find stamps easier for guests to understand.</p></div></div>
+   <div class="cb ptypes">${[["points","Points","Points for every AED. Good for bigger bills and many reward choices.","coin"],["stamps","Stamp card","One stamp per visit. 10th coffee free: simple for everyone.","cup"],["both","Both","Stamps for regular visits, points for everything else.","star"]].map(([k,l,d,ic])=>`<button type="button" class="pt${p.mode===k?" on":""}" data-pmode="${k}"><span class="tile">${I(IC[ic])}</span><b>${l}</b><small>${d}</small></button>`).join("")}</div></div>
+   ${stampsOn()?`<div class="card mb16"><div class="ch"><div class="tt"><h2>Stamp card</h2><p>Members see this on their wallet card. The last circle is the reward.</p></div></div>
+    <div class="cb stgrid"><div style="display:grid;gap:14px;align-content:start">
+     <div class="row2"><div class="fl"><label for="stNeed">Stamps for the reward</label><select class="in" id="stNeed">${[5,6,8,10,12].map(n=>`<option ${n===s.need?"selected":""} value="${n}">${n} stamps (${n}th one free)</option>`).join("")}</select></div>
+     <div class="fl"><label for="stRew">Reward</label><select class="in" id="stRew">${p.rewards.map(r=>`<option ${r.name===s.reward?"selected":""}>${esc(r.name)}</option>`).join("")}</select></div></div>
+     <div class="fl"><label>A stamp is given</label><div class="pills" id="stRule"><button type="button" class="${s.rule==="visit"?"on":""}" data-strule="visit">Once per visit</button><button type="button" class="${s.rule==="bill"?"on":""}" data-strule="bill">For a bill over AED ${s.minBill}</button></div></div>
+     ${s.rule==="bill"?`<div class="fl"><label for="stMin">Minimum bill for a stamp (AED)</label><input class="in num" id="stMin" type="number" min="1" value="${s.minBill}" style="max-width:160px"></div>`:""}
+     <div class="calc">Members with stamps right now: <b>${members.filter(m=>m.stamps>0).length}</b> · reward ready for <b>${members.filter(m=>m.stamps>=s.need).length}</b> · 1–2 stamps away: <b>${members.filter(m=>m.stamps<s.need&&m.stamps>=s.need-2).length}</b></div>
+    </div>
+    <div style="display:grid;gap:10px">${stampCard(null,{have:demoHave,id:"demoCard"})}<div style="display:flex;gap:8px"><button class="btn sm" type="button" id="stTry">${I(IC.plus)}Try: add a stamp</button><button class="btn ghost sm" type="button" id="stReset">Start again</button></div></div></div></div>`:""}`);
+};
+$("#v-program").addEventListener("click",e=>{
+  const pm=e.target.closest("[data-pmode]");if(pm){program.mode=pm.dataset.pmode;dirty=true;rProgram();toast(pm.dataset.pmode==="points"?"Points only":pm.dataset.pmode==="stamps"?"Stamp card only":"Points and stamp card");return}
+  const sr=e.target.closest("[data-strule]");if(sr){program.stamps.rule=sr.dataset.strule;dirty=true;rProgram();return}
+  if(e.target.closest("#stTry")){if(demoHave>=program.stamps.need)demoHave=0;const fresh=demoHave;demoHave++;$("#demoCard").outerHTML=stampCard(null,{have:demoHave,id:"demoCard",fresh});if(demoHave>=program.stamps.need)burst($("#demoCard"));return}
+  if(e.target.closest("#stReset")){demoHave=0;$("#demoCard").outerHTML=stampCard(null,{have:0,id:"demoCard"});return}
+},true);
+$("#v-program").addEventListener("change",e=>{const id=e.target.id;if(id==="stNeed"){program.stamps.need=+e.target.value;demoHave=Math.min(demoHave,program.stamps.need);dirty=true;rProgram()}if(id==="stRew"){program.stamps.reward=e.target.value;dirty=true;rProgram()}if(id==="stMin"){program.stamps.minBill=Math.max(1,+e.target.value||1);dirty=true;rProgram()}});
+// Wallet card shows the stamps too.
+const baseWallet=rWallet;
+rWallet=function(){baseWallet();if(!stampsOn())return;const m=members[1],need=program.stamps.need;const row=`<div class="wstamps" title="${m.stamps} of ${need} stamps">${Array.from({length:need},(_,i)=>`<span class="${i<m.stamps?"on":""}"></span>`).join("")}</div>`;$(".pass .strip")?.insertAdjacentHTML("afterend",row);$(".gpass .gf")?.insertAdjacentHTML("afterend",row)};
+// Counter: the member's stamp card with "Add stamp".
+const baseMAC=memberAtCounter;
+memberAtCounter=function(m,fresh){baseMAC(m);if(!stampsOn())return;
+  const html=`<div class="fl"><label>Stamp card</label>${stampCard(m,{id:"ctrCard",fresh})}<div style="display:flex;gap:8px">${m.stamps>=program.stamps.need?`<button class="btn" type="button" id="stGive" data-m="${m.id}">${I(IC.gift)}Give ${esc(program.stamps.reward)}</button>`:`<button class="btn ghost" type="button" id="stAdd" data-m="${m.id}">${I(IC.plus)}Add a stamp</button>`}</div></div>`;
+  lastResult=lastResult.replace('<div class="fl"><label for="sAmt">',html+'<div class="fl"><label for="sAmt">');rStaffKeep();if(m.stamps>=program.stamps.need&&fresh!==undefined)burst($("#ctrCard"))};
+$("#v-staff").addEventListener("click",e=>{
+  const ad=e.target.closest("#stAdd");if(ad){const m=members.find(x=>x.id===+ad.dataset.m);const fresh=m.stamps;m.stamps++;m.history.unshift({d:"Today",t:`Stamp at ${staffStore}`,p:0});redemptions.unshift({ic:"cup",t:`Stamp for ${m.name}`,s:`${staffStore} · ${m.stamps}/${program.stamps.need} · just now`});memberAtCounter(m,fresh);toast(m.stamps>=program.stamps.need?`Card full: ${program.stamps.reward} is ready!`:`Stamp added · ${m.stamps}/${program.stamps.need}`);return}
+  const gv=e.target.closest("#stGive");if(gv){const m=members.find(x=>x.id===+gv.dataset.m);m.stamps=0;m.rewards++;m.history.unshift({d:"Today",t:`Reward: ${program.stamps.reward} (stamp card)`,p:0});redemptions.unshift({ic:"gift",t:`${program.stamps.reward} for ${m.name}`,s:`${staffStore} · full stamp card · just now`});memberAtCounter(m);toast(`${program.stamps.reward} given · new card started`);return}
+  // A purchase also gives a stamp when the rule allows it (runs before the points are added).
+  const ap=e.target.closest("#sAddPts");if(ap&&stampsOn()){const m=members.find(x=>x.id===+ap.dataset.m),bill=+$("#sAmt").value;if(bill>0&&(program.stamps.rule==="visit"||bill>=program.stamps.minBill)&&m.stamps<program.stamps.need)m.stamps++}
+  // Remember the bill so the "is it paying off" numbers include this sale.
+  const rd=e.target.closest("#sRedeem");if(rd){const bill=+($("#sBill")?.value||0);const c=coupons.find(x=>x.id===rd.dataset.c);const code=rd.dataset.code;setTimeout(()=>{if(code){const k=c.codes.find(x=>x.code===code);if(k?.used)k.used.bill=bill||Math.max(c.minSpend,40)}else{const u=c.sharedUsed[c.sharedUsed.length-1];if(u)u.bill=bill}},0)}
+},true);
+
+/* ---------- 2. RETURN ON REWARDS + 3. JOURNEY & LEAVING ---------- */
+function roiRows(){return coupons.map(c=>{const u=usesOf(c);const given=u.reduce((n,x)=>n+discountOf(c,x.bill||0),0),sales=u.reduce((n,x)=>n+(x.bill||0),0);return{c,n:u.length,given,sales,x:given?sales/given:0}}).filter(r=>r.n)}
+function churnList(){return members.filter(m=>{const days=(TODAY-m.last)/DAY,gap=Math.max(3,(TODAY-m.joined)/DAY/m.visits);m._gap=gap;m._days=days;return days>=14&&days>=2.5*gap})}
+function sendComeback(list){
+  let c=coupons.find(x=>x.name==="We miss you 20% off");
+  if(!c){c={id:"cback",name:"We miss you 20% off",type:"percent",value:20,product:"",minSpend:0,start:iso(TODAY),end:futDate(30),perCustomer:1,total:500,stores:[...STORES],mode:"unique",shared:"",target:"Not seen in 30 days",status:"on",codes:[],sharedUsed:[]};coupons.unshift(c)}
+  let n=0;list.forEach(m=>{if(m.comeback)return;const code=rcode("MISS");c.codes.push({code,member:m.id,used:null});m.comeback=code;n++});
+  return n;
+}
+const baseDash=rDash;
+rDash=function(){
+  baseDash();
+  const rows=roiRows(),given=rows.reduce((n,r)=>n+r.given,0),sales=rows.reduce((n,r)=>n+r.sales,0),maxS=Math.max(1,...rows.map(r=>r.sales));
+  const withR=members.filter(m=>m.rewards>0),noR=members.filter(m=>!m.rewards);const avgV=l=>l.length?l.reduce((n,m)=>n+m.visits,0)/l.length:0;
+  const rewardCost=program.rewards.reduce((n,r)=>n+members.reduce((k,m)=>k+m.history.filter(h=>h.t===`Reward: ${r.name}`).length,0)*r.cost,0);
+  // Each step only counts members who also passed the step before, so the journey always narrows.
+  const s1=members,s2=s1.filter(m=>m.visits>=2),s3=s2.filter(m=>m.visits>=5),s4=s3.filter(m=>m.rewards>0),s5=s4.filter(m=>tierOf(m.life).name!=="Silver");
+  const F=[["Joined",s1.length],["Came back (2+ visits)",s2.length],["Regulars (5+ visits)",s3.length],["Took a reward",s4.length],["Reached Gold or Platinum",s5.length]];
+  const ch=churnList();
+  $(".kpis").insertAdjacentHTML("afterend",`<div class="card mb16"><div class="ch"><div class="tt"><h2>Is it paying off?</h2><p>The discount you gave with coupons, and what those customers spent on the same bills</p></div></div>
+   <div class="roi-top"><div><small>Discount given</small><b class="num">${AED(Math.round(given))}</b><em>${rows.reduce((n,r)=>n+r.n,0)} coupons used</em></div><div><small>Sales on those bills</small><b class="num">${AED(Math.round(sales))}</b><em>Money that came in with a coupon</em></div><div><small>Every AED 1 of discount brought</small><b class="num">AED ${given?(sales/given).toFixed(1):"0"}</b><em>${given?`${(sales/given).toFixed(1)}× back`:"No coupons used yet"}</em></div></div>
+   <div class="tr head t-roi"><span>Coupon</span><span>Discount vs sales</span><span style="text-align:right">Return</span></div>
+   ${rows.map(r=>`<div class="tr t-roi"><span class="who"><span class="tile" style="width:32px;height:32px">${I(IC.ticket)}</span><span><b>${esc(r.c.name)}</b><small>${r.n} used</small></span></span><span class="dual"><div class="g"><i style="width:${Math.max(2,r.given/maxS*72)}%"></i>${AED(Math.round(r.given))} discount</div><div class="s"><i style="width:${r.sales/maxS*72}%"></i>${AED(Math.round(r.sales))} sales</div></span><span class="x ${r.x>=4?"good":"meh"}">${r.x.toFixed(1)}×</span></div>`).join("")}
+   <div class="roi-note">${I(IC.star)} Rewards: ${withR.length} members took a reward (cost about ${AED(rewardCost)}). They come <b>${avgV(noR)?(avgV(withR)/avgV(noR)).toFixed(1):"–"}×</b> as often as members who haven't taken one yet.</div></div>
+  <div class="dgrid mb16">
+   <div class="card"><div class="ch"><div class="tt"><h2>Member journey</h2><p>How far members get, and where they stop</p></div></div><div class="cb funnel">${F.map(([l,n],i)=>{const prev=i?F[i-1][1]:n,pct=prev?Math.round(n/prev*100):0;return `<div class="fs"><span>${l}</span><span class="bar"><i style="width:${Math.max(8,n/F[0][1]*100)}%">${n}</i></span><em class="${i&&pct<50?"drop":""}">${i?pct+"%":""}</em></div>`}).join("")}
+    <small class="muted" style="font-size:12px">The % is how many moved on from the step above. ${(()=>{let w=1,wp=101;F.forEach(([l,n],i)=>{if(!i)return;const p=n/F[i-1][1]*100;if(p<wp){wp=p;w=i}});return `Biggest drop: <b>${F[w][0]}</b> (${Math.round(wp)}%).`})()}</small></div></div>
+   <div class="card"><div class="ch"><div class="tt"><h2>May be leaving</h2><p>Used to come often, now much later than usual</p></div>${ch.some(m=>!m.comeback)?`<button class="btn sm" type="button" id="cbAll">${I(IC.send)}Send to all ${ch.filter(m=>!m.comeback).length}</button>`:""}</div>
+    <div class="cb churn">${ch.length?ch.map(m=>`<div class="cr"><span class="av">${ini(m.name)}</span><div><b>${esc(m.name)}</b><small>Usually every ${Math.round(m._gap)} days · last visit ${Math.round(m._days)} days ago</small><div class="gap"><i style="width:${Math.min(60,m._gap*2)}px;background:var(--ok)"></i>usual<i style="width:${Math.min(120,m._days*2)}px;background:var(--bad)"></i>now</div></div>${m.comeback?`<span class="badge ok">${I(IC.check)}Code sent</span>`:`<button class="btn ghost sm" type="button" data-cb="${m.id}">Send 20% off</button>`}</div>`).join(""):`<div class="empty" style="padding:18px">Nobody looks like they're leaving. 👍</div>`}</div></div>
+  </div>`);
+};
+document.addEventListener("click",e=>{
+  const one=e.target.closest("[data-cb]");if(one){const m=members.find(x=>x.id===+one.dataset.cb);sendComeback([m]);RENDER[view]();toast(`"We miss you 20% off" sent to ${m.name.split(" ")[0]} on WhatsApp and their card`);return}
+  if(e.target.closest("#cbAll")){const n=sendComeback(churnList());RENDER[view]();toast(`Comeback coupon sent to ${n} members`)}
+});
+// Members page: a heads-up when someone may be leaving.
+const baseMembers=rMembers;
+rMembers=function(){baseMembers();const ch=churnList(),left=ch.filter(m=>!m.comeback);if(!ch.length)return;
+  $("#v-members").insertAdjacentHTML("afterbegin",`<div class="banner"><span class="avs">${ch.slice(0,4).map(m=>`<span class="av">${ini(m.name)}</span>`).join("")}</span><div><b>${ch.length} member${ch.length===1?"":"s"} may be leaving</b><small>${ch.map(m=>esc(m.name.split(" ")[0])).join(", ")} used to come often and haven't been back for a while.</small></div>${left.length?`<button class="btn sm" type="button" id="cbAll">${I(IC.send)}Send them 20% off</button>`:`<span class="badge ok">${I(IC.check)}Comeback codes sent</span>`}</div>`)};
+
+/* ---------- 4. COUPON SHARE KIT ---------- */
+const FORMATS={story:{l:"Instagram story",s:"1080 × 1920",w:1080,h:1920,ic:[9,16]},square:{l:"WhatsApp / post",s:"1080 × 1080",w:1080,h:1080,ic:[12,12]},stand:{l:"Counter stand",s:"A6 card to print",w:1240,h:1748,ic:[10,14]}};
+const KITT={dark:{l:"Classic dark",bg:["#111111","#111111"],fg:"#ffffff",sub:"#c4c4c8",acc:"#d9a856"},gold:{l:"Gold",bg:["#2a2418","#0d0d0f"],fg:"#ffffff",sub:"#d6cdb8",acc:"#efcd8c"},light:{l:"Clean light",bg:["#fbfaf7","#f1ece2"],fg:"#18181b",sub:"#52525b",acc:"#8f6a1a"}};
+function qrCanvas(text){const d=document.createElement("div");new QRCode(d,{text,width:512,height:512,colorDark:"#111111",colorLight:"#ffffff"});return d.querySelector("canvas")}
+function drawKit(cv,fmt,tpl,c){
+  const F=FORMATS[fmt],T=KITT[tpl],W=F.w,H=F.h,x=cv.getContext("2d");cv.width=W;cv.height=H;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,T.bg[0]);g.addColorStop(1,T.bg[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  if(tpl!=="light"){const r=x.createRadialGradient(W*.85,H*.08,0,W*.85,H*.08,W*.9);r.addColorStop(0,"rgba(217,168,86,.32)");r.addColorStop(1,"rgba(217,168,86,0)");x.fillStyle=r;x.fillRect(0,0,W,H)}
+  if(tpl==="gold"){x.strokeStyle="rgba(217,168,86,.55)";x.lineWidth=4;x.strokeRect(36,36,W-72,H-72)}
+  const u=W/1080,cx=W/2,sq=fmt==="square",tall=!sq;x.textAlign="center";x.textBaseline="middle";
+  const font=(w,s,mono)=>`${w} ${Math.round(s*u)}px ${mono?'"IBM Plex Mono",monospace':'"IBM Plex Sans",Arial,sans-serif'}`;
+  const [v,s]=cValue(c),code=c.mode==="shared"?c.shared:"YOUR CODE";
+  const vSize=(c.type==="product"?0.84:1)*(sq?150:250),qs=(sq?190:fmt==="story"?400:340)*u,pad=(sq?16:22)*u;
+  x.font=font(600,sq?50:58,true);const cw=x.measureText(code).width+90*u,ch=(sq?90:104)*u;
+  const rrect=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  // Each block: its height and how to draw it around its middle (y).
+  const blocks=[
+    {h:80*u,d:y=>{x.fillStyle=T.acc;x.beginPath();x.arc(cx-150*u,y,40*u,0,Math.PI*2);x.fill();x.fillStyle=tpl==="light"?"#fff":"#111";x.font=font(800,30);x.fillText("BC",cx-150*u,y+2*u);x.textAlign="left";x.fillStyle=T.fg;x.font=font(700,40);x.fillText("Brew & Co",cx-95*u,y+2*u);x.textAlign="center"}},
+    {h:vSize*u*.9,d:y=>{x.fillStyle=T.acc;x.font=font(800,vSize);x.fillText(v,cx,y+6*u)}},
+    {h:(sq?56:70)*u,d:y=>{x.fillStyle=T.fg;x.font=font(700,sq?52:64);x.fillText(s.toUpperCase(),cx,y)}},
+    {h:(sq?50:60)*u,d:y=>{x.fillStyle=T.fg;x.font=font(600,sq?40:46);x.fillText(c.name,cx,y)}},
+    {h:(sq?38:44)*u,d:y=>{x.fillStyle=T.sub;x.font=font(400,sq?30:34);x.fillText(`${c.minSpend?`On bills over AED ${c.minSpend} · `:""}Until ${fmtD(parse(c.end))}`,cx,y)}},
+    {h:ch,d:y=>{x.setLineDash([16*u,12*u]);x.strokeStyle=T.acc;x.lineWidth=4*u;rrect(cx-cw/2,y-ch/2,cw,ch,20*u);x.stroke();x.setLineDash([]);x.fillStyle=T.fg;x.font=font(600,sq?50:58,true);x.fillText(code,cx,y+3*u)}},
+    {h:qs+pad*2,d:y=>{const q=qrCanvas(`https://app.brandgills.ai/c/${encodeURIComponent(code)}`);x.fillStyle="#fff";rrect(cx-qs/2-pad,y-qs/2-pad,qs+pad*2,qs+pad*2,24*u);x.fill();x.imageSmoothingEnabled=false;x.drawImage(q,cx-qs/2,y-qs/2,qs,qs)}},
+    {h:(sq?36:44)*u,d:y=>{x.fillStyle=T.sub;x.font=font(500,sq?28:34);x.fillText("Scan to save it in your Apple or Google Wallet",cx,y)}},
+    ...(tall?[{h:50*u,d:y=>{x.fillStyle=T.fg;x.font=font(700,40);x.fillText("Show this at the counter",cx,y)}}]:[]),
+    {h:32*u,d:y=>{x.fillStyle=T.sub;x.font=font(400,26);x.fillText(c.stores.length===STORES.length?"At all Brew & Co stores":c.stores.join(" · "),cx,y)}},
+  ];
+  // Spread the blocks evenly between the top and bottom margins.
+  const margin=(sq?70:100)*u,total=blocks.reduce((n,b)=>n+b.h,0),gap=Math.max(10*u,(H-margin*2-total)/(blocks.length-1));
+  let y=Math.max(margin,(H-total-gap*(blocks.length-1))/2);
+  for(const b of blocks){b.d(y+b.h/2);y+=b.h+gap}
+}
+function shareKit(c){
+  let fmt="story",tpl="gold";
+  const cap=()=>`${cValue(c).join(" ")} at Brew & Co ☕\nUse code ${c.shared} at the counter${c.minSpend?` on bills over AED ${c.minSpend}`:""}.\nValid until ${fmtD(parse(c.end))}. ${c.stores.length===STORES.length?"All stores.":c.stores.join(", ")+"."}`;
+  openModal(`<div class="mh"><span class="tile">${I(IC.img||IC.ticket)}</span><h3>Share kit · ${esc(c.name)}</h3><button class="iconbtn" type="button" data-close aria-label="Close">${I(IC.x)}</button></div>
+  <div class="mb"><div class="kit"><div style="display:grid;gap:14px;align-content:start">
+   <div class="fl"><label>Size</label><div class="fmts">${Object.entries(FORMATS).map(([k,f])=>`<button type="button" class="fm" data-fmt="${k}"><i style="width:${f.ic[0]}px;height:${f.ic[1]}px"></i><span><b>${f.l}</b><small>${f.s}</small></span></button>`).join("")}</div></div>
+   <div class="fl"><label>Design</label><div class="pills" id="kitT">${Object.entries(KITT).map(([k,t])=>`<button type="button" data-kt="${k}">${t.l}</button>`).join("")}</div></div>
+   <div class="fl"><label>Caption to post with it</label><div class="caption" id="kitCap"></div><button class="btn ghost sm" type="button" id="kitCopy">${I(IC.copy)}Copy caption</button></div>
+  </div><div class="kitstage"><canvas id="kitCv" aria-label="Coupon design preview"></canvas></div></div></div>
+  <div class="mf"><span class="muted l" style="align-self:center;font-size:12.5px">The QR saves the coupon to the guest's phone wallet.</span><button class="btn" type="button" id="kitDl">${I(IC.dl)}Download PNG</button></div>`,true);
+  const draw=()=>{drawKit($("#kitCv"),fmt,tpl,c);$$(".fm").forEach(b=>b.classList.toggle("on",b.dataset.fmt===fmt));$$("#kitT button").forEach(b=>b.classList.toggle("on",b.dataset.kt===tpl));$("#kitCap").textContent=cap()};
+  (document.fonts?.ready||Promise.resolve()).then(draw);draw();
+  $("#modal").onclick=e=>{
+    if(e.target.closest("[data-close]"))return closeModal();
+    const f=e.target.closest("[data-fmt]");if(f){fmt=f.dataset.fmt;draw();return}
+    const t=e.target.closest("[data-kt]");if(t){tpl=t.dataset.kt;draw();return}
+    if(e.target.closest("#kitCopy")){navigator.clipboard?.writeText(cap());toast("Caption copied");return}
+    if(e.target.closest("#kitDl")){const a=document.createElement("a");a.href=$("#kitCv").toDataURL("image/png");a.download=`${c.shared.toLowerCase()}-${fmt}.png`;a.click();toast(`${FORMATS[fmt].l} downloaded (${FORMATS[fmt].s})`)}
+  };
+}
+const baseDetail=couponDetail;
+couponDetail=function(c){baseDetail(c);if(c.mode!=="shared")return;$("#modal .mf").insertAdjacentHTML("afterbegin",`<button class="btn" type="button" id="cKit" style="order:9">${I(IC.send)}Share kit</button>`);const base=$("#modal").onclick;$("#modal").onclick=e=>{if(e.target.closest("#cKit"))return shareKit(c);base(e)}};
+// Coupons list: a quick "Share kit" on shared codes.
+const baseCoupons=rCoupons;
+rCoupons=function(){baseCoupons();const sh=coupons.filter(c=>c.mode==="shared"&&cState(c)[1]==="Live");if(!sh.length)return;$("#v-coupons .toolbar").insertAdjacentHTML("beforeend",`<span style="flex:1"></span><button class="btn ghost sm" type="button" id="kitQuick">${I(IC.send)}Share kit: ${esc(sh[0].shared)}</button>`)};
+document.addEventListener("click",e=>{if(e.target.closest("#kitQuick")){const c=coupons.find(x=>x.mode==="shared"&&cState(x)[1]==="Live");if(c)shareKit(c)}});
+
+/* ---------- 5. STAFF MODE ---------- */
+const STAFF=[{name:"Aisha",pin:"1234"},{name:"Rahul",pin:"5678"},{name:"Maria",pin:"2468"}];
+const sm={staff:null,pin:"",store:staffStore,res:null,undo:null,log:[]};
+let undoTimer=null;
+function beep(ok){try{const A=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());const t=A.currentTime;(ok?[880,1320]:[220,180]).forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type=ok?"sine":"square";o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.12);g.gain.exponentialRampToValueAtTime(ok?.18:.08,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.12+.16);o.connect(g).connect(A.destination);o.start(t+i*.12);o.stop(t+i*.12+.18)})}catch(_){}try{navigator.vibrate?.(ok?60:[80,60,80])}catch(_){}}
+function validate(raw){
+  const v=raw.trim().toUpperCase().replace(/\s/g,""),digits=v.replace(/\D/g,"");if(!v)return null;
+  if(/^\+?\d{8,15}$/.test(v)){const m=members.find(x=>x.mobile===digits||x.mobile.endsWith(digits));return m?{member:m}:{bad:"No member with this number",why:"Ask them to join: they can scan the loyalty QR."}}
+  let c=coupons.find(x=>x.mode==="shared"&&x.shared===v),code=null;
+  if(!c)for(const x of coupons){const f=x.codes.find(k=>k.code===v);if(f){c=x;code=f;break}}
+  if(!c)return{bad:"Code not found",why:"Check the letters and try again."};
+  if(c.status==="paused")return{bad:"Coupon paused",why:`"${c.name}" was paused by the brand.`};
+  if(parse(c.end)<TODAY)return{bad:"Expired",why:`"${c.name}" ended on ${fmtD(parse(c.end))}.`};
+  if(parse(c.start)>TODAY)return{bad:"Not started yet",why:`Starts on ${fmtD(parse(c.start))}.`};
+  if(code?.used)return{bad:"Already used",why:`Used on ${fmtD(code.used.d)} at ${code.used.at}${code.used.by?` by ${code.used.by}`:""}.`};
+  if(!c.stores.includes(sm.store))return{bad:"Not for this store",why:`Works at ${c.stores.join(", ")}.`};
+  if(usedN(c)>=c.total)return{bad:"Limit reached",why:`All ${c.total} uses are gone.`};
+  return{c,code,member:code?members[code.member]:null};
+}
+function smRender(){
+  const el=$("#sm");
+  if(!sm.staff){el.innerHTML=`<div class="sm-h"><span class="tile">${I(IC.scan)}</span><div class="who"><b>Staff mode</b><small>For the counter tablet</small></div><button class="btn ghost" type="button" id="smExit">Exit</button></div>
+   <div class="sm-pin"><h2>Enter your PIN</h2><div class="dots${sm.shake?" shake":""}">${[0,1,2,3].map(i=>`<span class="${i<sm.pin.length?"on":""}"></span>`).join("")}</div>
+   <div class="keypad">${[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k=>k===""?"<span></span>":`<button type="button" data-k="${k}">${k}</button>`).join("")}</div>
+   <select class="in" id="smStore" style="width:260px;background:#17171e;border-color:#2a2a33;color:#fff">${STORES.map(s=>`<option ${s===sm.store?"selected":""}>${s}</option>`).join("")}</select>
+   <small style="color:#8c8b9c">Demo PINs: Aisha 1234 · Rahul 5678 · Maria 2468</small></div>`;sm.shake=false;return}
+  const r=sm.res;let res;
+  if(!r)res=`<div class="sm-res"><span class="ic" style="background:rgba(217,168,86,.12);color:#d9a856">${I(IC.scan)}</span><h2>Ready</h2><p>Scan the guest's code, or type it on the left.</p></div>`;
+  else if(r.done)res=`<div class="sm-res ok"><span class="ic">${I(IC.check)}</span><h2>Done</h2><p>${esc(r.done)}</p>${sm.undo?`<div class="undo"><button class="btn ghost" type="button" id="smUndo">Undo</button><span id="smUndoT"></span></div>`:""}<button class="btn" type="button" id="smNext">Next guest</button></div>`;
+  else if(r.bad)res=`<div class="sm-res bad"><span class="ic">${I(IC.x)}</span><h2>${esc(r.bad)}</h2><p>${esc(r.why)}</p><button class="btn ghost" type="button" id="smNext">Try another</button></div>`;
+  else if(r.member&&!r.c){const m=r.member;res=`<div class="sm-res ok"><span class="av lg" style="width:90px;height:90px;font-size:26px">${ini(m.name)}</span><h2>${esc(m.name)}</h2><p>${tierOf(m.life).name} · <b style="color:#d9a856">${m.pts} points</b>${stampsOn()?` · ${m.stamps}/${program.stamps.need} stamps`:""}</p>
+    <input id="smBill" type="number" min="1" placeholder="Bill AED" inputmode="decimal"><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" id="smPts">${I(IC.plus)}Add purchase</button>${stampsOn()?(m.stamps>=program.stamps.need?`<button class="btn" type="button" id="smGive">${I(IC.gift)}Give ${esc(program.stamps.reward)}</button>`:`<button class="btn ghost" type="button" id="smStamp">${I(IC.cup)}Add stamp only</button>`):""}</div><button class="btn ghost" type="button" id="smNext">Cancel</button></div>`}
+  else{const c=r.c,needBill=c.type==="percent"||c.type==="amount";res=`<div class="sm-res ok"><span class="ic">${I(IC.check)}</span><h2>Good to use</h2><p>${esc(c.name)}${r.member?` · ${esc(r.member.name)}`:""}</p>
+    ${needBill?`<input id="smBill" type="number" min="0" value="${Math.max(c.minSpend,60)}" inputmode="decimal" aria-label="Bill in AED"><div class="pay" id="smPay"></div><small id="smMin" style="color:#e2685c"></small>`:`<div class="pay">Give: ${esc(c.product||"free item")}</div>`}
+    <button class="btn" type="button" id="smRedeem">${I(IC.check)}Redeem</button><button class="btn ghost" type="button" id="smNext">Cancel</button></div>`}
+  el.innerHTML=`<div class="sm-h"><span class="tile">${I(IC.scan)}</span><div class="who"><b>${esc(sm.store)}</b><small>Signed in: ${esc(sm.staff)} · ${sm.log.length} done today</small></div><button class="btn ghost" type="button" id="smSum">Day summary</button><button class="btn ghost" type="button" id="smLock">Lock</button><button class="btn ghost" type="button" id="smExit">Exit</button></div>
+   <div class="sm-body"><div class="sm-in"><div class="scan" style="height:220px"><span>Point the camera at the code</span></div><input id="smCode" placeholder="CODE OR MOBILE" autocomplete="off"><button class="btn big" type="button" id="smCheck">Check</button>
+    <div class="tries">Try: ${["WELC-7K2Q","WELC-USED","CRSN-4PXT","WEEKEND20","FAKE-1234","971501096542"].map(c=>`<button type="button" data-smtry="${c}">${c}</button>`).join("")}</div></div>${res}</div>`;
+  smPay();if(sm.undo)undoTick();
+}
+function smPay(){const b=$("#smBill");if(!b||!sm.res?.c)return;const c=sm.res.c,bill=+b.value||0,off=discountOf(c,bill),ok=bill>=c.minSpend;$("#smPay").textContent=`Pays ${AED((bill-off).toFixed(2))}`;$("#smMin").textContent=ok?"":`Bill must be at least AED ${c.minSpend}`;$("#smRedeem").disabled=!ok}
+function undoTick(){clearInterval(undoTimer);const tick=()=>{const left=Math.max(0,Math.ceil((sm.undo.until-Date.now())/1000));const t=$("#smUndoT");if(!left){sm.undo=null;clearInterval(undoTimer);if($("#smUndo"))$("#smUndo").parentElement.remove();return}if(t)t.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")} left to undo`};tick();undoTimer=setInterval(tick,1000)}
+function smCheck(v){const r=validate(v);if(!r)return;sm.res=r;beep(!r.bad);smRender();$("#smCode").value=v.toUpperCase()}
+function openStaffMode(){sm.store=staffStore;$("#sm").classList.add("on");smRender()}
+$("#sm").addEventListener("click",e=>{
+  const k=e.target.closest("[data-k]");if(k){const key=k.dataset.k;if(key==="⌫")sm.pin=sm.pin.slice(0,-1);else if(sm.pin.length<4)sm.pin+=key;
+    if(sm.pin.length===4){const s=STAFF.find(x=>x.pin===sm.pin);if(s){sm.staff=s.name;sm.pin="";beep(true);toast(`Hi ${s.name} · ${sm.store}`)}else{sm.pin="";sm.shake=true;beep(false)}}smRender();return}
+  if(e.target.closest("#smExit")){$("#sm").classList.remove("on");sm.res=null;clearInterval(undoTimer);RENDER[view]();return}
+  if(e.target.closest("#smLock")){sm.staff=null;sm.res=null;smRender();return}
+  const tr=e.target.closest("[data-smtry]");if(tr)return smCheck(tr.dataset.smtry);
+  if(e.target.closest("#smCheck"))return smCheck($("#smCode").value);
+  if(e.target.closest("#smNext")){sm.res=null;smRender();$("#smCode").focus();return}
+  if(e.target.closest("#smRedeem")){const {c,code}=sm.res,bill=+($("#smBill")?.value||0),off=discountOf(c,bill);
+    const used={at:sm.store,d:TODAY,bill,by:sm.staff};if(code)code.used=used;else c.sharedUsed.push({member:null,...used});
+    const rec={ic:"ticket",t:`${c.name} redeemed`,s:`${sm.store} · ${sm.staff} · ${code?code.code:c.shared}${off?` · AED ${off.toFixed(2)} off`:""} · just now`};redemptions.unshift(rec);
+    sm.log.unshift({kind:"coupon",by:sm.staff,off});sm.undo={until:Date.now()+120000,run:()=>{if(code)code.used=null;else c.sharedUsed.pop();redemptions.splice(redemptions.indexOf(rec),1);sm.log.shift()}};
+    sm.res={done:`${c.name}${off?` · AED ${off.toFixed(2)} off`:""} · ${code?code.code:c.shared}`};beep(true);smRender();return}
+  if(e.target.closest("#smUndo")&&sm.undo){sm.undo.run();sm.undo=null;clearInterval(undoTimer);sm.res=null;smRender();toast("Undone: the code works again");return}
+  const m=sm.res?.member;
+  if(e.target.closest("#smPts")&&m){const bill=+$("#smBill").value;if(!(bill>0)){toast("Enter the bill");return}const t=tierOf(m.life),n=Math.round(Math.floor(bill*program.perAed)*t.mult)+program.visitBonus;const before={pts:m.pts,life:m.life,stamps:m.stamps,visits:m.visits};
+    m.pts+=n;m.life+=n;m.visits++;m.last=TODAY;let st="";if(stampsOn()&&(program.stamps.rule==="visit"||bill>=program.stamps.minBill)&&m.stamps<program.stamps.need){m.stamps++;st=` + 1 stamp`}
+    m.history.unshift({d:"Today",t:`Purchase at ${sm.store} (${AED(bill)})`,p:n});const rec={ic:"coin",t:`${n} points to ${m.name}`,s:`${sm.store} · ${sm.staff} · bill ${AED(bill)} · just now`};redemptions.unshift(rec);sm.log.unshift({kind:"points",by:sm.staff,n});
+    sm.undo={until:Date.now()+120000,run:()=>{Object.assign(m,before);m.history.shift();redemptions.splice(redemptions.indexOf(rec),1);sm.log.shift()}};sm.res={done:`+${n} points${st} for ${m.name}`};beep(true);smRender();return}
+  if(e.target.closest("#smStamp")&&m){m.stamps++;sm.log.unshift({kind:"stamp",by:sm.staff});const full=m.stamps>=program.stamps.need;sm.undo={until:Date.now()+120000,run:()=>{m.stamps--;sm.log.shift()}};sm.res={done:full?`Card full! ${program.stamps.reward} is ready for ${m.name}`:`Stamp ${m.stamps}/${program.stamps.need} for ${m.name}`};beep(true);smRender();return}
+  if(e.target.closest("#smGive")&&m){m.stamps=0;m.rewards++;sm.log.unshift({kind:"reward",by:sm.staff});redemptions.unshift({ic:"gift",t:`${program.stamps.reward} for ${m.name}`,s:`${sm.store} · ${sm.staff} · just now`});sm.undo={until:Date.now()+120000,run:()=>{m.stamps=program.stamps.need;m.rewards--;sm.log.shift()}};sm.res={done:`${program.stamps.reward} given to ${m.name}`};beep(true);smRender();return}
+  if(e.target.closest("#smSum")){const by=n=>sm.log.filter(l=>l.by===n);const off=sm.log.reduce((a,l)=>a+(l.off||0),0);
+    openModal(`<div class="mh"><h3>Day summary · ${esc(sm.store)}</h3><button class="iconbtn" type="button" data-close aria-label="Close">${I(IC.x)}</button></div><div class="mb">
+     <div class="sumgrid"><div><small>Coupons redeemed</small><b>${sm.log.filter(l=>l.kind==="coupon").length}</b></div><div><small>Discount given</small><b>${AED(off.toFixed(0))}</b></div><div><small>Points added</small><b>${sm.log.reduce((a,l)=>a+(l.n||0),0)}</b></div><div><small>Stamps & rewards</small><b>${sm.log.filter(l=>l.kind==="stamp"||l.kind==="reward").length}</b></div></div>
+     <div class="card"><div class="tr head" style="grid-template-columns:1fr 90px 90px 90px"><span>Staff</span><span>Coupons</span><span>Points</span><span>Stamps</span></div>${STAFF.map(s=>`<div class="tr" style="grid-template-columns:1fr 90px 90px 90px"><span>${s.name}${s.name===sm.staff?" (you)":""}</span><span class="num">${by(s.name).filter(l=>l.kind==="coupon").length}</span><span class="num">${by(s.name).filter(l=>l.kind==="points").length}</span><span class="num">${by(s.name).filter(l=>l.kind==="stamp"||l.kind==="reward").length}</span></div>`).join("")}</div>
+     <small class="muted">The brand owner gets this summary by e-mail at closing time.</small></div><div class="mf"><button class="btn" type="button" data-close>Close</button></div>`);
+    $("#modal").style.zIndex=65;$("#scrim").style.zIndex=64;const restore=()=>{$("#modal").style.zIndex="";$("#scrim").style.zIndex=""};const mo=new MutationObserver(()=>{if(!$("#modal").classList.contains("on")){restore();mo.disconnect()}});mo.observe($("#modal"),{attributes:true,attributeFilter:["class"]});return}
+});
+$("#sm").addEventListener("input",e=>{if(e.target.id==="smBill")smPay()});
+$("#sm").addEventListener("change",e=>{if(e.target.id==="smStore")sm.store=e.target.value});
+$("#sm").addEventListener("keydown",e=>{if(e.target.id==="smCode"&&e.key==="Enter")smCheck(e.target.value);e.stopPropagation()});
+const baseStaff=rStaff;
+rStaff=function(){baseStaff();$("#v-staff .ch").insertAdjacentHTML("beforeend",`<button class="btn sm" type="button" id="openSM">${I(IC.scan)}Staff mode (tablet)</button>`)};
+document.addEventListener("click",e=>{if(e.target.closest("#openSM"))openStaffMode()});
+
+Object.assign(RENDER,{dash:rDash,program:rProgram,coupons:rCoupons,wallet:rWallet,members:rMembers,staff:rStaff});
+show("dash");
+})();
+</script>
+</body>
+</html>

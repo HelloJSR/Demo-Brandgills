@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WiFi Login Designs</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#f5f5f2;font-family:"IBM Plex Sans",system-ui,sans-serif}
+.top{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 24px;background:rgba(11,11,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid #22222b}
+.top h1{margin:0;font-size:18px;font-weight:700}
+.top h1 small{display:block;font-size:12px;font-weight:400;color:#8c8b9c}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.tabs button{height:36px;padding:0 14px;border:1px solid #2a2a33;border-radius:999px;background:#141418;color:#b3b2c0;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.tabs button.on{border-color:#d9a21b;background:linear-gradient(135deg,#ffd978,#f5bb27 52%,#d9a21b);color:#1c1608}
+.intro{max-width:1300px;margin:22px auto 0;padding:0 24px}
+.intro h2{margin:0;font-size:24px}
+.intro p{margin:6px 0 0;color:#b3b2c0;font-size:14px;max-width:800px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{padding:4px 10px;border-radius:999px;background:rgba(217,168,86,.12);color:#efcd8c;font-size:12px;font-weight:600}
+.stage{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:40px;max-width:1400px;margin:0 auto;padding:30px 24px 60px}
+.dev{display:grid;justify-items:center;gap:12px}
+.dev>small{font-size:12px;color:#8c8b9c;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+
+/* ---------- device frames ---------- */
+.iphone{position:relative;width:300px;height:640px;padding:11px;border-radius:50px;background:linear-gradient(145deg,#2c2c30,#0e0e10);box-shadow:0 40px 80px -30px rgba(0,0,0,.9),inset 0 0 0 2px #3a3a40}
+.iphone::before{content:"";position:absolute;top:22px;left:50%;z-index:5;width:96px;height:28px;margin-left:-48px;border-radius:20px;background:#000}
+.android{position:relative;width:300px;height:640px;padding:9px;border-radius:30px;background:linear-gradient(145deg,#26262a,#0c0c0e);box-shadow:0 40px 80px -30px rgba(0,0,0,.9),inset 0 0 0 2px #34343a}
+.android::before{content:"";position:absolute;top:20px;left:50%;z-index:5;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#000;box-shadow:0 0 0 2px #1a1a1d}
+.tablet{position:relative;width:620px;height:440px;padding:16px;border-radius:30px;background:linear-gradient(145deg,#2a2a2e,#0d0d0f);box-shadow:0 40px 80px -30px rgba(0,0,0,.9),inset 0 0 0 2px #35353b}
+.screen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:40px;background:#f4f2ee}
+.android .screen{border-radius:22px}
+.tablet .screen{border-radius:16px}
+.sbar{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;padding:14px 26px 0;font-size:11.5px;font-weight:700;pointer-events:none}
+.android .sbar{padding:12px 18px 0}
+.tablet .sbar{padding:8px 18px 0;font-size:10.5px}
+.scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ---------- shared bits ---------- */
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.f{display:grid;gap:6px}
+.f label{font-size:12px;font-weight:700}
+.f i{font-style:normal;font-weight:500;opacity:.55}
+.in{display:flex;align-items:center;gap:9px;height:44px;padding:0 12px;border-radius:12px;font-size:13.5px}
+.in .ph{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{padding:8px 12px;border-radius:999px;font-size:12.5px;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;font-weight:700;font-size:14.5px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:11.5px;line-height:1.4}
+.chk b{width:17px;height:17px;flex:none;border-radius:5px}
+
+/* ===== A. Premium dark header (current) ===== */
+.A{background:radial-gradient(120% 60% at 50% 0%,#fbf6ea,#f4f2ee 45%,#efede8);color:#18181b;min-height:100%}
+.A .hero{position:relative;overflow:hidden;padding:52px 18px 56px;background:linear-gradient(160deg,#050506,#141417 55%,#26262b);color:#fff;border-radius:0 0 26px 26px}
+.A .hero::after{content:"";position:absolute;top:-70px;right:-60px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(239,205,140,.5),transparent 70%)}
+.A .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid rgba(239,205,140,.35);border-radius:999px;background:rgba(217,168,86,.12);color:#efcd8c;font-size:10px;font-weight:700;letter-spacing:.05em}
+.A .pill i{width:6px;height:6px;border-radius:50%;background:#4ade80}
+.A .brand{position:relative;display:flex;align-items:center;gap:12px;margin-top:14px}
+.A .logo{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#3a3a3f,#0b0b0d);box-shadow:inset 0 0 0 1px rgba(239,205,140,.45);color:#d9a856;font-weight:800}
+.A .brand b{font-size:17px}.A .brand small{display:block;font-size:12px;color:rgba(255,255,255,.65)}
+.A .card{position:relative;z-index:1;display:grid;gap:13px;margin:-34px 12px 16px;padding:20px 16px;border-radius:22px;background:rgba(255,255,255,.94);box-shadow:0 24px 50px -26px rgba(0,0,0,.45)}
+.A h3{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.A p{margin:0;font-size:12.5px;color:#52525b}
+.A .perks{display:flex;gap:5px}.A .perks span{padding:4px 9px;border:1px solid #efe4c8;border-radius:999px;background:#fffaf0;color:#8d6416;font-size:10.5px;font-weight:700}
+.A .in{border:1.5px solid #e6e1d6;background:#faf9f6;color:#18181b}
+.A .in .cc{padding:5px 8px;border-radius:8px;background:#111;color:#efcd8c;font-weight:700;font-size:12px}
+.A .chips span{border:1.5px solid #e6e1d6;background:#fff}
+.A .chips span.on{border-color:#d9a21b;background:linear-gradient(135deg,#ffd978,#f5bb27 52%,#d9a21b);color:#1c1608}
+.A .chk{padding:10px;border:1.5px solid #efebe2;border-radius:12px;background:#fbfaf7;color:#3f3f46}.A .chk b{border:1.5px solid #cfc8b8;background:#fff}
+.A .btn{background:linear-gradient(135deg,#050506,#1c1c20 55%,#34343a);color:#fff;box-shadow:inset 0 -2px 0 #d9a856}
+
+/* ===== B. Full dark luxe ===== */
+.B{min-height:100%;padding:56px 18px 20px;background:radial-gradient(90% 50% at 50% 0%,rgba(217,168,86,.22),transparent 60%),#08080a;color:#f5f5f2}
+.B .logo{display:grid;place-items:center;width:64px;height:64px;margin:0 auto;border-radius:20px;background:linear-gradient(135deg,#ffd978,#d9a21b);color:#1c1608;font-weight:800;font-size:20px;box-shadow:0 14px 40px -12px rgba(217,162,27,.7)}
+.B .t{text-align:center;margin:14px 0 18px}
+.B .t small{display:block;font-size:11px;letter-spacing:.2em;color:#d9a856;font-weight:700}
+.B h3{margin:6px 0 4px;font-family:"Playfair Display",serif;font-size:27px;font-weight:700}
+.B p{margin:0;font-size:12.5px;color:#9b9aa8}
+.B .form{display:grid;gap:12px}
+.B .f label{color:#c9c8d4}
+.B .in{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f2;backdrop-filter:blur(8px)}
+.B .in.focus{border-color:#d9a856;box-shadow:0 0 0 3px rgba(217,168,86,.18)}
+.B .in .cc{color:#d9a856;font-weight:700}
+.B .chips span{border:1px solid rgba(255,255,255,.12);color:#d4d3dc}
+.B .chips span.on{border-color:#d9a856;background:rgba(217,168,86,.16);color:#efcd8c}
+.B .chk{color:#9b9aa8}.B .chk b{border:1px solid rgba(255,255,255,.25)}.B .chk b.on{background:#d9a856;border-color:#d9a856}
+.B .btn{background:linear-gradient(135deg,#ffd978,#f5bb27 52%,#d9a21b);color:#1c1608;box-shadow:0 14px 30px -12px rgba(217,162,27,.8)}
+.B .foot{margin-top:14px;text-align:center;font-size:10.5px;color:#5c5b68}
+
+/* ===== C. Two quick steps ===== */
+.C{min-height:100%;padding:50px 18px 20px;background:#fbfaf7;color:#18181b}
+.C .bar{display:flex;align-items:center;gap:10px}
+.C .logo{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#111;color:#d9a856;font-weight:800;font-size:13px}
+.C .bar b{font-size:14px}.C .bar small{display:block;font-size:11px;color:#71717a}
+.C .prog{display:flex;gap:6px;margin:18px 0 8px}.C .prog i{flex:1;height:5px;border-radius:9px;background:#e7e2d8}.C .prog i.on{background:linear-gradient(90deg,#d9a21b,#f5bb27)}
+.C .step{font-size:11px;font-weight:700;color:#8d6416;letter-spacing:.06em}
+.C h3{margin:6px 0 4px;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.C p{margin:0 0 16px;font-size:12.5px;color:#71717a}
+.C .big{display:flex;align-items:center;gap:10px;height:58px;padding:0 14px;border:2px solid #d9a856;border-radius:16px;background:#fff;font-size:18px;font-weight:600;box-shadow:0 0 0 4px rgba(217,168,86,.14)}
+.C .big .cc{padding:6px 9px;border-radius:9px;background:#faf3e3;color:#8d6416;font-size:14px}
+.C .big .ph{opacity:.35}
+.C .or{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:11px;color:#a1a1aa}.C .or::before,.C .or::after{content:"";flex:1;height:1px;background:#e7e2d8}
+.C .wa{display:flex;align-items:center;justify-content:center;gap:9px;height:48px;border:1.5px solid #e7e2d8;border-radius:14px;background:#fff;font-size:13.5px;font-weight:700}
+.C .wa i{width:22px;height:22px;border-radius:50%;background:#25d366}
+.C .note{margin-top:14px;font-size:11px;color:#a1a1aa;text-align:center}
+.C .btn{margin-top:16px;background:#111;color:#fff}
+.C .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:18px}.C .keys span{display:grid;place-items:center;height:38px;border-radius:10px;background:#f1ede4;font-weight:600;font-size:15px}
+
+/* ===== D. Offer first ===== */
+.D{min-height:100%;padding:50px 16px 18px;background:linear-gradient(180deg,#111 0,#111 230px,#f4f2ee 230px);color:#18181b}
+.D .head{display:flex;align-items:center;justify-content:space-between;color:#fff}
+.D .head .logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#26262a;color:#d9a856;font-weight:800;font-size:12px}
+.D .head small{font-size:11px;color:#a1a1aa}
+.D .coupon{position:relative;margin:16px 0 14px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#ffd978,#f5bb27 52%,#d9a21b);color:#1c1608;overflow:hidden;box-shadow:0 18px 40px -16px rgba(217,162,27,.8)}
+.D .coupon::before,.D .coupon::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#111}
+.D .coupon::before{left:-11px}.D .coupon::after{right:-11px}
+.D .coupon small{font-size:10.5px;font-weight:800;letter-spacing:.12em}
+.D .coupon b{display:block;font-size:30px;font-weight:800;line-height:1.1;margin:4px 0}
+.D .coupon span{font-size:12px;font-weight:600}
+.D .coupon em{position:absolute;right:16px;top:14px;padding:4px 8px;border:1.5px dashed rgba(28,22,8,.45);border-radius:8px;font-style:normal;font-family:monospace;font-weight:700;font-size:12px}
+.D .card{display:grid;gap:12px;padding:16px 14px;border-radius:18px;background:#fff;box-shadow:0 14px 34px -22px rgba(0,0,0,.4)}
+.D h3{margin:0;font-size:16px;font-weight:800}
+.D .in{border:1.5px solid #e6e1d6;background:#faf9f6}
+.D .in .cc{font-weight:700;color:#8d6416}
+.D .chk b{border:1.5px solid #cfc8b8}
+.D .chips span{border:1.5px solid #e6e1d6;background:#fff}.D .chips span.on{border-color:#d9a21b;background:#faf3e3;color:#8d6416}
+.tablet .D{background:#f4f2ee}
+.D .btn{background:#111;color:#fff}
+.D .btn em{font-style:normal;color:#efcd8c}
+
+/* ===== E. Minimal editorial ===== */
+.E{min-height:100%;padding:58px 22px 20px;background:#fff;color:#111}
+.E .logo{font-family:"Playfair Display",serif;font-size:22px;font-weight:700;letter-spacing:.02em}
+.E .logo span{color:#d9a856}
+.E .line{width:40px;height:2px;margin:14px 0 22px;background:#d9a856}
+.E h3{margin:0;font-family:"Playfair Display",serif;font-size:32px;font-weight:600;line-height:1.08}
+.E p{margin:8px 0 22px;font-size:12.5px;color:#71717a}
+.E .form{display:grid;gap:18px}
+.E .f label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#a1a1aa}
+.E .in{height:38px;padding:0;border-bottom:1.5px solid #e4e4e7;border-radius:0;font-size:15px}
+.E .in.focus{border-color:#111}
+.E .chips span{border:1px solid #e4e4e7;border-radius:6px}
+.E .chips span.on{background:#111;color:#fff;border-color:#111}
+.E .chk{color:#71717a}.E .chk b{border:1.5px solid #d4d4d8;border-radius:50%}
+.E .btn{height:52px;border-radius:0;background:#111;color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px}
+.E .btn i{width:24px;height:1.5px;background:#d9a856}
+
+/* tablet: two columns */
+.tablet .A,.tablet .B,.tablet .C,.tablet .D,.tablet .E{display:grid;grid-template-columns:1fr 1.15fr;height:100%;min-height:0;padding:0}
+.tside{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:28px 24px;color:#fff;background:linear-gradient(160deg,#050506,#18181b 55%,#2e2e33);position:relative;overflow:hidden}
+.tside::after{content:"";position:absolute;top:-60px;right:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(239,205,140,.45),transparent 70%)}
+.tside .tlogo{position:absolute;top:30px;left:24px;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#ffd978,#d9a21b);color:#1c1608;font-weight:800}
+.tside b{font-size:22px;line-height:1.15;position:relative}
+.tside small{color:rgba(255,255,255,.65);font-size:12px;position:relative}
+.tside .tperks{display:flex;gap:6px;position:relative}.tside .tperks span{padding:4px 9px;border-radius:999px;background:rgba(217,168,86,.16);color:#efcd8c;font-size:10.5px;font-weight:700}
+.tmain{padding:30px 22px 18px;overflow-y:auto;scrollbar-width:none}
+.tablet .E .tside{background:#f4f1ea;color:#111}.tablet .E .tside small{color:#71717a}.tablet .E .tside::after{display:none}
+.tablet .tmain .card{margin:0;box-shadow:none;padding:0;background:none}
+.tablet .tmain h3{font-size:20px}
+.tablet .tmain .form,.tablet .tmain .card{gap:10px}
+.tablet .tmain .in{height:38px}
+.tablet .tmain .btn{height:42px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>WiFi login page · design options<small>Prototype only. Same form, five looks, on three devices. Nothing is saved.</small></h1>
+  <div class="tabs" id="tabs"></div>
+</div>
+<div class="intro" id="intro"></div>
+<div class="stage" id="stage"></div>
+
+<script>
+const IC={
+  user:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>',
+  mail:'<svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 7l9 6 9-6"/></svg>',
+  cake:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 21V11a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10M2 21h20M7 9V6M12 9V5M17 9V6"/></svg>',
+  wifi:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg>',
+  check:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+};
+const DESIGNS={
+  A:{name:"A · Premium header",desc:"What we built: a black-and-gold header band with the logo, and a light glass card over it. Familiar, clean and still clearly premium.",tags:["Light form, easy to read","Gold chips for choices","Best all-rounder"]},
+  B:{name:"B · Dark luxe",desc:"The whole page is black with soft gold light, glass fields and a gold button. Feels like a luxury lounge or hotel app.",tags:["Most premium look","Great for cafés & lounges at night","Gold button stands out"]},
+  C:{name:"C · Two quick steps",desc:"Step 1 asks only for the mobile number (big field, or 'Continue with WhatsApp'). Step 2 asks the rest. Feels faster, so more guests finish.",tags:["Highest finish rate","WhatsApp quick login","Progress bar"]},
+  D:{name:"D · Offer first",desc:"A gold coupon at the top ('10% off today') gives guests a reason to fill the form. The button says 'Connect & get 10% off'.",tags:["More sign-ups","Shows the reward first","Good for restaurants & retail"]},
+  E:{name:"E · Minimal editorial",desc:"White page, serif headline, underline fields and a square black button with a gold line. Quiet and elegant, like a fashion brand.",tags:["Fashion / boutique feel","Very clean","Big typography"]},
+};
+let cur="A";
+const status=(dark)=>`<div class="sbar" style="color:${dark?"#fff":"#111"}"><span>9:41</span><span>●●● ⌁ ▮</span></div>`;
+function fields(v,compact){
+  const ph=(t)=>`<span class="ph">${t}</span>`;
+  const f=(label,inner,opt)=>`<div class="f"><label>${label}${opt?' <i>(optional)</i>':""}</label>${inner}</div>`;
+  const ic=(k)=>v==="E"?"":IC[k];
+  let s=f("Mobile number",`<div class="in${v==="B"||v==="E"?" focus":""}"><span class="cc">+91</span>${ph("50 123 4567")}</div>`);
+  s+=f("Your name",`<div class="in">${ic("user")}${ph("Your name")}</div>`);
+  if(!compact){s+=f("E-mail",`<div class="in">${ic("mail")}${ph("you@email.com")}</div>`,true);s+=f("Birthday",`<div class="in">${ic("cake")}${ph("16 / 11")}</div>`,true);}
+  s+=f("How did you hear about us?",`<div class="chips"><span>Instagram</span><span class="on">${v==="A"?"✓ ":""}Google Maps</span><span>A friend</span>${compact?"":"<span>Walking by</span>"}</div>`,true);
+  return s;
+}
+const checks=(v)=>`<div class="chk"><b class="on" style="${v==="A"||v==="D"?"background:linear-gradient(135deg,#ffd978,#d9a21b);border-color:#d9a21b":""}"></b><span>I accept the WiFi terms and the privacy notice</span></div>`;
+function phone(v,tab){
+  const compact=!!tab;
+  if(v==="A")return `<div class="A">${tab?"":`<div class="hero"><span class="pill"><i></i>FREE WIFI</span><div class="brand"><span class="logo">ZV</span><div><b>ZV Cafe</b><small>Marina Walk</small></div></div></div>`}<div class="card"><h3>Free WiFi</h3><p>Fill in a few details to connect.</p><div class="perks"><span>Free</span><span>2 hours</span><span>Secure</span></div>${fields(v,compact)}${checks(v)}<div class="btn">${IC.wifi} Connect to WiFi →</div></div></div>`;
+  if(v==="B")return `<div class="B">${tab?"":`<div class="logo">ZV</div>`}<div class="t"><small>ZV CAFE · MARINA WALK</small><h3>Welcome in</h3><p>Join our free WiFi in 10 seconds</p></div><div class="form">${fields(v,compact)}${checks(v)}<div class="btn">Connect to WiFi</div></div><div class="foot">Secure · Powered by BrandGills</div></div>`;
+  if(v==="C")return `<div class="C">${tab?"":`<div class="bar"><span class="logo">ZV</span><div><b>ZV Cafe</b><small>Free WiFi · Marina Walk</small></div></div>`}<div class="prog"><i class="on"></i><i></i></div><div class="step">STEP 1 OF 2</div><h3>What's your mobile number?</h3><p>We'll remember you, so next time you connect in one tap.</p><div class="big"><span class="cc">+91</span><span class="ph">50 123 4567</span></div><div class="btn">Next →</div><div class="or">or</div><div class="wa"><i></i>Continue with WhatsApp</div>${compact?"":`<div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>`}<div class="note">Takes 10 seconds · No password</div></div>`;
+  if(v==="D")return `<div class="D">${tab?"":`<div class="head"><span class="logo">ZV</span><small>Free WiFi · Marina Walk</small></div>`}<div class="coupon"><small>WELCOME GIFT</small><b>10% OFF</b><span>your bill today when you join our WiFi</span><em>ZV10</em></div><div class="card"><h3>Unlock WiFi & your gift</h3>${fields(v,true)}${checks(v)}<div class="btn">Connect &amp; get <em>10% off</em></div></div></div>`;
+  return `<div class="E">${tab?"":`<div class="logo">ZV<span>.</span> Cafe</div><div class="line"></div>`}<h3>Free WiFi,<br>on the house.</h3><p>A few details and you're online.</p><div class="form">${fields(v,compact)}${checks(v)}<div class="btn">Connect <i></i></div></div></div>`;
+}
+function tabletView(v){
+  const side=v==="E"?`<div class="tside"><b style="font-family:'Playfair Display',serif;font-size:30px">ZV<span style="color:#d9a856">.</span> Cafe</b><small>Free WiFi, on the house · Marina Walk</small></div>`
+    :`<div class="tside"><span class="tlogo">ZV</span><b>${v==="D"?"Join our WiFi and get 10% off today":v==="C"?"Online in two quick steps":"Welcome to ZV Cafe"}</b><small>Free WiFi · Marina Walk</small><div class="tperks"><span>Free</span><span>2 hours</span><span>Secure</span></div></div>`;
+  return `<div class="${v}">${side}<div class="tmain">${phone(v,true).replace(/^<div class="[A-E]">/,"").replace(/<\/div>$/,"")}</div></div>`;
+}
+function render(){
+  const d=DESIGNS[cur];
+  document.getElementById("tabs").innerHTML=Object.entries(DESIGNS).map(([k,x])=>`<button type="button" class="${k===cur?"on":""}" data-k="${k}">${x.name}</button>`).join("");
+  document.getElementById("intro").innerHTML=`<h2>${d.name}</h2><p>${d.desc}</p><div class="tags">${d.tags.map(t=>`<span>${t}</span>`).join("")}</div>`;
+  const dark=cur==="B"||cur==="D"||cur==="A";
+  document.getElementById("stage").innerHTML=
+    `<div class="dev"><div class="iphone"><div class="screen">${status(dark)}<div class="scroll">${phone(cur)}</div></div></div><small>iPhone</small></div>`+
+    `<div class="dev"><div class="android"><div class="screen">${status(dark)}<div class="scroll">${phone(cur)}</div></div></div><small>Android</small></div>`+
+    `<div class="dev"><div class="tablet"><div class="screen">${status(cur!=="E")}<div class="scroll">${tabletView(cur)}</div></div></div><small>Tablet / iPad</small></div>`;
+}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){cur=b.dataset.k;render();scrollTo({top:0})}});
+const h=location.hash.slice(1).toUpperCase(); if(DESIGNS[h])cur=h;
+render();
+</script>
+</body>
+</html>

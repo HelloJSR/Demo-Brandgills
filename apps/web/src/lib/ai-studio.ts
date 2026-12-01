@@ -79,16 +79,76 @@ export interface AiHistoryItem {
   created_at: string;
 }
 
-/** The user's recent generations (needs migration 0038 for prompt/output). */
-export async function getAiHistory(profileId: string): Promise<AiHistoryItem[]> {
+/** The user's recent generations (needs migration 0038 for prompt/output). Hidden ones (0099) are left out. */
+export async function getAiHistory(profileId: string, limit = 60): Promise<AiHistoryItem[]> {
+  const query = (withHidden: boolean) => {
+    let q = createAdminClient()
+      .from("ai_usage_logs")
+      .select("id, tool, prompt, output, credits_used, status, created_at")
+      .eq("profile_id", profileId)
+      .in("status", ["success", "pending"])
+      .not("tool", "like", "writing_assist.%");
+    if (withHidden) q = q.is("hidden_at", null);
+    return q.order("created_at", { ascending: false }).limit(limit);
+  };
+  let { data, error } = await query(true);
+  // Before migration 0099 there's no hidden_at column: show everything.
+  if (error) ({ data, error } = await query(false));
+  if (error) return [];
+  return (data ?? []) as AiHistoryItem[];
+}
+
+/** One AI use for the Usage tab: when, which tool, credits. */
+export interface AiUsageRow {
+  tool: string;
+  credits_used: number;
+  created_at: string;
+}
+
+/** The user's AI uses in the last `days` days (all of them, hidden or not). */
+export async function getAiUsage(profileId: string, days = 30): Promise<AiUsageRow[]> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const { data, error } = await createAdminClient()
     .from("ai_usage_logs")
-    .select("id, tool, prompt, output, credits_used, status, created_at")
+    .select("tool, credits_used, created_at")
     .eq("profile_id", profileId)
     .in("status", ["success", "pending"])
     .not("tool", "like", "writing_assist.%")
+    .gte("created_at", since)
     .order("created_at", { ascending: false })
-    .limit(60);
+    .limit(2000);
   if (error) return [];
-  return (data ?? []) as AiHistoryItem[];
+  return (data ?? []).map((r) => ({ tool: String(r.tool), credits_used: Number(r.credits_used) || 0, created_at: String(r.created_at) }));
+}
+
+/** How the brand sounds: the AI adds this to everything it writes for the brand. */
+export interface BrandVoice {
+  voice: string;
+  audience: string;
+  avoid: string;
+}
+
+export const EMPTY_VOICE: BrandVoice = { voice: "", audience: "", avoid: "" };
+
+export function cleanVoice(v: unknown): BrandVoice {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const s = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+  return { voice: s(o.voice, 120), audience: s(o.audience, 160), avoid: s(o.avoid, 160) };
+}
+
+/** The brand's saved voice (empty before migration 0099 or when never set). */
+export async function getBrandVoice(profileId: string): Promise<BrandVoice> {
+  const { data } = await createAdminClient().from("brand_profiles").select("*").eq("profile_id", profileId).maybeSingle();
+  return cleanVoice((data as Record<string, unknown> | null)?.ai_voice);
+}
+
+/** The voice as lines for the AI's instructions ("" when nothing is set). */
+export function voiceInstruction(brandName: string, v: BrandVoice): string {
+  const lines = [
+    brandName ? `Brand: ${brandName}.` : "",
+    v.voice ? `Brand voice: ${v.voice}.` : "",
+    v.audience ? `Audience: ${v.audience}.` : "",
+    v.avoid ? `Never use these words or ideas: ${v.avoid}.` : "",
+  ].filter(Boolean);
+  return lines.join("\n");
 }

@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { addWaContact, deleteWaContacts, importWaContacts, openWaConversation, setWaContactOptIn, tagWaContacts, updateWaContact, type WaImportResult } from "@/lib/actions/whatsapp";
 import type { WaContactSend } from "@/lib/whatsapp/data";
+import { syncCaptiveContacts } from "@/lib/actions/captive-contacts";
 import { WA_LABEL_COLORS, formatPhone, type WaContact } from "@/lib/whatsapp/types";
 import { RECIPIENT_STATUS, fmtWhen } from "@/components/whatsapp/status";
 import { anchorFrom, useCloseOnOutside } from "@/components/whatsapp/popAnchor";
@@ -28,7 +29,7 @@ const initialsOf = (name: string | null) =>
     .slice(0, 2)
     .toUpperCase();
 const isLeadContact = (c: WaContact) => c.tags.some((t) => t.toLowerCase() === "lead");
-const addedLabel = (c: WaContact) => c.addedBy ?? (c.source === "inbound" ? "Messaged you first" : "—");
+const addedLabel = (c: WaContact) => c.addedBy ?? (c.source === "inbound" ? "Messaged you first" : c.source === "captive_portal" ? "Captive Portal" : "—");
 
 const NO_TAG = "__no_tag__";
 const HAS_TAG = "__has_tag__";
@@ -87,7 +88,16 @@ function parseCsv(text: string): string[][] {
 const isNameHeader = (s: string) => /^(full\s*)?name$|^contact\s*name$/i.test(s.trim());
 const isPhoneHeader = (s: string) => /mobile|phone|number|whatsapp/i.test(s);
 
-export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: Record<string, WaContactSend[]> }) {
+export function WaContacts({
+  contacts,
+  sends,
+  inboxHref = "/brand/marketing/whatsapp/inbox",
+}: {
+  contacts: WaContact[];
+  sends: Record<string, WaContactSend[]>;
+  /** Where "Message" opens the chat; null (AI Content Studio while the Inbox is not open) = WhatsApp itself. */
+  inboxHref?: string | null;
+}) {
   const router = useRouter();
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, startBusy] = useTransition();
@@ -184,9 +194,13 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
   }
 
   function message(c: WaContact) {
+    if (!inboxHref) {
+      window.open(`https://wa.me/${c.phone}`, "_blank", "noopener,noreferrer");
+      return;
+    }
     startBusy(async () => {
       const res = await openWaConversation(c.id);
-      if (res.id) router.push(`/brand/marketing/whatsapp/inbox?c=${res.id}`);
+      if (res.id) router.push(`${inboxHref}?c=${res.id}`);
       else setNotice({ ok: false, text: res.error ?? "Could not open the chat." });
     });
   }
@@ -367,6 +381,9 @@ export function WaContacts({ contacts, sends }: { contacts: WaContact[]; sends: 
                   }}
                 >
                   <Icon name="upload" size={13} /> Bulk Add
+                </button>
+                <button type="button" disabled={busy} onClick={() => { setAddMenu(false); run(syncCaptiveContacts); }}>
+                  <Icon name="wifi" size={13} /> Sync from Captive Portal
                 </button>
               </span>
             )}

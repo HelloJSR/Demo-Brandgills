@@ -14,6 +14,8 @@ import type { MembershipPlan, Profile } from "@brandgills/shared";
 import { planAudiencesFor } from "@/lib/plan-audience";
 import { nowMs } from "@/lib/format";
 import { plansForCountry } from "@/lib/country-pricing";
+import { parsePlanTrial } from "@/lib/plan-trial";
+import { trialBillingStatus } from "@/lib/plan-trial-billing";
 
 /** The brand's membership: where it stands, how much of the plan is used, and the plans to choose from. */
 export async function MembershipRequired({ profile, usage = [] }: { profile: Profile; usage?: PlanUsageRow[] }) {
@@ -29,8 +31,10 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
   const daysLeft = active ? Math.max(0, Math.ceil((new Date(profile.membership_expires_at as string).getTime() - nowMs()) / 86_400_000)) : null;
   const current = active ? list.find((p) => p.name === profile.membership_plan) : undefined;
   // Free trials on plans (migration 0095): who may start one, and whether the current plan is one.
-  const anyTrial = list.some((p) => (p.trial_days ?? 0) > 0);
+  const anyTrial = list.some((p) => parsePlanTrial(p as { access?: unknown; trial_days?: number | null }).enabled);
   const [trialCheck, trialNow] = await Promise.all([anyTrial ? planTrialEligibility(profile) : Promise.resolve({ ok: false as const, why: "" }), active ? onPlanTrial(profile) : Promise.resolve(false)]);
+  // A running trial with a saved card: its auto-billing, which the member can switch off (migration 0100).
+  const trialBilling = trialNow ? await trialBillingStatus(profile.id) : null;
   // A plan bought yearly runs longer than its own validity.
   const periodDays = daysLeft !== null && daysLeft > (current?.duration_days ?? 30) ? 365 : (current?.duration_days ?? 30);
   const elapsedPct = active && daysLeft !== null ? Math.min(100, Math.max(0, Math.round(((periodDays - daysLeft) / periodDays) * 100))) : 0;
@@ -104,6 +108,7 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
           daysLeft={daysLeft}
           trialOk={trialCheck.ok}
           onTrial={trialNow}
+          trialBilling={trialBilling}
         />
       ) : (
         <div className="card mt-16">

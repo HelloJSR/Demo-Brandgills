@@ -1479,8 +1479,10 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       icon: "marketing",
       items: [
         { key: "brand.marketing", title: "Marketing Automation", description: "WhatsApp and Email campaigns to creators in your network.", kind: "page", href: "/brand/marketing" },
-        { key: "brand.google_business", title: "Google Business & reviews", description: "Manage Google Business Profile and reviews.", kind: "page", href: "/brand/google-business" },
+        { key: "brand.google_business", title: "Google Reviews", description: "Google Business Profile reviews for every location: AI replies, auto-reply rules, alerts, review requests and review QR posters.", kind: "page", href: "/brand/google-business" },
         { key: "brand.ai_ads", title: "AI Ads Manager", description: "Meta and TikTok ads.", kind: "page", href: "/brand/ai-ads" },
+        { key: "brand.loyalty", title: "Loyalty, Coupons & Wallet card", description: "Points and stamp card, rewards, coupon codes, wallet card and the counter screen for each store.", kind: "page", href: "/brand/loyalty" },
+        { key: "brand.wifi", title: "WiFi Marketing", description: "Store WiFi login page (captive portal): guests, visits, offers and QR posters for each store.", kind: "page", href: "/brand/wifi" },
       ],
     },
     {

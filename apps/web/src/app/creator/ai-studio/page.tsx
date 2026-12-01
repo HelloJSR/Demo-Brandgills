@@ -1,7 +1,7 @@
 import { ComingSoon } from "@/components/ui/ComingSoon";
 
-// The studio itself (components/ai/AiStudio.tsx, lib/actions/ai.ts) is kept
-// as is — this page just shows "Coming Soon" until it is switched back on.
+// The old studio code was removed on 30 Nov 2026 (copy in ai-studio-backup-2026-11-30,
+// next to the repo) — this page just shows "Coming Soon" until a new studio is built.
 export default function AiStudioPage() {
   return (
     <ComingSoon

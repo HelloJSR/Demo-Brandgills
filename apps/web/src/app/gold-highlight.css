@@ -120,7 +120,6 @@ html:root[data-theme="light"] :is(
   .camp-section-eyebrow,
   .rate-card-deliverables-label,
   .mk-eyebrow,
-  .stage-step.active .stage-label,
   .chat-offer-label,
   .agr-eyebrow,
   .chat-agreement-card-label,
@@ -143,5 +142,12 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.sele
   box-shadow: none !important;
 }
 html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.selected, .loc-filter-option.selected):not(#app.shell-admin *) :is(svg, em, span) {
+  color: #ffffff !important;
+}
+
+/* Light theme: inside the current plan card the gold turns charcoal (light-no-gold.css),
+   so the gold button and the "Current plan" badge on it need white text. */
+html:root[data-theme="light"] .mp-card.current .btn-gold,
+html:root[data-theme="light"] .mp-card.current .mp-badge {
   color: #ffffff !important;
 }

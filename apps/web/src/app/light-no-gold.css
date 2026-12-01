@@ -1,0 +1,1516 @@
+/* Light theme: no gold on selected, active or focused states. Every chip, tab,
+   toggle, picked card, open dropdown and focused field that painted gold (or yellow)
+   now uses the charcoal of the selected menu item and the buttons, with white text on
+   a charcoal fill. States the light theme already makes charcoal are left alone.
+   Generated from the stylesheets in this folder; loaded last (app/layout.tsx). */
+
+/* access-matrix.css */
+html:root[data-theme="light"] .fm-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* access-matrix.css */
+html:root[data-theme="light"] .fm-seg-btn.credits.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-chats.css */
+html:root[data-theme="light"] .dch-kpi.is-current {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-chats.css */
+html:root[data-theme="light"] .dch-search:focus-within,
+html:root[data-theme="light"] .dcv-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .admin-topbar-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .shell-console .toolbar-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .shell-console .nav-group-toggle:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .vr-country.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .drf-menu button.is-current {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .dr-switch.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .dr-act.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .pa-steps span.active b {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .pa-menu button.is-current {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .pa-limit input:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-portal.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-portal.on .tv-portal-icon {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-switch.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-tabs a.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-portal.live.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-bigsw:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .tv-ax-row.on {
+  background: rgba(24, 24, 27, 0.06) !important;
+}
+
+/* admin-console.css */
+html:root[data-theme="light"] .agrset-sec.open {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-skin.css */
+html:root[data-theme="light"] #app.shell-admin :is(input, select, textarea):focus {
+  border-color: #18181b !important;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.22) !important;
+}
+
+/* admin-users.css */
+html:root[data-theme="light"] .aus-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin-users.css */
+html:root[data-theme="light"] .aus-kpi.is-current {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: inset 0 0 0 1px var(--color-gold), 0 10px 24px -18px rgba(24, 24, 27, 0.8) !important;
+}
+
+/* admin.css */
+html:root[data-theme="light"] .ann-kind-option:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin.css */
+html:root[data-theme="light"] .country-select-trigger.open,
+html:root[data-theme="light"] .country-select-trigger:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15) !important;
+}
+
+/* admin.css */
+html:root[data-theme="light"] .country-select-list li.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  background: rgba(24, 24, 27, 0.06) !important;
+}
+
+/* admin.css */
+html:root[data-theme="light"] .country-select-list li.selected {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* admin.css */
+html:root[data-theme="light"] .tt-chip:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* ai-assist.css */
+html:root[data-theme="light"] .ai-ta-trigger:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* ai-assist.css */
+html:root[data-theme="light"] .ai-ta-bar:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* auth-light.css */
+html:root[data-theme="light"] .auth-wrap input:focus,
+html:root[data-theme="light"] .auth-wrap select:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.18) !important;
+}
+
+/* auth-light.css */
+html:root[data-theme="light"] .reg-role.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  border-color: rgba(24, 24, 27, 0.55) !important;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.18) !important;
+}
+
+/* auth-light.css */
+html:root[data-theme="light"] .reg-role.active {
+  background: var(--brand-btn-bg) !important;
+  color: #ffffff !important;
+}
+
+/* billing.css */
+html:root[data-theme="light"] .bl-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* campaign-detail.css */
+html:root[data-theme="light"] .rq-themes button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* chat-lock.css */
+html:root[data-theme="light"] .chat-composer-locked:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* checkout-offers.css */
+html:root[data-theme="light"] .pay-offer.on .pay-offer-apply svg {
+  color: var(--color-text) !important;
+}
+
+/* collab-card.css */
+html:root[data-theme="light"] .cc-icon-btn:focus-visible,
+html:root[data-theme="light"] .cc-btn:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* commission-rules.css */
+html:root[data-theme="light"] .crx-nc:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* country-pricing.css */
+html:root[data-theme="light"] .cp-dd.open .cp-dd-btn {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* country-pricing.css */
+html:root[data-theme="light"] .cp-field:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* coupon-plan-select.css */
+html:root[data-theme="light"] .cps-opt[aria-checked="true"] .cps-box {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* coupon-plan-select.css */
+html:root[data-theme="light"] .cps-kind.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* coupon-plan-select.css */
+html:root[data-theme="light"] .cps-kind[aria-checked="true"] .cps-box {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* creator-theme.css */
+html:root[data-theme="light"] #app:is(.portal-creator, .portal-brand) .chat-composer input[type="text"]:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* creator-theme.css */
+html:root[data-theme="light"] .ws-switch.open .ws-current {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* creator-theme.css */
+html:root[data-theme="light"] .ws-item.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* date-range.css */
+html:root[data-theme="light"] .drf-pop > button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* deliverables-builder.css */
+html:root[data-theme="light"] .dlb-tile.is-on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* deliverables-builder.css */
+html:root[data-theme="light"] .dlb-tile.is-on .dlb-counter {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* deliverables-builder.css */
+html:root[data-theme="light"] .dlb-tile.is-on .dlb-num {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* deliverables-builder.css */
+html:root[data-theme="light"] .dlb-chip:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* email-suite.css */
+html:root[data-theme="light"] .em-inbox-list li > button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* export-center.css */
+html:root[data-theme="light"] .xc input:focus,
+html:root[data-theme="light"] .xc select:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .fx-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .fx-tabs button.active span {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .fx-plat-toggle button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .fx-status.open {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .cdc-compare-btn.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .fx-tabs a.active span {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .fx-filter-btn.open {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* find-collabs.css */
+html:root[data-theme="light"] .loc-filter-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .otp-inputs input:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] input:focus,
+html:root[data-theme="light"] select:focus,
+html:root[data-theme="light"] textarea:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15) !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .nav-item:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .sidebar-collapse-btn:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .icon-btn:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .wallet-chip:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .topbar-profile:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .chip-opt:has(input:checked) {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .date-picker-trigger.open {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .date-picker-trigger.open svg:first-child {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .date-picker-day.selected {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .date-picker-cell.selected {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .cc-stepper-item.active .cc-stepper-circle {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .disco-tab.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .disco-tab.active::after {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .view-toggle button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .cdc-shortlist-btn.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .discovery-search-box:has(input:focus) {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .filter-chip-verified.active,
+html:root[data-theme="light"] .filter-chip-top-rated.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .theme-checkbox input:checked + .theme-checkbox-box {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .theme-checkbox input:focus-visible + .theme-checkbox-box {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .consent-tabs button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .photo-dropzone:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .profile-tab-bar button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .stage-step.active .stage-dot {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.16) !important;
+}
+
+/* globals.css */
+html:root[data-theme="light"] .stage-step.active .stage-label {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .sigpad-style-btn.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] tr.drw-row:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .mp-card.current {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .m-tab.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* globals.css */
+html:root[data-theme="light"] .m-tab.active .m-tab-ic {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* google-reviews.css */
+html:root[data-theme="light"] .gr-item.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* google-reviews.css */
+html:root[data-theme="light"] .gr textarea:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* google-reviews.css */
+html:root[data-theme="light"] .gr-opt.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* google-reviews.css */
+html:root[data-theme="light"] .grp textarea:focus,
+html:root[data-theme="light"] .grp input:focus {
+  border-color: #18181b !important;
+}
+
+/* loyalty.css */
+html:root[data-theme="light"] .ly-sw.on {
+  border-color: #18181b !important;
+}
+
+/* loyalty.css */
+html:root[data-theme="light"] .ly-sm-in input:focus {
+  border-color: #18181b !important;
+}
+
+/* marketing-automation.css */
+html:root[data-theme="light"] .mca-seg2 button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  background: var(--brand-btn-bg) !important;
+  color: #ffffff !important;
+}
+
+/* nearby.css */
+html:root[data-theme="light"] .nb-ticks button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* notifications.css */
+html:root[data-theme="light"] .nf-tabs button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* notifications.css */
+html:root[data-theme="light"] .nf-switch input:checked + i {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* pdf-viewer.css */
+html:root[data-theme="light"] .pdfv-tool:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* portfolio-showcase.css */
+html:root[data-theme="light"] .pfs-tabs button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* portfolio-showcase.css */
+html:root[data-theme="light"] .pfs-view button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* portfolio-showcase.css */
+html:root[data-theme="light"] .pms-menu > button.is-on .pms-check {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* portfolio-showcase.css */
+html:root[data-theme="light"] .pfs-src button.active svg {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* pricing-board.css */
+html:root[data-theme="light"] .pp input:focus,
+html:root[data-theme="light"] .pp select:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .ph-change:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .ph-photo:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .cf-box:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15) !important;
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .seg-opt:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .sw-input:checked + .sw-track {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .sw-input:focus-visible + .sw-track {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .price-input:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15) !important;
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .cf-toggle.open {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* profile-form.css */
+html:root[data-theme="light"] .cf-opt.is-hi:not(.selected) {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* responsive.css */
+html:root[data-theme="light"] .loc-remote input[type="checkbox"]:checked {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* responsive.css */
+html:root[data-theme="light"] .loc-remote input[type="checkbox"]:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* rich-text.css */
+html:root[data-theme="light"] .rte:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  box-shadow: 0 0 0 4px var(--color-gold-soft), 0 12px 30px -18px rgba(24, 24, 27, 0.6) !important;
+}
+
+/* rich-text.css */
+html:root[data-theme="light"] .rte-btn:focus-visible,
+html:root[data-theme="light"] .rte-chip:focus-visible {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* rich-text.css */
+html:root[data-theme="light"] .rte-pop > button.is-on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* sales-earnings.css */
+html:root[data-theme="light"] .se-src.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* sales-team.css */
+html:root[data-theme="light"] .stx-tabs button.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* sales-team.css */
+html:root[data-theme="light"] .agf-seg button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* sales-team.css */
+html:root[data-theme="light"] .agf-lang-list button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* search-palette.css */
+html:root[data-theme="light"] .sp-item.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* tutorials.css */
+html:root[data-theme="light"] .lh-rate.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* tutorials.css */
+html:root[data-theme="light"] .tu-tabs button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* tutorials.css */
+html:root[data-theme="light"] .tu-cb.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* tutorials.css */
+html:root[data-theme="light"] .lr-search input:focus {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-tabs a.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-seg button.on,
+html:root[data-theme="light"] .wa-pills button.on,
+html:root[data-theme="light"] .wa-modes button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-menu button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-pill-btn.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-body-box:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-stepper li.on span {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  color: #ffffff !important;
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-switch.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-side a.active {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-cl-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-cl-menu button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* whatsapp-suite.css */
+html:root[data-theme="light"] .wa-cl-search:focus-within,
+html:root[data-theme="light"] .wa-list .wa-search:focus-within {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* wifi-upgrades.css */
+html:root[data-theme="light"] .wf-mock-side span.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* wifi.css */
+html:root[data-theme="light"] .wf-switch.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+}
+
+/* wifi.css */
+html:root[data-theme="light"] .wf-types button.on {
+  --color-gold: #18181b;
+  --color-gold-light: #18181b;
+  --color-gold-soft: rgba(24, 24, 27, 0.07);
+  --adm-ai-1: #18181b;
+  --adm-ai-2: #18181b;
+  --adm-ai-grad: var(--brand-btn-bg);
+  background: rgba(24, 24, 27, 0.06) !important;
+}

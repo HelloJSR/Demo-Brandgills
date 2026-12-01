@@ -7,6 +7,11 @@ import type { AiToolKind, PlatformSettings } from "@brandgills/shared";
 
 const TIMEOUT_MS = 90_000;
 const GEMINI_TEXT_FALLBACK = "gemini-3.5-flash-lite";
+// Text should come back in seconds. When Google's main Flash model is overloaded it
+// sometimes never answers at all, so it gets this long before the lite model takes over
+// (instead of the user waiting the full 90 seconds for an error).
+const GEMINI_TEXT_FIRST_TRY_MS = 30_000;
+const GEMINI_TEXT_FALLBACK_MS = 45_000;
 
 const TEXT_KEYS = {
   openai: "OPENAI_API_KEY",
@@ -35,12 +40,12 @@ export function aiAvailability(settings: PlatformSettings, kind: AiToolKind): Ai
   return process.env.GEMINI_API_KEY ? { ok: true } : { ok: false, reason: "The AI video provider isn't connected yet." };
 }
 
-async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<Record<string, unknown>> {
+async function postJson(url: string, headers: Record<string, string>, body: unknown, timeoutMs = TIMEOUT_MS): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
@@ -81,25 +86,32 @@ export async function generateText(settings: PlatformSettings, system: string, p
   }
 
   if (provider === "gemini") {
-    const call = async (m: string): Promise<TextResult> => {
+    const call = async (m: string, timeoutMs: number): Promise<TextResult> => {
       const json = await postJson(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
         { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
         { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] },
+        timeoutMs,
       );
       const parts = ((json.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]?.content?.parts ?? []) as { text?: string }[];
       const usage = json.usageMetadata as { totalTokenCount?: number } | undefined;
       return { text: parts.map((p) => p.text ?? "").join("").trim(), tokens: usage?.totalTokenCount ?? null, model: m };
     };
     try {
-      return await call(model);
+      return await call(model, model === GEMINI_TEXT_FALLBACK ? GEMINI_TEXT_FALLBACK_MS : GEMINI_TEXT_FIRST_TRY_MS);
     } catch (e) {
-      // Google's bigger Flash models regularly answer "high demand", and
-      // older model names get retired ("no longer available", "not found") —
+      // Google's bigger Flash models regularly answer "high demand" (or don't answer in
+      // time), and older model names get retired ("no longer available", "not found") —
       // fall back to the lite model instead of failing the user's generation.
-      const recoverable = /high demand|overloaded|unavailable|try again later|no longer available|not found|not supported/i.test(e instanceof Error ? e.message : "");
-      if (!recoverable || model === GEMINI_TEXT_FALLBACK) throw e;
-      return call(GEMINI_TEXT_FALLBACK);
+      const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError" || /timeout|aborted/i.test(e.message));
+      const recoverable = timedOut || /high demand|overloaded|unavailable|try again later|no longer available|not found|not supported|resource.exhausted|quota/i.test(e instanceof Error ? e.message : "");
+      if (!recoverable || model === GEMINI_TEXT_FALLBACK) throw timedOut ? new Error("The AI is very busy right now and didn't answer in time. Please try again in a minute.") : e;
+      try {
+        return await call(GEMINI_TEXT_FALLBACK, GEMINI_TEXT_FALLBACK_MS);
+      } catch (e2) {
+        const late = e2 instanceof Error && (e2.name === "TimeoutError" || e2.name === "AbortError" || /timeout|aborted/i.test(e2.message));
+        throw late ? new Error("The AI is very busy right now and didn't answer in time. Please try again in a minute.") : e2;
+      }
     }
   }
 

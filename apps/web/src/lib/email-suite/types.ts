@@ -10,7 +10,7 @@ export interface EmailSettings {
   created_at: string;
 }
 
-export type EmailContactSource = "manual" | "import" | "creator" | "unsubscribe";
+export type EmailContactSource = "manual" | "import" | "creator" | "unsubscribe" | "captive_portal";
 
 export interface EmailContact {
   id: string;
