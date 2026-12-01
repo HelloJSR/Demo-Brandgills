@@ -20,28 +20,18 @@ export interface NavItem {
   /** Small tag after the label, e.g. "Soon". */
   tag?: string;
   subItems?: NavSubItem[];
-  /** Show the sub-menu on every page, not only inside this section (it can still be folded). */
-  subsAlwaysOpen?: boolean;
 }
 export interface NavSection {
   section: string;
   items: NavItem[];
 }
 
-// Brand → AI Content Studio's own pages. The studio item itself opens the Content Calendar
-// (/brand/ai-studio), so the calendar has no sub-item of its own.
-const AI_STUDIO_SUB: NavSubItem[] = [
-  { id: "aiStudioAi", label: "AI Tools", icon: "ai", href: "/brand/ai-studio/ai" },
-  { id: "aiStudioEmails", label: "Emails", icon: "mail", href: "/brand/ai-studio/emails" },
-  { id: "aiStudioMessaging", label: "Messaging", icon: "chatDouble", href: "/brand/ai-studio/messaging" },
-];
-
 // Only the Creator Portal (Phase 2) is fully wired up. Other roles keep the
 // single Dashboard entry until their phases land — matches the actual set of
 // routes that exist today rather than linking to screens that don't.
 export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
   // Order agreed with the owner (Nov 2026): Overview, the work, Events, Plans, Finance,
-  // AI Marketing, Profile, then Notifications / How to use / Help in their own "Account" section.
+  // AI Marketing, Profile, then Notifications / How to use / Help on their own.
   creator: [
     { section: "", items: [{ id: "dashboard", label: "Overview", icon: "dashboard", href: "/creator/dashboard" }] },
     {
@@ -79,6 +69,14 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         }
       : { section: "", items: [{ id: "aiMarketing", label: "AI Marketing", icon: "ai", href: "/creator/ai-marketing", tag: "Launching soon" }] },
     {
+      section: "",
+      items: [
+        { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
+        { id: "learn", label: "How to Use", icon: "video", href: "/creator/learn" },
+        { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
+      ],
+    },
+    {
       section: "Profile",
       items: [
         {
@@ -92,15 +90,6 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "mediaKit", label: "Media Kit", icon: "mediakit", href: "/creator/media-kit" },
         { id: "verification", label: "Verification", icon: "shield", href: "/creator/verification" },
         { id: "social", label: "Social Accounts", icon: "social", href: "/creator/social" },
-      ],
-    },
-    {
-      // Own titled section, so these don't read as part of AI Marketing in the sidebar.
-      section: "Account",
-      items: [
-        { id: "notifications", label: "Notifications", icon: "notification", href: "/creator/notifications" },
-        { id: "learn", label: "How to Use", icon: "video", href: "/creator/learn" },
-        { id: "support", label: "Help & Support", icon: "info", href: "/creator/support" },
       ],
     },
   ],
@@ -140,72 +129,25 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "reports", label: "Reports", icon: "reports", href: "/brand/reports" },
       ],
     },
-    {
-      section: "Captive Portal",
-      items: [
-        {
-          id: "wifi",
-          label: "WiFi Marketing",
-          icon: "wifi",
-          href: "/brand/wifi",
-          subItems: [
-            { id: "wifiDashboard", label: "Dashboard", icon: "dashboard", href: "/brand/wifi" },
-            { id: "wifiCustomers", label: "Customers", icon: "users", href: "/brand/wifi/customers" },
-            { id: "wifiCalendar", label: "Calendar", icon: "calendar", href: "/brand/wifi/calendar" },
-            { id: "wifiStats", label: "Statistics", icon: "reports", href: "/brand/wifi/stats" },
-            { id: "wifiLoginPage", label: "WiFi login page", icon: "edit", href: "/brand/wifi/login-page" },
-            { id: "wifiFlow", label: "Customer flow", icon: "wifi", href: "/brand/wifi/flow" },
-            { id: "wifiOutlets", label: "Outlets", icon: "building", href: "/brand/wifi/outlets" },
-          ],
-        },
-        {
-          id: "loyalty",
-          label: "Loyalty & Coupons",
-          icon: "loyalty",
-          href: "/brand/loyalty",
-          subItems: [
-            { id: "loyaltyDashboard", label: "Dashboard", icon: "dashboard", href: "/brand/loyalty" },
-            { id: "loyaltyProgram", label: "Loyalty program", icon: "star", href: "/brand/loyalty/program" },
-            { id: "loyaltyCoupons", label: "Coupons", icon: "agreement", href: "/brand/loyalty/coupons" },
-            { id: "loyaltyWallet", label: "Wallet card", icon: "wallet", href: "/brand/loyalty/wallet" },
-            { id: "loyaltyMembers", label: "Members", icon: "users", href: "/brand/loyalty/members" },
-            { id: "loyaltyCounter", label: "Redeem at counter", icon: "qr", href: "/brand/loyalty/counter" },
-          ],
-        },
-        {
-          id: "googleBusiness",
-          label: "Google Reviews",
-          icon: "star",
-          href: "/brand/google-business",
-          subItems: [
-            { id: "grDashboard", label: "Dashboard", icon: "dashboard", href: "/brand/google-business" },
-            { id: "grReviews", label: "Reviews", icon: "chat", href: "/brand/google-business/reviews" },
-            { id: "grAutoReply", label: "AI auto-reply", icon: "ai", href: "/brand/google-business/auto-reply" },
-            { id: "grAlerts", label: "Alerts", icon: "bell", href: "/brand/google-business/alerts" },
-            { id: "grAsk", label: "Ask for reviews", icon: "send", href: "/brand/google-business/ask" },
-            { id: "grLocations", label: "Locations & QR", icon: "qr", href: "/brand/google-business/locations" },
-            { id: "grCustomerPage", label: "Customer page", icon: "phone", href: "/brand/google-business/customer-page" },
-          ],
-        },
-      ],
-    },
     AI_MARKETING_LIVE
       ? {
           section: "AI Marketing",
           items: [
-            { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio", subItems: AI_STUDIO_SUB, subsAlwaysOpen: true },
+            { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio" },
             { id: "marketing", label: "Marketing Automation", icon: "marketing", href: "/brand/marketing" },
+            { id: "googleBusiness", label: "Google Business & Reviews", icon: "google", href: "/brand/google-business" },
             { id: "aiAds", label: "AI Ads Manager", icon: "ads", href: "/brand/ai-ads" },
           ],
         }
-      : {
-          // The AI Content Studio is open; Marketing Automation and AI Ads are still on the way.
-          section: "AI Marketing",
-          items: [
-            { id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/brand/ai-studio", subItems: AI_STUDIO_SUB, subsAlwaysOpen: true },
-            { id: "aiMarketing", label: "Marketing & Ads", icon: "marketing", href: "/brand/ai-marketing", tag: "Launching soon" },
-          ],
-        },
+      : { section: "", items: [{ id: "aiMarketing", label: "AI Marketing", icon: "ai", href: "/brand/ai-marketing", tag: "Launching soon" }] },
+    {
+      section: "",
+      items: [
+        { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
+        { id: "learn", label: "How to Use", icon: "video", href: "/brand/learn" },
+        { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
+      ],
+    },
     {
       section: "Profile",
       items: [
@@ -213,15 +155,6 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "brandVerification", label: "Verification", icon: "shield", href: "/brand/verification" },
         { id: "team", label: "Team", icon: "users", href: "/brand/team" },
         { id: "clients", label: "Client Brands", icon: "building", href: "/brand/clients" },
-      ],
-    },
-    {
-      // Own titled section, so these don't read as part of AI Marketing in the sidebar.
-      section: "Account",
-      items: [
-        { id: "notifications", label: "Notifications", icon: "notification", href: "/brand/notifications" },
-        { id: "learn", label: "How to Use", icon: "video", href: "/brand/learn" },
-        { id: "support", label: "Help & Support", icon: "info", href: "/brand/support" },
       ],
     },
   ],

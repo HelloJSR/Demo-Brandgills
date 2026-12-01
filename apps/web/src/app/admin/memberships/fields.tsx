@@ -4,8 +4,6 @@ import type { MembershipPlan } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 import { audienceKinds, PLAN_AUDIENCE_KINDS, type PlanAudienceKind } from "@/lib/plan-audience";
 import { ValidityField } from "./ValidityField";
-import { TrialFields } from "./TrialFields";
-import { parsePlanTrial } from "@/lib/plan-trial";
 
 const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
   creator: { label: "Creator", text: "Influencers and content creators" },
@@ -14,7 +12,6 @@ const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
 };
 
 export function PlanFields({ plan }: { plan?: MembershipPlan }) {
-  const trial = parsePlanTrial(plan as { access?: unknown; trial_days?: number | null } | undefined);
   return (
     <>
       <FormSection title="Plan" hint="Name, price, how long it lasts, and who can buy it.">
@@ -23,7 +20,7 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           <input id="name" name="name" defaultValue={plan?.name} placeholder="e.g. Creator Pro" required />
         </div>
         <ValidityField days={plan?.duration_days ?? 30} />
-        <div className="adm-fields-2">
+        <div className="adm-fields-3">
           <div className="field">
             <label htmlFor="price">Price ({ADMIN_CURRENCY_CODE})</label>
             <input id="price" name="price" type="number" min="0" step="0.01" defaultValue={toAdmin(plan?.price_inr ?? 0)} required />
@@ -33,6 +30,11 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
             <label htmlFor="price_yearly">Yearly price ({ADMIN_CURRENCY_CODE})</label>
             <input id="price_yearly" name="price_yearly" type="number" min="0" step="0.01" defaultValue={plan?.price_yearly_inr ? toAdmin(plan.price_yearly_inr) : ""} placeholder="Blank = no yearly option" />
             <span className="hint">Shown when members switch to Yearly. Lasts 365 days, with a year of the included credits.</span>
+          </div>
+          <div className="field">
+            <label htmlFor="trial_days">Free trial (days)</label>
+            <input id="trial_days" name="trial_days" type="number" min="0" max="365" step="1" defaultValue={plan?.trial_days ?? 0} />
+            <span className="hint">0 = no trial. Once per account, then they buy it to keep it.</span>
           </div>
         </div>
         <div className="field">
@@ -50,10 +52,6 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           </div>
           <span className="hint">Tick one or more. All three ticked = everyone.</span>
         </div>
-      </FormSection>
-
-      <FormSection title="Trial" hint="Let members try the plan first: free or paid, for some days or until a date, with or without a card.">
-        <TrialFields trial={trial} priceAdmin={toAdmin(trial.priceInr)} currency={ADMIN_CURRENCY_CODE} planId={plan?.id} />
       </FormSection>
 
       <FormSection title="What's included" hint="Credits are added when the plan is activated; the AI limit resets monthly.">

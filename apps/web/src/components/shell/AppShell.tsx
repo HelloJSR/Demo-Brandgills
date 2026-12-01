@@ -301,11 +301,9 @@ function AppShellInner({
     window.dispatchEvent(new Event(FOLDED_EVENT));
   }
   const pendingIntegrations = systemStatus ? systemStatus.total - systemStatus.connected : 0;
-  // Chat and the email builder open full screen (Teams / WhatsApp style): no portal
-  // sidebar or topbar; their own bar has a Back button to the last portal page.
-  const focusMode = !isAdmin && /^\/(creator\/chat|brand\/chat|brand\/email-editor|brand\/message-editor)(\/|$)/.test(pathname);
-  // Captive Portal and AI Marketing get the plainer, hand-made look (handmade.css).
-  const handmade = /^\/brand\/(wifi|loyalty|google-business|ai-studio|marketing|email-editor|message-editor)(\/|$)/.test(pathname);
+  // Chat and the AI Studio open full screen (Teams / WhatsApp style): no portal sidebar or
+  // topbar; their own bar has a Back button to the last portal page.
+  const focusMode = !isAdmin && /^\/(creator\/chat|brand\/chat|brand\/ai-studio)(\/|$)/.test(pathname);
   // Phones: a bottom tab bar in every portal (the rest of the menu sits behind "More").
   const tabs = hasMobileTabs(role)
     ? tabsFor(role, (href) => navLocks[href] !== "off" && (role !== "admin" || adminCanAccess(adminRole, href)))
@@ -459,9 +457,7 @@ function AppShellInner({
                 // A sub-page the viewer is on: it takes the highlight, not its parent.
                 const activeSub = item.subItems?.filter((s) => s.href && (pathname === s.href || pathname.startsWith(`${s.href}/`))).sort((a, b) => (b.href?.length ?? 0) - (a.href?.length ?? 0))[0];
                 const active = inside && !activeSub;
-                // Sub-menus show inside their section, or everywhere when the item asks for it.
-                const showSubs = inside || pathname.startsWith(`${item.href}/`) || !!item.subsAlwaysOpen;
-                const subsOpen = !!item.subItems && showSubs && !collapsedSubs.includes(item.id) && !collapsed;
+                const subsOpen = !!item.subItems && (inside || pathname.startsWith(`${item.href}/`)) && !collapsedSubs.includes(item.id) && !collapsed;
                 const badgeCount = item.id === "notifications" ? unreadCount : navBadges[item.id] ?? 0;
                 return (
                   <div key={item.id} className={item.subItems ? "nav-has-subs" : undefined}>
@@ -506,7 +502,7 @@ function AppShellInner({
                         </span>
                       )}
                     </Link>
-                    {item.subItems && !collapsed && showSubs && (
+                    {item.subItems && !collapsed && (inside || pathname.startsWith(`${item.href}/`)) && (
                       <button
                         type="button"
                         className={`nav-sub-toggle${subsOpen ? " open" : ""}`}
@@ -811,7 +807,7 @@ function AppShellInner({
           </div>
         </header>
 
-        <main className={handmade ? "content hm" : "content"} onClick={() => openPanel && setOpenPanel(null)}>
+        <main className="content" onClick={() => openPanel && setOpenPanel(null)}>
           <AnnouncementBar banners={banners} />
           {/* Back from Stripe's payment page: confirm the payment and say how it went. */}
           <Suspense fallback={null}>

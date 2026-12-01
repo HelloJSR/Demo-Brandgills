@@ -55,25 +55,8 @@ function FieldError({ messages }: { messages: (string | null | undefined)[] }) {
   return <div className="wa-field-err">{list.join(" · ")}</div>;
 }
 
-export function TemplateEditor({
-  businessName,
-  onClose,
-  onSaved,
-  variant = "modal",
-  initial,
-}: {
-  businessName: string;
-  onClose: () => void;
-  onSaved: (message: string) => void;
-  /** "page" = full screen, like the email builder (AI Content Studio → Messaging). */
-  variant?: "modal" | "page";
-  /** Starting values: the name from the first step, or a template being copied. */
-  initial?: Partial<TemplateForm>;
-}) {
-  const [form, setForm] = useState<TemplateForm>(() => ({ ...emptyTemplateForm, ...initial }));
-  const [startedAs] = useState(() => JSON.stringify({ ...emptyTemplateForm, ...initial }));
-  const dirty = JSON.stringify(form) !== startedAs;
-  const [confirmLeave, confirmNode] = useConfirm();
+function TemplateEditor({ businessName, onClose, onSaved }: { businessName: string; onClose: () => void; onSaved: (message: string) => void }) {
+  const [form, setForm] = useState<TemplateForm>(emptyTemplateForm);
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -142,8 +125,20 @@ export function TemplateEditor({
     });
   }
 
-  const body = (
-    <>
+  return (
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal wa-modal-xl" role="dialog" aria-modal="true" aria-label="Create template">
+        <div className="modal-header">
+          <div>
+            <h3>Create Template</h3>
+            <p className="wa-muted">Submitted for review by WhatsApp. It&apos;s usually approved within a few hours.</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+
+        <div className="modal-body wa-editor">
           <div className="wa-editor-form">
             <div className="field">
               <label htmlFor="wt_name">Template Name</label>
@@ -386,66 +381,7 @@ export function TemplateEditor({
               />
             </WaPhone>
           </aside>
-    </>
-  );
-
-  if (variant === "page") {
-    const back = async () => {
-      if (dirty && !(await confirmLeave({ title: "Leave without submitting?", message: "This message isn't saved yet. If you leave now, your changes are lost.", confirmLabel: "Leave", tone: "danger" }))) return;
-      onClose();
-    };
-    return (
-      <div className="msg-ed">
-        <header className="msg-ed-top">
-          <button type="button" className="msg-ed-back" onClick={back} disabled={saving}>
-            <Icon name="arrowRight" size={15} className="msg-ed-flip" />
-            Back
-          </button>
-          <span className="msg-ed-sep" aria-hidden />
-          <label className="msg-ed-name" htmlFor="wt_name">
-            <small>Message:</small>
-            <b>{form.name || "untitled"}</b>
-            <Icon name="pen" size={13} />
-          </label>
-          <span className={`msg-ed-state${dirty ? " on" : ""}`}>
-            <i />
-            {dirty ? "Unsaved changes" : "New"}
-          </span>
-          <span className="msg-ed-sp" />
-          {error && (
-            <span className="msg-ed-err" role="alert">
-              {error}
-            </span>
-          )}
-          <button type="button" className="msg-ed-save" onClick={submit} disabled={saving || uploading}>
-            <Icon name="send" size={14} />
-            {saving ? "Submitting…" : "Submit for review"}
-          </button>
-        </header>
-        <p className="msg-ed-note">
-          <Icon name="info" size={13} />
-          WhatsApp reviews every message before it can be sent, usually within a few hours. Approved messages can&apos;t be changed, so check the preview first.
-        </p>
-        <div className="msg-ed-main wa-editor">{body}</div>
-        {confirmNode}
-      </div>
-    );
-  }
-
-  return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal wa-modal-xl" role="dialog" aria-modal="true" aria-label="Create template">
-        <div className="modal-header">
-          <div>
-            <h3>Create Template</h3>
-            <p className="wa-muted">Submitted for review by WhatsApp. It&apos;s usually approved within a few hours.</p>
-          </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={16} />
-          </button>
         </div>
-
-        <div className="modal-body wa-editor">{body}</div>
 
         <div className="modal-footer">
           {error && <span className="wa-footer-err">{error}</span>}

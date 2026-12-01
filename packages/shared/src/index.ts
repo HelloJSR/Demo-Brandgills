@@ -1479,10 +1479,8 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       icon: "marketing",
       items: [
         { key: "brand.marketing", title: "Marketing Automation", description: "WhatsApp and Email campaigns to creators in your network.", kind: "page", href: "/brand/marketing" },
-        { key: "brand.google_business", title: "Google Reviews", description: "Google Business Profile reviews for every location: AI replies, auto-reply rules, alerts, review requests and review QR posters.", kind: "page", href: "/brand/google-business" },
+        { key: "brand.google_business", title: "Google Business & reviews", description: "Manage Google Business Profile and reviews.", kind: "page", href: "/brand/google-business" },
         { key: "brand.ai_ads", title: "AI Ads Manager", description: "Meta and TikTok ads.", kind: "page", href: "/brand/ai-ads" },
-        { key: "brand.loyalty", title: "Loyalty, Coupons & Wallet card", description: "Points and stamp card, rewards, coupon codes, wallet card and the counter screen for each store.", kind: "page", href: "/brand/loyalty" },
-        { key: "brand.wifi", title: "WiFi Marketing", description: "Store WiFi login page (captive portal): guests, visits, offers and QR posters for each store.", kind: "page", href: "/brand/wifi" },
       ],
     },
     {
@@ -1634,9 +1632,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   ai: {
     provider: "gemini",
     text_model: "gemini-3.6-flash",
-    // The proposal (§3.3): OpenAI GPT Image (gpt-image-1 is retired; gpt-image-2 replaces it) and Kling 3.0 Standard for video.
-    image_model: "gpt-image-2",
-    video_model: "kling-3.0",
+    image_model: "gemini-3.1-flash-image",
+    video_model: "veo-3.1-fast-generate-preview",
     enabled: false,
     credits_per_text: 1,
     credits_per_image: 5,

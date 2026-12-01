@@ -1,4 +1,4 @@
-import { templateVariables, type WaButton, type WaButtonType, type WaHeaderType, type WaTemplate } from "@/lib/whatsapp/types";
+import { templateVariables, type WaButton, type WaButtonType, type WaHeaderType } from "@/lib/whatsapp/types";
 
 // Rules for the "Create template" form: the same checks WhatsApp applies, so
 // problems show up in the form instead of as a rejection later. The server
@@ -152,32 +152,3 @@ export function previewButtons(buttons: EditButton[]): WaButton[] {
 }
 
 export const fmtSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
-
-/** An existing template as a new form ("Edit as copy"): same content, a new name. */
-export function formFromTemplate(t: WaTemplate, name: string): TemplateForm {
-  return {
-    name,
-    category: t.category,
-    language: t.language,
-    headerType: t.header_type,
-    headerText: t.header_text ?? "",
-    headerExample: t.header_example ?? "",
-    headerSample: t.header_media_url ? { url: t.header_media_url, name: t.header_media_name ?? "sample", size: 0 } : null,
-    body: t.body,
-    examples: [...(t.examples ?? [])],
-    footer: t.footer ?? "",
-    buttons: (t.buttons ?? []).map((b) => ({
-      ...newButton(b.type),
-      text: b.type === "copy_code" ? "" : b.text,
-      url: b.type === "url" ? (b.value ?? "") : "",
-      urlType: b.url_type ?? "static",
-      example: b.example ?? "",
-      tracked: b.type === "url" ? b.tracked !== false : false,
-      phone: b.type === "phone" ? (b.value ?? "") : "",
-      code: b.type === "copy_code" ? (b.value ?? "") : "",
-    })),
-  };
-}
-
-/** WhatsApp template names: lowercase letters, numbers and underscores. */
-export const toTemplateName = (s: string) => s.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60);

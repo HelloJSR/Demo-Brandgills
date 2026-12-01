@@ -2,7 +2,6 @@ import { cache } from "react";
 import { countBrandInvites } from "@/lib/campaign-invite-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLAN_LIMITS } from "@brandgills/shared";
-import { parsePlanTrial } from "@/lib/plan-trial";
 
 // Quantity caps of a membership plan ("up to 10 campaigns per membership
 // period"). They live in membership_plans.access under "limits". Usage is
@@ -50,10 +49,9 @@ export const activePlan = cache(async (profileId: string): Promise<ActivePlan | 
   const expiresAt = new Date(profile.membership_expires_at);
   if (expiresAt.getTime() <= Date.now()) return null;
   const { data: plan } = await admin.from("membership_plans").select("access, duration_days").eq("name", profile.membership_plan).limit(1).maybeSingle();
-  // "*": is_trial only exists once migration 0095 has been run.
   const { data: sub } = await admin
     .from("membership_subscriptions")
-    .select("*")
+    .select("starts_at")
     .eq("profile_id", profileId)
     .lte("starts_at", new Date().toISOString())
     .gt("expires_at", new Date().toISOString())
@@ -61,9 +59,7 @@ export const activePlan = cache(async (profileId: string): Promise<ActivePlan | 
     .limit(1)
     .maybeSingle();
   const since = sub ? new Date(sub.starts_at) : new Date(expiresAt.getTime() - (plan?.duration_days ?? 30) * 86_400_000);
-  // During the plan's trial its trial caps replace the plan's own (Admin → Membership Plans → Trial access).
-  const trialLimits = sub?.is_trial && sub.plan_name === profile.membership_plan ? parsePlanTrial(plan).limits : {};
-  return { name: profile.membership_plan, limits: { ...parsePlanLimits(plan?.access), ...trialLimits }, periods: parseLimitPeriods(plan?.access), since, expiresAt };
+  return { name: profile.membership_plan, limits: parsePlanLimits(plan?.access), periods: parseLimitPeriods(plan?.access), since, expiresAt };
 });
 
 /** Where counting starts for a cap: the membership start, or the last day / week of it. */

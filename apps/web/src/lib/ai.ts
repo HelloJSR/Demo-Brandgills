@@ -7,11 +7,6 @@ import type { AiToolKind, PlatformSettings } from "@brandgills/shared";
 
 const TIMEOUT_MS = 90_000;
 const GEMINI_TEXT_FALLBACK = "gemini-3.5-flash-lite";
-// Text should come back in seconds. When Google's main Flash model is overloaded it
-// sometimes never answers at all, so it gets this long before the lite model takes over
-// (instead of the user waiting the full 90 seconds for an error).
-const GEMINI_TEXT_FIRST_TRY_MS = 30_000;
-const GEMINI_TEXT_FALLBACK_MS = 45_000;
 
 const TEXT_KEYS = {
   openai: "OPENAI_API_KEY",
@@ -36,18 +31,16 @@ export function aiAvailability(settings: PlatformSettings, kind: AiToolKind): Ai
     const env = imageProviderOf(settings) === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY";
     return process.env[env] ? { ok: true } : { ok: false, reason: "The AI image provider isn't connected yet." };
   }
-  const video = videoProviderOf(settings);
-  if (!video) return { ok: false, reason: "AI video needs a Kling (kling-3.0) or Google Veo model (Admin → AI Usage → settings)." };
-  const key = video === "kling" ? "KLING_API_KEY" : "GEMINI_API_KEY";
-  return process.env[key] ? { ok: true } : { ok: false, reason: "The AI video provider isn't connected yet." };
+  if (!/^veo-/i.test(settings.ai.video_model)) return { ok: false, reason: "AI video needs a Google Veo model (Admin → AI Usage → settings)." };
+  return process.env.GEMINI_API_KEY ? { ok: true } : { ok: false, reason: "The AI video provider isn't connected yet." };
 }
 
-async function postJson(url: string, headers: Record<string, string>, body: unknown, timeoutMs = TIMEOUT_MS): Promise<Record<string, unknown>> {
+async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
@@ -88,32 +81,25 @@ export async function generateText(settings: PlatformSettings, system: string, p
   }
 
   if (provider === "gemini") {
-    const call = async (m: string, timeoutMs: number): Promise<TextResult> => {
+    const call = async (m: string): Promise<TextResult> => {
       const json = await postJson(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
         { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
         { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] },
-        timeoutMs,
       );
       const parts = ((json.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]?.content?.parts ?? []) as { text?: string }[];
       const usage = json.usageMetadata as { totalTokenCount?: number } | undefined;
       return { text: parts.map((p) => p.text ?? "").join("").trim(), tokens: usage?.totalTokenCount ?? null, model: m };
     };
     try {
-      return await call(model, model === GEMINI_TEXT_FALLBACK ? GEMINI_TEXT_FALLBACK_MS : GEMINI_TEXT_FIRST_TRY_MS);
+      return await call(model);
     } catch (e) {
-      // Google's bigger Flash models regularly answer "high demand" (or don't answer in
-      // time), and older model names get retired ("no longer available", "not found") —
+      // Google's bigger Flash models regularly answer "high demand", and
+      // older model names get retired ("no longer available", "not found") —
       // fall back to the lite model instead of failing the user's generation.
-      const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError" || /timeout|aborted/i.test(e.message));
-      const recoverable = timedOut || /high demand|overloaded|unavailable|try again later|no longer available|not found|not supported|resource.exhausted|quota/i.test(e instanceof Error ? e.message : "");
-      if (!recoverable || model === GEMINI_TEXT_FALLBACK) throw timedOut ? new Error("The AI is very busy right now and didn't answer in time. Please try again in a minute.") : e;
-      try {
-        return await call(GEMINI_TEXT_FALLBACK, GEMINI_TEXT_FALLBACK_MS);
-      } catch (e2) {
-        const late = e2 instanceof Error && (e2.name === "TimeoutError" || e2.name === "AbortError" || /timeout|aborted/i.test(e2.message));
-        throw late ? new Error("The AI is very busy right now and didn't answer in time. Please try again in a minute.") : e2;
-      }
+      const recoverable = /high demand|overloaded|unavailable|try again later|no longer available|not found|not supported/i.test(e instanceof Error ? e.message : "");
+      if (!recoverable || model === GEMINI_TEXT_FALLBACK) throw e;
+      return call(GEMINI_TEXT_FALLBACK);
     }
   }
 
@@ -142,7 +128,7 @@ export interface ImageResult {
 
 /** Images: OpenAI for gpt-image / dall-e models, Google (Gemini / Imagen) otherwise. */
 export function imageProviderOf(settings: PlatformSettings): "openai" | "gemini" {
-  return /^(gpt-image|dall-e)/i.test(settings.ai.image_model || "gpt-image-2") ? "openai" : "gemini";
+  return /^(gpt-image|dall-e)/i.test(settings.ai.image_model || "gpt-image-1") ? "openai" : "gemini";
 }
 
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta";
@@ -173,7 +159,7 @@ async function generateGeminiImage(model: string, prompt: string): Promise<Image
 
 export async function generateImage(settings: PlatformSettings, prompt: string): Promise<ImageResult> {
   if (imageProviderOf(settings) === "gemini") return generateGeminiImage(settings.ai.image_model, prompt);
-  const model = settings.ai.image_model || "gpt-image-2";
+  const model = settings.ai.image_model || "gpt-image-1";
   const json = await postJson(
     "https://api.openai.com/v1/images/generations",
     { authorization: `Bearer ${process.env.OPENAI_API_KEY ?? ""}` },
@@ -185,74 +171,18 @@ export async function generateImage(settings: PlatformSettings, prompt: string):
   throw new Error("The image provider returned no image.");
 }
 
-// ---- Video: Kling AI (kling-3.0, the proposal's choice) or Google Veo ----
-// Renders take a minute or more, so it's a job: start it, then poll until the
-// video is ready, download it and keep our own copy (Kling keeps files 30 days).
-
-/** Which video API the video model uses: Kling for kling-…, Google for veo-…. */
-export function videoProviderOf(settings: PlatformSettings): "kling" | "veo" | null {
-  const m = settings.ai.video_model || "";
-  if (/^kling/i.test(m)) return "kling";
-  if (/^veo-/i.test(m)) return "veo";
-  return null;
-}
-
-// https://kling.ai/document-api — API key auth ("Authorization: Bearer …"), global endpoint.
-const KLING_API = "https://api-singapore.klingai.com";
-const klingKey = () => ({ authorization: `Bearer ${process.env.KLING_API_KEY ?? ""}` });
-const KLING_JOB = /^kling:([\w-]{1,64})$/;
-
-async function klingJson(res: Response): Promise<Record<string, unknown>> {
-  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok || (typeof json.code === "number" && json.code !== 0)) {
-    const message = typeof json.message === "string" && json.message ? json.message : `Kling returned ${res.status}`;
-    throw new Error(message);
-  }
-  return json;
-}
-
-async function startKlingVideo(model: string, prompt: string): Promise<VideoJob> {
-  // Kling 3.0 Standard: 720p, vertical for reels / shorts, 5 seconds, no audio.
-  const res = await fetch(`${KLING_API}/text-to-video/${encodeURIComponent(model.toLowerCase())}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...klingKey() },
-    body: JSON.stringify({
-      prompt: prompt.slice(0, 2500),
-      settings: { resolution: "720p", aspect_ratio: "9:16", duration: 5, audio: "off", multi_shot: false },
-      options: { watermark_info: { enabled: false } },
-    }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  const json = await klingJson(res);
-  const id = (json.data as { id?: string | number } | undefined)?.id;
-  if (id === undefined || id === null || id === "") throw new Error("The video provider didn't start the job.");
-  return { operation: `kling:${id}`, model };
-}
-
-async function checkKlingVideo(id: string): Promise<VideoStatus> {
-  const res = await fetch(`${KLING_API}/tasks?task_ids=${encodeURIComponent(id)}`, { headers: klingKey(), signal: AbortSignal.timeout(TIMEOUT_MS) });
-  let json: Record<string, unknown>;
-  try {
-    json = await klingJson(res);
-  } catch (e) {
-    return { state: "failed", error: e instanceof Error ? e.message : "The video couldn't be generated." };
-  }
-  const task = (json.data as { status?: string; message?: string; outputs?: { type?: string; url?: string }[] }[] | undefined)?.[0];
-  if (!task || task.status === "submitted" || task.status === "processing") return { state: "running" };
-  if (task.status === "failed") return { state: "failed", error: task.message || "The video couldn't be generated — try describing it differently." };
-  const uri = task.outputs?.find((o) => o.type === "video" && o.url)?.url;
-  return uri ? { state: "done", uri } : { state: "failed", error: task.message || "The video provider returned no video." };
-}
+// ---- Video (Google Veo) ----
+// Veo renders take a minute or more, so it's a job: start it, then poll the
+// operation until the video is ready and download it with the same key.
 
 export interface VideoJob {
-  /** Google operation name ("models/veo-…/operations/abc") or "kling:<task id>". */
+  /** Google operation name, e.g. "models/veo-…/operations/abc". */
   operation: string;
   model: string;
 }
 
 export async function startVideo(settings: PlatformSettings, prompt: string): Promise<VideoJob> {
   const model = settings.ai.video_model;
-  if (videoProviderOf(settings) === "kling") return startKlingVideo(model, prompt);
   const url = `${GEMINI_API}/models/${encodeURIComponent(model)}:predictLongRunning`;
   let json: Record<string, unknown>;
   try {
@@ -270,8 +200,6 @@ export async function startVideo(settings: PlatformSettings, prompt: string): Pr
 export type VideoStatus = { state: "running" } | { state: "done"; uri: string } | { state: "failed"; error: string };
 
 export async function checkVideo(operation: string): Promise<VideoStatus> {
-  const kling = KLING_JOB.exec(operation);
-  if (kling) return checkKlingVideo(kling[1]);
   if (!/^models\/[\w.-]+\/operations\/[\w-]+$/.test(operation)) return { state: "failed", error: "Unknown video job." };
   const res = await fetch(`${GEMINI_API}/${operation}`, { headers: geminiKey(), signal: AbortSignal.timeout(TIMEOUT_MS) });
   const json = (await res.json().catch(() => ({}))) as {
@@ -288,11 +216,10 @@ export async function checkVideo(operation: string): Promise<VideoStatus> {
   return { state: "failed", error: out?.raiMediaFilteredReasons?.[0] || "The video was blocked — try describing it differently." };
 }
 
-/** Downloads a finished video: Veo files need the Google key; Kling hands back a plain HTTPS link. */
+/** Downloads a finished Veo video (the file URL needs the API key). */
 export async function downloadVideo(uri: string): Promise<ArrayBuffer> {
-  const google = uri.startsWith("https://generativelanguage.googleapis.com/");
-  if (!google && !/^https:\/\/[\w.-]+\//.test(uri)) throw new Error("Unexpected video location.");
-  const res = await fetch(uri, { headers: google ? geminiKey() : {}, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!uri.startsWith("https://generativelanguage.googleapis.com/")) throw new Error("Unexpected video location.");
+  const res = await fetch(uri, { headers: geminiKey(), redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Couldn't download the video (${res.status}).`);
   return res.arrayBuffer();
 }

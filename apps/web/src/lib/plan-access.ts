@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { parsePlanTrial } from "@/lib/plan-trial";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { ACCESS_RULE_KEYS, FEATURE_KEYS, PLAN_LIMITS, FEATURE_MODES, featureItem, type AccessRuleConfig, type AccessRuleKey, type FeatureConfig, type FeatureMode, type PlatformSettings } from "@brandgills/shared";
@@ -65,14 +64,9 @@ export const activePlanAccess = cache(async (profileId: string): Promise<PlanAcc
   const { data: plan } = await admin.from("membership_plans").select("access, duration_days").eq("name", profile.membership_plan).limit(1).maybeSingle();
   const access = parsePlanAccess(plan?.access);
   const days = parsePlanDays(plan?.access);
-  // The current subscription ("*": is_trial only exists once migration 0095 has been run).
-  const { data: sub } = await admin.from("membership_subscriptions").select("*").eq("profile_id", profileId).lte("starts_at", new Date().toISOString()).gt("expires_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(1).maybeSingle();
-  // During the plan's trial, the screens and actions the admin switched off for trials stay off.
-  if (sub?.is_trial && sub.plan_name === profile.membership_plan) {
-    for (const key of parsePlanTrial(plan).off) access[key] = { mode: "off", credits: 0 };
-  }
   if (!Object.keys(days).length) return access;
   // Functions that only last the first few days close once those days are over.
+  const { data: sub } = await admin.from("membership_subscriptions").select("starts_at").eq("profile_id", profileId).lte("starts_at", new Date().toISOString()).gt("expires_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(1).maybeSingle();
   const start = sub ? new Date(sub.starts_at).getTime() : new Date(profile.membership_expires_at).getTime() - (plan?.duration_days ?? 30) * 86_400_000;
   const dayNow = (Date.now() - start) / 86_400_000;
   for (const [key, n] of Object.entries(days)) {

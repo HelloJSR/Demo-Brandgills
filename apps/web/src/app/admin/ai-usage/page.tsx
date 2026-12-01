@@ -11,7 +11,6 @@ import { displayName, getProfilesMap, humanize, dateRange } from "@/lib/admin/da
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { imageProviderOf, videoProviderOf } from "@/lib/ai";
 import { fmtDateTime, nowMs } from "@/lib/format";
 
 interface UsageRow {
@@ -167,18 +166,6 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
               <div>
                 <span>Text model</span>
                 <b>{settings.ai.text_model || "—"}</b>
-              </div>
-              <div>
-                <span>Image model</span>
-                <b>
-                  {settings.ai.image_model || "—"} <small className="text-muted">({imageProviderOf(settings) === "openai" ? "OpenAI" : "Google"})</small>
-                </b>
-              </div>
-              <div>
-                <span>Video model</span>
-                <b>
-                  {settings.ai.video_model || "—"} <small className="text-muted">({videoProviderOf(settings) === "kling" ? "Kling AI" : videoProviderOf(settings) === "veo" ? "Google Veo" : "not set up"})</small>
-                </b>
               </div>
               <div>
                 <span>Per-tool prices</span>

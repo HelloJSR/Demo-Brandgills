@@ -79,9 +79,6 @@ export default async function PlanAccessPage({ params, searchParams }: { params:
         <Link href={`/admin/memberships/${id}/access`} className="aud-tab active" role="tab" aria-selected="true">
           <Icon name="lock" size={14} /> Access &amp; credits
         </Link>
-        <Link href={`/admin/memberships/${id}/trial`} className="aud-tab" role="tab" aria-selected="false">
-          <Icon name="clock" size={14} /> Trial access
-        </Link>
       </div>
 
       <PlanAccessEditor
