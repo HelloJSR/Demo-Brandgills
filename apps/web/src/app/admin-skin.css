@@ -517,6 +517,44 @@
   box-shadow: 0 0 0 3px rgba(217, 168, 86, 0.22);
   outline: none;
 }
+/* A field inside its own search / input box (icon + field, e.g. a dropdown's
+   search): the box shows focus, so the field gets no second ring inside it. */
+html:root[data-theme="light"] #app.shell-admin :is(
+  .pa-search,
+  .fm-search,
+  .dch-search,
+  .dcv-search,
+  .admin-topbar-search,
+  .dr-search,
+  .tv-ax-step,
+  .aus-search,
+  .toolbar-search,
+  .country-select-search,
+  .ai-ta-bar,
+  .gx-search,
+  .bl-search,
+  .crx-nc,
+  .cp-dd-search,
+  .cp-field,
+  .tx-search,
+  .fx-search,
+  .loc-filter-search,
+  .niche-search,
+  .multiselect-control,
+  .app-filter-search,
+  .discovery-search-box,
+  .pdfv-find,
+  .cf-box,
+  .ab-box,
+  .stx-search,
+  .agf-lang-search,
+  .sp-input,
+  .wa-search,
+  .wa-slash,
+  .wa-cl-search
+) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus {
+  box-shadow: none !important;
+}
 
 /* Light theme: the same gold-touch icon tiles on every admin page, not just the dashboard. */
 :root[data-theme="light"] #app.shell-admin :is(

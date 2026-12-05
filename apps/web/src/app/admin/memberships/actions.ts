@@ -12,7 +12,7 @@ import { PLAN_RULE_KEYS } from "@/lib/plan-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanAccess } from "@/lib/plan-access";
 import { audienceFromKinds } from "@/lib/plan-audience";
-import { BILLING_PERIODS, type PlanBilling, type PlanDiscount } from "@/lib/plan-billing";
+import { BILLING_PERIODS, type PlanBilling } from "@/lib/plan-billing";
 
 // Create (planId = null) or update a membership plan (§4.10/§4.18 "Create,
 // modify, activate, deactivate, and manage membership plans, pricing, and
@@ -34,16 +34,19 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   }
   const firstPeriod = BILLING_PERIODS.find((p) => periods[p.key] !== undefined);
   if (!firstPeriod) return { error: "Tick at least one billing option: Monthly, Quarterly or Yearly." };
-  const discountType = String(formData.get("discount_type") ?? "none");
-  const discountRaw = Number(formData.get("discount_value"));
-  let discount: PlanDiscount | null = null;
-  if (discountType === "pct" || discountType === "amount") {
-    if (!(discountRaw > 0)) return { error: "Enter the discount, or choose No discount." };
-    if (discountType === "pct" && discountRaw >= 100) return { error: "A % discount has to be below 100%." };
-    discount = { type: discountType, value: discountType === "pct" ? Math.round(discountRaw * 100) / 100 : Math.round(fromAdmin(discountRaw) * 100) / 100 };
-    if (discountType === "amount" && Object.values(periods).some((v) => Number(v) > 0 && discount!.value >= Number(v))) return { error: "The discount amount has to be less than every ticked price." };
+  // Discount price per ticked option (blank = no discount), below its actual price.
+  const offers: PlanBilling["offers"] = {};
+  for (const p of BILLING_PERIODS) {
+    if (periods[p.key] === undefined) continue;
+    const raw = String(formData.get(`offer_${p.key}`) ?? "").trim();
+    if (raw === "") continue;
+    const typed = Number(raw);
+    const listTyped = Number(String(formData.get(`price_${p.key}`) ?? "").trim());
+    if (!(typed >= 0)) return { error: `Enter a valid ${p.label.toLowerCase()} discount price, or leave it empty.` };
+    if (typed >= listTyped) return { error: `The ${p.label.toLowerCase()} discount price has to be lower than its actual price.` };
+    offers[p.key] = Math.round(fromAdmin(typed) * 100) / 100;
   }
-  const billing: PlanBilling = { periods, discount };
+  const billing: PlanBilling = { periods, offers, discount: null };
   // The first ticked option is the plan's list price and validity, so older screens still read it right.
   const price = Number(periods[firstPeriod.key]);
   const duration = firstPeriod.days;

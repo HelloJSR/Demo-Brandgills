@@ -12893,6 +12893,24 @@ textarea.is-invalid,
 .custom-select-popover.cs-searchable {
   max-width: calc(100vw - 32px);
 }
+/* A searchable dropdown inside a form field: its search box is a label too, and
+   ".field label" (a bold block label) put the icon above the box. */
+.field .custom-select-popover label.loc-filter-search {
+  display: flex;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.custom-select-popover .loc-filter-search input,
+.custom-select-popover .loc-filter-search input:focus {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  /* The box around it shows focus; the site-wide focus ring would draw a second box inside. */
+  box-shadow: none !important;
+}
 
 /* Membership plans: offer price (regular price struck through) and what differs between plans. */
 .mp-offer { display: flex; align-items: center; gap: 8px; margin-bottom: -6px; }

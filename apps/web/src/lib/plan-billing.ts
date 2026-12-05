@@ -1,8 +1,9 @@
 // How a membership plan is billed: Monthly, Quarterly and/or Yearly, each at its
-// own price, with an optional discount (a % or an amount off) on all of them.
+// own actual price and, optionally, its own discount price.
 //
-// The admin ticks the periods a plan is sold for and types a price for each
-// (Admin → Membership Plans → plan). That is kept in membership_plans.access
+// The admin ticks the periods a plan is sold for and types an actual price and
+// a discount price for each (Admin → Membership Plans → plan). Plans saved with
+// the older plan-wide discount (a % or an amount off every price) still read it. That is kept in membership_plans.access
 // under "billing", so no migration is needed. price_inr / duration_days keep
 // the first ticked period (list price), so older screens still read sensibly.
 //
@@ -36,6 +37,9 @@ export interface PlanDiscount {
 export interface PlanBilling {
   /** INR list price per ticked period. */
   periods: Partial<Record<BillingPeriod, number>>;
+  /** INR discount price per period, below its list price; missing = no discount. */
+  offers: Partial<Record<BillingPeriod, number>>;
+  /** Older plans: one discount on every price. Not used when a period has an offer. */
   discount: PlanDiscount | null;
 }
 
@@ -62,11 +66,19 @@ export function parsePlanBilling(plan: { access?: unknown } | null | undefined):
     if (rawPeriods[p.key] !== null && rawPeriods[p.key] !== undefined && Number.isFinite(n) && n >= 0) periods[p.key] = n;
   }
   if (Object.keys(periods).length === 0) return null;
+  const rawOffers = raw.offers && typeof raw.offers === "object" ? (raw.offers as Record<string, unknown>) : {};
+  const offers: PlanBilling["offers"] = {};
+  for (const p of BILLING_PERIODS) {
+    const list = periods[p.key];
+    const v = rawOffers[p.key];
+    const n = Number(v);
+    if (list !== undefined && v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 && n < list) offers[p.key] = n;
+  }
   const d = raw.discount && typeof raw.discount === "object" ? (raw.discount as Record<string, unknown>) : null;
   const dv = Number(d?.value);
   const discount: PlanDiscount | null =
     d && (d.type === "pct" || d.type === "amount") && Number.isFinite(dv) && dv > 0 ? { type: d.type, value: d.type === "pct" ? Math.min(100, dv) : dv } : null;
-  return { periods, discount };
+  return { periods, offers, discount };
 }
 
 /** A price after the plan's discount. */
@@ -94,8 +106,8 @@ export interface PlanOption {
   discountPct: number | null;
 }
 
-function option(period: BillingPeriod | null, days: number, credits: number, listInr: number, discount: PlanDiscount | null): PlanOption {
-  const priceInr = applyPlanDiscount(listInr, discount);
+function option(period: BillingPeriod | null, days: number, credits: number, listInr: number, discount: PlanDiscount | null, offerInr?: number): PlanOption {
+  const priceInr = offerInr !== undefined ? round2(offerInr) : applyPlanDiscount(listInr, discount);
   const pct = listInr > 0 && priceInr < listInr ? Math.round((1 - priceInr / listInr) * 100) : null;
   return {
     period,
@@ -115,7 +127,7 @@ export function planOptions(plan: PlanLike): PlanOption[] {
   const perMonth = Number(plan.credits_included || 0);
   if (billing) {
     return BILLING_PERIODS.filter((p) => billing.periods[p.key] !== undefined).map((p) =>
-      option(p.key, p.days, Math.round(perMonth * p.months), Number(billing.periods[p.key]), billing.discount),
+      option(p.key, p.days, Math.round(perMonth * p.months), Number(billing.periods[p.key]), billing.discount, billing.offers[p.key]),
     );
   }
   // A plan saved before billing periods: its own validity, plus its yearly price.
@@ -190,8 +202,9 @@ export function scalePlanPrices<T extends PlanLike>(plan: T, factor: number): T 
   };
   if (access && billing) {
     const periods = Object.fromEntries(Object.entries(billing.periods).map(([k, v]) => [k, round2(Number(v) * factor)]));
+    const offers = Object.fromEntries(Object.entries(billing.offers).map(([k, v]) => [k, round2(Number(v) * factor)]));
     const discount = billing.discount?.type === "amount" ? { ...billing.discount, value: round2(billing.discount.value * factor) } : billing.discount;
-    scaled.access = { ...access, billing: { periods, discount } };
+    scaled.access = { ...access, billing: { periods, offers, discount } };
   }
   return scaled;
 }

@@ -243,6 +243,11 @@ a.aus-kpi:hover {
 .aus-table tbody tr:hover {
   background: var(--color-surface-alt);
 }
+/* Bulk-action tick box column (BulkUsersBar). */
+.aus-table .aus-pick {
+  width: 36px;
+  padding-right: 0;
+}
 .aus-table .num {
   text-align: right;
   white-space: nowrap;

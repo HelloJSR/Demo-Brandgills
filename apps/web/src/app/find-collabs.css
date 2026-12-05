@@ -1890,17 +1890,45 @@ a.deliv-calendar-item:hover {
   max-height: 260px;
   margin-right: -4px;
   padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
 }
-.loc-filter-list::-webkit-scrollbar {
+/* Dropdown lists: a thin scrollbar in the theme colours, no arrow buttons.
+   Chrome draws Windows arrow buttons once scrollbar-color is set, so Chrome and
+   Safari use the ::-webkit-scrollbar rules; Firefox uses scrollbar-color. */
+/* The page sets scrollbar-color (inherited), so reset it here or Chrome keeps the arrows. */
+@supports selector(::-webkit-scrollbar) {
+  .loc-filter-list,
+  .custom-select-popover {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .loc-filter-list,
+  .custom-select-popover {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+.loc-filter-list::-webkit-scrollbar,
+.custom-select-popover::-webkit-scrollbar {
   width: 6px;
 }
-.loc-filter-list::-webkit-scrollbar-thumb {
+.loc-filter-list::-webkit-scrollbar-button,
+.custom-select-popover::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+}
+.loc-filter-list::-webkit-scrollbar-track,
+.custom-select-popover::-webkit-scrollbar-track {
+  background: transparent;
+}
+.loc-filter-list::-webkit-scrollbar-thumb,
+.custom-select-popover::-webkit-scrollbar-thumb {
   border-radius: 6px;
   background: var(--color-border-strong);
 }
-.loc-filter-list::-webkit-scrollbar-thumb:hover {
+.loc-filter-list::-webkit-scrollbar-thumb:hover,
+.custom-select-popover::-webkit-scrollbar-thumb:hover {
   background: var(--color-gold);
 }
 .loc-filter-option.empty {

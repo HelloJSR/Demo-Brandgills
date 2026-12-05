@@ -16,18 +16,23 @@ const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
 
 /** The plan's billing options and discount as the form shows them (admin currency). */
 function billingInitial(plan?: MembershipPlan): BillingInitial {
-  if (!plan) return { prices: { monthly: 0 }, discountType: "none", discountValue: null };
+  if (!plan) return { prices: { monthly: 0 }, offers: {} };
   const billing = parsePlanBilling(plan);
   const prices: BillingInitial["prices"] = {};
+  const offers: BillingInitial["offers"] = {};
   if (billing) {
-    for (const [k, v] of Object.entries(billing.periods)) prices[k as keyof BillingInitial["prices"]] = toAdmin(Number(v));
-    const d = billing.discount;
-    return { prices, discountType: d ? d.type : "none", discountValue: d ? (d.type === "pct" ? d.value : toAdmin(d.value)) : null };
+    // Discount prices as members pay them (an older plan-wide discount shows per option).
+    for (const o of planOptions(plan)) {
+      if (!o.period) continue;
+      prices[o.period] = toAdmin(o.listInr);
+      if (o.priceInr < o.listInr) offers[o.period] = toAdmin(o.priceInr);
+    }
+    return { prices, offers };
   }
   // A plan saved before billing options: its own validity, plus its yearly price.
   for (const o of planOptions(plan)) if (o.period) prices[o.period] = toAdmin(o.listInr);
   if (Object.keys(prices).length === 0) prices.monthly = toAdmin(Number(plan.price_inr));
-  return { prices, discountType: "none", discountValue: null };
+  return { prices, offers };
 }
 
 /** Credits per month: older plans kept them per validity period. */

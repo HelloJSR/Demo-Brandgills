@@ -15,6 +15,8 @@ import { fmtDate, fmtNumber, initialsOf, nowMs } from "@/lib/format";
 import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgills/shared";
 import { franchiseTitle, listFranchisePartners, type FranchisePartner } from "@/lib/franchise";
 import { getAdminMoney } from "@/lib/admin/money";
+import { BulkUsersBar } from "@/components/admin/BulkUsersBar";
+import { isTrialPlanName } from "@/lib/trial";
 
 // Admin → All Users → Creators / Brands & Agencies / Sales. One page per side
 // of the platform: segment KPIs, status chips, search and a table with the
@@ -187,6 +189,9 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
     count((b) => b.gte("created_at", since30)),
     segment === "sales" ? Promise.resolve(null) : loadUserMetrics(),
   ]);
+  // Plans for the bulk bar's "Give a membership plan".
+  const { data: planRows } = await supabase.from("membership_plans").select("id, name").eq("active", true).order("sort_order");
+  const plans = ((planRows ?? []) as { id: string; name: string }[]).filter((p) => !isTrialPlanName(p.name));
   let rows = (data ?? []) as Row[];
   let total = dbTotal ?? 0;
   if (inMemory && metrics) {
@@ -385,10 +390,13 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
             <small>Try a different search or status.</small>
           </div>
         ) : (
+          <>
+          <BulkUsersBar plans={plans} />
           <div className="aus-table-wrap">
             <table className="aus-table">
               <thead>
                 <tr>
+                  <th className="aus-pick" aria-label="Select" />
                   <th>{segment === "brands" ? "Business" : segment === "sales" ? "Member" : "Creator"}</th>
                   {segment === "creators" && (
                     <>
@@ -430,6 +438,19 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                   const niche = nicheById.get(r.id);
                   return (
                     <tr key={r.id}>
+                      <td className="aus-pick">
+                        {/* Tick boxes for bulk actions (BulkUsersBar). */}
+                        <input
+                          type="checkbox"
+                          className="bub-box"
+                          data-bulk=""
+                          data-type={accountLabel(r)}
+                          data-status={ACCOUNT_STATUS_LABEL[r.status]}
+                          data-plan={r.membership_plan || "No plan"}
+                          value={r.id}
+                          aria-label={`Select ${name}`}
+                        />
+                      </td>
                       <td>
                         <Link href={`/admin/users/${r.id}`} className="aus-user">
                           <Avatar name={name} url={pub?.avatarUrl} square={segment === "brands"} />
@@ -520,6 +541,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
               </tbody>
             </table>
           </div>
+          </>
         )}
         <Pagination basePath={meta.path} values={params} page={page} pageSize={PAGE_SIZE} total={total} />
       </section>
