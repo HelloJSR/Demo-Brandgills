@@ -10,6 +10,7 @@ import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { creatorReferralPaid } from "@/lib/creator-refer";
 import { findCoupon, type RedeemedCoupon } from "@/lib/coupons";
 import { getCheckoutSession, getPaymentCardLabel } from "@/lib/stripe";
+import { fulfilTrialCheckout } from "@/lib/plan-trial-billing";
 import { notifyProfile, type NotifyInput } from "@/lib/notify";
 import { invoiceNo, taxSplit } from "@/lib/admin/invoices";
 import { getBillingOverview, receiptNo } from "@/lib/billing";
@@ -177,6 +178,8 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
   const { data: profileRow } = await admin.from("profiles").select("*").eq("id", row.profile_id).maybeSingle();
   if (!profileRow) return { error: "The account for this payment wasn't found." };
   const profile = profileRow as Profile;
+  // A membership trial with a card (setup or a paid trial): its own checks (lib/plan-trial-billing.ts).
+  if (row.purpose === "plan_trial") return fulfilTrialCheckout(row, profile, sessionId);
 
   let paymentRef = sessionId;
   try {

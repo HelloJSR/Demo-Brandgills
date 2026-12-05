@@ -47,7 +47,16 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   // The first ticked option is the plan's list price and validity, so older screens still read it right.
   const price = Number(periods[firstPeriod.key]);
   const duration = firstPeriod.days;
-  const trialDays = Math.round(Number(formData.get("trial_days") ?? 0)) || 0;
+  // Trial (TrialFields.tsx). Stored in access.plan_trial; trial_days keeps older code working.
+  const trialOn = formData.get("trial_enabled") === "on";
+  const trialMode = formData.get("trial_mode") === "date" ? "date" : "days";
+  const trialLen = Math.round(Number(formData.get("trial_days") ?? 7)) || 0;
+  const trialEndDate = String(formData.get("trial_end_date") ?? "").trim();
+  const trialPaid = formData.get("trial_type") === "paid";
+  const trialPrice = trialPaid ? fromAdmin(Number(formData.get("trial_price"))) : 0;
+  const trialCard = trialPaid || formData.get("trial_card") === "on";
+  const trialConvert = trialCard && formData.get("trial_auto_convert") === "on";
+  const trialDays = trialOn ? (trialMode === "days" ? trialLen : Math.max(1, Math.ceil((Date.parse(`${trialEndDate}T23:59:59Z`) - Date.now()) / 86_400_000))) : 0;
   const priceYearly = periods.yearly !== undefined && periods.yearly > 0 ? periods.yearly : null;
   const credits = Math.round(Number(formData.get("credits_included") ?? 0));
   const aiLimitRaw = String(formData.get("ai_monthly_limit") ?? "").trim();
@@ -63,7 +72,13 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   if (!audience) return { error: "Tick at least one: Creator, Brand or Agency." };
   if (!(price >= 0)) return { error: "Enter a valid price." };
   if (!(duration > 0)) return { error: "Validity must be at least 1 day." };
-  if (!(trialDays >= 0 && trialDays <= 365)) return { error: "The free trial can be 0 to 365 days." };
+  if (trialOn && trialMode === "days" && !(trialLen >= 1 && trialLen <= 365)) return { error: "The trial can be 1 to 365 days." };
+  if (trialOn && trialMode === "date") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trialEndDate) || Number.isNaN(Date.parse(`${trialEndDate}T00:00:00Z`))) return { error: "Pick the date the trial ends." };
+    if (Date.parse(`${trialEndDate}T23:59:59Z`) <= Date.now()) return { error: "The trial end date has to be in the future." };
+    if (trialDays > 365) return { error: "The trial can end at most a year from today." };
+  }
+  if (trialOn && trialPaid && !(trialPrice > 0)) return { error: "Enter the trial price, or make the trial free." };
   if (!(credits >= 0)) return { error: "Included credits can't be negative." };
   const aiLimit = aiLimitRaw === "" ? null : Math.round(Number(aiLimitRaw));
   if (aiLimit !== null && !(aiLimit >= 0)) return { error: "AI limit must be 0 or more (blank = unlimited)." };
@@ -87,15 +102,29 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   // Turning a plan on from the form also takes it out of drafts (column from migration 0093; ignored before it).
   if (active) await supabase.from("membership_plans").update({ draft: false }).eq("id", result.data.id);
   // The free trial (column from migration 0095). Saved on its own so the rest of the plan saves before it is run.
-  const { error: trialError } = await supabase.from("membership_plans").update({ trial_days: trialDays }).eq("id", result.data.id);
+  const { error: trialError } = await supabase.from("membership_plans").update({ trial_days: Math.min(365, trialDays) }).eq("id", result.data.id);
   if (trialError && trialDays > 0) return { error: "Plan saved, but the free trial needs migration 0095_plan_trial.sql. Run it in Supabase, then save again." };
-  // The billing options and discount, next to the plan's access rules (lib/plan-billing.ts).
+  // The trial settings, next to the plan's access rules; what the trial switches off or caps (Trial access tab) is kept.
   {
     const db = createAdminClient();
     const { data: cur } = await db.from("membership_plans").select("access").eq("id", result.data.id).maybeSingle();
     const access = (cur?.access && typeof cur.access === "object" ? cur.access : {}) as Record<string, unknown>;
-    const { error: billError } = await db.from("membership_plans").update({ access: { ...access, billing } }).eq("id", result.data.id);
-    if (billError) return { error: /access/.test(billError.message) ? "Plan saved, but its prices need migration 0059 (plan access)." : billError.message };
+    const prevTrial = (access.plan_trial && typeof access.plan_trial === "object" ? access.plan_trial : {}) as Record<string, unknown>;
+    const planTrial = {
+      enabled: trialOn,
+      mode: trialMode,
+      days: trialMode === "days" ? Math.min(365, Math.max(1, trialLen)) : Number(prevTrial.days) || 7,
+      endDate: trialMode === "date" ? trialEndDate : (prevTrial.endDate ?? null),
+      type: trialPaid ? "paid" : "free",
+      priceInr: trialPaid ? Math.round(trialPrice * 100) / 100 : 0,
+      card: trialCard,
+      autoConvert: trialConvert,
+      off: Array.isArray(prevTrial.off) ? prevTrial.off : [],
+      limits: prevTrial.limits && typeof prevTrial.limits === "object" ? prevTrial.limits : {},
+    };
+    // The billing options and discount live next to them (lib/plan-billing.ts).
+    const { error: ptError } = await db.from("membership_plans").update({ access: { ...access, plan_trial: planTrial, billing } }).eq("id", result.data.id);
+    if (ptError) return { error: /access/.test(ptError.message) ? "Plan saved, but its prices need migration 0059 (plan access)." : ptError.message };
   }
   // The yearly price column (migration 0096) mirrors the yearly option for older screens; skipped quietly without it.
   await supabase.from("membership_plans").update({ price_yearly_inr: priceYearly }).eq("id", result.data.id);
@@ -109,6 +138,38 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   // A new plan goes straight on to step 2: choosing what its members get.
   if (!planId) redirect(`/admin/memberships/${result.data.id}/access?created=1`);
   return { success: "Plan updated." };
+}
+
+// Trial access (Admin → Membership Plans → plan → Trial access): what is switched
+// off and the caps while a member is on this plan's trial. Kept in access.plan_trial.
+export async function saveTrialAccess(planId: string, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const keys = String(formData.get("keys") ?? "")
+    .split(",")
+    .filter((k) => FEATURE_KEYS.includes(k));
+  const off = keys.filter((k) => formData.get(`on:${k}`) !== "on");
+  const limits: Record<string, number> = {};
+  for (const [key, meta] of Object.entries(PLAN_LIMITS)) {
+    const raw = String(formData.get(`limit:${key}`) ?? "").trim();
+    if (!raw) continue;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 1_000_000) return { error: `The trial limit for “${meta.noun}” must be a whole number from 1 to 1,000,000, or empty.` };
+    limits[key] = n;
+  }
+  const db = createAdminClient();
+  const { data: before } = await db.from("membership_plans").select("name, access, trial_days").eq("id", planId).maybeSingle();
+  if (!before) return { error: "Plan not found." };
+  const access = (before.access && typeof before.access === "object" ? before.access : {}) as Record<string, unknown>;
+  const prevTrial = (access.plan_trial && typeof access.plan_trial === "object" ? access.plan_trial : { enabled: Number(before.trial_days) > 0, mode: "days", days: Number(before.trial_days) || 7, type: "free", priceInr: 0, card: false, autoConvert: false }) as Record<string, unknown>;
+  const { error } = await db.from("membership_plans").update({ access: { ...access, plan_trial: { ...prevTrial, off, limits } } }).eq("id", planId);
+  if (error) return { error: /access/.test(error.message) ? "Plan access isn't ready yet (run migration 0059)." : error.message };
+  await logAdminAction(admin.id, "membership_plan.trial_access", { entityType: "membership_plan", entityId: planId, metadata: { plan: before.name, off, limits } });
+  revalidatePath(`/admin/memberships/${planId}/trial`);
+  revalidatePath(`/admin/memberships/${planId}`);
+  revalidatePath("/brand", "layout");
+  revalidatePath("/creator", "layout");
+  const n = off.length + Object.keys(limits).length;
+  return { success: n ? `Saved: ${off.length} switched off and ${Object.keys(limits).length} limit${Object.keys(limits).length === 1 ? "" : "s"} during the trial.` : "Saved: the trial gives everything the plan gives." };
 }
 
 // Saves which screens / actions a membership plan opens, prices or switches off
@@ -148,6 +209,7 @@ export async function savePlanAccess(planId: string, _prev: AdminActionState, fo
   if (prev.standard) toSave.standard = prev.standard;
   if (prev.days) toSave.days = prev.days;
   if (prev.limit_per) toSave.limit_per = prev.limit_per;
+  if (prev.plan_trial) toSave.plan_trial = prev.plan_trial;
   if (prev.billing) toSave.billing = prev.billing;
   const { error } = await createAdminClient().from("membership_plans").update({ access: toSave }).eq("id", planId);
   if (error) {

@@ -102,7 +102,80 @@ export function createCheckoutSession(input: {
 }
 
 export function getCheckoutSession(sessionId: string) {
-  return call<StripeCheckoutSession>(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  return call<StripeCheckoutSession & { mode?: string; setup_intent?: string | null; customer?: string | null }>(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+// ---------------------------------------------------------------------------
+// Membership trials with a card on file (lib/plan-trial-billing.ts): a Stripe
+// customer, a Checkout that saves the card (setup) or charges the trial price
+// and saves it, and an off-session charge of the full plan when the trial ends.
+// ---------------------------------------------------------------------------
+
+export function createCustomer(input: { profileId: string; email?: string | null; name?: string | null }) {
+  return call<{ id: string }>("/customers", {
+    method: "POST",
+    idempotencyKey: `bg_customer_${input.profileId}_${new Date().toISOString().slice(0, 10)}`,
+    body: { ...(input.email ? { email: input.email } : {}), ...(input.name ? { name: input.name } : {}), metadata: { profile_id: input.profileId } },
+  });
+}
+
+/** Checkout for a trial: "setup" saves a card for later; "payment" charges the trial price and saves the card. */
+export function createTrialCheckout(input: {
+  mode: "setup" | "payment";
+  customer: string;
+  amountMinor: number;
+  currency: string;
+  name: string;
+  successUrl: string;
+  cancelUrl: string;
+  clientReferenceId: string;
+  metadata: Record<string, string>;
+  idempotencyKey: string;
+}) {
+  const base = {
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+    client_reference_id: input.clientReferenceId,
+    customer: input.customer,
+    metadata: input.metadata,
+  };
+  const body =
+    input.mode === "setup"
+      ? { ...base, mode: "setup", payment_method_types: ["card"], setup_intent_data: { metadata: input.metadata, description: input.name } }
+      : {
+          ...base,
+          mode: "payment",
+          payment_method_types: ["card"],
+          payment_intent_data: { setup_future_usage: "off_session", metadata: input.metadata, description: input.name },
+          line_items: [{ quantity: 1, price_data: { currency: input.currency.toLowerCase(), unit_amount: input.amountMinor, product_data: { name: input.name } } }],
+        };
+  return call<StripeCheckoutSession>("/checkout/sessions", { method: "POST", idempotencyKey: input.idempotencyKey, body });
+}
+
+export function getSetupIntent(id: string) {
+  return call<{ id: string; status: string; payment_method: string | null }>(`/setup_intents/${encodeURIComponent(id)}`);
+}
+
+export function getPaymentIntent(id: string) {
+  return call<{ id: string; status: string; payment_method: string | null }>(`/payment_intents/${encodeURIComponent(id)}`);
+}
+
+/** Charges a saved card without the customer present (the end of a trial). Throws with Stripe's message when declined. */
+export function chargeSavedCard(input: { customer: string; paymentMethod: string; amountMinor: number; currency: string; description: string; metadata: Record<string, string>; idempotencyKey: string }) {
+  return call<{ id: string; status: string }>("/payment_intents", {
+    method: "POST",
+    idempotencyKey: input.idempotencyKey,
+    body: {
+      amount: input.amountMinor,
+      currency: input.currency.toLowerCase(),
+      customer: input.customer,
+      payment_method: input.paymentMethod,
+      off_session: true,
+      confirm: true,
+      description: input.description,
+      metadata: input.metadata,
+    },
+  });
 }
 
 /**

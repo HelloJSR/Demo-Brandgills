@@ -1,9 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons/Icon";
 import { PayButton } from "@/components/wallet/PayButton";
-import { startPlanTrial, subscribeMembership, type ActionState } from "@/lib/actions/wallet";
+import { startPlanTrial, subscribeMembership, toggleTrialAutoBilling, type ActionState, type TrialActionState } from "@/lib/actions/wallet";
+import { parsePlanTrial, trialEnd, trialLabel, trialNeedsCheckout, trialTerms, type PlanTrial } from "@/lib/plan-trial";
+import { nowMs } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { PLAN_PERIODS, type PlanPeriod } from "@/lib/plan-period";
 import { planOptions, planRef, savingVsShortest, type PlanOption } from "@/lib/plan-billing";
@@ -37,7 +40,7 @@ interface Offer extends MembershipPlan {
   /** What checkout is told: "<id>" or "<id>:monthly|quarterly|yearly". */
   ref: string;
   option: PlanOption;
-  /** The plan's first (shortest) option: the one a free trial is for. */
+  /** The plan's first (shortest) option: the one a trial converts to. */
   first: boolean;
   /** % saved against the plan's shortest option over the same time, or null. */
   saving: number | null;
@@ -84,15 +87,22 @@ function PlanCard({
   payments?: { enabled: boolean; test: boolean };
   highlights: string[];
   saving?: number | null;
-  /** Free trial days this member can start on this plan (0 = none). */
-  trial: number;
+  /** The trial this member can start on this plan (null = none). */
+  trial: PlanTrial | null;
   /** Lines that differ between the plans in view (highlighted). */
   diff: Set<string>;
   /** The included credits differ between the plans in view. */
   creditsDiffer: boolean;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.ref, undefined), undefined);
-  const [trialState, trialAction, trialPending] = useActionState<ActionState, FormData>(startPlanTrial.bind(null, plan.id), undefined);
+  const [trialState, trialAction, trialPending] = useActionState<TrialActionState, FormData>(startPlanTrial.bind(null, plan.id), undefined);
+  const pathname = usePathname();
+  // A paid trial, or one that saves a card, continues on Stripe.
+  useEffect(() => {
+    if (trialState?.url) window.location.assign(trialState.url);
+  }, [trialState?.url]);
+  const money = (inr: number) => fmtCurrencyLocalized(inr, country);
+  const tLabel = trial ? trialLabel(trial, money, nowMs()) : "";
 
   // What the plan includes: the admin's own lines first, then the quantity
   // caps and access perks worked out from the plan's access rules.
@@ -104,8 +114,7 @@ function PlanCard({
   const period = o.group;
   const paid = o.priceInr > 0;
   const onOffer = o.listInr > o.priceInr;
-  const money = (inr: number) => fmtCurrencyLocalized(inr, country);
-  const payClass = trial > 0 ? "btn btn-secondary btn-block" : "btn btn-gold btn-block";
+  const payClass = trial ? "btn btn-secondary btn-block" : "btn btn-gold btn-block";
 
   return (
     <div className={`mp-card${isCurrent ? " current" : ""}${hasList ? "" : " bare"}`}>
@@ -133,9 +142,7 @@ function PlanCard({
           <Icon name="ai" size={14} /> {plan.credits_included.toLocaleString("en-IN")} credits included
         </div>
       )}
-      {trial > 0 && (
-        <span className="badge badge-success mp-trial-tag">{trial}-day free trial</span>
-      )}
+      {trial && <span className="badge badge-success mp-trial-tag">{tLabel}</span>}
 
       {hasList && (
         <ul className="mp-list">
@@ -165,25 +172,26 @@ function PlanCard({
         {state?.success && <div className="mp-ok">{state.success}</div>}
         {trialState?.error && <div className="auth-error mb-8">{trialState.error}</div>}
         {trialState?.success && <div className="mp-ok">{trialState.success}</div>}
-        {trial > 0 && !trialState?.success && (
+        {trial && !trialState?.success && (
           <form action={trialAction}>
-            <button type="submit" className="btn btn-gold btn-block" disabled={trialPending}>
-              {trialPending ? "Starting…" : `Start ${trial}-day free trial`}
+            <input type="hidden" name="return" value={pathname} />
+            <button type="submit" className="btn btn-gold btn-block" disabled={trialPending || !!trialState?.url}>
+              {trialPending || trialState?.url ? (trialNeedsCheckout(trial) ? "Opening secure checkout…" : "Starting…") : trial.type === "paid" ? `Start trial · ${money(trial.priceInr)}` : trial.card ? "Start free trial · add card" : `Start ${tLabel}`}
             </button>
           </form>
         )}
-        <div className={trial > 0 ? "mp-or-buy" : undefined}>
+        <div className={trial ? "mp-or-buy" : undefined}>
           {payments?.enabled && paid ? (
-            <PayButton purpose="membership" reference={plan.ref} label={trial > 0 ? "Buy now" : actionLabel} className={payClass} />
+            <PayButton purpose="membership" reference={plan.ref} label={trial ? "Buy now" : actionLabel} className={payClass} />
           ) : (
             <form action={formAction}>
               <button type="submit" className={payClass} disabled={pending}>
-                {pending ? "Activating…" : trial > 0 ? "Buy now" : actionLabel}
+                {pending ? "Activating…" : trial ? "Buy now" : actionLabel}
               </button>
             </form>
           )}
         </div>
-        {trial > 0 && <p className="mp-trial-note">Free for {trial} days, no payment now. After that, buy the plan to keep it.</p>}
+        {trial && <p className="mp-trial-note">{trialTerms(trial, `${money(o.priceInr)} / ${o.per}`)}</p>}
       </div>
     </div>
   );
@@ -199,6 +207,7 @@ export function MembershipPlans({
   highlights = {},
   trialOk = false,
   onTrial = false,
+  trialBilling = null,
 }: {
   payments?: { enabled: boolean; test: boolean };
   /** Plain-language perks per plan id (from the plan's access rules). */
@@ -213,6 +222,8 @@ export function MembershipPlans({
   trialOk?: boolean;
   /** The current plan is a free trial. */
   onTrial?: boolean;
+  /** The running trial's saved card and auto-billing (null = no card on file). */
+  trialBilling?: { plan: string; endsAt: string; autoConvert: boolean; card: boolean } | null;
 }) {
   const active = !!currentPlan && daysLeft !== null;
   // Every way to buy each plan: each billing period the admin ticked, at its own price.
@@ -237,6 +248,12 @@ export function MembershipPlans({
   const creditsDiffer = shown.length > 1 && new Set(shown.map((o) => o.credits_included)).size > 1;
 
   const current = active ? offers.find((o) => o.name === currentPlan && o.first) : undefined;
+  /** The trial this member can start from this card: the plan's first option only, while it can still start. */
+  const trialFor = (o: Offer): PlanTrial | null => {
+    if (!trialOk || !o.first || !(Number(o.price_inr) > 0)) return null;
+    const t = parsePlanTrial(o as { access?: unknown; trial_days?: number | null });
+    return t.enabled && trialEnd(t, nowMs()) ? t : null;
+  };
   /** What choosing this plan does for this member. */
   const actionFor = (plan: MembershipPlan) => {
     if (!active) return "Choose plan";
@@ -257,13 +274,14 @@ export function MembershipPlans({
         {active && (
           <span className={`badge ${daysLeft! <= 7 ? "badge-warning" : "badge-success"}`}>
             {currentPlan}
-            {onTrial ? " · free trial" : ""} · {daysLeft} day{daysLeft === 1 ? "" : "s"} left
+            {onTrial ? " · trial" : ""} · {daysLeft} day{daysLeft === 1 ? "" : "s"} left
           </span>
         )}
       </div>
       {active && daysLeft! <= 7 && (
-        <p className="text-sm mb-12">{onTrial ? "Your free trial ends soon. Buy the plan to keep your benefits." : "Your membership expires soon — renew to keep your benefits."}</p>
+        <p className="text-sm mb-12">{onTrial ? "Your trial ends soon. Buy the plan to keep your benefits." : "Your membership expires soon — renew to keep your benefits."}</p>
       )}
+      {trialBilling?.card && <TrialAutoBilling billing={trialBilling} />}
       {tabs && (
         <div className="fx-tabs mp-billing" role="tablist" aria-label="Billing period">
           {periods.map((p) => {
@@ -299,7 +317,7 @@ export function MembershipPlans({
             payments={payments}
             highlights={highlights[p.id] ?? []}
             saving={savings[p.key]}
-            trial={trialOk && p.first && Number(p.price_inr) > 0 ? (p.trial_days ?? 0) : 0}
+            trial={trialFor(p)}
             diff={diff}
             creditsDiffer={creditsDiffer}
           />
@@ -313,5 +331,33 @@ export function MembershipPlans({
           : "Demo activation — no payment gateway is connected yet, so plans activate immediately."}
       </p>
     </section>
+  );
+}
+
+/** A running trial with a saved card: when it ends and whether the plan is charged then. */
+function TrialAutoBilling({ billing }: { billing: { plan: string; endsAt: string; autoConvert: boolean } }) {
+  const [on, setOn] = useState(billing.autoConvert);
+  const [state, setState] = useState<ActionState>(undefined);
+  const [busy, setBusy] = useState(false);
+  const ends = new Date(billing.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  async function flip() {
+    setBusy(true);
+    const res = await toggleTrialAutoBilling(!on).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
+    setBusy(false);
+    setState(res);
+    if (res && !res.error) setOn(!on);
+  }
+  return (
+    <div className="mp-autobill">
+      <Icon name={on ? "refresh" : "clock"} size={16} />
+      <div>
+        <b>{on ? `Auto-billing is on` : `Auto-billing is off`}</b>
+        <span>{on ? `Your ${billing.plan} trial ends on ${ends}; the plan is then charged to your saved card and continues.` : `Your ${billing.plan} trial ends on ${ends} and access stops then, unless you buy the plan.`}</span>
+        {state?.error && <span className="mp-autobill-err">{state.error}</span>}
+      </div>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={flip} disabled={busy}>
+        {busy ? "Saving…" : on ? "Turn off" : "Turn on"}
+      </button>
+    </div>
   );
 }

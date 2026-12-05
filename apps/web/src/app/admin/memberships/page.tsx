@@ -17,6 +17,7 @@ import { audienceLabel } from "@/lib/plan-audience";
 import { validityLabel } from "@/lib/plan-period";
 import { BILLING_PERIODS, parsePlanBilling, planOptions } from "@/lib/plan-billing";
 import { isTrialPlanName } from "@/lib/trial";
+import { parsePlanTrial, trialLabel } from "@/lib/plan-trial";
 import { getAdminMoney } from "@/lib/admin/money";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { deleteMembershipPlan, setPlanState } from "./actions";
@@ -125,8 +126,11 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                   <b>{Object.keys(parsePlanAccess(p.access)).length || "None"}</b>
                 </div>
                 <div>
-                  <span>Free trial</span>
-                  <b>{(p.trial_days ?? 0) > 0 ? `${p.trial_days} days` : "None"}</b>
+                  <span>Trial</span>
+                  <b>{(() => {
+                    const t = parsePlanTrial(p as { access?: unknown; trial_days?: number | null });
+                    return t.enabled ? `${trialLabel(t, (n) => fmtAdmin(n), nowMs())}${t.autoConvert ? " · auto-converts" : t.card ? " · card" : ""}` : "None";
+                  })()}</b>
                 </div>
                 {planOptions(p).map((o) => (
                   <div key={o.period ?? "own"}>

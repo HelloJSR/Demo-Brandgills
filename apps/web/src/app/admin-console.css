@@ -6852,6 +6852,33 @@
   }
 }
 
+/* Admin → Membership Plans → Trial (plan form) and Trial access tab. */
+.ptf { display: grid; gap: 14px; }
+.ptf-lbl { display: block; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+.ptf-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); max-width: 360px; }
+.ptf-seg button { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--color-text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ptf-seg button.active { background: var(--brand-btn-bg); color: var(--brand-btn-fg, #fff); box-shadow: var(--brand-btn-shadow, none); }
+.ptf-rules { display: grid; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--color-surface-alt); font-size: 12.5px; color: var(--color-text-secondary); }
+.ptf-rules div { display: flex; align-items: flex-start; gap: 8px; }
+.ptf-rules svg { flex: none; margin-top: 2px; color: var(--color-success); }
+.ptf-rules b { color: var(--color-text); }
+.ptf-rules a { color: var(--color-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.pta { display: grid; gap: 16px; }
+.pta-sec { display: grid; gap: 12px; padding: 18px 20px; }
+.pta-sec h3 { margin: 0; font-size: 15px; color: var(--color-text); }
+.pta-hint { margin: -6px 0 0; font-size: 12.5px; color: var(--color-muted); }
+.pta-portal { margin: 6px 0 0; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+.pta-mod { display: grid; gap: 8px; }
+.pta-mod > b { font-size: 13px; color: var(--color-text); }
+
+/* Membership → running trial with a saved card: auto-billing switch. */
+.mp-autobill { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-alt); flex-wrap: wrap; }
+.mp-autobill > svg { flex: none; color: var(--color-gold); }
+.mp-autobill > div { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.mp-autobill b { font-size: 13.5px; color: var(--color-text); }
+.mp-autobill span { font-size: 12.5px; color: var(--color-text-secondary); }
+.mp-autobill .mp-autobill-err { color: var(--color-danger); }
+
 /* Admin → Membership Plans → plan form → Billing options and Discount (BillingFields.tsx). */
 .pbf { display: grid; gap: 18px; }
 .pbf .field { margin: 0; }

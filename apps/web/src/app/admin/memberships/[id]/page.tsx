@@ -47,6 +47,9 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
         <Link href={`/admin/memberships/${plan.id}/access`} className="aud-tab" role="tab" aria-selected="false">
           <Icon name="lock" size={14} /> Access &amp; credits
         </Link>
+        <Link href={`/admin/memberships/${plan.id}/trial`} className="aud-tab" role="tab" aria-selected="false">
+          <Icon name="clock" size={14} /> Trial access
+        </Link>
       </div>
       <ActionForm action={saveMembershipPlan.bind(null, plan.id)} submitLabel="Save changes" redirectTo="/admin/memberships" cancelHref="/admin/memberships">
         <PlanFields plan={plan} />

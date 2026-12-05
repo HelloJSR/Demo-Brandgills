@@ -5,6 +5,8 @@ import { AiTextarea } from "@/components/ai/AiTextarea";
 import { audienceKinds, PLAN_AUDIENCE_KINDS, type PlanAudienceKind } from "@/lib/plan-audience";
 import { BillingFields, type BillingInitial } from "./BillingFields";
 import { parsePlanBilling, planOptions } from "@/lib/plan-billing";
+import { TrialFields } from "./TrialFields";
+import { parsePlanTrial } from "@/lib/plan-trial";
 
 const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
   creator: { label: "Creator", text: "Influencers and content creators" },
@@ -37,6 +39,7 @@ function creditsPerMonth(plan?: MembershipPlan): number {
 }
 
 export function PlanFields({ plan }: { plan?: MembershipPlan }) {
+  const trial = parsePlanTrial(plan as { access?: unknown; trial_days?: number | null } | undefined);
   return (
     <>
       <FormSection title="Plan" hint="Name, how members can pay and at what price, any discount, and who can buy it.">
@@ -45,11 +48,6 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           <input id="name" name="name" defaultValue={plan?.name} placeholder="e.g. Creator Pro" required />
         </div>
         <BillingFields initial={billingInitial(plan)} currency={ADMIN_CURRENCY_CODE} />
-        <div className="field" style={{ maxWidth: 320 }}>
-          <label htmlFor="trial_days">Free trial (days)</label>
-          <input id="trial_days" name="trial_days" type="number" min="0" max="365" step="1" defaultValue={plan?.trial_days ?? 0} />
-          <span className="hint">0 = no trial. Once per account, then they buy it to keep it.</span>
-        </div>
         <div className="field">
           <label>Available to</label>
           <div className="adm-check-grid" role="group" aria-label="Available to">
@@ -65,6 +63,10 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           </div>
           <span className="hint">Tick one or more. All three ticked = everyone.</span>
         </div>
+      </FormSection>
+
+      <FormSection title="Trial" hint="Let members try the plan first: free or paid, for some days or until a date, with or without a card.">
+        <TrialFields trial={trial} priceAdmin={toAdmin(trial.priceInr)} currency={ADMIN_CURRENCY_CODE} planId={plan?.id} />
       </FormSection>
 
       <FormSection title="What's included" hint="Credits are added when the plan is activated; the AI limit resets monthly.">

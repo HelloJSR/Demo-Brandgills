@@ -10,12 +10,14 @@ import { getCreditPackages, getPlatformSettings, withdrawalFeeFor } from "@/lib/
 import { planFits } from "@/lib/plan-audience";
 import { fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { stripeConfigured } from "@/lib/stripe";
-import { activateMembership, planTrialEligibility, upgradeCreditFor } from "@/lib/membership";
+import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { checkCoupon } from "@/lib/coupons";
 import { countryPrice, membershipPrice } from "@/lib/country-pricing";
 import { parsePlanRef } from "@/lib/plan-billing";
 import { gateActionFeature } from "@/lib/features";
 import { setupPending } from "@/lib/setup-pending";
+import { headers } from "next/headers";
+import { setTrialAutoBilling, startTrial } from "@/lib/plan-trial-billing";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -258,50 +260,36 @@ export async function subscribeMembership(planId: string, couponCode: string | u
 }
 
 // -----------------------------------------------------------------------
-// Free trial of a membership plan (Admin → Membership Plans → "Free trial").
-// Once per account, and only while no paid plan is running. The plan is
-// active for its trial days with no charge and no included credits; after
-// that the member buys it to keep it (a purchase during the trial starts
-// when the trial ends). Needs migration 0095.
+// Trial of a membership plan (Admin → Membership Plans → Trial). Once per
+// account, and only while no paid plan is running. A free trial without a card
+// starts at once; a paid trial, or one that saves a card for auto-billing, goes
+// through Stripe first (lib/plan-trial-billing.ts). Needs migration 0095 (0100
+// for card trials).
 // -----------------------------------------------------------------------
-export async function startPlanTrial(planId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+export type TrialActionState = { error?: string; success?: string; url?: string } | undefined;
+
+export async function startPlanTrial(planId: string, _prev: TrialActionState, formData: FormData): Promise<TrialActionState> {
   const profile = await getCurrentProfile();
-  const admin = createAdminClient();
-  const { data: plan, error } = await admin.from("membership_plans").select("id, name, audience, price_inr, active, trial_days").eq("id", planId).maybeSingle();
-  if (error) return { error: /trial_days/.test(error.message) ? "Free trials aren't switched on yet." : error.message };
-  if (!plan || !plan.active) return { error: "This plan isn't available." };
-  const days = Number(plan.trial_days) || 0;
-  if (days <= 0) return { error: "This plan has no free trial." };
-  if (!planFits(plan, profile)) return { error: "This plan isn't available for your account type." };
-  const price = await countryPrice("membership", plan.id, Number(plan.price_inr), profile.country);
-  if (price.hidden) return { error: "This plan isn't available in your country." };
-
-  const eligible = await planTrialEligibility(profile);
-  if (!eligible.ok) return { error: eligible.why };
-
-  const now = Date.now();
-  const expiresAt = new Date(now + days * 86_400_000);
-  const { error: profileError } = await admin.from("profiles").update({ membership_plan: plan.name, membership_expires_at: expiresAt.toISOString() }).eq("id", profile.id);
-  if (profileError) return { error: profileError.message };
-  const { error: subError } = await admin.from("membership_subscriptions").insert({
-    profile_id: profile.id,
-    plan_id: plan.id,
-    plan_name: plan.name,
-    price_inr: 0,
-    starts_at: new Date(now).toISOString(),
-    expires_at: expiresAt.toISOString(),
-    source: "self",
-    is_trial: true,
-  });
-  if (subError) {
-    // Without the record the trial could be started again, so take it back.
-    await admin.from("profiles").update({ membership_plan: profile.membership_plan, membership_expires_at: profile.membership_expires_at }).eq("id", profile.id);
-    return { error: /is_trial/.test(subError.message) ? "Free trials aren't switched on yet." : subError.message };
-  }
-
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(host ?? "") ? "http" : "https");
+  const origin = host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const back = String(formData.get("return") ?? "");
+  const path = /^\/[A-Za-z0-9/_-]*$/.test(back) ? back : `/${profile.account_type === "creator" ? "creator" : "brand"}/membership`;
+  const res = await startTrial(profile, planId, { success: `${origin}${path}?stripe_session={CHECKOUT_SESSION_ID}`, cancel: `${origin}${path}?stripe_cancelled=1` });
+  if ("url" in res) return { url: res.url };
+  if ("error" in res) return { error: res.error };
   revalidatePath(`/${profile.account_type}/membership`);
   revalidatePath(`/${profile.account_type}/wallet`);
   revalidatePath("/brand", "layout");
   revalidatePath("/creator", "layout");
-  return { success: `Your ${days}-day free trial of ${plan.name} has started. It ends on ${expiresAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.` };
+  return { success: res.success };
+}
+
+/** The member turns auto-billing of their running trial off (or back on). */
+export async function toggleTrialAutoBilling(on: boolean): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const res = await setTrialAutoBilling(profile.id, on);
+  revalidatePath(`/${profile.account_type}/membership`);
+  return "error" in res ? { error: res.error } : { success: res.success };
 }
