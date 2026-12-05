@@ -14,6 +14,8 @@ import { Icon } from "@/components/icons/Icon";
 import { fmtDate } from "@/lib/format";
 import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgills/shared";
 import { getAdminMoney } from "@/lib/admin/money";
+import { BulkUsersBar } from "@/components/admin/BulkUsersBar";
+import { isTrialPlanName } from "@/lib/trial";
 
 // One list, four views: every user, or just Creators, Brands & Agencies, or the
 // Sales team (admin → All Users and its sub-pages). Besides search and status
@@ -197,7 +199,12 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     total = count ?? 0;
   }
 
-  const [emails, photos] = await Promise.all([getEmailsMap(rows.map((r) => r.id)), getPhotosMap(rows.map((r) => r.id))]);
+  const [emails, photos, { data: planRows }] = await Promise.all([
+    getEmailsMap(rows.map((r) => r.id)),
+    getPhotosMap(rows.map((r) => r.id)),
+    supabase.from("membership_plans").select("id, name").eq("active", true).order("sort_order"),
+  ]);
+  const plans = ((planRows ?? []) as { id: string; name: string }[]).filter((p) => !isTrialPlanName(p.name));
   const countryName = (code: string | null) => COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? "—";
   const showCreatorCols = scope === "creators";
   const showBrandCols = scope === "brands";
@@ -230,6 +237,24 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
   ];
 
   const columns = [
+    {
+      // Tick boxes for bulk actions (BulkUsersBar). Administrators can't be changed in bulk.
+      label: "",
+      width: "36px",
+      render: (r: UserRow) =>
+        r.account_type === "admin" ? null : (
+          <input
+            type="checkbox"
+            className="bub-box"
+            data-bulk=""
+            data-type={accountLabel(r)}
+            data-status={ACCOUNT_STATUS_LABEL[r.status]}
+            data-plan={r.membership_plan || "No plan"}
+            value={r.id}
+            aria-label={`Select ${displayName(r)}`}
+          />
+        ),
+    },
     {
       label: "User",
       render: (r: UserRow) => (
@@ -350,6 +375,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
             />
           }
         />
+        <BulkUsersBar plans={plans} />
         <DataTable<UserRow> rows={rows} emptyTitle="No users match" emptyDesc="Try a different search or clear the filters." columns={columns} />
         <Pagination basePath={basePath} values={params} page={page} pageSize={PAGE_SIZE} total={total} />
       </div>

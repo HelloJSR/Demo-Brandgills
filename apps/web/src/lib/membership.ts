@@ -7,7 +7,7 @@ import { recordRedemption, type RedeemedCoupon } from "@/lib/coupons";
 import type { Profile } from "@brandgills/shared";
 import { planFits } from "@/lib/plan-audience";
 import { membershipPrice } from "@/lib/country-pricing";
-import { hasYearlyPrice, parsePlanRef, YEAR_DAYS, yearlyCredits } from "@/lib/plan-billing";
+import { parsePlanRef, periodSuffix } from "@/lib/plan-billing";
 import { isTrialPlanName } from "@/lib/trial";
 
 export type MembershipResult = { error: string } | { success: string };
@@ -72,23 +72,26 @@ export async function upgradeCreditFor(profile: Pick<Profile, "id" | "membership
 }
 
 /**
- * Activates a plan. `planRefOrId` is the plan id, or "<id>:yearly" for the plan
- * bought at its yearly price (365 days, a year of its included credits).
+ * Activates a plan. `planRefOrId` is the plan id, or "<id>:monthly / :quarterly / :yearly"
+ * for one billing period (its days, price and credits: lib/plan-billing.ts).
  */
 export async function activateMembership(profile: Profile, planRefOrId: string, paidInr?: number, paymentId?: string, coupon?: RedeemedCoupon): Promise<MembershipResult> {
   const admin = createAdminClient();
-  const { planId, yearly } = parsePlanRef(planRefOrId);
+  const { planId, period } = parsePlanRef(planRefOrId);
 
   // "*": price_yearly_inr only exists once migration 0096 has been run.
   const { data: plan } = await admin.from("membership_plans").select("*").eq("id", planId).maybeSingle();
   if (!plan || !plan.active) return { error: "This plan isn't available." };
   const audienceOk = planFits(plan, profile);
   if (!audienceOk) return { error: "This plan isn't available for your account type." };
-  if (yearly && !hasYearlyPrice(plan)) return { error: "This plan has no yearly price." };
-  const days = yearly ? YEAR_DAYS : Number(plan.duration_days);
-  const creditsIncluded = yearly ? yearlyCredits(plan) : Number(plan.credits_included);
+  const priced = await membershipPrice(plan, profile.country, period);
+  const option = priced.option;
+  if (!option) return { error: "This plan isn't sold for that billing period any more." };
+  const days = option.days;
+  const creditsIncluded = option.credits;
+  const suffix = periodSuffix(option.period);
 
-  const listPrice = (await membershipPrice(plan, profile.country, yearly)).priceInr;
+  const listPrice = priced.priceInr;
   const upgrade = await upgradeCreditFor(profile, plan.name, listPrice);
   const dueInr = Math.max(0, listPrice - (upgrade?.creditInr ?? 0));
   const price = paidInr ?? dueInr;
@@ -121,7 +124,7 @@ export async function activateMembership(profile: Profile, planRefOrId: string, 
     await admin.from("credit_transactions").insert({
       profile_id: profile.id,
       type: "membership_credits",
-      description: `${plan.name} membership${yearly ? " (yearly)" : ""} — included credits`,
+      description: `${plan.name} membership${suffix} — included credits`,
       amount: creditsIncluded,
       direction: "credit",
     });
@@ -145,7 +148,7 @@ export async function activateMembership(profile: Profile, planRefOrId: string, 
         customerId: profile.id,
         source: "platform",
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${yearly ? " · yearly" : ""}${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
+        itemLabel: `${plan.name} membership${option.period ? ` · ${option.period}` : ""}${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
         saleAmount: price,
         paymentVerified: !!paymentId,
         note: paymentId ? `Paid online (${paymentId})` : null,

@@ -10,7 +10,7 @@ import { fmtAdmin } from "@/lib/format";
 import type { MembershipPlan } from "@brandgills/shared";
 import { PlanFields } from "../fields";
 import { audienceLabel } from "@/lib/plan-audience";
-import { perLabel } from "@/lib/plan-period";
+import { priceSummary } from "@/lib/plan-billing";
 import { deleteMembershipPlanFromEdit, saveMembershipPlan } from "../actions";
 import { nowMs } from "@/lib/format";
 
@@ -35,7 +35,7 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
         <>
           <StatusBadge tone={plan.active ? "success" : "neutral"}>{plan.active ? "Active" : "Inactive"}</StatusBadge>
           <span>
-            {audienceLabel(plan.audience)} · {fmtAdmin(Number(plan.price_inr))} / {perLabel(plan.duration_days)}
+            {audienceLabel(plan.audience)} · {priceSummary(plan, fmtAdmin)}
           </span>
         </>
       }

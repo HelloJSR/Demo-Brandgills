@@ -11,7 +11,7 @@ import { parsePlanLimits } from "@/lib/plan-limits";
 import { fmtAdmin } from "@/lib/format";
 import { featureModules, PLAN_LIMITS, type FeatureConfig, type FeaturePortal, type MembershipPlan } from "@brandgills/shared";
 import { audienceKinds, audienceLabel } from "@/lib/plan-audience";
-import { perLabel } from "@/lib/plan-period";
+import { priceSummary } from "@/lib/plan-billing";
 import { savePlanAccess } from "../../actions";
 
 // Admin → Membership Plans → one plan → Access & credits: which screens and
@@ -57,7 +57,7 @@ export default async function PlanAccessPage({ params, searchParams }: { params:
         <div>
           <h2>{plan.name}</h2>
           <p>
-            {audienceLabel(plan.audience)} · {fmtAdmin(Number(plan.price_inr))} / {perLabel(plan.duration_days)}
+            {audienceLabel(plan.audience)} · {priceSummary(plan, fmtAdmin)}
           </p>
         </div>
         <StatusBadge tone={plan.active ? "success" : "neutral"}>{plan.active ? "Active" : "Inactive"}</StatusBadge>

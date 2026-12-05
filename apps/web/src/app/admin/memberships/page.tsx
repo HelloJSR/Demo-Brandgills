@@ -14,7 +14,8 @@ import { fmtDate, nowMs } from "@/lib/format";
 import { parsePlanAccess } from "@/lib/plan-access";
 import type { MembershipPlan } from "@brandgills/shared";
 import { audienceLabel } from "@/lib/plan-audience";
-import { perLabel } from "@/lib/plan-period";
+import { validityLabel } from "@/lib/plan-period";
+import { BILLING_PERIODS, parsePlanBilling, planOptions } from "@/lib/plan-billing";
 import { isTrialPlanName } from "@/lib/trial";
 import { getAdminMoney } from "@/lib/admin/money";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -97,9 +98,15 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                 </div>
                 <StatusBadge tone={p.active ? "success" : p.draft ? "warning" : "neutral"}>{p.active ? "Live" : p.draft ? "Draft" : "Hidden"}</StatusBadge>
               </div>
-              <div className="adm-price">
-                {fmtAdmin(Number(p.price_inr))} <small>/ {perLabel(p.duration_days)}</small>
-              </div>
+              {(() => {
+                const first = planOptions(p)[0];
+                return (
+                  <div className="adm-price">
+                    {first.listInr > first.priceInr && <s className="adm-price-was">{fmtAdmin(first.listInr)}</s>}
+                    {fmtAdmin(first.priceInr)} <small>/ {first.per}</small>
+                  </div>
+                );
+              })()}
               <div className="adm-summary-rows">
                 <div>
                   <span>Credits included</span>
@@ -121,9 +128,21 @@ export default async function AdminMembershipsPage({ searchParams }: { searchPar
                   <span>Free trial</span>
                   <b>{(p.trial_days ?? 0) > 0 ? `${p.trial_days} days` : "None"}</b>
                 </div>
+                {planOptions(p).map((o) => (
+                  <div key={o.period ?? "own"}>
+                    <span>{o.period ? BILLING_PERIODS.find((b) => b.key === o.period)!.label : validityLabel(o.days)}</span>
+                    <b>
+                      {o.listInr > o.priceInr && <s className="adm-price-was">{fmtAdmin(o.listInr)}</s>}
+                      {fmtAdmin(o.priceInr)}
+                    </b>
+                  </div>
+                ))}
                 <div>
-                  <span>Yearly price</span>
-                  <b>{p.price_yearly_inr && Number(p.price_yearly_inr) > 0 ? fmtAdmin(Number(p.price_yearly_inr)) : "None"}</b>
+                  <span>Discount</span>
+                  <b>{(() => {
+                    const d = parsePlanBilling(p)?.discount;
+                    return d ? (d.type === "pct" ? `${d.value}% off` : `${fmtAdmin(d.value)} off`) : "None";
+                  })()}</b>
                 </div>
               </div>
               <div className="adm-plan-foot">

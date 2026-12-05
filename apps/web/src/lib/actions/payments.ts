@@ -7,7 +7,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages } from "@/lib/platform-settings";
 import { MIN_CHARGE_INR, chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { countryPrice, membershipPrice } from "@/lib/country-pricing";
-import { hasYearlyPrice, parsePlanRef, planRef, YEAR_DAYS, yearlyCredits } from "@/lib/plan-billing";
+import { BILLING_PERIODS, parsePlanRef, periodSuffix, planRef } from "@/lib/plan-billing";
 import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { applyReferralDiscount, referralDiscountFor } from "@/lib/referral";
 import { checkCoupon, listCheckoutOffers, normalizeCouponCode, type CheckoutOffer, type RedeemedCoupon } from "@/lib/coupons";
@@ -99,24 +99,30 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     };
   }
   if (purpose === "membership") {
-    // "<planId>" or "<planId>:yearly" (bought at the plan's yearly price, lib/plan-billing.ts).
-    const { planId, yearly } = parsePlanRef(reference);
+    // "<planId>" or "<planId>:monthly|quarterly|yearly" (lib/plan-billing.ts).
+    const { planId, period } = parsePlanRef(reference);
     // "*": price_yearly_inr only exists once migration 0096 has been run.
     const { data: plan } = await admin.from("membership_plans").select("*").eq("id", planId).maybeSingle();
     if (!plan || !plan.active) return { error: "This plan isn't available." };
     const audienceOk = planFits(plan, profile);
     if (!audienceOk) return { error: "This plan isn't available for your account type." };
-    if (yearly && !hasYearlyPrice(plan)) return { error: "This plan has no yearly price." };
-    const days = yearly ? YEAR_DAYS : Number(plan.duration_days);
-    const creditsIncluded = yearly ? yearlyCredits(plan) : Number(plan.credits_included);
-    const price = await membershipPrice(plan, profile.country, yearly);
+    const price = await membershipPrice(plan, profile.country, period);
+    const option = price.option;
+    if (!option) return { error: "This plan isn't sold for that billing period any more. Pick another option." };
+    const days = option.days;
+    const creditsIncluded = option.credits;
     // Someone already on a plan can still renew it after it is hidden in their country.
     if (price.hidden && profile.membership_plan !== plan.name) return { error: "This plan isn't available in your country." };
     const lines = [
       { label: "Plan", value: plan.name },
-      { label: "Billing", value: yearly ? "Yearly" : "Monthly" },
+      { label: "Billing", value: option.period ? BILLING_PERIODS.find((b) => b.key === option.period)!.label : `${days} days` },
       { label: "Valid for", value: `${days} days` },
     ];
+    // The plan's own offer (Admin → plan → Discount): the full price and what comes off it.
+    if (price.listInr > price.priceInr) {
+      lines.push({ label: "Regular price", value: fmtCurrencyLocalized(price.listInr, profile.country) });
+      lines.push({ label: `Offer${option.discountPct ? ` (${option.discountPct}% off)` : ""}`, value: `−${fmtCurrencyLocalized(price.listInr - price.priceInr, profile.country)}` });
+    }
     if (creditsIncluded > 0) lines.push({ label: "Credits included", value: creditsIncluded.toLocaleString("en-IN") });
     let amountInr = price.priceInr;
     // A membership coupon (Admin → Membership Coupons). It replaces the referral discount: the member gets one or the other.
@@ -148,11 +154,11 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
       amountInr,
       notice: upgrade ? `Your new plan starts today and runs for ${days} days. The unused part of ${upgrade.fromPlan} has been taken off the price.` : undefined,
       upgraded: !!upgrade,
-      description: `${plan.name} membership${yearly ? " (yearly)" : ""}`,
-      item: `${plan.name} membership${yearly ? " (yearly)" : ""}`,
+      description: `${plan.name} membership${periodSuffix(option.period)}`,
+      item: `${plan.name} membership${periodSuffix(option.period)}`,
       kind: "Membership",
       lines,
-      freePlanId: amountInr <= 0 ? planRef(plan.id, yearly) : undefined,
+      freePlanId: amountInr <= 0 ? planRef(plan.id, period) : undefined,
       coupon,
       typedLocal: amountInr === price.priceInr ? (price.local ?? undefined) : undefined,
       offerPlan: { id: plan.id, name: plan.name, priceInr: price.priceInr },

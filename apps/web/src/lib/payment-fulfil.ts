@@ -285,7 +285,7 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
     // "*": price_yearly_inr only exists once migration 0096 has been run.
     const [found, { data: plan }] = await Promise.all([findCoupon(String(row.coupon_code)), admin.from("membership_plans").select("*").eq("id", ref.planId).maybeSingle()]);
     if (found && plan) {
-      const listPrice = (await membershipPrice(plan, profile.country, ref.yearly)).priceInr;
+      const listPrice = (await membershipPrice(plan, profile.country, ref.period)).priceInr;
       // What the coupon took off is the list price less what was paid, not counting an upgrade's credit.
       const upgrade = await upgradeCreditFor(profile, String(plan.name), listPrice);
       coupon = { id: found.id, code: found.code, originalInr: listPrice, discountInr: Math.max(0, listPrice - (upgrade?.creditInr ?? 0) - inr) };

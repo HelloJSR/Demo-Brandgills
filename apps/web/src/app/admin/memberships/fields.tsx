@@ -3,7 +3,8 @@ import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import type { MembershipPlan } from "@brandgills/shared";
 import { AiTextarea } from "@/components/ai/AiTextarea";
 import { audienceKinds, PLAN_AUDIENCE_KINDS, type PlanAudienceKind } from "@/lib/plan-audience";
-import { ValidityField } from "./ValidityField";
+import { BillingFields, type BillingInitial } from "./BillingFields";
+import { parsePlanBilling, planOptions } from "@/lib/plan-billing";
 
 const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
   creator: { label: "Creator", text: "Influencers and content creators" },
@@ -11,31 +12,43 @@ const KIND_TEXT: Record<PlanAudienceKind, { label: string; text: string }> = {
   agency: { label: "Agency", text: "Agencies working for their clients" },
 };
 
+/** The plan's billing options and discount as the form shows them (admin currency). */
+function billingInitial(plan?: MembershipPlan): BillingInitial {
+  if (!plan) return { prices: { monthly: 0 }, discountType: "none", discountValue: null };
+  const billing = parsePlanBilling(plan);
+  const prices: BillingInitial["prices"] = {};
+  if (billing) {
+    for (const [k, v] of Object.entries(billing.periods)) prices[k as keyof BillingInitial["prices"]] = toAdmin(Number(v));
+    const d = billing.discount;
+    return { prices, discountType: d ? d.type : "none", discountValue: d ? (d.type === "pct" ? d.value : toAdmin(d.value)) : null };
+  }
+  // A plan saved before billing options: its own validity, plus its yearly price.
+  for (const o of planOptions(plan)) if (o.period) prices[o.period] = toAdmin(o.listInr);
+  if (Object.keys(prices).length === 0) prices.monthly = toAdmin(Number(plan.price_inr));
+  return { prices, discountType: "none", discountValue: null };
+}
+
+/** Credits per month: older plans kept them per validity period. */
+function creditsPerMonth(plan?: MembershipPlan): number {
+  if (!plan) return 0;
+  const credits = Number(plan.credits_included ?? 0);
+  if (parsePlanBilling(plan)) return credits;
+  return Math.round(credits / Math.max(1, Math.round(Number(plan.duration_days) / 30)));
+}
+
 export function PlanFields({ plan }: { plan?: MembershipPlan }) {
   return (
     <>
-      <FormSection title="Plan" hint="Name, price, how long it lasts, and who can buy it.">
+      <FormSection title="Plan" hint="Name, how members can pay and at what price, any discount, and who can buy it.">
         <div className="field">
           <label htmlFor="name">Plan name</label>
           <input id="name" name="name" defaultValue={plan?.name} placeholder="e.g. Creator Pro" required />
         </div>
-        <ValidityField days={plan?.duration_days ?? 30} />
-        <div className="adm-fields-3">
-          <div className="field">
-            <label htmlFor="price">Price ({ADMIN_CURRENCY_CODE})</label>
-            <input id="price" name="price" type="number" min="0" step="0.01" defaultValue={toAdmin(plan?.price_inr ?? 0)} required />
-            <span className="hint">For one validity period (e.g. a month).</span>
-          </div>
-          <div className="field">
-            <label htmlFor="price_yearly">Yearly price ({ADMIN_CURRENCY_CODE})</label>
-            <input id="price_yearly" name="price_yearly" type="number" min="0" step="0.01" defaultValue={plan?.price_yearly_inr ? toAdmin(plan.price_yearly_inr) : ""} placeholder="Blank = no yearly option" />
-            <span className="hint">Shown when members switch to Yearly. Lasts 365 days, with a year of the included credits.</span>
-          </div>
-          <div className="field">
-            <label htmlFor="trial_days">Free trial (days)</label>
-            <input id="trial_days" name="trial_days" type="number" min="0" max="365" step="1" defaultValue={plan?.trial_days ?? 0} />
-            <span className="hint">0 = no trial. Once per account, then they buy it to keep it.</span>
-          </div>
+        <BillingFields initial={billingInitial(plan)} currency={ADMIN_CURRENCY_CODE} />
+        <div className="field" style={{ maxWidth: 320 }}>
+          <label htmlFor="trial_days">Free trial (days)</label>
+          <input id="trial_days" name="trial_days" type="number" min="0" max="365" step="1" defaultValue={plan?.trial_days ?? 0} />
+          <span className="hint">0 = no trial. Once per account, then they buy it to keep it.</span>
         </div>
         <div className="field">
           <label>Available to</label>
@@ -57,8 +70,9 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
       <FormSection title="What's included" hint="Credits are added when the plan is activated; the AI limit resets monthly.">
         <div className="adm-fields-2">
           <div className="field">
-            <label htmlFor="credits_included">Credits included</label>
-            <input id="credits_included" name="credits_included" type="number" min="0" step="1" defaultValue={plan?.credits_included ?? 0} />
+            <label htmlFor="credits_included">Credits included (per month)</label>
+            <input id="credits_included" name="credits_included" type="number" min="0" step="1" defaultValue={creditsPerMonth(plan)} />
+            <span className="hint">Quarterly gets 3×, yearly 12×.</span>
           </div>
           <div className="field">
             <label htmlFor="ai_monthly_limit">AI generations / month</label>

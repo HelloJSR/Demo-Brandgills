@@ -12,6 +12,7 @@ import { PLAN_RULE_KEYS } from "@/lib/plan-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanAccess } from "@/lib/plan-access";
 import { audienceFromKinds } from "@/lib/plan-audience";
+import { BILLING_PERIODS, type PlanBilling, type PlanDiscount } from "@/lib/plan-billing";
 
 // Create (planId = null) or update a membership plan (§4.10/§4.18 "Create,
 // modify, activate, deactivate, and manage membership plans, pricing, and
@@ -21,12 +22,33 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   const admin = await requireRole("admin");
   const name = String(formData.get("name") ?? "").trim();
   const audience = audienceFromKinds(formData.getAll("audience_kind").map(String));
-  // Entered in the admin currency (AED); stored in INR.
-  const price = fromAdmin(Number(formData.get("price")));
-  const duration = Math.round(Number(formData.get("duration_days")));
+  // Billing options (BillingFields.tsx): Monthly / Quarterly / Yearly, each at
+  // its own price, entered in the admin currency (AED) and stored in INR.
+  const periods: PlanBilling["periods"] = {};
+  for (const p of BILLING_PERIODS) {
+    if (formData.get(`bill_${p.key}`) !== "on") continue;
+    const raw = String(formData.get(`price_${p.key}`) ?? "").trim();
+    const n = Number(raw);
+    if (raw === "" || !(n >= 0)) return { error: `Enter the ${p.label.toLowerCase()} price.` };
+    periods[p.key] = Math.round(fromAdmin(n) * 100) / 100;
+  }
+  const firstPeriod = BILLING_PERIODS.find((p) => periods[p.key] !== undefined);
+  if (!firstPeriod) return { error: "Tick at least one billing option: Monthly, Quarterly or Yearly." };
+  const discountType = String(formData.get("discount_type") ?? "none");
+  const discountRaw = Number(formData.get("discount_value"));
+  let discount: PlanDiscount | null = null;
+  if (discountType === "pct" || discountType === "amount") {
+    if (!(discountRaw > 0)) return { error: "Enter the discount, or choose No discount." };
+    if (discountType === "pct" && discountRaw >= 100) return { error: "A % discount has to be below 100%." };
+    discount = { type: discountType, value: discountType === "pct" ? Math.round(discountRaw * 100) / 100 : Math.round(fromAdmin(discountRaw) * 100) / 100 };
+    if (discountType === "amount" && Object.values(periods).some((v) => Number(v) > 0 && discount!.value >= Number(v))) return { error: "The discount amount has to be less than every ticked price." };
+  }
+  const billing: PlanBilling = { periods, discount };
+  // The first ticked option is the plan's list price and validity, so older screens still read it right.
+  const price = Number(periods[firstPeriod.key]);
+  const duration = firstPeriod.days;
   const trialDays = Math.round(Number(formData.get("trial_days") ?? 0)) || 0;
-  const yearlyRaw = String(formData.get("price_yearly") ?? "").trim();
-  const priceYearly = yearlyRaw === "" ? null : fromAdmin(Number(yearlyRaw));
+  const priceYearly = periods.yearly !== undefined && periods.yearly > 0 ? periods.yearly : null;
   const credits = Math.round(Number(formData.get("credits_included") ?? 0));
   const aiLimitRaw = String(formData.get("ai_monthly_limit") ?? "").trim();
   const features = String(formData.get("features") ?? "")
@@ -42,7 +64,6 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   if (!(price >= 0)) return { error: "Enter a valid price." };
   if (!(duration > 0)) return { error: "Validity must be at least 1 day." };
   if (!(trialDays >= 0 && trialDays <= 365)) return { error: "The free trial can be 0 to 365 days." };
-  if (priceYearly !== null && !(priceYearly > 0)) return { error: "Enter a yearly price above 0, or leave it blank for no yearly option." };
   if (!(credits >= 0)) return { error: "Included credits can't be negative." };
   const aiLimit = aiLimitRaw === "" ? null : Math.round(Number(aiLimitRaw));
   if (aiLimit !== null && !(aiLimit >= 0)) return { error: "AI limit must be 0 or more (blank = unlimited)." };
@@ -68,11 +89,18 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   // The free trial (column from migration 0095). Saved on its own so the rest of the plan saves before it is run.
   const { error: trialError } = await supabase.from("membership_plans").update({ trial_days: trialDays }).eq("id", result.data.id);
   if (trialError && trialDays > 0) return { error: "Plan saved, but the free trial needs migration 0095_plan_trial.sql. Run it in Supabase, then save again." };
-  // The yearly price (column from migration 0096), saved on its own for the same reason.
-  const { error: yearlyError } = await supabase.from("membership_plans").update({ price_yearly_inr: priceYearly }).eq("id", result.data.id);
-  if (yearlyError && priceYearly !== null) return { error: "Plan saved, but the yearly price needs migration 0096_plan_yearly_price.sql. Run it in Supabase, then save again." };
+  // The billing options and discount, next to the plan's access rules (lib/plan-billing.ts).
+  {
+    const db = createAdminClient();
+    const { data: cur } = await db.from("membership_plans").select("access").eq("id", result.data.id).maybeSingle();
+    const access = (cur?.access && typeof cur.access === "object" ? cur.access : {}) as Record<string, unknown>;
+    const { error: billError } = await db.from("membership_plans").update({ access: { ...access, billing } }).eq("id", result.data.id);
+    if (billError) return { error: /access/.test(billError.message) ? "Plan saved, but its prices need migration 0059 (plan access)." : billError.message };
+  }
+  // The yearly price column (migration 0096) mirrors the yearly option for older screens; skipped quietly without it.
+  await supabase.from("membership_plans").update({ price_yearly_inr: priceYearly }).eq("id", result.data.id);
 
-  await logAdminAction(admin.id, planId ? "membership_plan.update" : "membership_plan.create", { entityType: "membership_plan", entityId: planId ?? name, metadata: row });
+  await logAdminAction(admin.id, planId ? "membership_plan.update" : "membership_plan.create", { entityType: "membership_plan", entityId: planId ?? name, metadata: { ...row, billing } });
   revalidatePath("/admin/memberships");
   revalidatePath("/brand/wallet");
   revalidatePath("/creator/wallet");
@@ -120,6 +148,7 @@ export async function savePlanAccess(planId: string, _prev: AdminActionState, fo
   if (prev.standard) toSave.standard = prev.standard;
   if (prev.days) toSave.days = prev.days;
   if (prev.limit_per) toSave.limit_per = prev.limit_per;
+  if (prev.billing) toSave.billing = prev.billing;
   const { error } = await createAdminClient().from("membership_plans").update({ access: toSave }).eq("id", planId);
   if (error) {
     return { error: /access/.test(error.message) ? "Plan access isn't ready yet (run migration 0059)." : error.message };

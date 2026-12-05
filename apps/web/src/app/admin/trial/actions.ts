@@ -117,7 +117,7 @@ export async function copyFromPlan(portal: TrialPortal, _prev: AdminActionState,
   const db = createAdminClient();
   const { data: src } = await db.from("membership_plans").select("name, access").eq("id", planId).maybeSingle();
   if (!src) return { error: "Choose a plan to copy." };
-  const { trial: _t, standard: _s, ...copied } = (src.access ?? {}) as Record<string, unknown>;
+  const { trial: _t, standard: _s, billing: _b, ...copied } = (src.access ?? {}) as Record<string, unknown>;
   const { error } = await db.from("membership_plans").update({ access: { ...copied, trial: trial.config } }).eq("id", trial.id);
   if (error) return { error: error.message };
   await logAdminAction(admin.id, "trial.copy_plan", { entityType: "membership_plan", entityId: trial.id, metadata: { portal, from: src.name } });

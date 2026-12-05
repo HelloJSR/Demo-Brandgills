@@ -5,8 +5,8 @@ import { Icon } from "@/components/icons/Icon";
 import { PayButton } from "@/components/wallet/PayButton";
 import { startPlanTrial, subscribeMembership, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import { PLAN_PERIODS, perLabel, planPeriod, type PlanPeriod } from "@/lib/plan-period";
-import { hasYearlyPrice, planRef, YEAR_DAYS, yearlyCredits, yearlySavingPct } from "@/lib/plan-billing";
+import { PLAN_PERIODS, type PlanPeriod } from "@/lib/plan-period";
+import { planOptions, planRef, savingVsShortest, type PlanOption } from "@/lib/plan-billing";
 import type { MembershipPlan } from "@brandgills/shared";
 
 const NOT_INCLUDED = /^Not included:\s*/i;
@@ -29,32 +29,40 @@ function savingVsMonthly(plan: MembershipPlan, monthly: MembershipPlan[]): numbe
 }
 
 /**
- * One way to buy a plan: for its own validity, or (yearly) at its yearly price.
+ * One way to buy a plan: Monthly, Quarterly or Yearly (lib/plan-billing.ts).
  * `price_inr`, `duration_days` and `credits_included` are what this way costs and gives.
  */
 interface Offer extends MembershipPlan {
   key: string;
-  /** What checkout is told: the plan id, or "<id>:yearly". */
+  /** What checkout is told: "<id>" or "<id>:monthly|quarterly|yearly". */
   ref: string;
-  yearly: boolean;
+  option: PlanOption;
+  /** The plan's first (shortest) option: the one a free trial is for. */
+  first: boolean;
+  /** % saved against the plan's shortest option over the same time, or null. */
+  saving: number | null;
 }
 
 function offersOf(plan: MembershipPlan): Offer[] {
-  const own: Offer = { ...plan, key: plan.id, ref: plan.id, yearly: false };
-  // A plan that already runs a year needs no separate yearly price.
-  if (!hasYearlyPrice(plan) || planPeriod(plan.duration_days) === "yearly") return [own];
-  return [
-    own,
-    {
-      ...plan,
-      key: `${plan.id}:yearly`,
-      ref: planRef(plan.id, true),
-      yearly: true,
-      price_inr: Number(plan.price_yearly_inr),
-      duration_days: YEAR_DAYS,
-      credits_included: yearlyCredits(plan),
-    },
-  ];
+  const options = planOptions(plan);
+  return options.map((o, i) => ({
+    ...plan,
+    key: `${plan.id}:${o.period ?? "own"}`,
+    ref: planRef(plan.id, o.period),
+    option: o,
+    first: i === 0,
+    saving: savingVsShortest(options, o),
+    price_inr: o.priceInr,
+    duration_days: o.days,
+    credits_included: o.credits,
+  }));
+}
+
+/** Lines one plan has that not every plan in view has: these are what tell the plans apart. */
+function diffSet(lists: string[][]): Set<string> {
+  if (lists.length < 2) return new Set();
+  const all = new Set(lists.flat());
+  return new Set([...all].filter((line) => !lists.every((l) => l.includes(line))));
 }
 
 function PlanCard({
@@ -66,6 +74,8 @@ function PlanCard({
   highlights,
   saving,
   trial,
+  diff,
+  creditsDiffer,
 }: {
   plan: Offer;
   country: string | null;
@@ -76,6 +86,10 @@ function PlanCard({
   saving?: number | null;
   /** Free trial days this member can start on this plan (0 = none). */
   trial: number;
+  /** Lines that differ between the plans in view (highlighted). */
+  diff: Set<string>;
+  /** The included credits differ between the plans in view. */
+  creditsDiffer: boolean;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.ref, undefined), undefined);
   const [trialState, trialAction, trialPending] = useActionState<ActionState, FormData>(startPlanTrial.bind(null, plan.id), undefined);
@@ -86,8 +100,11 @@ function PlanCard({
   const perks = [...plan.features, ...highlights.filter((h) => !/^Up to /i.test(h) && !NOT_INCLUDED.test(h))];
   const excluded = highlights.find((h) => NOT_INCLUDED.test(h))?.replace(NOT_INCLUDED, "");
   const hasList = caps.length + perks.length > 0 || !!excluded;
-  const period = planPeriod(plan.duration_days);
-  const paid = Number(plan.price_inr) > 0;
+  const o = plan.option;
+  const period = o.group;
+  const paid = o.priceInr > 0;
+  const onOffer = o.listInr > o.priceInr;
+  const money = (inr: number) => fmtCurrencyLocalized(inr, country);
   const payClass = trial > 0 ? "btn btn-secondary btn-block" : "btn btn-gold btn-block";
 
   return (
@@ -96,17 +113,23 @@ function PlanCard({
         <span className="mp-name">{plan.name}</span>
         {isCurrent ? <span className="mp-badge">Current plan</span> : saving ? <span className="badge badge-success">Save {saving}%</span> : null}
       </div>
+      {onOffer && (
+        <div className="mp-offer">
+          <s aria-label={`Regular price ${money(o.listInr)}`}>{money(o.listInr)}</s>
+          {o.discountPct ? <em>{o.discountPct}% off</em> : null}
+        </div>
+      )}
       <div className="mp-price">
-        <b>{fmtCurrencyLocalized(Number(plan.price_inr), country)}</b>
-        <span>/ {perLabel(plan.duration_days)}</span>
+        <b>{money(o.priceInr)}</b>
+        <span>/ {o.per}</span>
       </div>
       {paid && (period === "quarterly" || period === "yearly") && (
         <div className="mp-permonth">
-          {fmtCurrencyLocalized((Number(plan.price_inr) / plan.duration_days) * 30, country)} a month, paid {period === "yearly" ? "once a year" : "every 3 months"}
+          {money((o.priceInr / o.days) * 30)} a month, paid {period === "yearly" ? "once a year" : "every 3 months"}
         </div>
       )}
       {plan.credits_included > 0 && (
-        <div className="mp-credits">
+        <div className={`mp-credits${creditsDiffer ? " diff" : ""}`}>
           <Icon name="ai" size={14} /> {plan.credits_included.toLocaleString("en-IN")} credits included
         </div>
       )}
@@ -117,13 +140,13 @@ function PlanCard({
       {hasList && (
         <ul className="mp-list">
           {caps.map((c) => (
-            <li key={c} className="cap">
+            <li key={c} className={`cap${diff.has(c) ? " diff" : ""}`}>
               <Icon name="checkCircle" size={16} />
               <span>{c}</span>
             </li>
           ))}
           {perks.map((p) => (
-            <li key={p}>
+            <li key={p} className={diff.has(p) ? "diff" : undefined}>
               <Icon name="check" size={16} />
               <span>{p}</span>
             </li>
@@ -192,25 +215,28 @@ export function MembershipPlans({
   onTrial?: boolean;
 }) {
   const active = !!currentPlan && daysLeft !== null;
-  // Every way to buy each plan: its own validity, plus its yearly price when it has one.
+  // Every way to buy each plan: each billing period the admin ticked, at its own price.
   const offers = plans.flatMap(offersOf);
   // Monthly / Quarterly / Yearly / Other tabs: only the periods that have offers, and only when there are two or more.
-  const periods = PLAN_PERIODS.filter((p) => offers.some((o) => planPeriod(o.duration_days) === p.key));
-  const currentPeriod = active ? plans.find((p) => p.name === currentPlan) : undefined;
-  const [period, setPeriod] = useState<PlanPeriod>(() => (currentPeriod ? planPeriod(currentPeriod.duration_days) : periods[0]?.key ?? "monthly"));
+  const periods = PLAN_PERIODS.filter((p) => offers.some((o) => o.option.group === p.key));
+  const currentPeriod = active ? offers.find((o) => o.name === currentPlan && o.first) : undefined;
+  const [period, setPeriod] = useState<PlanPeriod>(() => (currentPeriod ? currentPeriod.option.group : periods[0]?.key ?? "monthly"));
 
   if (plans.length === 0) return null;
 
   const tabs = periods.length > 1;
-  const shown = tabs ? offers.filter((o) => planPeriod(o.duration_days) === period) : offers;
-  const monthly = plans.filter((p) => planPeriod(p.duration_days) === "monthly");
-  // Saving: a yearly price against a year of the plan's own price; a plan that runs longer against its monthly twin.
-  const savings: Record<string, number | null> = Object.fromEntries(
-    offers.filter((o) => planPeriod(o.duration_days) !== "monthly").map((o) => [o.key, o.yearly ? yearlySavingPct(plans.find((p) => p.id === o.id)!) : savingVsMonthly(o, monthly)]),
-  );
-  const bestSaving = (key: PlanPeriod) => Math.max(0, ...offers.filter((o) => planPeriod(o.duration_days) === key).map((o) => savings[o.key] ?? 0));
+  const shown = tabs ? offers.filter((o) => o.option.group === period) : offers;
+  // Older plans sold one period each (e.g. "Pro Monthly", "Pro Yearly"): a longer one is measured against its monthly twin.
+  const monthly = offers.filter((o) => o.option.group === "monthly");
+  const savings: Record<string, number | null> = Object.fromEntries(offers.map((o) => [o.key, o.saving ?? (o.option.group !== "monthly" && o.first ? savingVsMonthly(o, monthly) : null)]));
+  const bestSaving = (key: PlanPeriod) => Math.max(0, ...offers.filter((o) => o.option.group === key).map((o) => savings[o.key] ?? 0));
 
-  const current = active ? plans.find((p) => p.name === currentPlan) : undefined;
+  // What sets the plans in view apart: lines and credits not every plan has.
+  const linesOf = (o: Offer) => [...o.features, ...(highlights[o.id] ?? [])];
+  const diff = diffSet(shown.map(linesOf));
+  const creditsDiffer = shown.length > 1 && new Set(shown.map((o) => o.credits_included)).size > 1;
+
+  const current = active ? offers.find((o) => o.name === currentPlan && o.first) : undefined;
   /** What choosing this plan does for this member. */
   const actionFor = (plan: MembershipPlan) => {
     if (!active) return "Choose plan";
@@ -257,6 +283,11 @@ export function MembershipPlans({
           })}
         </div>
       )}
+      {(diff.size > 0 || creditsDiffer) && (
+        <p className="mp-diff-note">
+          <i aria-hidden="true" /> Highlighted: what differs between these plans
+        </p>
+      )}
       <div className={`mp-grid${shown.length === 1 ? " one" : ""}`}>
         {shown.map((p) => (
           <PlanCard
@@ -268,7 +299,9 @@ export function MembershipPlans({
             payments={payments}
             highlights={highlights[p.id] ?? []}
             saving={savings[p.key]}
-            trial={trialOk && Number(p.price_inr) > 0 ? (p.trial_days ?? 0) : 0}
+            trial={trialOk && p.first && Number(p.price_inr) > 0 ? (p.trial_days ?? 0) : 0}
+            diff={diff}
+            creditsDiffer={creditsDiffer}
           />
         ))}
       </div>

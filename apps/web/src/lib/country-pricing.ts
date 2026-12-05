@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chargeCurrencyFor } from "@/lib/currency";
 import type { CreditPackage } from "@brandgills/shared";
+import { planOption, scalePlanPrices, type BillingPeriod, type PlanOption } from "@/lib/plan-billing";
 
 // Prices per country (Admin → Credits & Commission → Country Pricing). A plan or
 // credit pack can have its own price in a country's charge currency, or be hidden
@@ -49,33 +50,44 @@ export async function countryPrice(type: PriceItemType, id: string, baseInr: num
   return priceFrom(await getCountryPriceRows(), type, id, baseInr, country);
 }
 
+/** A plan's price in this country for one way of buying it (lib/plan-billing.ts). */
+export interface MembershipPrice extends CountryPrice {
+  /** Price before the plan's discount, in this country. */
+  listInr: number;
+  /** The option bought, at this country's prices; null when the plan isn't sold for that period. */
+  option: PlanOption | null;
+}
+
+type PlanPriceInput = { id: string; price_inr: number; duration_days: number; credits_included?: number | null; price_yearly_inr?: number | null; access?: unknown };
+
 /**
- * A plan's price in this country, bought for its own validity or (yearly) at its
- * yearly price. A country's own price for the plan scales the yearly price by the
- * same factor, so the yearly saving is the same everywhere.
+ * A plan's price in this country, for a billing period (null = the plan's first
+ * option). A country's own price for the plan scales every period's price and
+ * the discount by the same factor, so savings are the same everywhere.
  */
-export async function membershipPrice(plan: { id: string; price_inr: number; price_yearly_inr?: number | null }, country: string | null | undefined, yearly: boolean): Promise<CountryPrice> {
-  return yearlyFrom(priceFrom(await getCountryPriceRows(), "membership", plan.id, Number(plan.price_inr), country), plan, yearly);
+export async function membershipPrice(plan: PlanPriceInput, country: string | null | undefined, period: BillingPeriod | null): Promise<MembershipPrice> {
+  const base = priceFrom(await getCountryPriceRows(), "membership", plan.id, Number(plan.price_inr), country);
+  const factor = countryFactor(base, plan);
+  const option = planOption(scalePlanPrices(plan, factor), period);
+  if (!option) return { priceInr: 0, local: null, hidden: base.hidden, listInr: 0, option: null };
+  const baseInr = Number(plan.price_inr) * factor;
+  // The admin's typed local price, carried over to this option in proportion.
+  const local = base.local === null || !(baseInr > 0) ? null : Math.round(base.local * (option.priceInr / baseInr) * 100) / 100;
+  return { priceInr: option.priceInr, local, hidden: base.hidden, listInr: option.listInr, option };
 }
 
-function yearlyFrom(price: CountryPrice, plan: { price_inr: number; price_yearly_inr?: number | null }, yearly: boolean): CountryPrice {
-  if (!yearly) return price;
-  const yearlyBase = Number(plan.price_yearly_inr ?? 0);
+function countryFactor(price: CountryPrice, plan: { price_inr: number }): number {
   const base = Number(plan.price_inr);
-  const factor = base > 0 ? yearlyBase / base : 0;
-  const round2 = (n: number) => Math.round(n * 100) / 100;
-  if (base <= 0) return { priceInr: yearlyBase, local: null, hidden: price.hidden };
-  return { priceInr: round2(price.priceInr * factor), local: price.local === null ? null : round2(price.local * factor), hidden: price.hidden };
+  return base > 0 ? price.priceInr / base : 1;
 }
 
-/** Plans as a viewer in this country sees them. The plan they are on stays listed even if it is hidden there. */
-export async function plansForCountry<T extends { id: string; name: string; price_inr: number; price_yearly_inr?: number | null }>(plans: T[], country: string | null | undefined, currentPlan?: string | null): Promise<T[]> {
+/** Plans as a viewer in this country sees them, every price scaled. The plan they are on stays listed even if it is hidden there. */
+export async function plansForCountry<T extends PlanPriceInput & { name: string }>(plans: T[], country: string | null | undefined, currentPlan?: string | null): Promise<T[]> {
   const rows = await getCountryPriceRows();
   return plans.flatMap((plan) => {
     const price = priceFrom(rows, "membership", plan.id, Number(plan.price_inr), country);
     if (price.hidden && plan.name !== currentPlan) return [];
-    const yearly = plan.price_yearly_inr !== null && plan.price_yearly_inr !== undefined && Number(plan.price_yearly_inr) > 0 ? yearlyFrom(price, plan, true).priceInr : plan.price_yearly_inr;
-    return [{ ...plan, price_inr: price.priceInr, price_yearly_inr: yearly }];
+    return [scalePlanPrices(plan, countryFactor(price, plan))];
   });
 }
 
