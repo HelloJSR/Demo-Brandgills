@@ -7,7 +7,7 @@ import { PayButton } from "@/components/wallet/PayButton";
 import { startPlanTrial, subscribeMembership, toggleTrialAutoBilling, type ActionState, type TrialActionState } from "@/lib/actions/wallet";
 import { parsePlanTrial, trialEnd, trialLabel, trialNeedsCheckout, trialTerms, type PlanTrial } from "@/lib/plan-trial";
 import { nowMs } from "@/lib/format";
-import { fmtCurrencyLocalized } from "@/lib/currency";
+import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
 import { PLAN_PERIODS, type PlanPeriod } from "@/lib/plan-period";
 import { planOptions, planRef, savingVsShortest, type PlanOption } from "@/lib/plan-billing";
 import type { MembershipPlan } from "@brandgills/shared";
@@ -102,6 +102,15 @@ function PlanCard({
     if (trialState?.url) window.location.assign(trialState.url);
   }, [trialState?.url]);
   const money = (inr: number) => fmtCurrencyLocalized(inr, country);
+  // The shown price split per month, from the price as shown (₹2,999 every 3 months
+  // is ₹999.67 a month, not ₹1,000), keeping paise / fils when it doesn't divide evenly.
+  const perMonth = (inr: number, months: number) => {
+    const cur = currencyForCountry(country);
+    const f = 10 ** cur.decimals;
+    const v = Math.round(inr * cur.perInr * f) / f / months;
+    const whole = Math.abs(v - Math.round(v)) < 0.005;
+    return `${cur.symbol}${v.toLocaleString(cur.locale, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
+  };
   const tLabel = trial ? trialLabel(trial, money, nowMs()) : "";
 
   // What the plan includes: the admin's own lines first, then the quantity
@@ -134,7 +143,7 @@ function PlanCard({
       </div>
       {paid && (period === "quarterly" || period === "yearly") && (
         <div className="mp-permonth">
-          {money((o.priceInr / o.days) * 30)} a month, paid {period === "yearly" ? "once a year" : "every 3 months"}
+          {perMonth(o.priceInr, period === "yearly" ? 12 : 3)} a month, paid {period === "yearly" ? "once a year" : "every 3 months"}
         </div>
       )}
       {plan.credits_included > 0 && (
