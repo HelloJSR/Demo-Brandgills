@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { logAdminAction } from "@/lib/admin/audit";
 import { getEmailsMap } from "@/lib/admin/data";
 import { adjustCredits, assignMembership, changeAccountStatus, setCreatorFlags } from "./actions";
+import { setFeaturedPlacement } from "../reviews/actions";
 
 // Admin → Users: one action for many ticked users at once (BulkUsersBar.tsx).
 // Status changes, plans and credits reuse the single-user actions, so every
@@ -132,6 +133,14 @@ export async function bulkUserAction(ids: string[], action: BulkAction, formData
       }
       await logAdminAction(admin.id, "user.delete", { entityType: "profile", entityId: id, metadata: { name: nameOf(id), email: emails.get(id) ?? null, account_type: p.account_type, status: p.status } });
       done++;
+      continue;
+    }
+
+    // Brands and agencies can be featured too (their campaigns lead Find Collaborations).
+    if ((action === "feature" || action === "unfeature") && (p.account_type === "brand" || p.account_type === "agency")) {
+      const res = await setFeaturedPlacement(id, "brand", action === "feature", undefined, new FormData());
+      if (res?.error) skip(id, res.error.replace(/\.$/, ""));
+      else done++;
       continue;
     }
 

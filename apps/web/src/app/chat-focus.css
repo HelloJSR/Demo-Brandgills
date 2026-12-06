@@ -143,7 +143,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .chat-conv-stage {
   flex-shrink: 0;
@@ -282,7 +282,7 @@
     display: none;
   }
   .chat-online-status {
-    color: var(--color-gold);
+    color: var(--gold-ink);
     max-width: 38vw;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -338,4 +338,26 @@
   align-items: center;
   gap: 12px;
   margin-left: auto;
+}
+
+
+/* The payment result ("Payment cancelled", "Payment received") and announcements sit
+   in the page too: in full-screen chat they float over the top instead of taking the
+   whole height (which hid the chat). */
+#app.app-focus .content > :is(.stripe-return, .announcement-stack) {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 80;
+  width: min(560px, calc(100vw - 32px));
+  height: auto;
+  margin: 0;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-lg, 0 12px 30px rgba(0, 0, 0, 0.18));
+}
+#app.app-focus .content > .stripe-return {
+  padding: 12px 14px;
+}
+#app.app-focus .content > .announcement-stack + .stripe-return {
+  top: 74px;
 }

@@ -45,7 +45,7 @@
   letter-spacing: -0.02em;
 }
 :root[data-theme="light"] .auth-brand-headline em {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] .auth-brand-sub,
 :root[data-theme="light"] .auth-feature span {
@@ -64,10 +64,10 @@
 :root[data-theme="light"] .auth-feature-icon {
   background: linear-gradient(135deg, #fff6d8, #fbe7a6);
   border-color: #f0d98c;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] .auth-trust-item .auth-trust-icon {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] .auth-brand-visual .orbit {
   border-color: rgba(217, 168, 86, 0.25);
@@ -92,7 +92,7 @@
 :root[data-theme="light"] .auth-form-avatar {
   background: linear-gradient(135deg, #fff6d8, #fbe7a6);
   border-color: #f0d98c;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] .auth-logo .mark,
 :root[data-theme="light"] .auth-brand-logo .mark {
@@ -100,7 +100,7 @@
   color: #ffffff;
 }
 :root[data-theme="light"] .auth-footer a {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] .auth-wrap .btn-gold,
 :root[data-theme="light"] .auth-wrap .btn-primary {
@@ -431,7 +431,7 @@
   color: var(--color-text);
 }
 .ahc b svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .ahc span {
   color: var(--color-text-secondary);
@@ -445,7 +445,7 @@
   justify-content: center;
   border-radius: 6px;
   background: var(--color-gold-soft);
-  color: var(--color-gold) !important;
+  color: var(--gold-ink) !important;
 }
 .ahc-icon.success {
   background: var(--color-success-bg);
@@ -539,7 +539,7 @@
   border: 1px solid var(--color-border);
 }
 .auth-feature-chips svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 /* Dark theme: keep the black TikTok / X marks visible on a dark panel. */
@@ -666,7 +666,7 @@
 .reg-role.active {
   background: var(--color-surface);
   border-color: rgba(217, 168, 86, 0.55);
-  color: var(--color-gold-light);
+  color: var(--gold-ink-light);
   box-shadow: 0 2px 10px rgba(217, 168, 86, 0.18);
 }
 :root[data-theme="light"] .reg-role.active {
@@ -689,7 +689,7 @@
 }
 .reg-role-hint svg {
   flex: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .reg-grid {
   display: grid;
@@ -727,11 +727,11 @@
 }
 .reg-ref-toggle svg {
   flex: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .reg-ref-toggle b {
   margin-left: auto;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 .reg-ref-toggle:hover {
@@ -795,7 +795,7 @@
   margin: 4px 0 16px;
 }
 .reg-terms b {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 600;
 }
 .reg-footer {
@@ -811,12 +811,12 @@
   color: var(--color-text-secondary);
 }
 .reg-join-sales a {
-  color: var(--color-gold-light);
+  color: var(--gold-ink-light);
   font-weight: 600;
   border-bottom: 1px solid var(--color-gold);
 }
 :root[data-theme="light"] .reg-join-sales a {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .auth-wrap.full-bleed .auth-form-panel {
   padding-top: 28px;

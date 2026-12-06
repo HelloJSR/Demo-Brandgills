@@ -1,5 +1,6 @@
 import { FormSection } from "@/components/admin/AdminFormPage";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
+import { PackagePriceFields, type PackageDiscountType } from "./PackagePriceFields";
 
 export interface PackageRow {
   id: string;
@@ -11,6 +12,18 @@ export interface PackageRow {
   audience?: string | null;
   active: boolean;
   sort_order: number;
+  /** On offer: the regular price members see struck through (migration 0110). */
+  list_price_inr?: number | null;
+  discount_type?: "price" | "pct" | null;
+}
+
+/** A package's actual price and discount as the admin typed them (admin currency). */
+export function packageOffer(pkg: Pick<PackageRow, "price_inr" | "list_price_inr" | "discount_type">): { actual: number; type: PackageDiscountType; value: string } {
+  const price = Number(pkg.price_inr);
+  const list = Number(pkg.list_price_inr);
+  if (!(list > price)) return { actual: toAdmin(price), type: "none", value: "" };
+  if (pkg.discount_type === "pct") return { actual: toAdmin(list), type: "pct", value: String(Math.round((1 - price / list) * 10000) / 100) };
+  return { actual: toAdmin(list), type: "price", value: String(toAdmin(price)) };
 }
 
 export const TAG_OPTIONS = [
@@ -55,10 +68,12 @@ export function PackageFields({ pkg }: { pkg?: PackageRow }) {
             <label htmlFor="credits">Credits</label>
             <input id="credits" name="credits" type="number" min="1" step="1" defaultValue={pkg?.credits} required />
           </div>
-          <div className="field">
-            <label htmlFor="price">Price ({ADMIN_CURRENCY_CODE})</label>
-            <input id="price" name="price" type="number" min="0" step="0.01" defaultValue={pkg ? toAdmin(pkg.price_inr) : undefined} required />
-          </div>
+          <PackagePriceFields
+            actual={pkg ? packageOffer(pkg).actual : null}
+            type={pkg ? packageOffer(pkg).type : "none"}
+            value={pkg ? packageOffer(pkg).value : ""}
+            currency={ADMIN_CURRENCY_CODE}
+          />
         </div>
       </FormSection>
       <FormSection title="Display" hint="Highlight a package and control its position in the list.">

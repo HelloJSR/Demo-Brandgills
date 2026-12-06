@@ -12,7 +12,7 @@ import { PLAN_RULE_KEYS } from "@/lib/plan-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanAccess } from "@/lib/plan-access";
 import { audienceFromKinds } from "@/lib/plan-audience";
-import { BILLING_PERIODS, type PlanBilling } from "@/lib/plan-billing";
+import { BILLING_PERIODS, MAX_CUSTOM_DAYS, type PlanBilling } from "@/lib/plan-billing";
 
 // Create (planId = null) or update a membership plan (§4.10/§4.18 "Create,
 // modify, activate, deactivate, and manage membership plans, pricing, and
@@ -22,8 +22,12 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
   const admin = await requireRole("admin");
   const name = String(formData.get("name") ?? "").trim();
   const audience = audienceFromKinds(formData.getAll("audience_kind").map(String));
-  // Billing options (BillingFields.tsx): Monthly / Quarterly / Yearly, each at
-  // its own price, entered in the admin currency (AED) and stored in INR.
+  // Billing options (BillingFields.tsx): Monthly / Quarterly / Yearly / Custom,
+  // each at its own price, entered in the admin currency (AED) and stored in INR.
+  // Custom also has its own number of days.
+  const customOn = formData.get("bill_custom") === "on";
+  const customDays = Math.round(Number(formData.get("custom_days") ?? 0));
+  if (customOn && !(customDays >= 1 && customDays <= MAX_CUSTOM_DAYS)) return { error: `Enter how many days the custom option lasts (1 to ${MAX_CUSTOM_DAYS}).` };
   const periods: PlanBilling["periods"] = {};
   for (const p of BILLING_PERIODS) {
     if (formData.get(`bill_${p.key}`) !== "on") continue;
@@ -33,23 +37,38 @@ export async function saveMembershipPlan(planId: string | null, _prev: AdminActi
     periods[p.key] = Math.round(fromAdmin(n) * 100) / 100;
   }
   const firstPeriod = BILLING_PERIODS.find((p) => periods[p.key] !== undefined);
-  if (!firstPeriod) return { error: "Tick at least one billing option: Monthly, Quarterly or Yearly." };
-  // Discount price per ticked option (blank = no discount), below its actual price.
+  if (!firstPeriod) return { error: "Tick at least one billing option: Monthly, Quarterly, Yearly or Custom." };
+  // Discount per ticked option (blank = no discount): typed as the discount price,
+  // or as % off the actual price (offer_mode). Stored as the discount price.
+  const offerMode = formData.get("offer_mode") === "pct" ? "pct" : "price";
   const offers: PlanBilling["offers"] = {};
+  const offerPct: NonNullable<PlanBilling["pct"]> = {};
   for (const p of BILLING_PERIODS) {
     if (periods[p.key] === undefined) continue;
     const raw = String(formData.get(`offer_${p.key}`) ?? "").trim();
     if (raw === "") continue;
     const typed = Number(raw);
     const listTyped = Number(String(formData.get(`price_${p.key}`) ?? "").trim());
+    if (offerMode === "pct") {
+      if (!(typed > 0 && typed < 100)) return { error: `The ${p.label.toLowerCase()} discount has to be between 0% and 100%, or empty.` };
+      offerPct[p.key] = Math.round(typed * 100) / 100;
+      offers[p.key] = Math.round(Number(periods[p.key]) * (1 - typed / 100) * 100) / 100;
+      continue;
+    }
     if (!(typed >= 0)) return { error: `Enter a valid ${p.label.toLowerCase()} discount price, or leave it empty.` };
     if (typed >= listTyped) return { error: `The ${p.label.toLowerCase()} discount price has to be lower than its actual price.` };
     offers[p.key] = Math.round(fromAdmin(typed) * 100) / 100;
   }
-  const billing: PlanBilling = { periods, offers, discount: null };
+  const billing: PlanBilling = {
+    periods,
+    offers,
+    discount: null,
+    ...(periods.custom !== undefined ? { customDays } : {}),
+    ...(offerMode === "pct" ? { mode: "pct" as const, pct: offerPct } : {}),
+  };
   // The first ticked option is the plan's list price and validity, so older screens still read it right.
   const price = Number(periods[firstPeriod.key]);
-  const duration = firstPeriod.days;
+  const duration = firstPeriod.key === "custom" ? customDays : firstPeriod.days;
   // Trial (TrialFields.tsx). Stored in access.plan_trial; trial_days keeps older code working.
   const trialOn = formData.get("trial_enabled") === "on";
   const trialMode = formData.get("trial_mode") === "date" ? "date" : "days";
@@ -271,4 +290,40 @@ export async function deleteMembershipPlanFromEdit(planId: string): Promise<Admi
   const result = await deleteMembershipPlan(planId);
   if (result?.error) return result;
   redirect("/admin/memberships");
+}
+
+// Copies a plan with everything set on it (prices, discounts, trial, access
+// rules, credits, benefits, country prices) as a draft named "<name> (copy)", then opens the
+// copy to edit. Nobody can buy the copy until it is published.
+export async function duplicateMembershipPlan(planId: string): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  const db = createAdminClient();
+  const { data: plan } = await db.from("membership_plans").select("*").eq("id", planId).maybeSingle();
+  if (!plan) return { error: "That plan doesn't exist any more." };
+  // A name no other plan has: members' plans are matched by name.
+  const { data: named } = await db.from("membership_plans").select("name");
+  const taken = new Set(((named ?? []) as { name: string }[]).map((p) => p.name.toLowerCase()));
+  const root = `${String(plan.name).replace(/ \(copy(?: \d+)?\)$/, "")} (copy`;
+  let name = `${root})`;
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${root} ${n})`;
+  const copy: Record<string, unknown> = { ...plan, name, active: false, draft: true };
+  delete copy.id;
+  delete copy.created_at;
+  delete copy.updated_at;
+  let { data: made, error } = await db.from("membership_plans").insert(copy).select("id").single();
+  // Before migration 0093 there is no draft column: the copy is just hidden.
+  if (error && /draft/.test(error.message)) {
+    delete copy.draft;
+    ({ data: made, error } = await db.from("membership_plans").insert(copy).select("id").single());
+  }
+  if (error || !made) return { error: error?.message ?? "Couldn't copy the plan." };
+  // Its own prices per country (Country Pricing) come along too.
+  const { data: local } = await db.from("country_prices").select("country, amount, currency, hidden").eq("item_type", "membership").eq("item_id", planId);
+  if (local?.length) {
+    const now = new Date().toISOString();
+    await db.from("country_prices").insert(local.map((r) => ({ ...r, item_type: "membership", item_id: made.id, updated_by: admin.id, updated_at: now })));
+  }
+  await logAdminAction(admin.id, "membership_plan.duplicate", { entityType: "membership_plan", entityId: made.id, metadata: { from: plan.id, fromName: plan.name, name } });
+  revalidatePath("/admin/memberships", "layout");
+  redirect(`/admin/memberships/${made.id}?copied=1`);
 }

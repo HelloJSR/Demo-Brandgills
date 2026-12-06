@@ -46,7 +46,7 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 export async function aiAssist(input: AiAssistInput): Promise<AiAssistResult> {
   const profile = await getCurrentProfile();
   const settings = await getPlatformSettings();
-  const avail = aiAvailability(settings, "text");
+  const avail = aiAvailability(settings, "text", profile.account_type === "admin");
   if (!avail.ok) return { error: avail.reason ?? "AI isn't available right now." };
 
   const mode: AiAssistMode = input.mode in MODE_INSTRUCTIONS ? input.mode : "write";

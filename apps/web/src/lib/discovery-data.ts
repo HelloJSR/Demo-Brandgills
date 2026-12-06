@@ -10,6 +10,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { getAccessRule, maskName } from "@/lib/access";
 import { creatorsHiddenFromBrands, isCreatorHiddenFromBrands } from "@/lib/creator-visibility";
 import { hideIdentity, identityWords } from "@/lib/creator-privacy";
+import { featuredFirst, getFeatured } from "@/lib/featured";
 
 export type { DiscoveryCreator } from "@/lib/discovery-types";
 
@@ -41,11 +42,12 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
   // with these creators yet, so full_name/username has to come through the
   // admin client, deliberately scoped to non-financial columns.
   const admin = createAdminClient();
-  const [{ data: baseProfiles }, { data: socials }, { data: unlocks }, { data: reviews }] = await Promise.all([
+  const [{ data: baseProfiles }, { data: socials }, { data: unlocks }, { data: reviews }, featured] = await Promise.all([
     admin.from("profiles").select("id, full_name, username").in("id", ids),
     supabase.from("social_accounts").select("creator_id, platform, followers, engagement").in("creator_id", ids),
     supabase.from("creator_unlocks").select("creator_id").eq("brand_id", brandId),
     supabase.from("reviews").select("reviewee_id, rating").in("reviewee_id", ids),
+    getFeatured(["creator"]),
   ]);
 
   const baseById = new Map((baseProfiles ?? []).map((p) => [p.id, p]));
@@ -69,7 +71,8 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
     reviewsByCreator.set(r.reviewee_id, arr);
   }
 
-  return profiles.map((p) => {
+  // Admin-featured creators lead the list, in the admin's order (position 1 first).
+  return featuredFirst(profiles, (p) => featured.get(p.profile_id)).map((p) => {
     const base = baseById.get(p.profile_id);
     const accounts = socialsByCreator.get(p.profile_id) ?? [];
     const primary = accounts.slice().sort((a, b) => b.followers - a.followers)[0];
@@ -95,6 +98,7 @@ export async function getDiscoverableCreators(brandId: string): Promise<Discover
       followers: totalFollowers(accounts),
       engagement: weightedEngagement(accounts),
       unlocked,
+      featured: featured.has(p.profile_id),
     };
   });
 }

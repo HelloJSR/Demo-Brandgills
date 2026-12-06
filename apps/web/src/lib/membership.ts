@@ -89,7 +89,7 @@ export async function activateMembership(profile: Profile, planRefOrId: string, 
   if (!option) return { error: "This plan isn't sold for that billing period any more." };
   const days = option.days;
   const creditsIncluded = option.credits;
-  const suffix = periodSuffix(option.period);
+  const suffix = periodSuffix(option.period, option.days);
 
   const listPrice = priced.priceInr;
   const upgrade = await upgradeCreditFor(profile, plan.name, listPrice);
@@ -148,7 +148,7 @@ export async function activateMembership(profile: Profile, planRefOrId: string, 
         customerId: profile.id,
         source: "platform",
         itemType: profile.account_type === "creator" ? "creator_membership" : "brand_membership",
-        itemLabel: `${plan.name} membership${option.period ? ` · ${option.period}` : ""}${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
+        itemLabel: `${plan.name} membership${option.period === "custom" ? ` · ${option.days} days` : option.period ? ` · ${option.period}` : ""}${renewing ? " (renewal)" : upgrade ? ` (upgrade from ${upgrade.fromPlan})` : ""}${discountedSale ? (coupon ? ` · coupon ${coupon.code}` : " · referral discount") : ""}`,
         saleAmount: price,
         paymentVerified: !!paymentId,
         note: paymentId ? `Paid online (${paymentId})` : null,
@@ -164,15 +164,22 @@ export async function activateMembership(profile: Profile, planRefOrId: string, 
 }
 
 /**
- * Can this account start a plan's free trial? Once per account (any plan),
- * and not while a paid plan is running. Someone on the sign-up trial
- * (Admin → Trial Version) may still switch to a plan's trial.
+ * Can this account start a plan's free trial? Once per person (any plan), and
+ * not while a paid plan is running. Once per person: this account, or another
+ * account with the same mobile, the same email (ignoring +tags and Gmail dots)
+ * or, once the card is known, the same card (migration 0111). Someone on the
+ * sign-up trial (Admin → Trial Version) may still switch to a plan's trial.
  * False before migration 0095.
  */
-export async function planTrialEligibility(profile: Pick<Profile, "id" | "membership_plan" | "membership_expires_at">): Promise<{ ok: true } | { ok: false; why: string }> {
-  const { count, error } = await createAdminClient().from("membership_subscriptions").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).eq("is_trial", true);
+export async function planTrialEligibility(profile: Pick<Profile, "id" | "membership_plan" | "membership_expires_at">, cardFingerprint?: string | null): Promise<{ ok: true } | { ok: false; why: string }> {
+  const admin = createAdminClient();
+  const { count, error } = await admin.from("membership_subscriptions").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).eq("is_trial", true);
   if (error) return { ok: false, why: "Free trials aren't switched on yet." };
   if (count) return { ok: false, why: "You've already used your free trial. Choose a plan to keep going." };
+  // The same person on another account (before migration 0111 the check is skipped).
+  const { data: taken } = await admin.rpc("plan_trial_taken_by", { p_profile_id: profile.id, p_card_fingerprint: cardFingerprint ?? null });
+  if (taken === "card") return { ok: false, why: "This card has already been used for a free trial. Choose a plan to keep going." };
+  if (taken) return { ok: false, why: "A free trial has already been used with these details. Choose a plan to keep going." };
   const running = !!profile.membership_plan && !!profile.membership_expires_at && new Date(profile.membership_expires_at).getTime() > Date.now();
   if (running && !isTrialPlanName(profile.membership_plan)) return { ok: false, why: "Your plan is still running, so a free trial isn't needed." };
   return { ok: true };

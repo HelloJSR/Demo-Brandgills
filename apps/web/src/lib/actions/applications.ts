@@ -1,5 +1,6 @@
 "use server";
 
+import { applicationsClosed } from "@/lib/campaign-deadline";
 import { revalidatePath } from "next/cache";
 import { checkPlanLimit } from "@/lib/plan-limits";
 import { redirect } from "next/navigation";
@@ -65,11 +66,11 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
 
   const { data: campaign } = await supabase
     .from("campaigns")
-    .select("id, brand_id, title, status, follower_tier, eligibility, campaign_type")
+    .select("id, brand_id, title, status, follower_tier, eligibility, campaign_type, application_deadline")
     .eq("id", campaignId)
     .maybeSingle();
   if (!campaign) return { error: "Campaign not found." };
-  if (!["published", "applications_open"].includes(campaign.status)) return { error: "This campaign is no longer accepting applications." };
+  if (applicationsClosed(campaign)) return { error: "Applications for this campaign have closed." };
 
   // Access Control: the brand must be unlocked before applying (proposal
   // §4.5 — "unlocking/revealing the brand name to apply").

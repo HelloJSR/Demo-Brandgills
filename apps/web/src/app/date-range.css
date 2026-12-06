@@ -24,7 +24,7 @@
   transition: border-color 0.15s, color 0.15s;
 }
 .drf-trigger svg:first-child {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .drf-trigger svg:last-child {
   color: var(--color-muted);
@@ -35,7 +35,7 @@
   border-color: var(--color-gold);
 }
 .drf-apply svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .drf-pop {
   position: absolute;
@@ -76,7 +76,7 @@
 }
 .drf-pop > button.active {
   background: color-mix(in srgb, var(--color-gold) 22%, var(--color-surface));
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .drf-sep {
   height: 1px;

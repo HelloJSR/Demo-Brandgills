@@ -13,6 +13,8 @@ export interface CollabDetail {
   deadline: string | null;
   platform: string | null;
   created_at: string;
+  /** The campaign this collaboration came from (none for direct offers). */
+  campaign: { id: string; title: string } | null;
   brand: { id: string; full_name: string | null; business_name: string | null; username: string | null } | null;
   creator: { id: string; full_name: string | null; username: string | null; country: string | null } | null;
   agreement: {
@@ -70,7 +72,7 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
   const { data: collab } = await supabase.from("collaborations").select("*").eq("id", id).maybeSingle();
   if (!collab || (collab.brand_id !== viewerId && collab.creator_id !== viewerId)) return null;
 
-  const [{ data: brand }, { data: creator }, { data: agreement }, { data: deliverables }, { data: thread }, { data: reviews }] =
+  const [{ data: brand }, { data: creator }, { data: agreement }, { data: deliverables }, { data: thread }, { data: reviews }, { data: campaign }] =
     await Promise.all([
       admin.from("profiles").select("id, full_name, business_name, username").eq("id", collab.brand_id).single(),
       admin.from("profiles").select("id, full_name, username, country").eq("id", collab.creator_id).single(),
@@ -82,6 +84,10 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
       getDeliverables(supabase, id),
       supabase.from("chat_threads").select("id").eq("collaboration_id", id).maybeSingle(),
       supabase.from("reviews").select("reviewer_id, rating, comment").eq("collaboration_id", id),
+      // Title only, so the admin client is fine (the creator may no longer see a closed campaign in lists).
+      collab.campaign_id
+        ? admin.from("campaigns").select("id, title").eq("id", collab.campaign_id).maybeSingle()
+        : Promise.resolve({ data: null as { id: string; title: string } | null }),
     ]);
 
   let messages: CollabDetail["messages"] = [];
@@ -96,6 +102,7 @@ export async function getCollaborationDetail(id: string, viewerId: string): Prom
 
   return {
     ...collab,
+    campaign: campaign ? { id: campaign.id, title: campaign.title } : null,
     brand: brand ?? null,
     creator: creator ?? null,
     agreement: agreement ?? null,

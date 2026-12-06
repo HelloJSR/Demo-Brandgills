@@ -7,7 +7,7 @@ export const PLAN_PERIODS: { key: PlanPeriod; label: string }[] = [
   { key: "monthly", label: "Monthly" },
   { key: "quarterly", label: "Quarterly" },
   { key: "yearly", label: "Yearly" },
-  { key: "custom", label: "Other" },
+  { key: "custom", label: "Custom" },
 ];
 
 export function planPeriod(days: number): PlanPeriod {

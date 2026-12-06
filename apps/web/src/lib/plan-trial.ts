@@ -108,6 +108,8 @@ export interface TrialBilling {
   error?: string;
   /** The member turned auto-billing off. */
   cancelledAt?: string;
+  /** Stripe's card fingerprint, so the same card can't start a second trial on another account. */
+  fingerprint?: string;
 }
 
 export function parseTrialBilling(raw: unknown): TrialBilling | null {
@@ -115,5 +117,5 @@ export function parseTrialBilling(raw: unknown): TrialBilling | null {
   const o = raw as Record<string, unknown>;
   if (typeof o.customer !== "string" || typeof o.paymentMethod !== "string") return null;
   const s = (v: unknown) => (typeof v === "string" ? v : undefined);
-  return { customer: o.customer, paymentMethod: o.paymentMethod, autoConvert: o.autoConvert === true, convertedAt: s(o.convertedAt), failedAt: s(o.failedAt), error: s(o.error), cancelledAt: s(o.cancelledAt) };
+  return { customer: o.customer, paymentMethod: o.paymentMethod, autoConvert: o.autoConvert === true, convertedAt: s(o.convertedAt), failedAt: s(o.failedAt), error: s(o.error), cancelledAt: s(o.cancelledAt), fingerprint: s(o.fingerprint) };
 }

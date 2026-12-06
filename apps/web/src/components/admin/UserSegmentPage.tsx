@@ -17,6 +17,8 @@ import { franchiseTitle, listFranchisePartners, type FranchisePartner } from "@/
 import { getAdminMoney } from "@/lib/admin/money";
 import { BulkUsersBar } from "@/components/admin/BulkUsersBar";
 import { isTrialPlanName } from "@/lib/trial";
+import { getFeatured } from "@/lib/featured";
+import { FeaturedBadge } from "@/components/ui/FeaturedBadge";
 
 // Admin → All Users → Creators / Brands & Agencies / Sales. One page per side
 // of the platform: segment KPIs, status chips, search and a table with the
@@ -36,6 +38,7 @@ type Search = {
   min_rating?: string;
   min_followers?: string;
   min_completed?: string;
+  featured?: string;
 };
 
 /** "Compare the best" rankings — built from real reviews, collaborations, followers, payouts and campaigns. */
@@ -133,7 +136,10 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
   const minCompleted = Number(params.min_completed) || 0;
   const ranking = !!sort && sort !== "oldest";
   const performanceFilter = segment !== "sales" && (minRating > 0 || minFollowers > 0 || minCompleted > 0);
-  const filterActive = !!(country || location || sort || minRating || minFollowers || minCompleted);
+  // Featured creators / brands (Admin → Featured): a badge on each, and a filter.
+  const featured = segment === "sales" ? new Map() : await getFeatured([segment === "creators" ? "creator" : "brand"]);
+  const featuredOnly = segment !== "sales" && params.featured === "1";
+  const filterActive = !!(country || location || sort || minRating || minFollowers || minCompleted || featuredOnly);
 
   // Verified creators live in creator_profiles — fetch their ids for the filter.
   const verifiedIds =
@@ -160,7 +166,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
     .order("created_at", { ascending: sort === "oldest" });
   if (status) query = query.eq("status", status);
   if (country) query = query.eq("country", country);
-  const idFilter = intersectIds(locationIds, geo.ids);
+  const idFilter = intersectIds(intersectIds(locationIds, featuredOnly ? (featured.size ? [...featured.keys()] : [NO_MATCH]) : null), geo.ids);
   if (idFilter) query = query.in("id", idFilter);
   if (view === "active") query = query.eq("status", "active");
   if (view === "pending") query = query.in("status", ["pending_verification", "pending_approval"]);
@@ -360,6 +366,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
               {/* State and city follow the chosen country. */}
               {geoStates.length > 0 && <FilterSelect name="state" label="State" value={stateSel?.name ?? ""} options={geoStates.map((s) => ({ value: s.name, label: s.name }))} />}
               {geoCities.length > 0 && <FilterSelect name="city" label="City" value={citySel} options={geoCities.map((c) => ({ value: c, label: c }))} />}
+              <FilterSelect name="featured" label="Featured" value={featuredOnly ? "1" : ""} options={[{ value: "1", label: "Featured only" }]} />
               <FilterSelect name="min_rating" label="Rating" value={params.min_rating ?? ""} options={[{ value: "3", label: "3★ and up" }, { value: "4", label: "4★ and up" }, { value: "4.5", label: "4.5★ and up" }]} />
               <FilterSelect name="min_completed" label="Completed" value={params.min_completed ?? ""} options={[{ value: "1", label: "1+ collaborations" }, { value: "5", label: "5+ collaborations" }, { value: "10", label: "10+ collaborations" }]} />
               {segment === "creators" && (
@@ -460,6 +467,7 @@ export async function UserSegmentPage({ segment, searchParams }: { segment: User
                               {pub?.verified && (
                                 <VerifiedBadge size={15} className="aus-vbadge" />
                               )}
+                              {featured.has(r.id) && <FeaturedBadge rank={featured.get(r.id)?.rank} />}
                             </b>
                             <small>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</small>
                             {segment === "brands" && r.full_name && r.business_name && <small>Contact: {r.full_name}</small>}

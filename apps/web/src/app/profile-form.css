@@ -18,7 +18,7 @@
   place-items: center;
   border-radius: 6px;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 /* ---- Live profile header ---- */
@@ -108,7 +108,7 @@
   border-radius: 8px;
   background: var(--color-neutral-bg) center / cover no-repeat;
   box-shadow: var(--shadow);
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-size: 30px;
   font-weight: 700;
   cursor: pointer;
@@ -186,7 +186,7 @@
   color: var(--color-warning);
 }
 .ph-note button {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 600;
 }
 .ph-error {
@@ -602,7 +602,7 @@
   flex: none;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -635,12 +635,12 @@
   transition: transform 0.15s, color 0.15s;
 }
 .cf-toggle:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-surface-alt);
 }
 .cf-toggle.open {
   transform: rotate(180deg);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .cf-menu {
   z-index: 60;

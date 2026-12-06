@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import { useAiTools } from "@/components/ai/useAiTools";
 import { Icon } from "@/components/icons/Icon";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { BULLET_LINE, HEADING_LINE, NUMBERED_LINE, QUOTE_LINE, countWordsOf, plainText } from "@/lib/markdown-lite";
@@ -244,6 +245,7 @@ export function RichTextEditor({
     setter?.call(el, controlled);
   }, [controlled]);
   const [full, setFull] = useState(false);
+  const aiOn = useAiTools();
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState<Set<Tool>>(new Set());
   const [slash, setSlash] = useState<{ at: number; query: string; index: number } | null>(null);
@@ -325,7 +327,7 @@ export function RichTextEditor({
       : []),
     { key: "bullets", label: "Bullet list", sub: "Simple list", kind: "bullets" },
     ...(full_ ? ([{ key: "numbers", label: "Numbered list", sub: "Steps in order", kind: "numbers" }] as SlashItem[]) : []),
-    { key: "ai", label: "Write with AI", sub: "Draft or improve this text", kind: "ai" },
+    ...(aiOn ? ([{ key: "ai", label: "Write with AI", sub: "Draft or improve this text", kind: "ai" }] as SlashItem[]) : []),
     ...templates.map((t): SlashItem => ({ key: `t-${t.label}`, label: t.label, sub: "Template", kind: "template", text: t.text })),
   ];
   const shown = slash ? slashItems.filter((i) => i.label.toLowerCase().includes(slash.query.toLowerCase())) : [];

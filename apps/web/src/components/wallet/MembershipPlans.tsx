@@ -146,6 +146,11 @@ function PlanCard({
           {perMonth(o.priceInr, period === "yearly" ? 12 : 3)} a month, paid {period === "yearly" ? "once a year" : "every 3 months"}
         </div>
       )}
+      {paid && o.period === "custom" && o.days > 31 && (
+        <div className="mp-permonth">
+          {perMonth(o.priceInr, o.days / 30)} a month, paid every {o.days} days
+        </div>
+      )}
       {plan.credits_included > 0 && (
         <div className={`mp-credits${creditsDiffer ? " diff" : ""}`}>
           <Icon name="ai" size={14} /> {plan.credits_included.toLocaleString("en-IN")} credits included

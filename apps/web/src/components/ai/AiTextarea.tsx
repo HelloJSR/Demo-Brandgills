@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiTools } from "./useAiTools";
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type Ref, type TextareaHTMLAttributes } from "react";
 import { aiAssist, type AiAssistMode } from "@/lib/actions/ai-assist";
 
@@ -75,6 +76,8 @@ export function AiTextarea({ ref, aiContext, aiLabel, className, ...props }: Pro
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<{ mode: AiAssistMode; instruction: string } | null>(null);
   const [pending, start] = useTransition();
+  // Not launched for users yet (lib/ai-launch.ts): a plain text box.
+  const aiOn = useAiTools();
 
   const setRef = (el: HTMLTextAreaElement | null) => {
     inner.current = el;
@@ -141,7 +144,7 @@ export function AiTextarea({ ref, aiContext, aiLabel, className, ...props }: Pro
     }
   };
 
-  const disabled = props.disabled || props.readOnly;
+  const disabled = props.disabled || props.readOnly || !aiOn;
 
   return (
     <div className={`ai-ta${open ? " is-open" : ""}`}>

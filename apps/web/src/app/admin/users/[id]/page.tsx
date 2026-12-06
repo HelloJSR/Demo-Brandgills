@@ -97,7 +97,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
   const [{ data: authUser }, { data: creatorProfile }, { data: brandProfile }, { data: socials }, { count: campaignCount }, { count: collabCount }, { count: ticketCount }] = await Promise.all([
     admin.auth.admin.getUserById(id),
     isCreator ? supabase.from("creator_profiles").select("*").eq("profile_id", id).maybeSingle<CreatorProfile & { featured: boolean }>() : Promise.resolve({ data: null }),
-    isBusiness ? supabase.from("brand_profiles").select("website, description, headquarters, tagline").eq("profile_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    isBusiness ? supabase.from("brand_profiles").select("*").eq("profile_id", id).maybeSingle<{ website: string | null; description: string | null; headquarters: string | null; tagline: string | null; featured?: boolean; featured_rank?: number | null }>() : Promise.resolve({ data: null }),
     isCreator ? supabase.from("social_accounts").select("platform, handle, followers, engagement, connected, last_synced_at").eq("creator_id", id).order("followers", { ascending: false }) : Promise.resolve({ data: [] }),
     isBusiness ? supabase.from("campaigns").select("id", { count: "exact", head: true }).eq("brand_id", id) : Promise.resolve({ count: 0 }),
     supabase.from("collaborations").select("id", { count: "exact", head: true }).or(`brand_id.eq.${id},creator_id.eq.${id}`),
@@ -567,6 +567,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
   if (tab === "manage") {
     const manageLinks: { href: string; label: string; desc: string; icon: IconName; danger?: boolean }[] = [
       ...(isCreator && creatorProfile ? [{ href: `${base}/visibility`, label: "Visibility & badges", desc: "Verified, featured, shown in discovery", icon: "star" as IconName }] : []),
+      ...(isBusiness ? [{ href: `${base}/visibility`, label: "Featured brand", desc: brandProfile?.featured ? `Featured${brandProfile.featured_rank ? ` · position ${brandProfile.featured_rank}` : ""}` : "Show their campaigns first to creators", icon: "star" as IconName }] : []),
       { href: `${base}/membership`, label: "Membership", desc: profile.membership_plan ? `Current: ${profile.membership_plan}` : "Assign a plan", icon: "loyalty" },
       { href: `${base}/wallet`, label: "Wallet adjustment / refund", desc: `Balance ${fmtAdmin(Number(profile.wallet_balance ?? 0))}`, icon: "wallet" },
       { href: `${base}/credits`, label: "Credits adjustment", desc: `Balance ${profile.credits ?? 0} credits`, icon: "target" },
@@ -628,7 +629,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
             {displayName(profile)}
             <StatusBadge tone={ACCOUNT_STATUS_TONE[status]}>{ACCOUNT_STATUS_LABEL[status]}</StatusBadge>
             {creatorProfile?.verified && <StatusBadge tone="gold">Verified</StatusBadge>}
-            {creatorProfile?.featured && <StatusBadge tone="info">Featured</StatusBadge>}
+            {(creatorProfile?.featured || brandProfile?.featured) && <StatusBadge tone="info">Featured</StatusBadge>}
           </div>
           <div className="aud-meta">
             <span>{accountLabel(profile)}</span>

@@ -128,7 +128,7 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 
@@ -410,7 +410,7 @@
   display: grid;
   place-items: center;
   border-radius: 9px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .pp-ic.sm {
@@ -447,7 +447,7 @@
 .pp-unlocks li b small {
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .pp-link {
   display: inline-flex;
@@ -459,13 +459,15 @@
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   cursor: pointer;
   background: none;
 }
 .pp-panel-foot {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* ---- Commission ---- */
@@ -687,7 +689,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .pp-prev-card {
   position: relative;
@@ -729,7 +731,7 @@
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   cursor: pointer;
   background: var(--color-gold-soft);
 }
@@ -832,3 +834,9 @@ a.pp-link {
 /* Delete on a credit pack card: red text so it reads as a delete. */
 .pp-btn.pp-del { color: var(--color-danger, #e5484d); }
 .pp-btn.pp-del:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-danger, #e5484d) 45%, transparent); }
+
+/* A package on offer: the regular price struck through, and the drawer's Discount field. */
+.pp-price .pp-was { font-size: 13px; font-weight: 600; color: var(--color-muted); }
+.pp-disc { display: grid; gap: 6px; }
+.pp-disc-l { font-size: 12.5px; font-weight: 700; color: var(--color-text-secondary); }
+.pp .pkd-val input { height: 100%; padding: 0 10px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }

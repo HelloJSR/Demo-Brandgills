@@ -1050,7 +1050,7 @@
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .act-list {
@@ -1092,7 +1092,7 @@
   background: rgba(22, 163, 74, 0.1);
 }
 .act-list li.warn .act-dot {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
   background: var(--color-gold-soft);
 }
@@ -1159,7 +1159,7 @@
   display: grid;
   place-items: center;
   border-radius: 6px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 @media (max-width: 800px) {
@@ -1209,7 +1209,7 @@
   border-radius: 8px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .agv-meta b {
@@ -1241,7 +1241,7 @@
   font-size: 10.5px;
   padding: 2px 7px;
   border-radius: 999px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
 }
 .agv-changes.muted {
@@ -1310,7 +1310,7 @@
 }
 .rq-themes button.active {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .rq-themes i {
   width: 14px;
@@ -1527,7 +1527,7 @@
   color: var(--color-muted);
 }
 .cr-table a {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 @media print {
   #app .sidebar,
@@ -1535,4 +1535,41 @@
   .cr-noprint {
     display: none !important;
   }
+}
+
+/* Applications closed (brand closed it, or past its date): shown instead of Apply. */
+.cd-closed {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+}
+.cd-closed > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cd-closed b {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text);
+}
+.cd-closed span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.collab-camp-link {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.collab-camp-link:hover {
+  color: var(--gold-ink);
 }

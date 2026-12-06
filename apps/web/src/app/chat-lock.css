@@ -50,7 +50,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .chat-locked-lead {
   margin: 0;

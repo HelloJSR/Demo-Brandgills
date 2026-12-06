@@ -29,7 +29,7 @@
   border-radius: 50%;
   border: 2px solid var(--color-gold);
   background: var(--color-surface) center / cover no-repeat;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 .ap-context-text {
@@ -125,7 +125,7 @@
   gap: 7px;
 }
 .ap-ai > span svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .ap-ai button {
   flex-shrink: 0;
@@ -157,7 +157,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 600;
   cursor: pointer;
 }
@@ -230,7 +230,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -261,7 +261,7 @@
 }
 .ap-preview-amount {
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   white-space: nowrap;
 }
 .ap-preview p {

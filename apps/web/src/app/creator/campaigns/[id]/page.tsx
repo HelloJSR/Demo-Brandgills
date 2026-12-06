@@ -15,6 +15,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { readSchedule, readVisitSlots, scheduleLine, scheduleShort, visitLines } from "@/lib/campaign-schedule";
+import { applicationsClosed } from "@/lib/campaign-deadline";
 import { deadlineRuleText, FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
 const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
@@ -49,6 +50,9 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
   const runs = scheduleLine(schedule, c.start_date, c.end_date ?? c.application_deadline);
   const visits = visitLines(readVisitSlots(c.eligibility?.visit_slots), schedule);
   const typeMeta = CAMPAIGN_TYPE_META[c.campaign_type];
+  // Not applied yet, but the brand closed it or its "Applications close" date has passed: no Apply button.
+  const closed = item.status === "open" && applicationsClosed(c);
+  const canApply = item.status === "open" && !closed;
 
   const steps: { icon: IconName; title: string; sub: string }[] = [
     { icon: "send", title: "Apply", sub: c.application_deadline ? `By ${fmtDate(c.application_deadline)}` : "Applications are rolling" },
@@ -294,7 +298,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
           <div className="card cd-cta-card">
             <div className="camp-opportunity-payout">{isPaid ? money(payoutPerCreator) : (typeMeta?.label ?? "Collaboration")}</div>
             <div className="camp-opportunity-sub">{isPaid ? "Estimated payout per creator" : (barterOffer ?? typeMeta?.sub ?? "")}</div>
-            {c.application_deadline && item.status === "open" && (
+            {c.application_deadline && canApply && (
               <div className="cd-countdown">
                 <span>Applications close in</span>
                 <DeadlineCountdown to={c.application_deadline} />
@@ -319,7 +323,16 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
               </div>
             </div>
 
-            {item.status === "open" &&
+            {closed && (
+              <div className="cd-closed">
+                <Icon name="lock" size={14} />
+                <div>
+                  <b>Applications closed</b>
+                  <span>{c.application_deadline ? `This collaboration stopped taking applications on ${fmtDate(c.application_deadline)}.` : "The brand is no longer taking applications."}</span>
+                </div>
+              </div>
+            )}
+            {canApply &&
               (item.brandLocked ? (
                 <div className="camp-sidebar-cta access-lock-box">
                   <div className="text-xs text-muted mb-8">Unlock the brand to see who posted this collaboration and apply.</div>

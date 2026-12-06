@@ -14,7 +14,7 @@ import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
 import { MIN_CHARGE_INR, fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliverableTypes, type DeliverableAttachment } from "@/lib/deliverables";
-import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
+import { CAMPAIGN_CONTENT_FORMATS, CONTENT_FORMAT_FIELDS, accessCost, type Profile } from "@brandgills/shared";
 import { brandFeePctFor, getPlatformSettings, platformFeeFor } from "@/lib/platform-settings";
 import { refundBrandFee, settleBrandFee } from "@/lib/brand-fee";
 import { gateActionFeature } from "@/lib/features";
@@ -742,30 +742,18 @@ export async function sendAgreement(_prev: ActionState, formData: FormData): Pro
 // -----------------------------------------------------------------------
 // Brand: fund escrow from their wallet balance. Work can start once funded.
 // -----------------------------------------------------------------------
-export async function fundEscrow(collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
-  const profile = await getCurrentProfile();
-  const supabase = await createClient();
+type SecuringCollab = { campaign_id: string | null };
+type SecuringPlan = { fromCampaign: number; feeFromCampaign: number; walletFee: number; brandFee: number; feePctShown: number; fromWallet: number };
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
-  const { data: collab } = await supabase
-    .from("collaborations")
-    .select("id, brand_id, creator_id, amount, stage, campaign_id")
-    .eq("id", collaborationId)
-    .eq("brand_id", profile.id)
-    .single();
-  if (!collab) return { error: "Collaboration not found." };
-  if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for securing funds yet." };
-
-  const amount = Number(collab.amount ?? 0);
-  if (amount <= 0) {
-    await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
-    await postSystemNote(supabase, collaborationId, "The brand is ready — the creator can start on the content.");
-    await notify(collab.creator_id, "collaboration", "You can start", "The brand is ready — you can start creating content.", `/creator/collaborations/${collaborationId}`);
-    revalidateCollab(collaborationId);
-    return { success: "The creator can start. Nothing was taken from your wallet." };
-  }
+/**
+ * What securing a deal's funds takes (fundEscrow, and the review shown before
+ * it): the part already secured by its campaign, the platform fee and what
+ * leaves the wallet now.
+ */
+async function securingPlan(collab: SecuringCollab, profile: Profile, amount: number): Promise<SecuringPlan> {
   const admin = createAdminClient();
   const brandFeePct = brandFeePctFor(await getPlatformSettings(), profile);
-  const round2 = (n: number) => Math.round(n * 100) / 100;
 
   // The campaign's budget was already secured when the brief was posted — and,
   // since the brand fee moved there, its platform fee too (the lock row's
@@ -809,6 +797,69 @@ export async function fundEscrow(collaborationId: string, _prev: ActionState, _f
   const brandFee = round2(feeFromCampaign + walletFee);
   const feePctShown = amount > 0 ? Math.round((brandFee / amount) * 1000) / 10 : brandFeePct;
   const fromWallet = round2(amount - fromCampaign + walletFee);
+  return { fromCampaign, feeFromCampaign, walletFee, brandFee, feePctShown, fromWallet };
+}
+
+/** The brand's review before securing a deal's funds: the amount, the platform fee and what leaves the wallet. */
+export type SecureFundsReview = {
+  title: string;
+  lines: { label: string; value: string; muted?: boolean }[];
+  total: string;
+  wallet: string;
+  /** Set when the wallet doesn't cover it: what is added by card first. */
+  topUp: string | null;
+};
+
+export async function previewSecureFunds(collaborationId: string): Promise<SecureFundsReview | { error: string }> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+  const { data: collab } = await supabase.from("collaborations").select("id, amount, stage, campaign_id, campaigns(title)").eq("id", collaborationId).eq("brand_id", profile.id).maybeSingle();
+  if (!collab) return { error: "Collaboration not found." };
+  if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for securing funds yet." };
+  const amount = Number(collab.amount ?? 0);
+  if (amount <= 0) return { error: "This is a barter: there is nothing to secure." };
+  const plan = await securingPlan(collab, profile, amount);
+  const money = (inr: number) => fmtCurrencyLocalized(inr, profile.country);
+  const covered = round2(plan.fromCampaign + plan.feeFromCampaign);
+  const balance = Number(profile.wallet_balance ?? 0);
+  const short = round2(plan.fromWallet - balance);
+  const title = (collab.campaigns as unknown as { title: string } | null)?.title;
+  return {
+    title: title ?? "Collaboration",
+    lines: [
+      { label: "Collaboration amount", value: money(amount) },
+      { label: `Platform fee (${plan.feePctShown}%)`, value: money(plan.brandFee) },
+      ...(covered > 0 ? [{ label: "Already secured with your campaign", value: `−${money(covered)}`, muted: true }] : []),
+    ],
+    total: money(plan.fromWallet),
+    wallet: money(balance),
+    topUp: short > 0 ? money(Math.max(short, MIN_CHARGE_INR)) : null,
+  };
+}
+
+export async function fundEscrow(collaborationId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const profile = await getCurrentProfile();
+  const supabase = await createClient();
+
+  const { data: collab } = await supabase
+    .from("collaborations")
+    .select("id, brand_id, creator_id, amount, stage, campaign_id")
+    .eq("id", collaborationId)
+    .eq("brand_id", profile.id)
+    .single();
+  if (!collab) return { error: "Collaboration not found." };
+  if (collab.stage !== "scheduling") return { error: "This collaboration isn't ready for securing funds yet." };
+
+  const amount = Number(collab.amount ?? 0);
+  if (amount <= 0) {
+    await supabase.from("collaborations").update({ stage: "escrow_funded" }).eq("id", collaborationId);
+    await postSystemNote(supabase, collaborationId, "The brand is ready — the creator can start on the content.");
+    await notify(collab.creator_id, "collaboration", "You can start", "The brand is ready — you can start creating content.", `/creator/collaborations/${collaborationId}`);
+    revalidateCollab(collaborationId);
+    return { success: "The creator can start. Nothing was taken from your wallet." };
+  }
+  const admin = createAdminClient();
+  const { fromCampaign, feeFromCampaign, walletFee, brandFee, feePctShown, fromWallet } = await securingPlan(collab, profile, amount);
   if ((profile.wallet_balance ?? 0) < fromWallet) {
     // Whole units, never below what a card can be charged, so the payment always covers the gap.
     const short = fromWallet - (profile.wallet_balance ?? 0);

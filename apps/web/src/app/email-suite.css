@@ -201,7 +201,7 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .em-auto-txt {

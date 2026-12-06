@@ -63,7 +63,7 @@
 }
 .rte-btn:hover:not(:disabled) {
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .rte-btn:active:not(:disabled) {
   transform: scale(0.94);
@@ -71,7 +71,7 @@
 .rte-btn.is-on {
   border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .rte-btn:disabled {
   opacity: 0.35;
@@ -109,7 +109,7 @@
 }
 .rte-chip:hover {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 .rte-spark {
@@ -190,7 +190,7 @@
   border: 1px solid var(--color-border);
   border-radius: 7px;
   background: var(--color-surface-alt);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .rte-templates {
   width: 320px;
@@ -265,7 +265,7 @@
   font-weight: 600;
 }
 .rte-count.is-ok {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .rte-count.is-over {
   color: var(--color-danger);
@@ -443,14 +443,14 @@
   padding-left: 2px;
 }
 .rich-text li::marker {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 .rich-text strong {
   font-weight: 700;
 }
 .rich-text a {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -483,7 +483,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;

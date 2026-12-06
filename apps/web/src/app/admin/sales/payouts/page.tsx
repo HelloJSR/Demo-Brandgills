@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon } from "@/components/icons/Icon";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
@@ -73,7 +75,15 @@ export default async function AdminSalesPayoutsPage({ searchParams }: { searchPa
 
   return (
     <div>
-      <PageHeader title="Sales Payouts" sub="Withdrawal requests from the sales team. Pay from the bank, then mark paid with the bank reference." />
+      <PageHeader
+        title="Sales Payouts"
+        sub="Withdrawal requests from the sales team. Pay from the bank, then mark paid with the bank reference."
+        actions={
+          <Link href="/admin/pricing/payouts" className="btn btn-secondary btn-sm">
+            <Icon name="settings" size={14} /> Payout rules
+          </Link>
+        }
+      />
 
       <div className="grid grid-3 mb-16">
         <MetricCard label="Waiting to be paid" value={String(all.filter((r) => r.status === "pending").length)} icon="clock" note={`${fmtAdmin(sum("pending"))} to send`} />

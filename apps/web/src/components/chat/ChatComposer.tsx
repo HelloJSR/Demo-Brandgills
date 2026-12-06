@@ -7,6 +7,7 @@ import { ChatFileForm } from "./ChatFileForm";
 import { EmojiPickerButton } from "./EmojiPickerButton";
 import { VoiceRecorderButton } from "./VoiceRecorderButton";
 import { ChatAiButton } from "./ChatAiButton";
+import { useAiTools } from "@/components/ai/useAiTools";
 import type { ReplyTarget, OptimisticChatMessageRow } from "./ChatThreadView";
 
 export function ChatComposer({
@@ -28,6 +29,7 @@ export function ChatComposer({
   conversation: string;
 }) {
   const [message, setMessage] = useState("");
+  const aiOn = useAiTools();
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -81,7 +83,7 @@ export function ChatComposer({
           <ChatFileForm collaborationId={collaborationId} iconOnly />
           <EmojiPickerButton onPick={(emoji) => setMessage((m) => m + emoji)} />
           <VoiceRecorderButton collaborationId={collaborationId} />
-          <ChatAiButton message={message} onUse={setMessage} partnerName={partnerName} conversation={conversation} />
+          {aiOn && <ChatAiButton message={message} onUse={setMessage} partnerName={partnerName} conversation={conversation} />}
         </div>
         <form action={handleSubmit} style={{ display: "contents" }} onSubmit={() => setMessage("")}>
           <input type="hidden" name="collaboration_id" value={collaborationId} />

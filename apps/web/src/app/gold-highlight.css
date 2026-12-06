@@ -103,7 +103,7 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:chec
 /* Icon tiles inside a highlighted card: a soft glass tile with the brand-gold icon, as in the menu. */
 html:root[data-theme="light"] :is(#app#app, body) :is(.radio-card:has(input:checked) .rc-icon, .role-opt.active .role-icon) {
   background: rgba(255, 255, 255, 0.12);
-  color: #d9a856;
+  color: var(--color-gold);
 }
 
 /* Light theme: gold label text (kickers, eyebrows, breadcrumb links, preview labels).
@@ -120,7 +120,6 @@ html:root[data-theme="light"] :is(
   .camp-section-eyebrow,
   .rate-card-deliverables-label,
   .mk-eyebrow,
-  .stage-step.active .stage-label,
   .chat-offer-label,
   .agr-eyebrow,
   .chat-agreement-card-label,
@@ -144,4 +143,138 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.sele
 }
 html:root[data-theme="light"] :is(#app#app, body) :is(.custom-select-option.selected, .loc-filter-option.selected):not(#app.shell-admin *) :is(svg, em, span) {
   color: #ffffff !important;
+}
+
+/* Light theme: the order review (Review your order) and the plan cards. The bright
+   gold price, "MEMBERSHIP" label and "credits included" chip are hard to read on
+   white, so they are black, like the rest of the text. */
+html:root[data-theme="light"] :is(#app#app, body) :is(.pay-summary-kind, .pay-summary-total strong) {
+  color: #17171a !important;
+}
+html:root[data-theme="light"] :is(#app#app, body) .mp-credits {
+  background: #f1f1f3;
+  color: #17171a;
+}
+html:root[data-theme="light"] :is(#app#app, body) .mp-credits.diff {
+  box-shadow: inset 0 0 0 1px #17171a;
+}
+
+/* Gold TEXT is black on the light theme (--gold-ink, globals.css). These surfaces stay dark
+   in the light theme too (highlighted items, covers, badges, tooltips, the media kit), so
+   gold text on them stays gold. */
+html:root[data-theme="light"] :is(#app#app, body) :is(
+  .dch-chips a.active,
+  .dcv-chips button.active,
+  .drf-btn.is-active,
+  .dr-country.active,
+  .dr-type-card.current,
+  .aud-tab.active .aud-count,
+  .sa-tabs a.active,
+  .ta-grains a.active,
+  .ta-ledger-tabs a.active,
+  .pa-chip.on,
+  .tv-play.on,
+  .tv-model.on,
+  .tv-lib-item.on,
+  .tv-master.on,
+  .invset-cty.on,
+  .aus-chips a.active,
+  .ann-kind-option.selected,
+  .ap-chips button.is-on,
+  .bl-tabs button.active em,
+  .crx-sw.on,
+  .chat-conv-row.active,
+  .dlb-extra.is-on,
+  .em-chip.on,
+  .em-switch.on,
+  .em-aud-opt.on,
+  .em-inbox-list li > button.on,
+  .xc-set.on,
+  .xc-chip.on,
+  .role-opt.active,
+  .notif-panel-tab.active,
+  .platform-tile:has(input:checked),
+  .radio-card:has(input:checked),
+  .filter-chip.active,
+  .wa-template-card.active,
+  .sigpad-tabs button.active,
+  .side-plan.on,
+  .menu-plan.on,
+  .mca-tpl-row button.on,
+  .pdfv-tool.on,
+  .pfs-chips button.active,
+  .seg-opt.is-on,
+  .rte-btn.is-on,
+  .rte-pop > button.is-on,
+  .rte-pop .rte-emoji-tabs button.active,
+  .agf-chips button.on,
+  .ln-oi.on,
+  .lp-tl.on,
+  .lh-opts button.on,
+  .tu-pick button.on,
+  .tu-icons button.on,
+  .lr-chips button.on,
+  .lr-pi.on,
+  .wa-choice label.on,
+  .wa-tag-pick label.on,
+  .wa-conv.active,
+  .wa-tile.on,
+  .wa-cl-filter.on,
+  .wa-cl-table tbody tr.is-selected,
+  .gx-tcard.active,
+  .lp-cc.on,
+  .camp-detail-hero,
+  .camp-media-tag,
+  .cd-fit-pill,
+  .fx-cover,
+  .fx-chip,
+  .fx-fit,
+  .fx-status,
+  .cover-badge,
+  .dash-locked-banner,
+  .pdfkit-overlay,
+  .pdfkit-doc,
+  .cmp-overlay,
+  .toast,
+  .btn-gold,
+  .btn-primary,
+  .pp-ribbon,
+  .re-banner,
+  .cs-phone,
+  .stage-tile,
+  .stx-pop-wrap,
+  .bc-tooltip,
+  .feat-badge,
+  .auth-brand-panel,
+  .tooltip
+) {
+  --gold-ink: var(--color-gold);
+  --gold-ink-light: var(--color-gold-light);
+}
+
+/* The light/dark switch in the top bar: a charcoal thumb with a white icon (was gold). */
+html:root[data-theme="light"] :is(#app#app, body) .theme-switch-thumb {
+  background: var(--brand-btn-bg, linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%));
+  color: #ffffff;
+}
+html:root[data-theme="light"] :is(#app#app, body) .theme-switch:hover {
+  border-color: #18181b;
+}
+
+/* Gold gradient text (amounts, payouts, page titles) is plain black on the light theme. */
+html:root[data-theme="light"] :is(#app#app, body) :is(
+  .cd-stat.gold > b,
+  .shell-creator .camp-opportunity-payout,
+  .shell-creator .credit-pkg-price,
+  .shell-creator .rate-card-price,
+  .shell-creator .chat-agreement-card-amount,
+  .shell-creator .chat-stat b,
+  .cs-gold,
+  .shell-creator .topbar-title,
+  .page-header h1,
+  .st-hero h1 em
+) {
+  background: none;
+  -webkit-text-fill-color: #17171a;
+  color: #17171a;
 }

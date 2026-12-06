@@ -43,7 +43,7 @@
 .pdfv-tool:hover:not(:disabled),
 .pdfv-tool.on {
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .pdfv-tool:disabled {
   opacity: 0.35;
@@ -256,7 +256,7 @@
 .pdfv-outline-num {
   font-weight: 700;
   font-size: 11px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .pdfv-outline-title {
   flex: 1;

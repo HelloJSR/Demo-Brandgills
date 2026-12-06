@@ -994,3 +994,105 @@ a.db-project {
 :root[data-theme="light"] #app.portal-brand .db :is(.db-tag.gold, .db-tag.warning) {
   border-color: rgba(196, 142, 35, 0.35);
 }
+
+/* ---- Your Credit Wallet (dashboard, My Credits): plan credits and top-up credits side by side ---- */
+.cw {
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+.cw-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.cw-head b {
+  font-size: 15px;
+  color: var(--color-text);
+}
+.cw-head span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cw-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+.cw-plan {
+  background: rgba(74, 123, 255, 0.08);
+  border-color: rgba(74, 123, 255, 0.18);
+}
+.cw-topup {
+  background: rgba(39, 213, 154, 0.07);
+  border-color: rgba(39, 213, 154, 0.18);
+}
+.cw-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.cw-box strong {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.cw-box small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cw-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.cw-links {
+  display: inline-flex;
+  gap: 14px;
+}
+.cw-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.cw-links a:hover {
+  text-decoration: underline;
+}
+.cw-compact {
+  padding: 14px 16px;
+}
+.cw-compact .cw-box strong {
+  font-size: 22px;
+}
+@media (max-width: 560px) {
+  .cw-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

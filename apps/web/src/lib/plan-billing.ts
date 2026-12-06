@@ -1,5 +1,6 @@
-// How a membership plan is billed: Monthly, Quarterly and/or Yearly, each at its
-// own actual price and, optionally, its own discount price.
+// How a membership plan is billed: Monthly, Quarterly, Yearly and/or Custom (a
+// number of days the admin sets), each at its own actual price and,
+// optionally, its own discount price.
 //
 // The admin ticks the periods a plan is sold for and types an actual price and
 // a discount price for each (Admin → Membership Plans → plan). Plans saved with
@@ -11,22 +12,33 @@
 // the yearly price (price_yearly_inr, migration 0096) when they have one.
 //
 // A purchase names the plan as "<planId>" (its first option) or
-// "<planId>:monthly" / ":quarterly" / ":yearly", so checkout, Stripe and
+// "<planId>:monthly" / ":quarterly" / ":yearly" / ":custom", so checkout, Stripe and
 // activation all agree on what was bought.
 
 import { planPeriod, perLabel, type PlanPeriod } from "@/lib/plan-period";
 
 export const YEAR_DAYS = 365;
 
-export type BillingPeriod = "monthly" | "quarterly" | "yearly";
+export type BillingPeriod = "monthly" | "quarterly" | "yearly" | "custom";
 
+/** Custom: its days come from the plan (billing.customDays); 30 is only a placeholder. */
 export const BILLING_PERIODS: { key: BillingPeriod; label: string; days: number; months: number; per: string }[] = [
   { key: "monthly", label: "Monthly", days: 30, months: 1, per: "month" },
   { key: "quarterly", label: "Quarterly", days: 90, months: 3, per: "3 months" },
   { key: "yearly", label: "Yearly", days: YEAR_DAYS, months: 12, per: "year" },
+  { key: "custom", label: "Custom", days: 30, months: 1, per: "30 days" },
 ];
 
-const isBillingPeriod = (v: unknown): v is BillingPeriod => v === "monthly" || v === "quarterly" || v === "yearly";
+/** Longest custom period an admin can set (3 years). */
+export const MAX_CUSTOM_DAYS = 1095;
+
+const isBillingPeriod = (v: unknown): v is BillingPeriod => v === "monthly" || v === "quarterly" || v === "yearly" || v === "custom";
+
+/** "Monthly", "Quarterly", "Yearly", or "45 days" for a custom option. */
+export function billingLabel(period: BillingPeriod | null, days: number): string {
+  if (period && period !== "custom") return BILLING_PERIODS.find((p) => p.key === period)!.label;
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
 
 export interface PlanDiscount {
   /** "pct" = value is a % off; "amount" = value is INR off each price. */
@@ -41,6 +53,11 @@ export interface PlanBilling {
   offers: Partial<Record<BillingPeriod, number>>;
   /** Older plans: one discount on every price. Not used when a period has an offer. */
   discount: PlanDiscount | null;
+  /** How many days the Custom option lasts (set when it is ticked). */
+  customDays?: number;
+  /** Admin form only: the discounts were typed as % off (pct), not as prices. */
+  mode?: "price" | "pct";
+  pct?: Partial<Record<BillingPeriod, number>>;
 }
 
 type PlanLike = {
@@ -60,8 +77,11 @@ export function parsePlanBilling(plan: { access?: unknown } | null | undefined):
   const raw = access?.billing && typeof access.billing === "object" ? (access.billing as Record<string, unknown>) : null;
   if (!raw) return null;
   const rawPeriods = raw.periods && typeof raw.periods === "object" ? (raw.periods as Record<string, unknown>) : {};
+  const cd = Math.round(Number(raw.customDays));
+  const customDays = cd >= 1 && cd <= MAX_CUSTOM_DAYS ? cd : undefined;
   const periods: PlanBilling["periods"] = {};
   for (const p of BILLING_PERIODS) {
+    if (p.key === "custom" && customDays === undefined) continue;
     const n = Number(rawPeriods[p.key]);
     if (rawPeriods[p.key] !== null && rawPeriods[p.key] !== undefined && Number.isFinite(n) && n >= 0) periods[p.key] = n;
   }
@@ -78,7 +98,7 @@ export function parsePlanBilling(plan: { access?: unknown } | null | undefined):
   const dv = Number(d?.value);
   const discount: PlanDiscount | null =
     d && (d.type === "pct" || d.type === "amount") && Number.isFinite(dv) && dv > 0 ? { type: d.type, value: d.type === "pct" ? Math.min(100, dv) : dv } : null;
-  return { periods, offers, discount };
+  return { periods, offers, discount, ...(customDays !== undefined && periods.custom !== undefined ? { customDays } : {}) };
 }
 
 /** A price after the plan's discount. */
@@ -95,7 +115,7 @@ export interface PlanOption {
   /** Monthly / Quarterly / Yearly / custom, for grouping into tabs. */
   group: PlanPeriod;
   days: number;
-  /** "month", "3 months", "year" or "45 days". */
+  /** "month", "3 months", "year" or "45 days" (a custom option always shows its days). */
   per: string;
   credits: number;
   /** Price before the discount. */
@@ -113,7 +133,7 @@ function option(period: BillingPeriod | null, days: number, credits: number, lis
     period,
     group: period ?? planPeriod(days),
     days,
-    per: period ? BILLING_PERIODS.find((p) => p.key === period)!.per : perLabel(days),
+    per: period === "custom" ? `${days} day${days === 1 ? "" : "s"}` : period ? BILLING_PERIODS.find((p) => p.key === period)!.per : perLabel(days),
     credits,
     listInr: round2(listInr),
     priceInr,
@@ -126,9 +146,12 @@ export function planOptions(plan: PlanLike): PlanOption[] {
   const billing = parsePlanBilling(plan);
   const perMonth = Number(plan.credits_included || 0);
   if (billing) {
-    return BILLING_PERIODS.filter((p) => billing.periods[p.key] !== undefined).map((p) =>
-      option(p.key, p.days, Math.round(perMonth * p.months), Number(billing.periods[p.key]), billing.discount, billing.offers[p.key]),
-    );
+    return BILLING_PERIODS.filter((p) => billing.periods[p.key] !== undefined).map((p) => {
+      // Custom: its own days, and credits for the months it covers (30 days = a month).
+      const days = p.key === "custom" ? billing.customDays! : p.days;
+      const months = p.key === "custom" ? days / 30 : p.months;
+      return option(p.key, days, Math.round(perMonth * months), Number(billing.periods[p.key]), billing.discount, billing.offers[p.key]);
+    });
   }
   // A plan saved before billing periods: its own validity, plus its yearly price.
   const days = Number(plan.duration_days) || 30;
@@ -161,8 +184,9 @@ export function planRef(planId: string, period: BillingPeriod | null): string {
   return period ? `${planId}:${period}` : planId;
 }
 
-/** " (quarterly)" etc. for receipts and history; empty for the plan's own validity. */
-export function periodSuffix(period: BillingPeriod | null): string {
+/** " (quarterly)" / " (45 days)" for receipts and history; empty for the plan's own validity. */
+export function periodSuffix(period: BillingPeriod | null, days?: number): string {
+  if (period === "custom") return ` (${days ?? "custom"} days)`;
   return period ? ` (${period})` : "";
 }
 
@@ -204,7 +228,7 @@ export function scalePlanPrices<T extends PlanLike>(plan: T, factor: number): T 
     const periods = Object.fromEntries(Object.entries(billing.periods).map(([k, v]) => [k, round2(Number(v) * factor)]));
     const offers = Object.fromEntries(Object.entries(billing.offers).map(([k, v]) => [k, round2(Number(v) * factor)]));
     const discount = billing.discount?.type === "amount" ? { ...billing.discount, value: round2(billing.discount.value * factor) } : billing.discount;
-    scaled.access = { ...access, billing: { periods, offers, discount } };
+    scaled.access = { ...access, billing: { periods, offers, discount, ...(billing.customDays ? { customDays: billing.customDays } : {}) } };
   }
   return scaled;
 }

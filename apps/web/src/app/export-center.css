@@ -62,7 +62,7 @@
   display: grid;
   place-items: center;
   border-radius: 9px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .xc-set.on .xc-set-ic {
@@ -96,7 +96,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   cursor: pointer;
   background: none;
 }

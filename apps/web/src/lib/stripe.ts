@@ -160,6 +160,12 @@ export function getPaymentIntent(id: string) {
   return call<{ id: string; status: string; payment_method: string | null }>(`/payment_intents/${encodeURIComponent(id)}`);
 }
 
+/** The card's fingerprint: the same for the same card number on every account. Null for other payment methods. */
+export async function getCardFingerprint(paymentMethodId: string): Promise<string | null> {
+  const pm = await call<{ card?: { fingerprint?: string | null } | null }>(`/payment_methods/${encodeURIComponent(paymentMethodId)}`);
+  return pm.card?.fingerprint ?? null;
+}
+
 /** Charges a saved card without the customer present (the end of a trial). Throws with Stripe's message when declined. */
 export function chargeSavedCard(input: { customer: string; paymentMethod: string; amountMinor: number; currency: string; description: string; metadata: Record<string, string>; idempotencyKey: string }) {
   return call<{ id: string; status: string }>("/payment_intents", {

@@ -83,6 +83,11 @@ export default async function AdminWithdrawalsPage({ searchParams }: { searchPar
       <PageHeader
         title="Payout Requests"
         sub="Review each request. On approval the platform fee is deducted — send the creator the net amount, then mark it paid here."
+        actions={
+          <Link href="/admin/pricing/payouts" className="btn btn-secondary btn-sm">
+            <Icon name="settings" size={14} /> Payout rules
+          </Link>
+        }
       />
 
       <div className="table-wrap mb-16">

@@ -100,7 +100,7 @@
 }
 .mk-menu-list button > svg {
   margin-top: 2px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .mk-menu-list button:hover:not(:disabled) {
   background: var(--color-surface-alt);

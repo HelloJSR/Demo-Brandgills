@@ -22,8 +22,25 @@ export async function saveCreditPackage(packageId: string | null, _prev: AdminAc
   const admin = await requireRole("admin");
   const label = String(formData.get("label") ?? "").trim();
   const credits = Math.round(Number(formData.get("credits")));
-  // Entered in the admin currency (AED); stored in INR.
-  const price = fromAdmin(Number(formData.get("price")));
+  // Entered in the admin currency (AED); stored in INR. "price" is the actual
+  // (regular) price; with a discount, members pay the discount price and see the
+  // actual price struck through (migration 0110).
+  const listPrice = fromAdmin(Number(formData.get("price")));
+  const discountType = String(formData.get("discount_type") ?? "none");
+  const discountRaw = String(formData.get("discount_value") ?? "").trim();
+  let price = listPrice;
+  let discount: { list_price_inr: number; discount_type: "price" | "pct" } | null = null;
+  if ((discountType === "price" || discountType === "pct") && discountRaw !== "") {
+    const v = Number(discountRaw);
+    if (discountType === "pct") {
+      if (!(v > 0 && v < 100)) return { error: "The discount has to be between 0% and 100%." };
+      price = Math.round(listPrice * (1 - v / 100) * 100) / 100;
+    } else {
+      if (!(v >= 0) || fromAdmin(v) >= listPrice) return { error: "The discount price has to be lower than the actual price." };
+      price = fromAdmin(v);
+    }
+    discount = { list_price_inr: Math.round(listPrice * 100) / 100, discount_type: discountType };
+  }
   const tag = String(formData.get("tag") ?? "");
   const sortOrder = Math.round(Number(formData.get("sort_order") ?? 0)) || 0;
   const active = formData.get("active") === "on";
@@ -34,23 +51,29 @@ export async function saveCreditPackage(packageId: string | null, _prev: AdminAc
   if (!(price >= 0)) return { error: "Enter a valid price." };
   if (!["creator", "brand", "agency", "all"].includes(audience)) return { error: "Choose who the package is for." };
 
-  const row = { label, credits, price_inr: price, tag: TAGS.includes(tag) ? tag : null, sort_order: sortOrder, active, audience };
-  const missingColumn = (e: { message: string }) => /audience/i.test(e.message) && /column|schema cache/i.test(e.message);
+  const base = { label, credits, price_inr: price, tag: TAGS.includes(tag) ? tag : null, sort_order: sortOrder, active, audience };
+  const row = { ...base, list_price_inr: discount?.list_price_inr ?? null, discount_type: discount?.discount_type ?? null };
+  const missingColumn = (e: { message: string }, col: RegExp) => col.test(e.message) && /column|schema cache/i.test(e.message);
+  const noDiscountColumns = (e: { message: string }) => missingColumn(e, /list_price_inr|discount_type/i);
+  const explain = (e: { message: string }) =>
+    noDiscountColumns(e)
+      ? "Discounts on credit packages need migration 0110_credit_package_discount.sql in Supabase first."
+      : missingColumn(e, /audience/i)
+        ? "Run migration 0072_credit_package_audience.sql in Supabase first, then save again."
+        : e.message;
   const supabase = await createClient();
-
-  if (packageId) {
-    const { error } = await supabase.from("credit_packages").update(row).eq("id", packageId);
-    if (error) return { error: missingColumn(error) ? "Run migration 0072_credit_package_audience.sql in Supabase first, then save again." : error.message };
-  } else {
-    const id =
-      label
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 40) || "pack";
-    const { error } = await supabase.from("credit_packages").insert({ id: `${id}-${Date.now().toString(36)}`, ...row });
-    if (error) return { error: missingColumn(error) ? "Run migration 0072_credit_package_audience.sql in Supabase first, then save again." : error.message };
-  }
+  const id = packageId ?? `${
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "pack"
+  }-${Date.now().toString(36)}`;
+  const write = (r: Record<string, unknown>) => (packageId ? supabase.from("credit_packages").update(r).eq("id", packageId) : supabase.from("credit_packages").insert({ id, ...r }));
+  let { error } = await write(row);
+  // Before migration 0110 a package without a discount still saves.
+  if (error && noDiscountColumns(error) && !discount) ({ error } = await write(base));
+  if (error) return { error: explain(error) };
 
   await logAdminAction(admin.id, packageId ? "credit_package.update" : "credit_package.create", { entityType: "credit_package", entityId: packageId ?? label, metadata: row });
   revalidateWallets();

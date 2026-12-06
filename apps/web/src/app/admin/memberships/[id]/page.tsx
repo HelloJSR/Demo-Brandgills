@@ -14,8 +14,9 @@ import { priceSummary } from "@/lib/plan-billing";
 import { deleteMembershipPlanFromEdit, saveMembershipPlan } from "../actions";
 import { nowMs } from "@/lib/format";
 
-export default async function EditMembershipPlanPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditMembershipPlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ copied?: string }> }) {
   const { id } = await params;
+  const { copied } = await searchParams;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
   const { data } = await supabase.from("membership_plans").select("*").eq("id", id).maybeSingle();
@@ -40,6 +41,14 @@ export default async function EditMembershipPlanPage({ params }: { params: Promi
         </>
       }
     >
+      {copied && (
+        <div className="pa-created">
+          <Icon name="checkCircle" size={16} />
+          <span>
+            <b>Plan copied.</b> Everything was copied, including country prices, access and trial settings. Rename it, change what you need and save. It stays a draft until you publish it.
+          </span>
+        </div>
+      )}
       <div className="aud-tabs" role="tablist" style={{ margin: "-4px 0 18px" }}>
         <Link href={`/admin/memberships/${plan.id}`} className="aud-tab active" role="tab" aria-selected="true">
           <Icon name="edit" size={14} /> Plan details

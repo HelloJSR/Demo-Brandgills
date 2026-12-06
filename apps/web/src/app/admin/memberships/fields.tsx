@@ -27,7 +27,15 @@ function billingInitial(plan?: MembershipPlan): BillingInitial {
       prices[o.period] = toAdmin(o.listInr);
       if (o.priceInr < o.listInr) offers[o.period] = toAdmin(o.priceInr);
     }
-    return { prices, offers };
+    const custom = billing.customDays ? { customDays: billing.customDays } : {};
+    // Discounts typed as % off show as % again.
+    const raw = (plan.access as { billing?: { mode?: string; pct?: Record<string, unknown> } } | null)?.billing;
+    if (raw?.mode === "pct") {
+      const pct: BillingInitial["offers"] = {};
+      for (const [k, v] of Object.entries(raw.pct ?? {})) if (k in prices && Number(v) > 0) pct[k as keyof BillingInitial["offers"]] = Number(v);
+      return { prices, offers, mode: "pct", pct, ...custom };
+    }
+    return { prices, offers, ...custom };
   }
   // A plan saved before billing options: its own validity, plus its yearly price.
   for (const o of planOptions(plan)) if (o.period) prices[o.period] = toAdmin(o.listInr);
@@ -43,7 +51,7 @@ function creditsPerMonth(plan?: MembershipPlan): number {
   return Math.round(credits / Math.max(1, Math.round(Number(plan.duration_days) / 30)));
 }
 
-export function PlanFields({ plan }: { plan?: MembershipPlan }) {
+export function PlanFields({ plan, audience }: { plan?: MembershipPlan; audience?: string }) {
   const trial = parsePlanTrial(plan as { access?: unknown; trial_days?: number | null } | undefined);
   return (
     <>
@@ -58,7 +66,7 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           <div className="adm-check-grid" role="group" aria-label="Available to">
             {PLAN_AUDIENCE_KINDS.map((k) => (
               <label className="adm-toggle-row" key={k}>
-                <input type="checkbox" name="audience_kind" value={k} defaultChecked={audienceKinds(plan?.audience ?? "all").includes(k)} />
+                <input type="checkbox" name="audience_kind" value={k} defaultChecked={audienceKinds(plan?.audience ?? audience ?? "all").includes(k)} />
                 <div>
                   <b>{KIND_TEXT[k].label}</b>
                   <span>{KIND_TEXT[k].text}</span>
@@ -79,7 +87,7 @@ export function PlanFields({ plan }: { plan?: MembershipPlan }) {
           <div className="field">
             <label htmlFor="credits_included">Credits included (per month)</label>
             <input id="credits_included" name="credits_included" type="number" min="0" step="1" defaultValue={creditsPerMonth(plan)} />
-            <span className="hint">Quarterly gets 3×, yearly 12×.</span>
+            <span className="hint">Quarterly gets 3×, yearly 12×, custom by its days (30 days = 1 month).</span>
           </div>
           <div className="field">
             <label htmlFor="ai_monthly_limit">AI generations / month</label>

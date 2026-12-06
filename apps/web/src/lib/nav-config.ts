@@ -185,6 +185,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
         { id: "documentRequirements", label: "Document Requirements", icon: "list", href: "/admin/verifications/requirements" },
         { id: "duplicates", label: "Duplicate Accounts", icon: "copy", href: "/admin/duplicates" },
         { id: "reviews", label: "Ratings & Featured", icon: "star", href: "/admin/reviews" },
+        { id: "featured", label: "Featured Creators & Brands", icon: "flag", href: "/admin/featured" },
       ],
     },
     {
@@ -213,6 +214,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
             { id: "salesMembers", label: "Team Members", icon: "users", href: "/admin/sales" },
             { id: "salesTree", label: "Team Tree", icon: "sales", href: "/admin/sales/tree" },
             { id: "salesReferrals", label: "Referral Sales", icon: "coin", href: "/admin/sales/referrals" },
+            { id: "salesTargets", label: "Targets", icon: "target", href: "/admin/sales/targets" },
             { id: "salesPayouts", label: "Sales Payouts", icon: "wallet", href: "/admin/sales/payouts" },
             { id: "salesRules", label: "Commission Rules", icon: "settings", href: "/admin/sales/settings" },
           ],
@@ -222,7 +224,16 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     {
       section: "Memberships",
       items: [
-        { id: "memberships", label: "Membership Plans", icon: "loyalty", href: "/admin/memberships" },
+        {
+          id: "memberships",
+          label: "Membership Plans",
+          icon: "loyalty",
+          href: "/admin/memberships",
+          subItems: [
+            { id: "membershipsCreators", label: "Creators", icon: "creators", href: "/admin/memberships/creators" },
+            { id: "membershipsBrands", label: "Brands / Agencies", icon: "brands", href: "/admin/memberships/brands" },
+          ],
+        },
         { id: "coupons", label: "Membership Coupons", icon: "star", href: "/admin/coupons" },
         { id: "trial", label: "Trial Version", icon: "clock", href: "/admin/trial" },
         { id: "pricing", label: "Credits & Commission", icon: "target", href: "/admin/pricing" },

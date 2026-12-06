@@ -37,7 +37,7 @@
   text-overflow: ellipsis;
 }
 .scx-src.direct {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .scx-src.network {

@@ -111,7 +111,7 @@
   border-radius: 50%;
   border: 2px solid var(--color-gold);
   background: var(--color-background) center / cover no-repeat;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .cc-brand-name {
   min-width: 0;
@@ -173,7 +173,7 @@
   text-decoration: none;
 }
 .cc-title a:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .cc-desc {
   margin: -4px 0 0;
@@ -203,7 +203,7 @@
   gap: 7px;
 }
 .cc-facts svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 .cc-tags span {

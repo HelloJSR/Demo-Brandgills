@@ -56,7 +56,7 @@
   margin-bottom: 6px;
   border-radius: 8px;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-kpi small {
   font-size: 11.5px;
@@ -79,7 +79,7 @@ a.dch-kpi:hover {
   box-shadow: inset 0 0 0 1px var(--color-gold);
 }
 .dch-kpi.is-warn b {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 .dch-panel {
@@ -117,7 +117,7 @@ a.dch-kpi:hover {
 .dch-chips a.active {
   border-color: var(--color-gold);
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-search,
 .dcv-search {
@@ -189,7 +189,7 @@ a.dch-kpi:hover {
 }
 .dch-av.is-creator {
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-pair .dch-av {
   position: absolute;
@@ -232,7 +232,7 @@ a.dch-kpi:hover {
 .dch-campaign {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-preview {
   font-size: 12.5px;
@@ -281,7 +281,7 @@ a.dch-kpi:hover {
 }
 .dch-row:hover .dch-open {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-empty {
   display: grid;
@@ -297,7 +297,7 @@ a.dch-kpi:hover {
   height: 48px;
   border-radius: 50%;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-empty small,
 .dch-note {
@@ -311,7 +311,7 @@ a.dch-kpi:hover {
   font-size: 12px;
 }
 .dch-note svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dch-panel > nav:last-child,
 .dch-panel .pagination {
@@ -355,7 +355,7 @@ a.dch-kpi:hover {
   font-size: 13.5px;
 }
 .dct-party:hover b {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dct-link {
   display: grid;
@@ -364,7 +364,7 @@ a.dch-kpi:hover {
   height: 32px;
   border: 1px dashed var(--color-gold);
   border-radius: 50%;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dct-info {
   flex: 1;
@@ -464,7 +464,7 @@ a.dch-kpi:hover {
 .dcv-chips button.active {
   border-color: var(--color-gold);
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dcv-tools {
   display: flex;
@@ -506,7 +506,7 @@ a.dch-kpi:hover {
 }
 .dcv-system svg {
   flex: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dcv-system time {
   font-size: 10.5px;
@@ -536,7 +536,7 @@ a.dch-kpi:hover {
 .dcv-row.is-creator .dcv-av {
   border-radius: 50%;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dcv-bubble {
   min-width: 0;
@@ -622,7 +622,7 @@ a.dch-kpi:hover {
   height: 34px;
   border-radius: 8px;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dcv-open {
   display: inline-flex;
@@ -631,7 +631,7 @@ a.dch-kpi:hover {
   flex: none;
   font-size: 12px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dcv-offer-status {
   padding: 1px 8px;
@@ -648,7 +648,7 @@ a.dch-kpi:hover {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .dcv-deleted {
   display: flex;

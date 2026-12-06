@@ -35,7 +35,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(217, 168, 86, 0.16);
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -74,7 +74,7 @@
   display: block;
   margin-top: 3px;
   font-size: 18px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .re-until {
   margin-top: 10px;
@@ -109,7 +109,7 @@
   flex: none;
   border-radius: 8px;
   background: rgba(217, 168, 86, 0.16);
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 700;
   font-size: 12.5px;
 }
@@ -137,7 +137,7 @@
   font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .re-shares {
   display: grid;
@@ -335,7 +335,7 @@
   background: linear-gradient(135deg, #1c1a17, #0d0d0f);
   background-size: cover;
   background-position: center;
-  color: #d9a856;
+  color: var(--gold-ink);
   font-weight: 800;
   font-size: 12px;
 }
@@ -351,7 +351,7 @@
 .re-lcard .dom {
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .re-tpls {
   display: grid;
@@ -403,7 +403,7 @@
   background: linear-gradient(160deg, #2a2418, #0d0d0f);
   background-size: cover;
   background-position: center;
-  color: #d9a856;
+  color: var(--gold-ink);
   font-size: 10px;
   font-weight: 700;
 }

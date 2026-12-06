@@ -19,14 +19,17 @@ function initials(name: string): string {
 }
 
 /** Avatar + name + a muted second line (e-mail, role, id…). Links when `href` is given. */
-export function PersonCell({ name, sub, href, avatarUrl }: { name: string; sub?: ReactNode; href?: string; avatarUrl?: string | null }) {
+export function PersonCell({ name, sub, href, avatarUrl, badge }: { name: string; sub?: ReactNode; href?: string; avatarUrl?: string | null; badge?: ReactNode }) {
   const body = (
     <>
       <span className={`cell-avatar tone-${toneFor(name)}`} aria-hidden>
         {avatarUrl ? <span className="cell-avatar-img" style={{ backgroundImage: `url('${avatarUrl}')` }} /> : initials(name)}
       </span>
       <span className="cell-stack">
-        <span className="cell-primary">{name}</span>
+        <span className="cell-primary">
+          {name}
+          {badge}
+        </span>
         {sub != null && sub !== "" && <span className="cell-sub">{sub}</span>}
       </span>
     </>

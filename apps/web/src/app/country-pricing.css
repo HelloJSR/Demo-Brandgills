@@ -53,7 +53,7 @@
 .cp-dd-opt:hover:not(:disabled), .cp-dd-opt.hl { background: var(--color-surface-alt); }
 .cp-dd-opt.hl { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 .cp-dd-opt:disabled { opacity: 0.55; cursor: default; }
-.cp-dd-opt:disabled .cp-dd-cur { font-weight: 600; color: var(--color-gold); }
+.cp-dd-opt:disabled .cp-dd-cur { font-weight: 600; color: var(--gold-ink); }
 .cp-dd-empty { padding: 16px; text-align: center; font-size: 12.5px; color: var(--color-muted); }
 .cp-add { flex: none; display: grid; align-content: center; gap: 4px; min-width: 190px; padding: 9px 12px; border: 1px dashed var(--color-border-strong); border-radius: 12px; }
 .cp-add label { font-size: 11.5px; font-weight: 600; color: var(--color-muted); }
@@ -87,9 +87,9 @@
 .cp-acts { display: grid; justify-items: start; gap: 5px; }
 .cp-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .cp-pill.own { background: var(--color-success-bg); color: var(--color-success); }
-.cp-pill.auto { background: var(--color-gold-soft); color: var(--color-gold); }
+.cp-pill.auto { background: var(--color-gold-soft); color: var(--gold-ink); }
 .cp-pill.hidden { background: var(--color-surface-alt); color: var(--color-muted); }
-.cp-link { padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--color-gold); cursor: pointer; }
+.cp-link { padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--gold-ink); cursor: pointer; }
 .cp-link:hover { text-decoration: underline; }
 .cp-empty { margin: 0; padding: 16px 18px; text-align: center; font-size: 12.5px; color: var(--color-muted); }
 

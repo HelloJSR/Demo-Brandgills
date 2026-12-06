@@ -80,7 +80,7 @@
   height: 34px;
   border-radius: 8px;
   background: var(--color-surface-alt);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .mk-about p {
   margin: 0 0 12px;

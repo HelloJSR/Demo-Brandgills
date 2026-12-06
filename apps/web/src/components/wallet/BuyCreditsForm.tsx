@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import { PayButton } from "@/components/wallet/PayButton";
 import { buyCredits, type ActionState } from "@/lib/actions/wallet";
 import { fmtCurrencyLocalized } from "@/lib/currency";
-import type { CreditPackage, CreditRateSheetItem } from "@brandgills/shared";
+import type { CreditRateSheetItem } from "@brandgills/shared";
+import type { CreditPack } from "@/lib/platform-settings";
 
 const TAG_LABEL: Record<string, string> = {
   popular: "Most Popular",
@@ -12,7 +13,7 @@ const TAG_LABEL: Record<string, string> = {
   max_savings: "Max Savings",
 };
 
-function CreditPackageCard({ pkg, country, unlockCost, payments }: { pkg: CreditPackage; country: string | null; unlockCost: number; payments?: { enabled: boolean; test: boolean } }) {
+function CreditPackageCard({ pkg, country, unlockCost, payments }: { pkg: CreditPack; country: string | null; unlockCost: number; payments?: { enabled: boolean; test: boolean } }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(buyCredits, undefined);
   const unlocks = unlockCost > 0 ? Math.floor(pkg.credits / unlockCost) : null;
 
@@ -21,6 +22,12 @@ function CreditPackageCard({ pkg, country, unlockCost, payments }: { pkg: Credit
       {pkg.tag && <span className={`credit-pkg-tag ${pkg.tag}`}>{TAG_LABEL[pkg.tag]}</span>}
       <div className="credit-pkg-name">{pkg.label}</div>
       <div className="credit-pkg-credits">{pkg.credits} Credits</div>
+      {pkg.listInr && pkg.listInr > pkg.priceInr ? (
+        <div className="credit-pkg-offer">
+          <s aria-label={`Regular price ${fmtCurrencyLocalized(pkg.listInr, country)}`}>{fmtCurrencyLocalized(pkg.listInr, country)}</s>
+          <em>{Math.round((1 - pkg.priceInr / pkg.listInr) * 100)}% off</em>
+        </div>
+      ) : null}
       <div className="credit-pkg-price">{fmtCurrencyLocalized(pkg.priceInr, country)}</div>
       {unlocks !== null && <div className="credit-pkg-goodfor">Good for ~{unlocks} creator unlocks.</div>}
       {state?.error && <div className="auth-error mb-8">{state.error}</div>}
@@ -54,7 +61,7 @@ export function BuyCreditsForm({
 }: {
   payments?: { enabled: boolean; test: boolean };
   country: string | null;
-  packages: CreditPackage[];
+  packages: CreditPack[];
   rateSheet: CreditRateSheetItem[];
   unlockCost: number;
 }) {

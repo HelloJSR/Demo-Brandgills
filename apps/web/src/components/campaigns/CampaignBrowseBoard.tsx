@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { FeaturedBadge } from "@/components/ui/FeaturedBadge";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
@@ -124,7 +125,7 @@ function Card({ item, country, saved, onToggleSave, detailsLocked }: { item: Cam
     <CollabCard
       href={`/creator/campaigns/${c.id}`}
       coverUrl={c.cover_url}
-      brand={{ name: item.brandName, logoUrl: item.brandLogoUrl, verified: item.brandVerified, locked: item.brandLocked }}
+      brand={{ name: item.brandName, logoUrl: item.brandLogoUrl, verified: item.brandVerified, locked: item.brandLocked, featured: item.brandFeatured }}
       chips={[c.category, typeLabel(c.campaign_type)]}
       title={c.title}
       description={c.description}
@@ -169,6 +170,7 @@ function Row({ item, country, detailsLocked }: { item: CampaignBoardItem; countr
         <div className="fx-row-top">
           <span className={`fx-status ${pill.tone}`}>{pill.label}</span>
           <span className={`fx-row-brand${item.brandLocked ? " locked" : ""}`}>{item.brandName}</span>
+          {item.brandFeatured && <FeaturedBadge />}
           {c.category && <span className="fx-row-cat">{c.category}</span>}
         </div>
         <Link href={`/creator/campaigns/${c.id}`} className="fx-row-title">
@@ -322,7 +324,10 @@ export function CampaignBrowseBoard({
   const countFor = (t: Tab) => (t === "requests" ? shownRequests.length : base.filter((i) => inTab(i, t)).length);
   const filtered = base.filter((i) => inTab(i, tab));
 
+  // Featured brands (Admin → Featured) lead the default orders (nearest / newest), position 1 first.
+  const featuredKey = (i: CampaignBoardItem) => (i.brandFeatured ? (i.brandFeaturedRank ?? 1000) : 10_000);
   const sorted = [...filtered].sort((a, b) => {
+    if ((sort === "nearest" || sort === "newest") && featuredKey(a) !== featuredKey(b)) return featuredKey(a) - featuredKey(b);
     if (sort === "nearest") {
       const d = (km(a) ?? Infinity) - (km(b) ?? Infinity);
       if (d !== 0 && Number.isFinite(d)) return d;

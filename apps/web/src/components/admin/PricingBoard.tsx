@@ -7,7 +7,8 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { ADMIN_CURRENCY_CODE, fmtAdmin, fromAdmin, toAdmin } from "@/lib/format";
 import { deletePackage, reorderPackages, saveCreditPackage, setPackageActive } from "@/app/admin/pricing/actions";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { PACKAGE_AUDIENCES, TAG_OPTIONS, audienceLabel, type PackageRow } from "@/app/admin/pricing/fields";
+import { PACKAGE_AUDIENCES, TAG_OPTIONS, audienceLabel, packageOffer, type PackageRow } from "@/app/admin/pricing/fields";
+import { discountedPrice, type PackageDiscountType } from "@/app/admin/pricing/PackagePriceFields";
 import type { PricingInsights } from "@/lib/admin/pricing-data";
 
 // Admin → Credits & Commission: sales numbers, pricing-style package cards
@@ -169,6 +170,7 @@ function PackCard({
         <span>credits</span>
       </div>
       <div className="pp-price">
+        {Number(p.list_price_inr) > Number(p.price_inr) && <s className="pp-was">{fmtAdmin(Number(p.list_price_inr))}</s>}
         <b>{fmtAdmin(Number(p.price_inr))}</b>
         {save > 0 && <span className="pp-save">Save {save}%</span>}
       </div>
@@ -204,8 +206,11 @@ interface Draft {
   label: string;
   audience: string;
   credits: number;
-  /** In the admin currency, as typed. */
+  /** The actual price, in the admin currency, as typed. */
   price: number;
+  /** An optional discount: a discount price (admin currency) or % off. */
+  discountType: PackageDiscountType;
+  discountValue: string;
   tag: string;
   active: boolean;
   sort_order: number;
@@ -303,11 +308,12 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
 
   const openNew = () => {
     setError("");
-    setDraft({ id: null, label: "", audience: "all", credits: 100, price: 0, tag: "", active: true, sort_order: (Math.max(0, ...packs.map((p) => p.sort_order)) || 0) + 10 });
+    setDraft({ id: null, label: "", audience: "all", credits: 100, price: 0, discountType: "none", discountValue: "", tag: "", active: true, sort_order: (Math.max(0, ...packs.map((p) => p.sort_order)) || 0) + 10 });
   };
   const openEdit = (p: PackageRow) => {
     setError("");
-    setDraft({ id: p.id, label: p.label, audience: p.audience || "all", credits: p.credits, price: toAdmin(Number(p.price_inr)), tag: p.tag ?? "", active: p.active, sort_order: p.sort_order });
+    const offer = packageOffer(p);
+    setDraft({ id: p.id, label: p.label, audience: p.audience || "all", credits: p.credits, price: offer.actual, discountType: offer.type, discountValue: offer.value, tag: p.tag ?? "", active: p.active, sort_order: p.sort_order });
   };
 
   function save() {
@@ -318,6 +324,8 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
     fd.set("audience", draft.audience);
     fd.set("credits", String(draft.credits));
     fd.set("price", String(draft.price));
+    fd.set("discount_type", draft.discountType);
+    fd.set("discount_value", draft.discountValue);
     fd.set("tag", draft.tag);
     fd.set("sort_order", String(draft.sort_order));
     if (draft.active) fd.set("active", "on");
@@ -337,7 +345,11 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
   const creatorGets = deal - creatorFee;
   const earn = brandFee + creatorFee;
 
-  const previewSave = draft ? saving({ price_inr: fromAdmin(draft.price), credits: draft.credits }, base && base.id !== draft.id ? base : undefined) : 0;
+  // What members pay: the discount price when it is valid, else the actual price.
+  const draftPays = draft ? discountedPrice(draft.price, draft.discountType, draft.discountValue) : 0;
+  const draftBad = !!draft && draft.discountType !== "none" && draft.discountValue.trim() !== "" && Number.isNaN(draftPays);
+  const draftCharge = draft ? (Number.isNaN(draftPays) ? draft.price : draftPays) : 0;
+  const previewSave = draft ? saving({ price_inr: fromAdmin(draftCharge), credits: draft.credits }, base && base.id !== draft.id ? base : undefined) : 0;
 
   return (
     <div className="pp">
@@ -504,6 +516,9 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
             <Link href="/admin/pricing/commission" className="pp-btn">
               <Icon name="edit" size={13} /> Change fees
             </Link>
+            <Link href="/admin/pricing/payouts" className="pp-btn">
+              <Icon name="wallet" size={13} /> Payout rules
+            </Link>
           </div>
         </div>
       </section>
@@ -532,9 +547,43 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
                     <input type="number" min={1} step={1} value={draft.credits} onChange={(e) => setDraft({ ...draft, credits: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
                   </label>
                   <label>
-                    Price ({ADMIN_CURRENCY_CODE})
+                    Actual price ({ADMIN_CURRENCY_CODE})
                     <input type="number" min={0} step={0.01} value={draft.price} onChange={(e) => setDraft({ ...draft, price: Math.max(0, Number(e.target.value) || 0) })} />
                   </label>
+                </div>
+                <div className="pp-disc">
+                  <span className="pp-disc-l">Discount</span>
+                  <div className="pkd">
+                    <div className="pkd-seg" role="group" aria-label="Discount">
+                      {(
+                        [
+                          ["none", "No discount"],
+                          ["price", "Discount price"],
+                          ["pct", "% off"],
+                        ] as const
+                      ).map(([k, label]) => (
+                        <button key={k} type="button" className={draft.discountType === k ? "active" : ""} aria-pressed={draft.discountType === k} onClick={() => setDraft({ ...draft, discountType: k })}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {draft.discountType !== "none" && (
+                      <div className={`pbf-price pkd-val${draftBad ? " bad" : ""}`}>
+                        <span className="pbf-cur">{draft.discountType === "pct" ? "%" : ADMIN_CURRENCY_CODE}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={draft.discountType === "pct" ? 99.99 : undefined}
+                          step={0.01}
+                          value={draft.discountValue}
+                          onChange={(e) => setDraft({ ...draft, discountValue: e.target.value })}
+                          placeholder={draft.discountType === "pct" ? "e.g. 20" : "e.g. 399"}
+                          aria-label={draft.discountType === "pct" ? "Discount (% off)" : `Discount price (${ADMIN_CURRENCY_CODE})`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {draftBad && <small className="pkd-bad">{draft.discountType === "pct" ? "Enter a % between 0 and 100." : "The discount price has to be lower than the actual price."}</small>}
                 </div>
                 <div className="two">
                   <label>
@@ -576,10 +625,11 @@ export function PricingBoard({ packages, insights, unlocks, fees }: { packages: 
                     <span>credits</span>
                   </div>
                   <div className="pp-price">
-                    <b>{fmtAdmin(fromAdmin(draft.price))}</b>
-                    {previewSave > 0 && <span className="pp-save">Save {previewSave}%</span>}
+                    {draftCharge < draft.price && <s className="pp-was">{fmtAdmin(fromAdmin(draft.price))}</s>}
+                    <b>{fmtAdmin(fromAdmin(draftCharge))}</b>
+                    {draftCharge < draft.price ? <span className="pp-save">{Math.round((1 - draftCharge / draft.price) * 100)}% off</span> : previewSave > 0 && <span className="pp-save">Save {previewSave}%</span>}
                   </div>
-                  <div className="pp-per">{fmtAdmin(fromAdmin(draft.price) / Math.max(1, draft.credits))} per credit</div>
+                  <div className="pp-per">{fmtAdmin(fromAdmin(draftCharge) / Math.max(1, draft.credits))} per credit</div>
                   <button type="button" className="pp-primary block" tabIndex={-1}>
                     Buy credits
                   </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { FeaturedBadge } from "@/components/ui/FeaturedBadge";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
@@ -15,7 +16,7 @@ export interface CollabCardProps {
   href: string;
   coverUrl: string | null;
   /** The brand — or, on a brand's own boards, the creator — the card is with. */
-  brand: { name: string; logoUrl: string | null; verified?: boolean; locked?: boolean };
+  brand: { name: string; logoUrl: string | null; verified?: boolean; locked?: boolean; featured?: boolean };
   /** Small pills under the brand row (niche, collaboration type). */
   chips?: (string | null | undefined)[];
   title: string;
@@ -104,6 +105,7 @@ export function CollabCard({
           </span>
           <span className={`cc-brand-name${brand.locked ? " is-locked" : ""}`}>{brand.name}</span>
           {brand.verified && <VerifiedTick />}
+          {brand.featured && <FeaturedBadge />}
         </div>
 
         <div className="cc-chips">

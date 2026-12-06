@@ -147,7 +147,7 @@ export function LoginScreen({ variant = "public" }: { variant?: "public" | "sale
                 <Link
                   href="/forgot-password"
                   className="text-sm"
-                  style={{ color: "var(--color-gold)", fontWeight: 600 }}
+                  style={{ color: "var(--gold-ink)", fontWeight: 600 }}
                 >
                   Forgot Password?
                 </Link>

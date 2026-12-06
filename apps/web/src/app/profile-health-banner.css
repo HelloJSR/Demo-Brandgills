@@ -69,7 +69,7 @@
   color: var(--phb-gold-text);
 }
 .phb-who h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; font-weight: 700; color: var(--color-text); }
-.phb-heart { display: inline-grid; place-items: center; color: var(--color-gold); }
+.phb-heart { display: inline-grid; place-items: center; color: var(--gold-ink); }
 .phb-heart svg { fill: currentColor; }
 .phb-who p { margin: 4px 0 12px; font-size: 13px; color: var(--color-muted); }
 .phb-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--color-text-secondary); }
@@ -128,7 +128,7 @@
   display: grid;
   place-items: center;
   margin-bottom: 10px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
   border: 1px solid var(--phb-line);
 }

@@ -17,6 +17,8 @@ import { packagesForCountry } from "@/lib/country-pricing";
 import { accessRulesFor } from "@/lib/access";
 import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { expireCredits } from "@/lib/credits";
+import { getCreditBuckets } from "@/lib/credit-buckets";
+import { CreditWalletCard } from "@/components/wallet/CreditWalletCard";
 import { accessCost, type CreditRateSheetItem, type WithdrawalRequest } from "@brandgills/shared";
 import { planAudiencesFor } from "@/lib/plan-audience";
 
@@ -65,6 +67,8 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
   // Write off expired credits first so the balance and history below are current.
   const expiry = await expireCredits(profile.id);
   const credits = Math.max(0, (profile.credits ?? 0) - expiry.expired);
+  // Plan credits and bought credits, shown apart (lib/credit-buckets.ts).
+  const buckets = await getCreditBuckets({ ...profile, credits });
   const [{ data: transactions }, { data: creditTx }, { data: withdrawals }, settings, packages] = await Promise.all([
     supabase
       .from("wallet_transactions")
@@ -251,6 +255,9 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
             </div>
           </div>
         </section>
+        <div style={{ marginBottom: 18 }}>
+          <CreditWalletCard buckets={buckets} creditsHref={isCreator ? "/creator/credits" : "/brand/credits"} plansHref={isCreator ? "/creator/membership" : "/brand/membership"} hasPlan={membershipActive} />
+        </div>
         <WalletTabs tabs={shownTabs} />
       </div>
     );
@@ -283,7 +290,9 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
           <div className="wl-tile">
             <Icon name="ai" size={18} />
             <b>{credits}</b>
-            <span>{expiry.nextAmount > 0 && expiry.nextExpiresAt ? `${expiry.nextAmount} expire ${fmtDate(expiry.nextExpiresAt)}` : "Credits"}</span>
+            <span>
+              {buckets.membership.toLocaleString("en-US")} membership · {buckets.topUp.toLocaleString("en-US")} top-up
+            </span>
           </div>
           <div className="wl-tile">
             <Icon name="loyalty" size={18} />

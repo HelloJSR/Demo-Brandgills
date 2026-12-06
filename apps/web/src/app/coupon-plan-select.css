@@ -23,7 +23,7 @@
 .cps-chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-secondary); cursor: pointer; }
 .cps-chip button:hover { background: var(--color-surface-alt); }
 .cps-summary { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); font-size: 13px; color: var(--color-text-secondary); }
-.cps-summary svg { flex: none; margin-top: 2px; color: var(--color-gold); }
+.cps-summary svg { flex: none; margin-top: 2px; color: var(--gold-ink); }
 .cps-summary b { color: var(--color-text); }
 
 /* "Coupon is for": tick Creators, Brands and/or Agencies, or Everyone. */

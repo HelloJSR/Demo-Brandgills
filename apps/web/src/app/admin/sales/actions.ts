@@ -153,6 +153,31 @@ export async function removeFranchiseRole(userId: string, _prev: AdminActionStat
   return error ? { error } : { success: "Franchise role removed — they're a sales member with their own commission." };
 }
 
+/** Admin → Sales Team → Targets: this month's target for one member, from the Targets list. Empty or 0 = no target. */
+export async function setMemberTarget(userId: string, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireRole("admin");
+  if (!canManageFranchise(admin)) return { error: "Only admins who manage the sales team can set targets." };
+  const service = createAdminClient();
+  const { data: member } = await service.from("profiles").select("id, account_type").eq("id", userId).maybeSingle();
+  if (!member || member.account_type !== "sales") return { error: "That isn't a sales team member." };
+  const raw = String(formData.get("target") ?? "").trim();
+  const amount = raw === "" ? 0 : Number(raw);
+  if (!Number.isFinite(amount) || amount < 0) return { error: "Enter 0 or more." };
+  const now = new Date();
+  const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
+  if (amount === 0) {
+    const { error } = await service.from("sales_targets").delete().eq("sales_id", userId).eq("period_start", periodStart);
+    if (error) return { error: error.message };
+  } else {
+    const { error } = await service.from("sales_targets").upsert({ sales_id: userId, period_start: periodStart, target_amount: fromAdmin(amount) }, { onConflict: "sales_id,period_start" });
+    if (error) return { error: error.message };
+  }
+  await logAdminAction(admin.id, "sales.target_set", { targetUserId: userId, entityType: "sales_member", entityId: userId, metadata: { period: periodStart, target: amount ? fromAdmin(amount) : null } });
+  revalidatePath("/admin/sales", "layout");
+  revalidatePath("/sales", "layout");
+  return { success: amount ? "Target saved." : "Target removed." };
+}
+
 // Sales team administration (§4.22): members + their sponsor (upline),
 // referral codes, commission rules, targets, and the approve → pay
 // commission workflow. Team (multi-level) overrides: lib/sales-commission.ts.

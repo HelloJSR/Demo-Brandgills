@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons/Icon";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
+import { FeaturedBadge } from "@/components/ui/FeaturedBadge";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGlobalSearch } from "@/components/shell/SearchContext";
 import { setShortlisted as saveShortlisted } from "@/lib/actions/discovery";
@@ -123,6 +124,7 @@ function RecommendedCard({
         {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
         {c.full_name || "Creator"}
         {c.verified && <VerifiedBadge size={15} title="Verified creator" />}
+        {c.featured && <FeaturedBadge />}
       </div>
       <div className="cdc-sub">
         {subLine(c.categories[0] || c.primaryPlatform, c.location) || "—"}
@@ -330,6 +332,7 @@ export function CreatorDiscoveryGrid({
                     {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                     {c.full_name || "Creator"}
                     {c.verified && <VerifiedBadge size={15} title="Verified creator" />}
+                    {c.featured && <FeaturedBadge />}
                   </div>
                   <div className="cdc-handle">{c.unlocked ? handle(c.username) : "@••••••••"}</div>
                   <div className="cdc-sub">
@@ -408,6 +411,7 @@ export function CreatorDiscoveryGrid({
                           {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
                           {c.full_name || "Creator"}
                           {c.verified && <VerifiedBadge size={13} title="Verified creator" />}
+                          {c.featured && <FeaturedBadge />}
                         </div>
                         <div className="cdc-handle sm">{c.unlocked ? handle(c.username) : "@••••••••"}</div>
                       </div>
@@ -448,6 +452,7 @@ export function CreatorDiscoveryGrid({
               {c.name_locked && <Icon name="lock" size={11} className="name-lock" />}
               {c.full_name || "Creator"}
               {c.verified && <VerifiedBadge size={13} title="Verified creator" />}
+              {c.featured && <FeaturedBadge />}
             </div>
             <div className="cdc-sub">
               {subLine(c.primaryPlatform, c.location) || "—"}

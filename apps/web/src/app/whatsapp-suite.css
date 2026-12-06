@@ -89,7 +89,7 @@
   background: var(--color-surface-alt);
 }
 .wa-chip.verified {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
   background: var(--color-gold-soft);
 }
@@ -369,7 +369,7 @@
   display: grid;
   place-items: center;
   border-radius: 6px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .wa-handled b {
@@ -408,7 +408,7 @@
   display: grid;
   place-items: center;
   border-radius: 6px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .wa-kpi small {
@@ -783,7 +783,7 @@
 }
 .wa-starters button:hover {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-body-tools {
   display: flex;
@@ -888,7 +888,7 @@
   text-align: center;
 }
 .wa-need > svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-step {
   display: flex;
@@ -978,7 +978,7 @@
 }
 .wa-tag-pick label.on {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .wa-tag-pick input {
@@ -1145,7 +1145,7 @@
   font-style: normal;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-list .wa-search {
   flex: none;
@@ -1256,7 +1256,7 @@
   gap: 4px;
 }
 .wa-conv-tags .who {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .wa-unread {
@@ -1364,7 +1364,7 @@
 }
 .wa-menu button.on {
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-log {
   flex: 1;
@@ -1485,7 +1485,7 @@
   text-align: right;
 }
 .wa-facts b svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-rules {
   gap: 8px;
@@ -1566,7 +1566,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1584,7 +1584,7 @@
   color: var(--color-text-secondary);
 }
 .wa-back-link:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-optional {
   font-weight: 400;
@@ -1650,7 +1650,7 @@
   background: var(--color-surface-alt);
 }
 .wa-pill.gold {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .wa-pills-row {
@@ -1804,7 +1804,7 @@ button.wa-label {
 }
 .wa-tag-add:hover {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 /* ---- Menus ---- */
@@ -1845,7 +1845,7 @@ button.wa-label {
 }
 .wa-menu button > svg:last-child:not(:first-child) {
   margin-left: auto;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-menu button.danger {
   color: var(--color-danger);
@@ -1966,7 +1966,7 @@ button.wa-label {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-tile-top {
   display: flex;
@@ -2318,7 +2318,7 @@ button.wa-label {
 }
 .wa-quoted b {
   font-size: 11.5px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-quoted span {
   font-size: 12.5px;
@@ -2358,7 +2358,7 @@ button.wa-label {
   color: var(--color-danger);
 }
 .wa-bubble-meta > svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-retry {
   display: inline-flex;
@@ -2534,7 +2534,7 @@ button.wa-label {
 .wa-recipient-preview > b {
   font-size: 32px;
   line-height: 1.1;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-variant-numeric: tabular-nums;
 }
 .wa-recipient-preview > small {
@@ -2582,7 +2582,7 @@ button.wa-label {
 .wa-var-row code {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-var-row select,
 .wa-var-row input {
@@ -2652,7 +2652,7 @@ dl.wa-facts dd {
   color: var(--color-text);
 }
 .wa-campaign-name:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-rate {
   display: grid;
@@ -3024,7 +3024,7 @@ dl.wa-facts dd {
 .wa-sent-btn em {
   flex-shrink: 0;
   font-style: normal;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-menu-wrap > .wa-menu:not(.up) {
   top: calc(100% + 6px);
@@ -3098,7 +3098,7 @@ td:last-child .wa-menu-wrap > .wa-menu,
 .wa-slash span {
   padding: 0 4px 0 12px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-slash input {
   flex: 1;
@@ -3120,7 +3120,7 @@ td:last-child .wa-menu-wrap > .wa-menu,
   border: 1px solid var(--color-border);
   border-radius: 4px;
   background: var(--color-surface);
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font: inherit;
   font-size: 11.5px;
   cursor: pointer;
@@ -3350,7 +3350,7 @@ td:last-child .wa-menu-wrap > .wa-menu,
 }
 .wa-replying b {
   font-size: 11.5px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-replying small {
   font-size: 12.5px !important;
@@ -3387,7 +3387,7 @@ td:last-child .wa-menu-wrap > .wa-menu,
 }
 .wa-quick-menu b {
   flex-shrink: 0;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-quick-menu span {
   color: var(--color-text-secondary);
@@ -3654,7 +3654,7 @@ td:last-child .wa-menu-wrap > .wa-menu,
 }
 .wa-info-list svg {
   flex-shrink: 0;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 @media (max-width: 1280px) {
@@ -3888,7 +3888,7 @@ td:last-child .wa-menu-wrap > .wa-menu.fixed,
 .wa-viewall {
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wa-viewall:hover { text-decoration: underline; }
 @media (max-width: 1200px) {
@@ -4106,7 +4106,7 @@ td:last-child .wa-menu-wrap > .wa-menu.fixed,
   background: var(--color-surface-alt);
 }
 .wa-cl-filter.on {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
   background: var(--color-gold-soft);
 }
@@ -4126,7 +4126,7 @@ td:last-child .wa-menu-wrap > .wa-menu.fixed,
   text-align: left;
 }
 .wa-cl-menu button.on {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 .wa-cl .wa-selection {
@@ -4270,7 +4270,7 @@ td:last-child .wa-menu-wrap > .wa-menu.fixed,
   cursor: pointer;
 }
 .wa-cl-table .wa-tag-add:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   border-color: var(--color-gold);
 }
 .wa-cl-table .wa-sent-btn {

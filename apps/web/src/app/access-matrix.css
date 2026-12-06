@@ -186,7 +186,7 @@
 }
 .pa-vs.diff {
   background: color-mix(in srgb, var(--color-gold) 16%, transparent);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .pa-vs-dot {
   display: inline-block;
@@ -235,7 +235,7 @@
   color: var(--color-success);
 }
 .fm-stats b.credits {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fm-stats b.off {
   color: var(--color-danger);
@@ -366,7 +366,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fm-module-title {
   display: flex;
@@ -411,7 +411,7 @@
 }
 .fm-count.credits {
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fm-count.off {
   background: var(--color-danger-bg);
@@ -520,7 +520,7 @@
 }
 .fm-kind.kind-rule {
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fm-kind.kind-action {
   background: color-mix(in srgb, var(--adm-ai-1) 12%, transparent);
@@ -573,7 +573,7 @@
   color: var(--color-success);
 }
 .fm-seg-btn.credits.active {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fm-seg-btn.off.active {
   color: var(--color-danger);
@@ -625,7 +625,7 @@
 .fm-more-link {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fm-more-link:hover {
   text-decoration: underline;

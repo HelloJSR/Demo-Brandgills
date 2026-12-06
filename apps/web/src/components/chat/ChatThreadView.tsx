@@ -5,7 +5,7 @@ import Link from "next/link";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot, respondToInvitation, fundEscrow } from "@/lib/actions/collaboration";
+import { respondToChatOffer, deleteChatMessage, shareCampaignSnapshot, respondToInvitation, fundEscrow, previewSecureFunds } from "@/lib/actions/collaboration";
 import { EscrowActionButton } from "@/components/collaboration/EscrowActionButton";
 import { createClient } from "@/lib/supabase/client";
 import { StageBadge } from "@/components/collaboration/StageBadge";
@@ -120,6 +120,7 @@ export function ChatThreadView({
     paymentPending && viewerRole === "brand" ? (
       <EscrowActionButton
         action={fundEscrow.bind(null, thread.collaborationId)}
+        review={previewSecureFunds.bind(null, thread.collaborationId)}
         label="Secure Payment & Open Chat"
         pendingLabel="Securing payment…"
         className="btn btn-gold btn-sm"

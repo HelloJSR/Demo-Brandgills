@@ -92,10 +92,13 @@ export async function plansForCountry<T extends PlanPriceInput & { name: string 
 }
 
 /** Credit packs as a viewer in this country sees them. */
-export async function packagesForCountry(packages: CreditPackage[], country: string | null | undefined): Promise<CreditPackage[]> {
+export async function packagesForCountry<T extends CreditPackage & { listInr?: number }>(packages: T[], country: string | null | undefined): Promise<T[]> {
   const rows = await getCountryPriceRows();
   return packages.flatMap((pkg) => {
     const price = priceFrom(rows, "credits", pkg.id, Number(pkg.priceInr), country);
-    return price.hidden ? [] : [{ ...pkg, priceInr: price.priceInr }];
+    if (price.hidden) return [];
+    // A pack on offer keeps its discount in every country: the regular price moves with the price.
+    const listInr = pkg.listInr && pkg.priceInr > 0 ? Math.round(pkg.listInr * (price.priceInr / pkg.priceInr) * 100) / 100 : undefined;
+    return [{ ...pkg, priceInr: price.priceInr, listInr }];
   });
 }

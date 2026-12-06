@@ -9,7 +9,7 @@ import { SubmissionLinkButton } from "./SubmissionLinkButton";
 import { CancelCollabForm } from "./CancelCollabForm";
 import { DeliverableAttachments } from "./DeliverableAttachments";
 import { DeadlineCountdown } from "@/components/campaigns/DeadlineCountdown";
-import { respondToInvitation, fundEscrow, releasePayout } from "@/lib/actions/collaboration";
+import { respondToInvitation, fundEscrow, previewSecureFunds, releasePayout } from "@/lib/actions/collaboration";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { parseDeliverableTypes } from "@/lib/deliverables";
@@ -91,6 +91,15 @@ export function CollaborationDetail({
           <div>
             <h2 style={{ marginBottom: 4 }}>{otherParty}</h2>
             <div className="text-sm text-muted">
+              {collab.campaign ? (
+                <>
+                  Campaign:{" "}
+                  <Link href={`/${isBrand ? "brand" : "creator"}/campaigns/${collab.campaign.id}`} className="collab-camp-link">
+                    {collab.campaign.title}
+                  </Link>
+                  {" · "}
+                </>
+              ) : null}
               {collab.platform || "No platform set"}
               {collab.deadline ? ` · Due ${fmtDate(collab.deadline)}` : ""}
             </div>
@@ -109,6 +118,11 @@ export function CollaborationDetail({
               </div>
             )}
             <StageBadge stage={collab.stage} />
+            {collab.campaign && (
+              <Link href={`/${isBrand ? "brand" : "creator"}/campaigns/${collab.campaign.id}`} className="btn btn-secondary btn-sm">
+                <Icon name="eye" size={13} /> View campaign
+              </Link>
+            )}
             <Link
               href={`/${viewerRole}/support?collab=${collab.id}&category=dispute&subject=${encodeURIComponent(isBrand ? `Refund / dispute: ${otherParty}` : `Problem with ${otherParty}`)}`}
               className="btn btn-secondary btn-sm collab-report"
@@ -322,7 +336,7 @@ function StageActions({
               ? "This is a barter: there is nothing to secure. Let the creator start when you're ready to give the product or service."
               : "Secure the funds so the creator can start work — they are held securely until you approve the content. If this campaign's budget is already secured, this collaboration is paid from it and nothing more is deducted from your wallet."}
           </p>
-          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} label={noMoney ? "Let the Creator Start" : "Secure Funds"} pendingLabel={noMoney ? "Starting…" : "Funding…"} />
+          <EscrowActionButton action={fundEscrow.bind(null, collab.id)} review={noMoney ? undefined : previewSecureFunds.bind(null, collab.id)} label={noMoney ? "Let the Creator Start" : "Secure Funds"} pendingLabel={noMoney ? "Starting…" : "Funding…"} />
         </div>
       );
     }

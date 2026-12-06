@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getCreditBuckets } from "@/lib/credit-buckets";
+import { CreditWalletCard } from "@/components/wallet/CreditWalletCard";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getBrandDashboardData } from "./data";
 import { CountrySettingCard } from "@/components/account/CountrySettingCard";
@@ -21,7 +23,7 @@ const ACTIVITY_ICON: Record<string, IconName> = {
 const STUDIO: { href: string; title: string; text: string; icon: IconName; cta: string }[] = [
   { href: "/brand/campaigns/new", title: "Post a campaign brief", text: "Describe the collaboration, set the budget and let creators apply.", icon: "campaigns", cta: "Post" },
   { href: "/brand/discovery", title: "Discover creators", text: "Search by niche, reach, engagement and audience — then invite.", icon: "discovery", cta: "Search" },
-  { href: "/brand/ai-studio", title: "AI Content Studio", text: "Ad copy, captions, blogs, posters and short videos in seconds.", icon: "ai", cta: "Create" },
+  { href: "/brand/ai-studio", title: "AI Content Studio", text: "Ad copy, captions, blogs, posters and short videos in seconds.", icon: "ai", cta: "Coming soon" },
   { href: "/brand/wallet", title: "Wallet & secured funds", text: "Top up, secure funds and track every payout to creators.", icon: "wallet", cta: "Open" },
 ];
 
@@ -42,6 +44,7 @@ function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; titl
 export default async function BrandDashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const { denied } = await searchParams;
   const profile = await getCurrentProfile();
+  const creditBuckets = await getCreditBuckets(profile);
   const org = orgLabel(profile);
   const data = await getBrandDashboardData(profile.id);
   // Agencies enter a team size ("5-10") at signup in the same field brands use for their industry.
@@ -181,6 +184,11 @@ export default async function BrandDashboardPage({ searchParams }: { searchParam
           )}
           <div className="db-sign">{data.brandName}</div>
         </div>
+      </section>
+
+      {/* ---------------- Credits: plan credits and top-up credits apart ---------------- */}
+      <section className="db-section">
+        <CreditWalletCard buckets={creditBuckets} creditsHref="/brand/credits" plansHref="/brand/membership" hasPlan={creditBuckets.planActive} />
       </section>
 
       {/* ---------------- Studio ---------------- */}

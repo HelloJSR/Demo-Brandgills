@@ -3,10 +3,14 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { PlanFields } from "../fields";
 import { saveMembershipPlan } from "../actions";
 
-export default function NewMembershipPlanPage() {
+// ?for=creator / ?for=brand (from the Creators or Brands / Agencies sub-menu) ticks that audience.
+export default async function NewMembershipPlanPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
+  const who = (await searchParams).for;
+  const audience = who === "creator" ? "creator" : who === "brand" ? "brand,agency" : undefined;
+  const back = who === "creator" ? "/admin/memberships/creators" : who === "brand" ? "/admin/memberships/brands" : "/admin/memberships";
   return (
     <AdminFormPage
-      backHref="/admin/memberships"
+      backHref={back}
       backLabel="Membership Plans"
       title="New membership plan"
       description="Plans appear on the Wallet page of the audience you choose."
@@ -21,8 +25,8 @@ export default function NewMembershipPlanPage() {
           <b>2</b> What members get (screens, actions, credits)
         </span>
       </div>
-      <ActionForm action={saveMembershipPlan.bind(null, null)} submitLabel="Create plan & choose access →" cancelHref="/admin/memberships">
-        <PlanFields />
+      <ActionForm action={saveMembershipPlan.bind(null, null)} submitLabel="Create plan & choose access →" cancelHref={back}>
+        <PlanFields audience={audience} />
       </ActionForm>
     </AdminFormPage>
   );

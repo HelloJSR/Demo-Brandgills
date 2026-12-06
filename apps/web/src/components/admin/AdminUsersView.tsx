@@ -16,6 +16,8 @@ import { ACCOUNT_STATUSES, type AccountStatus, type AccountType } from "@brandgi
 import { getAdminMoney } from "@/lib/admin/money";
 import { BulkUsersBar } from "@/components/admin/BulkUsersBar";
 import { isTrialPlanName } from "@/lib/trial";
+import { getFeatured } from "@/lib/featured";
+import { FeaturedBadge } from "@/components/ui/FeaturedBadge";
 
 // One list, four views: every user, or just Creators, Brands & Agencies, or the
 // Sales team (admin → All Users and its sub-pages). Besides search and status
@@ -33,6 +35,7 @@ export type UsersSearch = {
   min_rating?: string;
   min_followers?: string;
   min_completed?: string;
+  featured?: string;
   from?: string;
   to?: string;
   range?: string;
@@ -110,6 +113,9 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
   const minCompleted = Number(params.min_completed) || 0;
   const ranking = sort !== "newest" && sort !== "oldest";
   const performanceFilter = minRating > 0 || minFollowers > 0 || minCompleted > 0;
+  // Featured creators and brands (Admin → Featured): a badge on each, and a filter.
+  const featured = scope === "sales" ? new Map() : await getFeatured();
+  const featuredOnly = scope !== "sales" && params.featured === "1";
 
   const supabase = await createClient();
   // Brand / Agency / Agent are all "brand" accounts, told apart by their
@@ -153,7 +159,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     if (fromIso) next = next.gte("created_at", fromIso);
     if (toIso) next = next.lte("created_at", toIso);
     if (country) next = next.eq("country", country);
-    const idFilter = intersectIds(locationIds, geo.ids);
+    const idFilter = intersectIds(intersectIds(locationIds, featuredOnly ? (featured.size ? [...featured.keys()] : [NO_MATCH]) : null), geo.ids);
     if (idFilter) next = next.in("id", idFilter);
     if (q) next = next.or(`full_name.ilike.%${q}%,business_name.ilike.%${q}%,username.ilike.%${q}%,mobile.ilike.%${q}%`);
     return next;
@@ -215,6 +221,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     ...(geo.country ? [] : [{ name: "country", label: "Country", options: COUNTRY_OPTIONS.map((c) => ({ value: c.code, label: c.label })) }]),
     ...(scope !== "sales"
       ? [
+          { name: "featured", label: "Featured", options: [{ value: "1", label: "Featured only" }] },
           { name: "min_rating", label: "Rating", options: [{ value: "3", label: "3★ and up" }, { value: "4", label: "4★ and up" }, { value: "4.5", label: "4.5★ and up" }] },
           { name: "min_completed", label: "Completed", options: [{ value: "1", label: "1+ collaborations" }, { value: "5", label: "5+ collaborations" }, { value: "10", label: "10+ collaborations" }] },
         ]
@@ -258,7 +265,7 @@ export async function AdminUsersView({ scope, params, basePath }: { scope: Users
     {
       label: "User",
       render: (r: UserRow) => (
-        <PersonCell href={`/admin/users/${r.id}`} name={displayName(r)} avatarUrl={photos.get(r.id)} sub={<>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</>} />
+        <PersonCell href={`/admin/users/${r.id}`} name={displayName(r)} avatarUrl={photos.get(r.id)} badge={featured.has(r.id) ? <FeaturedBadge rank={featured.get(r.id)?.rank} /> : null} sub={<>{emails.get(r.id) ?? (r.username ? `@${r.username}` : "")}</>} />
       ),
     },
     { label: "Type", render: (r: UserRow) => accountLabel(r) },

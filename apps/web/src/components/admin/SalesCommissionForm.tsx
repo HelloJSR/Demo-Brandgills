@@ -477,6 +477,10 @@ export function SalesCommissionForm({
                 <div className="crx-off">Off: every member keeps earning on renewals, even without new sales.</div>
               </>
             )}
+            <div className="crx-hint" style={{ marginTop: 12 }}>
+              This only pauses renewal commission. To switch a member&apos;s account off automatically when they stop selling, open{" "}
+              <Link href="/admin/sales">Team Members</Link> → the member → <b>Deactivate automatically after no new sale for</b> (15–90 days).
+            </div>
           </Card>
 
           {/* 6. Referral link */}

@@ -26,6 +26,8 @@ export interface DiscoveryCreator {
   ratingCount: number;
   availability: string;
   unlocked: boolean;
+  /** Picked by the admin (Admin → Featured): listed first, with a Featured badge. */
+  featured?: boolean;
 }
 
 // ---------------------------------------------------------------------------

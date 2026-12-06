@@ -5,7 +5,7 @@ import { chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, MIN_CHARGE
 import { activateMembership, planTrialEligibility } from "@/lib/membership";
 import { planFits } from "@/lib/plan-audience";
 import { notifyProfile } from "@/lib/notify";
-import { chargeSavedCard, createCustomer, createTrialCheckout, getCheckoutSession, getPaymentIntent, getSetupIntent, stripeConfigured } from "@/lib/stripe";
+import { chargeSavedCard, createCustomer, getCardFingerprint, createTrialCheckout, getCheckoutSession, getPaymentIntent, getSetupIntent, stripeConfigured } from "@/lib/stripe";
 import { parsePlanTrial, parseTrialBilling, trialEnd, trialLabel, trialNeedsCheckout, type PlanTrial, type TrialBilling } from "@/lib/plan-trial";
 import type { Profile } from "@brandgills/shared";
 
@@ -26,7 +26,7 @@ const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", mon
 const base = (p: Pick<Profile, "account_type">) => `/${p.account_type === "creator" ? "creator" : "brand"}`;
 
 /** The plan, its trial and when a trial started now would end — or why it can't start. */
-async function trialFor(profile: Profile, planId: string): Promise<{ plan: PlanRow; trial: PlanTrial; endsAt: Date } | { error: string }> {
+async function trialFor(profile: Profile, planId: string, cardFingerprint?: string | null): Promise<{ plan: PlanRow; trial: PlanTrial; endsAt: Date } | { error: string }> {
   const { data, error } = await createAdminClient().from("membership_plans").select("*").eq("id", planId).maybeSingle();
   if (error) return { error: error.message };
   const plan = data as PlanRow | null;
@@ -38,7 +38,7 @@ async function trialFor(profile: Profile, planId: string): Promise<{ plan: PlanR
   if (!endsAt) return { error: "This trial has ended. Choose the plan to keep going." };
   const price = await membershipPrice(plan, profile.country, null);
   if (price.hidden) return { error: "This plan isn't available in your country." };
-  const eligible = await planTrialEligibility(profile);
+  const eligible = await planTrialEligibility(profile, cardFingerprint);
   if (!eligible.ok) return { error: eligible.why };
   return { plan, trial, endsAt };
 }
@@ -147,7 +147,9 @@ export async function fulfilTrialCheckout(row: Record<string, unknown>, profile:
       paymentRef = s.payment_intent;
     }
     if (!pm || !s.customer) return { error: "The card wasn't saved. Please try again." };
-    billing = { customer: s.customer, paymentMethod: pm, autoConvert: false };
+    // The card's fingerprint: one trial per card, whichever account it is used on.
+    const fingerprint = await getCardFingerprint(pm).catch(() => null);
+    billing = { customer: s.customer, paymentMethod: pm, autoConvert: false, ...(fingerprint ? { fingerprint } : {}) };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't confirm the card with Stripe." };
   }
@@ -161,7 +163,7 @@ export async function fulfilTrialCheckout(row: Record<string, unknown>, profile:
     .select("id");
   if (!won?.length) return { success: "Your trial is already running." };
 
-  const t = await trialFor(profile, String(row.reference));
+  const t = await trialFor(profile, String(row.reference), billing.fingerprint);
   if ("error" in t) {
     await admin.from("razorpay_payments").update({ status: "failed" }).eq("id", String(row.id));
     return { error: `${t.error}${Number(row.amount_inr) > 0 ? " Contact support for a refund of the trial price." : ""}` };

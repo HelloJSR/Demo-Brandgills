@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { deadlinePassed } from "@/lib/campaign-deadline";
+import { getFeatured } from "@/lib/featured";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
 import { CAMPAIGN_COLUMNS as FULL_CAMPAIGN_COLUMNS, type CampaignBrief } from "@/lib/campaign-data";
@@ -18,6 +20,10 @@ export interface CampaignBoardItem {
   brandLogoUrl: string | null;
   /** BrandGills-approved brand account (never shown while locked). */
   brandVerified: boolean;
+  /** Picked by the admin (Admin → Featured): listed first, with a Featured badge. */
+  brandFeatured?: boolean;
+  /** The admin's position among featured brands (1 = first). */
+  brandFeaturedRank?: number | null;
   /** Credits to unlock the brand (0 = free one-click reveal). */
   brandUnlockCost: number;
   status: CampaignBoardStatus;
@@ -198,8 +204,9 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   // Hide open campaigns whose follower requirement this creator doesn't
   // meet — but never hide one they've already applied to or collaborated
   // on, since their follower count may have simply changed since then.
+  // Campaigns past their "Applications close" date drop off the list too (same exception).
   const eligibleOpenCampaigns = ((openCampaigns as CampaignBrief[] | null) ?? []).filter(
-    (c) => appliedByCampaign.has(c.id) || collabByCampaign.has(c.id) || meetsFollowerRequirement(creatorFollowers, c.follower_tier, c.eligibility),
+    (c) => appliedByCampaign.has(c.id) || collabByCampaign.has(c.id) || (meetsFollowerRequirement(creatorFollowers, c.follower_tier, c.eligibility) && !deadlinePassed(c.application_deadline)),
   );
   const allCampaigns = [...eligibleOpenCampaigns, ...extraCampaigns];
 
@@ -207,12 +214,13 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   const allCampaignIds = allCampaigns.map((c) => c.id);
 
   const involved = new Set([...appliedByCampaign.keys(), ...collabByCampaign.keys()]);
-  const [brandById, { data: everyApplication }, lockFor] = await Promise.all([
+  const [brandById, { data: everyApplication }, lockFor, featured] = await Promise.all([
     getPublicProfilesByIds(brandIds),
     allCampaignIds.length
       ? supabase.from("campaign_applications").select("campaign_id").in("campaign_id", allCampaignIds)
       : Promise.resolve({ data: [] as { campaign_id: string }[] }),
     brandLockState(creatorId, allCampaigns, involved),
+    getFeatured(["brand"]),
   ]);
   const applicantCountByCampaign = new Map<string, number>();
   for (const a of everyApplication ?? []) {
@@ -231,6 +239,8 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
       brandLocked: lock.locked,
       brandLogoUrl: lock.locked ? null : (brand?.avatarUrl ?? null),
       brandVerified: !lock.locked && !!brand?.verified,
+      brandFeatured: featured.has(c.brand_id),
+      brandFeaturedRank: featured.get(c.brand_id)?.rank ?? null,
       brandUnlockCost: lock.cost,
       status,
       applicationId: app?.id ?? null,

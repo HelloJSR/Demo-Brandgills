@@ -147,6 +147,7 @@ export function CreateCampaignForm({
   brandLogoUrl,
   brandCountry,
   niches,
+  brandFeePct = 0,
 }: {
   /** Admin → Niches: what the brand can pick, A to Z. */
   niches: string[];
@@ -181,6 +182,23 @@ export function CreateCampaignForm({
   const isBarter = campaignType === "barter";
   // Paid campaigns split the budget across the slots, so the number is needed there only.
   const isPaidType = campaignType === "paid";
+  // Checkout only (Review & Publish): the platform fee is secured from the wallet together with the budget.
+  const budgetNum = Number(budget) || 0;
+  const feeLocal = isPaidType && brandFeePct > 0 ? Math.round(budgetNum * brandFeePct) / 100 : 0;
+  const fmtMoney = (n: number) => `${currencySymbol.trim()} ${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  const feeRows =
+    isPaidType && budgetNum > 0 && feeLocal > 0 ? (
+      <>
+        <div>
+          <span>Platform fee ({brandFeePct}%)</span>
+          <b>{fmtMoney(feeLocal)}</b>
+        </div>
+        <div>
+          <span>Total secured from wallet</span>
+          <b>{fmtMoney(budgetNum + feeLocal)}</b>
+        </div>
+      </>
+    ) : null;
   // Dates: nothing before today; the start comes first, the visit falls inside the campaign, the deadline last.
   const [today] = useState(() => {
     const d = new Date();
@@ -1338,6 +1356,7 @@ export function CreateCampaignForm({
                 <span>{isBarter ? "In exchange" : "Budget"}</span>
                 <b>{isBarter ? barterOffer.trim() || "—" : budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
               </div>
+              {feeRows}
               <div>
                 <span>Creator Slots</span>
                 <b>{slots || "—"}</b>
@@ -1489,6 +1508,7 @@ export function CreateCampaignForm({
             <span>{isBarter ? "In exchange" : "Budget"}</span>
             <b>{isBarter ? barterOffer.trim() || "—" : budget ? `${currencySymbol.trim()} ${Number(budget).toLocaleString()}` : "—"}</b>
           </div>
+          {feeRows}
           <div>
             <span>Creator Slots</span>
             <b>{slots || "—"}</b>

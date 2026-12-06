@@ -111,7 +111,7 @@
   background: var(--color-gold-light);
 }
 #app:is(.portal-creator, .portal-brand) .badge-gold {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 
@@ -184,7 +184,7 @@
   background: var(--color-surface-alt);
 }
 #app:is(.portal-creator, .portal-brand) .chat-stat b {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 #app:is(.portal-creator, .portal-brand) .chat-conv-list {
   padding: 4px 10px 12px;
@@ -314,11 +314,11 @@
 }
 #app:is(.portal-creator, .portal-brand) .sidebar .nav-item:hover {
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 #app:is(.portal-creator, .portal-brand) .sidebar .nav-item:hover .nav-ic-tile {
   background: color-mix(in srgb, var(--color-gold) 22%, transparent);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 #app:is(.portal-creator, .portal-brand) .sidebar .nav-item:active {
   transform: scale(0.98);
@@ -371,7 +371,7 @@
 #app:is(.portal-creator, .portal-brand) .creator-stat .fw-600 {
   font-size: 19px;
   font-weight: 800;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 #app:is(.portal-creator, .portal-brand) .profile-rich-section {
   margin-bottom: 0;
@@ -398,7 +398,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 #app:is(.portal-creator, .portal-brand) .section-kicker::after {
   content: "";
@@ -417,7 +417,7 @@
 
 /* Chat: live "content due in" in the context strip */
 .chat-due span {
-  color: var(--color-gold) !important;
+  color: var(--gold-ink) !important;
 }
 .chat-due b {
   font-variant-numeric: tabular-nums;
@@ -555,7 +555,7 @@
 }
 .ws-item > svg {
   margin-left: auto;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .ws-add {
   display: flex;
@@ -566,7 +566,7 @@
   border-top: 1px solid var(--color-border);
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .sidebar.collapsed .ws-switch {
   margin: 4px 8px 10px;
@@ -625,7 +625,7 @@ a.ws-item[aria-current="true"] {
 }
 .bp-strength-pct {
   font-size: 22px;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .bp-strength-bar {
   height: 8px;
@@ -665,7 +665,7 @@ a.ws-item[aria-current="true"] {
   color: var(--color-success, #16a34a);
 }
 .bp-checklist li a {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 600;
 }
 .bp-facts {
@@ -721,7 +721,7 @@ a.ws-item[aria-current="true"] {
 }
 .bp-social:hover {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .bp-table td,
 .bp-table th {

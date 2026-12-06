@@ -10,6 +10,7 @@ import { currencyForCountry, fmtCurrencyLocalized, inrToLocal } from "@/lib/curr
 import { createClient } from "@/lib/supabase/server";
 import { fmtNumber } from "@/lib/format";
 import { accessCost } from "@brandgills/shared";
+import { applicationsClosed } from "@/lib/campaign-deadline";
 
 export default async function ApplyCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,6 +20,8 @@ export default async function ApplyCampaignPage({ params }: { params: Promise<{ 
   // Access Control: the brand has to be unlocked first — the unlock button
   // lives on the campaign page.
   if (item.brandLocked) redirect(`/creator/campaigns/${id}`);
+  // Closed (by the brand or past its date), or already applied: back to the brief.
+  if (item.status !== "open" || applicationsClosed(item.campaign)) redirect(`/creator/campaigns/${id}`);
 
   const campaign = item.campaign;
   // A barter has no payout, so there is nothing to quote against.

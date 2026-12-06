@@ -261,7 +261,7 @@
 .fx-clear {
   border: 0;
   background: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -428,7 +428,7 @@
   color: var(--color-text);
 }
 .fx-title a:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fx-meta {
   display: flex;
@@ -492,7 +492,7 @@
   color: var(--color-muted);
 }
 b.gold {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fx-actions {
   display: flex;
@@ -648,7 +648,7 @@ b.gold {
   white-space: nowrap;
 }
 .fx-row-title:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fx-row-stat {
   display: flex;
@@ -686,7 +686,7 @@ b.gold {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: color-mix(in srgb, var(--color-gold) 12%, transparent);
 }
 
@@ -952,7 +952,7 @@ a.deliv-calendar-item:hover {
   margin-top: 3px;
   font-size: 10px;
   font-weight: 800;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fx-cover-bottom .fx-chip svg {
   margin-right: 4px;
@@ -970,12 +970,12 @@ a.deliv-calendar-item:hover {
   gap: 7px;
 }
 .ev-meta svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .ev-thumb {
   flex-direction: column;
   line-height: 1;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
 .ev-thumb b {
@@ -1013,7 +1013,7 @@ a.deliv-calendar-item:hover {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wl-balance {
   margin: 10px 0 6px;
@@ -1042,7 +1042,7 @@ a.deliv-calendar-item:hover {
 }
 .wl-hero .db-btn.ghost:hover {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wl-hero-tiles {
   display: grid;
@@ -1061,7 +1061,7 @@ a.deliv-calendar-item:hover {
   text-align: center;
 }
 .wl-tile svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .wl-tile b {
   max-width: 100%;
@@ -1111,7 +1111,7 @@ a.deliv-calendar-item:hover {
 }
 .hs-title em {
   font-style: normal;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .hs-quick {
   display: grid;
@@ -1217,7 +1217,7 @@ a.deliv-calendar-item:hover {
   color: var(--color-text);
 }
 .hs-subject:hover {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .hs-td-subject .hs-ticket-preview {
   display: block;
@@ -1231,7 +1231,7 @@ a.deliv-calendar-item:hover {
   white-space: nowrap;
 }
 .hs-cat svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .hs-status {
   display: inline-flex;
@@ -1331,7 +1331,7 @@ a.deliv-calendar-item:hover {
 .cdc-compare-btn:hover:not(:disabled),
 .cdc-compare-btn.active {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .cdc-compare-btn:disabled {
   opacity: 0.45;
@@ -1485,7 +1485,7 @@ a.deliv-calendar-item:hover {
   overflow: hidden;
 }
 .cmp-table td.best {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 .cmp-table td.best::after {
@@ -1550,7 +1550,7 @@ a.deliv-calendar-item:hover {
   color: var(--color-muted);
 }
 .disco-fx-count svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 
 /* One-line discover bar: compact search → tabs → filters / view */
@@ -1633,7 +1633,7 @@ a.deliv-calendar-item:hover {
 .fx-filter-btn:hover,
 .fx-filter-btn.open {
   border-color: var(--color-gold);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .fx-filter-btn span {
   min-width: 18px;
@@ -1717,7 +1717,7 @@ a.deliv-calendar-item:hover {
   text-align: left;
 }
 .plat-filter-option svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .plat-filter-clear {
   margin-top: 4px;
@@ -1853,7 +1853,7 @@ a.deliv-calendar-item:hover {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .loc-filter-option {
   display: flex;
@@ -1958,7 +1958,7 @@ a.deliv-calendar-item:hover {
   color: var(--color-muted);
 }
 .loc-filter-back:hover svg {
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .loc-filter-head.static {
   cursor: default;
@@ -2035,4 +2035,66 @@ a.deliv-calendar-item:hover {
 .niche-filter .custom-select-option.selected {
   color: var(--color-on-accent);
   font-weight: 700;
+}
+
+/* Search + status tabs on the first line, every other filter (platform, type, dates,
+   sort, view) on the next line. The tabs never scroll sideways: they wrap instead.
+   (Find Collaborations, .fx-browse, has its own wrapping layout.) */
+.fx-bar.fx-inline:not(.fx-browse) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0;
+}
+.fx-bar.fx-inline:not(.fx-browse) > .fx-bar-row > * {
+  order: 5;
+  margin-top: 10px;
+}
+.fx-bar.fx-inline:not(.fx-browse) > .fx-bar-row > .fx-search {
+  order: 0;
+  margin-top: 0;
+}
+.fx-bar.fx-inline:not(.fx-browse) > .fx-bar-row > .fx-tabs {
+  order: 1;
+  margin-top: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.fx-bar.fx-inline:not(.fx-browse) > .fx-bar-row > .disco-fx-count {
+  display: none;
+}
+.fx-bar.fx-inline:not(.fx-browse)::after {
+  content: "";
+  order: 4;
+  flex-basis: 100%;
+  height: 0;
+}
+@media (max-width: 1100px) {
+  .fx-bar.fx-inline:not(.fx-browse) > .fx-bar-row > .fx-search {
+    flex: 1 1 100%;
+  }
+  .fx-bar.fx-inline:not(.fx-browse) > .fx-bar-row > .fx-tabs {
+    flex: 1 1 100%;
+    margin-top: 10px;
+  }
+}
+
+/* Tab and chip rows never slide sideways on a computer screen: when they don't fit
+   they wrap onto a second line (phones keep the swipeable row). */
+@media (min-width: 801px) {
+  :is(
+    .tabs,
+    .bl-tabs,
+    .ccal-tabs,
+    .notif-panel-tabs,
+    .aud-tabs,
+    .tv-tabs,
+    .crx-tabs,
+    .wa-tabs,
+    #app .discovery-filter-bar.collapsed .filter-bar-quick
+  ) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }

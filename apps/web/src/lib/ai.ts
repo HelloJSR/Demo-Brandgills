@@ -1,3 +1,4 @@
+import { AI_TOOLS_LIVE } from "@/lib/ai-launch";
 import type { AiToolKind, PlatformSettings } from "@brandgills/shared";
 
 // AI provider calls for the AI Content Studio (server only). The provider and
@@ -21,7 +22,8 @@ export interface AiAvailability {
 }
 
 /** Can this kind of tool run right now in this deployment? */
-export function aiAvailability(settings: PlatformSettings, kind: AiToolKind): AiAvailability {
+export function aiAvailability(settings: PlatformSettings, kind: AiToolKind, forAdmin = false): AiAvailability {
+  if (!AI_TOOLS_LIVE && !forAdmin) return { ok: false, reason: "AI tools are coming soon." };
   if (!settings.ai.enabled) return { ok: false, reason: "AI tools are switched off by BrandGills." };
   if (kind === "text") {
     const envKey = TEXT_KEYS[settings.ai.provider as keyof typeof TEXT_KEYS];

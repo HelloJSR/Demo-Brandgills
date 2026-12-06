@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { applyToCampaign, type ActionState } from "@/lib/actions/applications";
 import { aiAssist } from "@/lib/actions/ai-assist";
+import { useAiTools } from "@/components/ai/useAiTools";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { RichText } from "@/components/ui/RichText";
 import { PITCH_TEMPLATES } from "@/lib/editor-templates";
@@ -61,6 +62,8 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
   const [undo, setUndo] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiPending, startAi] = useTransition();
+  // AI isn't launched for creators yet (lib/ai-launch.ts).
+  const aiOn = useAiTools();
   const [showPreview, setShowPreview] = useState(false);
 
   const cur = currencySymbol.trim();
@@ -168,14 +171,16 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
         </div>
 
         {/* 2. AI draft */}
-        <div className="ap-ai">
-          <span>
-            <Icon name="ai" size={14} /> {pitch.trim() ? "Polish your pitch with AI — sharper, more specific" : "Draft a pitch from your profile and this brief"}
-          </span>
-          <button type="button" onClick={writeWithAi} disabled={aiPending}>
-            {aiPending ? "Writing…" : pitch.trim() ? "Improve with AI" : "Write with AI"}
-          </button>
-        </div>
+        {aiOn && (
+          <div className="ap-ai">
+            <span>
+              <Icon name="ai" size={14} /> {pitch.trim() ? "Polish your pitch with AI — sharper, more specific" : "Draft a pitch from your profile and this brief"}
+            </span>
+            <button type="button" onClick={writeWithAi} disabled={aiPending}>
+              {aiPending ? "Writing…" : pitch.trim() ? "Improve with AI" : "Write with AI"}
+            </button>
+          </div>
+        )}
         {aiError && <div className="ap-ai-error">{aiError}</div>}
         {undo !== null && !aiPending && (
           <div className="ap-ai-note">

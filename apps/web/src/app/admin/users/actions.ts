@@ -280,8 +280,21 @@ export async function setCreatorFlags(userId: string, _prev: AdminActionState, f
 
   const update: Record<string, unknown> = { verified, featured, is_public: isPublic };
   if (verified && !before.verified) update.verification_status = "verified";
+  // Position among the featured (1 = first; migration 0112). Only changed when
+  // the form has the field (Visibility & badges), and cleared when unfeatured.
+  if (!featured) update.featured_rank = null;
+  else if (formData.has("position")) {
+    const raw = String(formData.get("position") ?? "").trim();
+    const n = Number(raw);
+    if (raw !== "" && !(Number.isInteger(n) && n >= 1 && n <= 999)) return { error: "Position has to be a whole number from 1 to 999, or empty." };
+    update.featured_rank = raw === "" ? null : n;
+  }
 
-  const { error } = await supabase.from("creator_profiles").update(update).eq("profile_id", userId);
+  let { error } = await supabase.from("creator_profiles").update(update).eq("profile_id", userId);
+  if (error && /featured_rank/.test(error.message)) {
+    delete update.featured_rank;
+    ({ error } = await supabase.from("creator_profiles").update(update).eq("profile_id", userId));
+  }
   if (error) return { error: error.message };
 
   await logAdminAction(admin.id, "creator.flags", { targetUserId: userId, entityType: "creator_profile", entityId: userId, metadata: { before, after: update } });

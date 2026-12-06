@@ -741,7 +741,7 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .m
   color: rgba(255, 255, 255, 0.72) !important;
 }
 html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .menu-plan.on) svg {
-  color: #d9a856 !important;
+  color: var(--gold-ink) !important;
 }
 /* Sub-menu pages (WiFi Marketing, Loyalty, Google Reviews …): the current one gets the same pill. */
 #app:not(.shell-admin) .sidebar .nav-subitem.active {
@@ -863,12 +863,12 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .m
 }
 :root[data-theme="light"] #app .adm-stat-icon {
   background: radial-gradient(circle at 32% 26%, #6b6b70 0%, #2a2a2d 42%, #060607 100%) !important;
-  color: #d9a856 !important;
+  color: var(--gold-ink) !important;
   border-radius: 50% !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
 }
 :root[data-theme="light"] #app .adm-stat-icon :is(svg, path, circle, rect, line, polyline, polygon, .nav-ic) {
-  color: #d9a856 !important;
+  color: var(--gold-ink) !important;
 }
 :root[data-theme="light"] #app.shell-console .adm-person[class*="tone-"] {
   --kpi: #18181b;
@@ -955,7 +955,7 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .m
    gradient and white name, with its icon in the brand gold. Admin sub-menu items too. */
 :root[data-theme="light"] #app.shell-admin .sidebar :is(.nav-item.active, .nav-item:hover, .nav-subitem.active) :is(.nav-ic-tile, .nav-ic),
 :root[data-theme="light"] #app:not(.shell-admin) .sidebar :is(.nav-item.active, .nav-subitem.active) :is(.nav-ic-tile, .nav-ic) {
-  color: #d9a856 !important;
+  color: var(--gold-ink) !important;
 }
 
 /* Light theme: the menu's logo block keeps the dark-mode look (silver letters, gold "AI")
@@ -965,7 +965,7 @@ html:root[data-theme="light"] :is(#app#app, body) :is(.sidebar .side-plan.on, .m
   background: linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%);
 }
 :root[data-theme="light"] #app .sidebar .sidebar-brand .brand-text .tag {
-  color: #d9a856;
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] #app .sidebar .sidebar-brand .brand-text .name {
   color: #ffffff;

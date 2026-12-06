@@ -138,7 +138,14 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
         </div>
 
         <div>
-          <SectionCard title="Featured Creators">
+          <SectionCard
+            title="Featured Creators"
+            actions={
+              <Link href="/admin/featured" className="btn btn-secondary btn-sm">
+                Manage order & brands
+              </Link>
+            }
+          >
             {featuredRows.length === 0 ? (
               <div className="text-sm text-muted">No featured creators yet.</div>
             ) : (

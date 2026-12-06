@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getCreditBuckets } from "@/lib/credit-buckets";
+import { CreditWalletCard } from "@/components/wallet/CreditWalletCard";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreatorDashboardData } from "./data";
 import { InfluencerScoreCard } from "@/components/creator/InfluencerScoreCard";
@@ -49,6 +51,7 @@ function SectionHead({ eyebrow, title, accent, action }: { eyebrow: string; titl
 
 export default async function CreatorDashboardPage() {
   const profile = await getCurrentProfile();
+  const creditBuckets = await getCreditBuckets(profile);
   const supabase = await createClient();
   const [data, score, reviews, { data: syncRows }] = await Promise.all([
     getCreatorDashboardData(profile.id, profile.country),
@@ -245,6 +248,11 @@ export default async function CreatorDashboardPage() {
           )}
           <div className="db-sign">{name}</div>
         </div>
+      </section>
+
+      {/* ---------------- Credits: plan credits and top-up credits apart ---------------- */}
+      <section className="db-section">
+        <CreditWalletCard buckets={creditBuckets} creditsHref="/creator/credits" plansHref="/creator/membership" hasPlan={creditBuckets.planActive} />
       </section>
 
       {/* ---------------- Studio ---------------- */}

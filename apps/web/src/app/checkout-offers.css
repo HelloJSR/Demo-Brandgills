@@ -79,7 +79,7 @@
   padding: 14px 6px;
   border-radius: calc(var(--radius, 8px) - 1px) 0 0 calc(var(--radius, 8px) - 1px);
   background: #18181b;
-  color: #d9a856;
+  color: var(--gold-ink);
   text-align: center;
 }
 :root:not([data-theme="light"]) .pay-offer-stub {
@@ -127,7 +127,7 @@
 .pay-offer-flag {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 :root[data-theme="light"] .pay-offer-flag {
   color: #8f6a1a;

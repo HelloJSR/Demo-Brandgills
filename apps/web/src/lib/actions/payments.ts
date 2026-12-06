@@ -7,7 +7,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getCreditPackages } from "@/lib/platform-settings";
 import { MIN_CHARGE_INR, chargeCurrencyFor, currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { countryPrice, membershipPrice } from "@/lib/country-pricing";
-import { BILLING_PERIODS, parsePlanRef, periodSuffix, planRef } from "@/lib/plan-billing";
+import { billingLabel, parsePlanRef, periodSuffix, planRef } from "@/lib/plan-billing";
 import { activateMembership, upgradeCreditFor } from "@/lib/membership";
 import { applyReferralDiscount, referralDiscountFor } from "@/lib/referral";
 import { checkCoupon, listCheckoutOffers, normalizeCouponCode, type CheckoutOffer, type RedeemedCoupon } from "@/lib/coupons";
@@ -115,7 +115,7 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     if (price.hidden && profile.membership_plan !== plan.name) return { error: "This plan isn't available in your country." };
     const lines = [
       { label: "Plan", value: plan.name },
-      { label: "Billing", value: option.period ? BILLING_PERIODS.find((b) => b.key === option.period)!.label : `${days} days` },
+      { label: "Billing", value: billingLabel(option.period, days) },
       { label: "Valid for", value: `${days} days` },
     ];
     // The plan's own offer (Admin → plan → Discount): the full price and what comes off it.
@@ -154,8 +154,8 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
       amountInr,
       notice: upgrade ? `Your new plan starts today and runs for ${days} days. The unused part of ${upgrade.fromPlan} has been taken off the price.` : undefined,
       upgraded: !!upgrade,
-      description: `${plan.name} membership${periodSuffix(option.period)}`,
-      item: `${plan.name} membership${periodSuffix(option.period)}`,
+      description: `${plan.name} membership${periodSuffix(option.period, days)}`,
+      item: `${plan.name} membership${periodSuffix(option.period, days)}`,
       kind: "Membership",
       lines,
       freePlanId: amountInr <= 0 ? planRef(plan.id, period) : undefined,

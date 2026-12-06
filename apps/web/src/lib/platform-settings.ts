@@ -89,10 +89,15 @@ interface CreditPackageRow {
   price_inr: number;
   tag: CreditPackage["tag"] | null;
   audience?: CreditPackage["audience"] | null;
+  /** Regular price when the pack is on offer (migration 0110). */
+  list_price_inr?: number | null;
 }
 
+/** A credit pack; listInr is the regular price shown struck through when it is on offer. */
+export type CreditPack = CreditPackage & { listInr?: number };
+
 /** Active credit packages, in the admin's display order. */
-export const getCreditPackages = cache(async (): Promise<CreditPackage[]> => {
+export const getCreditPackages = cache(async (): Promise<CreditPack[]> => {
   const { data } = await createAdminClient()
     .from("credit_packages")
     // "*": the audience column only exists once migration 0072 has been run.
@@ -104,6 +109,7 @@ export const getCreditPackages = cache(async (): Promise<CreditPackage[]> => {
     label: p.label,
     credits: p.credits,
     priceInr: Number(p.price_inr),
+    ...(Number(p.list_price_inr) > Number(p.price_inr) ? { listInr: Number(p.list_price_inr) } : {}),
     tag: p.tag ?? undefined,
     audience: p.audience ?? "all",
   }));

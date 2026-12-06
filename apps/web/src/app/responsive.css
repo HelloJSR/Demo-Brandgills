@@ -868,17 +868,17 @@
   background: #16a34a;
 }
 .act-list li.pending .act-dot {
-  color: var(--color-gold);
+  color: var(--gold-ink);
   border-color: var(--color-gold);
   background: var(--color-gold-soft);
 }
 .act-list li.pending b {
-  color: var(--color-gold-light);
+  color: var(--gold-ink-light);
 }
 .collab-due-wait {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-gold-light);
+  color: var(--gold-ink-light);
 }
 .cancel-collab-start {
   display: flex;
@@ -939,7 +939,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--color-gold-soft);
-  color: var(--color-gold);
+  color: var(--gold-ink);
 }
 .sp-recurring-stats {
   display: grid;

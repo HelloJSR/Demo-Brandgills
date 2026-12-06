@@ -47,7 +47,7 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--aud-ic-bg);
   border: 1px solid var(--aud-line);
 }
@@ -133,7 +133,7 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  color: var(--color-gold);
+  color: var(--gold-ink);
   background: var(--color-gold-soft);
   border: 1px solid color-mix(in srgb, var(--color-gold) 25%, transparent);
 }
@@ -155,7 +155,7 @@
   text-decoration: none;
   transition: border-color 0.15s, color 0.15s;
 }
-.ern-btn:hover { color: var(--color-gold); border-color: color-mix(in srgb, var(--color-gold) 50%, transparent); }
+.ern-btn:hover { color: var(--gold-ink); border-color: color-mix(in srgb, var(--color-gold) 50%, transparent); }
 
 .ern-chart { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: 180px auto; column-gap: 8px; padding-top: 6px; }
 .ern-y { position: relative; }
