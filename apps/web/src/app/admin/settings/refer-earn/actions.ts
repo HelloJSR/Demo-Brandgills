@@ -60,7 +60,8 @@ export async function saveCreatorRefer(input: Refer): Promise<ReferResult> {
   };
   const supabase = await createClient();
   const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
-  const current = mergePlatformSettings(row?.settings);
+  // Keeps keys saved outside PlatformSettings (e.g. follower_tiers, Admin → Influencer Tiers).
+  const current = { ...((row?.settings ?? {}) as Record<string, unknown>), ...mergePlatformSettings(row?.settings) };
   const { error } = await supabase.from("platform_settings").upsert({ id: true, settings: { ...current, creator_refer: next }, updated_at: new Date().toISOString(), updated_by: admin.id });
   if (error) return { ok: false, error: error.message };
   invalidatePlatformSettings();

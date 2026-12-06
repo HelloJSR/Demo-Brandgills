@@ -1,3 +1,5 @@
+import { DEFAULT_FOLLOWER_TIER_LIST, followerTierFor, followerTierRange, type FollowerTier } from "@/lib/follower-tiers";
+
 export interface SocialAccountStat {
   platform: string;
   handle: string | null;
@@ -25,46 +27,31 @@ export function totalFollowers(accounts: SocialAccountStat[]): number {
   return accounts.reduce((s, a) => s + a.followers, 0);
 }
 
-/** Buckets a follower count into the same ranges FOLLOWER_TIERS
- *  (packages/shared) labels — used wherever a follower-tier filter needs
- *  to be applied against real numbers rather than just displaying the
- *  static label list. */
-export function tierForFollowers(count: number): "starter" | "nano" | "micro" | "mid" | "macro" | "mega" {
-  if (count >= 1_000_000) return "mega";
-  if (count >= 250_000) return "macro";
-  if (count >= 50_000) return "mid";
-  if (count >= 10_000) return "micro";
-  if (count >= 1_000) return "nano";
-  return "starter";
+/** Which influencer tier (Admin → Influencer Tiers) a follower count falls in.
+ *  Pass the admin's tiers (getFollowerTiers); the built-in ones are the fallback. */
+export function tierForFollowers(count: number, tiers: FollowerTier[] = DEFAULT_FOLLOWER_TIER_LIST): string {
+  return followerTierFor(count, tiers);
 }
-
-// Same numeric boundaries as tierForFollowers above, keyed by tier value —
-// lets a campaign's follower_tier be checked against a real follower count
-// instead of just displayed as a label.
-const FOLLOWER_TIER_RANGES: Record<string, { min: number; max: number | null }> = {
-  starter: { min: 0, max: 999 },
-  nano: { min: 1_000, max: 10_000 },
-  micro: { min: 10_000, max: 50_000 },
-  mid: { min: 50_000, max: 250_000 },
-  macro: { min: 250_000, max: 1_000_000 },
-  mega: { min: 1_000_000, max: null },
-};
 
 /** Whether a creator with this many followers qualifies for a campaign's
  *  follower requirement — explicit eligibility min/max (set per-side) takes
  *  priority over the follower_tier preset, matching the "overrides the tier
  *  above" hint shown on the campaign form. No tier and no explicit range
- *  means the campaign is open to any follower count. */
+ *  means the campaign is open to any follower count. The tier's band comes
+ *  from the admin's tiers: from its start up to where the next tier starts. */
 export function meetsFollowerRequirement(
   followers: number,
   followerTier: string | null | undefined,
   eligibility?: { min_followers?: number | null; max_followers?: number | null } | null,
+  tiers: FollowerTier[] = DEFAULT_FOLLOWER_TIER_LIST,
 ): boolean {
-  const tierRange = followerTier ? FOLLOWER_TIER_RANGES[followerTier] : undefined;
+  const tierRange = followerTierRange(tiers, followerTier);
   const min = eligibility?.min_followers ?? tierRange?.min ?? null;
-  const max = eligibility?.max_followers ?? tierRange?.max ?? null;
+  const explicitMax = eligibility?.max_followers ?? null;
   if (min != null && followers < min) return false;
-  if (max != null && followers > max) return false;
+  if (explicitMax != null) return followers <= explicitMax;
+  // The tier runs up to the next tier's start (that count belongs to the next tier).
+  if (tierRange?.max != null && followers >= tierRange.max) return false;
   return true;
 }
 

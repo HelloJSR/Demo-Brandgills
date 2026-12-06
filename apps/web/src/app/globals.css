@@ -12397,6 +12397,29 @@ tr.drw-row:focus-visible {
   font-size: 12px;
   font-weight: 600;
 }
+/* The running plan's end date on its card (and what renewing does). */
+.mp-valid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.mp-valid svg {
+  flex: none;
+  color: var(--color-muted);
+}
+.mp-valid b {
+  color: var(--color-text);
+  font-weight: 700;
+}
+.mp-valid small {
+  flex-basis: 100%;
+  padding-left: 20px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
 .mp-list {
   display: grid;
   gap: 9px;
@@ -12551,7 +12574,10 @@ tr.drw-row:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 14px 0;
+  flex: none;
+  /* Space below, so the menu scrolling underneath never touches the card (the current
+     menu item is the same charcoal in the light theme and the two looked joined). */
+  margin: 8px 14px 10px;
   padding: 9px 12px;
   border: 1px dashed var(--color-border-strong, var(--color-border));
   border-radius: 10px;

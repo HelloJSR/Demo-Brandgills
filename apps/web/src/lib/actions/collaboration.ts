@@ -11,6 +11,8 @@ import { notifyAdmins, notifyProfile } from "@/lib/notify";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { findCreatorByUsername, findPublicCreatorById } from "@/lib/collaboration-data";
 import { buildCampaignBrief, CAMPAIGN_BRIEF_SELECT } from "@/lib/chat-data";
+import { followerTierLabels } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 import { MIN_CHARGE_INR, fmtCurrencyLocalized, inrToLocal, localToInr } from "@/lib/currency";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { DELIVERABLE_BUCKET, MAX_DELIVERABLE_FILES, parseAttachments, parseDeliverableTypes, type DeliverableAttachment } from "@/lib/deliverables";
@@ -1312,7 +1314,9 @@ export async function shareCampaignSnapshot(collaborationId: string): Promise<vo
   }
   if (!thread) return;
 
-  const snapshot = buildCampaignBrief(campaign);
+  const brief = buildCampaignBrief(campaign);
+  // Saved with the tier's name, so the chat card reads the same later.
+  const snapshot = brief.followerTier ? { ...brief, followerTier: followerTierLabels(await getFollowerTiers())[brief.followerTier] ?? brief.followerTier } : brief;
   await supabase.from("chat_messages").insert({ thread_id: thread.id, sender_id: profile.id, type: "campaign_details", campaign_snapshot: snapshot });
 
   const callerIsBrand = collab.brand_id === profile.id;

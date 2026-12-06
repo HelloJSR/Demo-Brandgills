@@ -133,7 +133,7 @@ export async function registerAction(
   // A typo would silently lose the agent their client (and the client their discount).
   const referrer = referralCode ? await findReferrer(referralCode) : null;
   if (referralCode && !referrer) {
-    return { error: "That referral code isn't valid. Check it with your agent, or leave the field empty." };
+    return { error: "That referral code isn't valid. Check it with your BrandGills Consultant, or leave the field empty." };
   }
   if (await isMobileTaken(mobile)) {
     return { error: "An account with this mobile number already exists. Sign in instead, or use a different number." };

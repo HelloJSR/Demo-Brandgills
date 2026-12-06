@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { FilterBar, StatusBadge } from "@/components/admin/AdminUi";
 import { fmtDate } from "@/lib/format";
 import { ADMIN_ROLES, ADMIN_ROLE_META, type AdminRole } from "@brandgills/shared";
-import { inviteAdmin, setAdminRole } from "./actions";
+import { inviteAdmin, removeAdminAccess, restoreAdminAccess, setAdminRole } from "./actions";
 
 interface AdminRow {
   id: string;
@@ -43,14 +43,17 @@ export default async function AdminTeamPage({ searchParams }: { searchParams: Pr
 
   return (
     <div>
-      <PageHeader title="Admin Team" sub="Invite admins and choose what each one can open. Super admins see everything; other roles only see their own sections." />
+      <PageHeader
+        title="Admin Team"
+        sub="Invite admins, choose what each one can open, or remove someone's access. Only super admins manage the team; other roles only see their own sections."
+      />
 
       <div className="adm-summary-grid mb-16">
         {ADMIN_ROLES.map((r) => (
           <div className="adm-summary" key={r}>
             <div className="adm-summary-title">
               <h4>
-                {ADMIN_ROLE_META[r].label} <small className="text-muted">({admins.filter((a) => (a.admin_role ?? "super") === r).length})</small>
+                {ADMIN_ROLE_META[r].label} <small className="text-muted">({admins.filter((a) => a.status !== "deactivated" && (a.admin_role ?? "super") === r).length})</small>
               </h4>
               <p>{ADMIN_ROLE_META[r].desc}</p>
             </div>
@@ -92,15 +95,37 @@ export default async function AdminTeamPage({ searchParams }: { searchParams: Pr
                   </b>
                   <small>Since {fmtDate(a.created_at)}</small>
                 </div>
-                <StatusBadge tone={a.status === "active" ? "success" : "neutral"}>{a.status}</StatusBadge>
+                <StatusBadge tone={a.status === "active" ? "success" : "neutral"}>{a.status === "deactivated" ? "access removed" : a.status}</StatusBadge>
                 {a.id === me.id ? (
                   <StatusBadge tone="gold">{ADMIN_ROLE_META[role].label}</StatusBadge>
+                ) : a.status === "deactivated" ? (
+                  <>
+                    <StatusBadge tone="neutral">{ADMIN_ROLE_META[role].label}</StatusBadge>
+                    <ActionForm
+                      action={restoreAdminAccess.bind(null, a.id)}
+                      submitLabel="Restore access"
+                      pendingLabel="Restoring…"
+                      submitClassName="btn btn-secondary btn-sm"
+                      confirmMessage={`Give ${a.full_name || "this admin"} access to the Admin Console again, as ${ADMIN_ROLE_META[role].label}?`}
+                      inline
+                    />
+                  </>
                 ) : (
-                  <ActionForm action={setAdminRole.bind(null, a.id)} submitLabel="Save" submitClassName="btn btn-secondary btn-sm" inline>
-                    <select name="admin_role" defaultValue={role} aria-label="Role">
-                      {roleOptions}
-                    </select>
-                  </ActionForm>
+                  <>
+                    <ActionForm action={setAdminRole.bind(null, a.id)} submitLabel="Save" submitClassName="btn btn-secondary btn-sm" inline>
+                      <select name="admin_role" defaultValue={role} aria-label="Role">
+                        {roleOptions}
+                      </select>
+                    </ActionForm>
+                    <ActionForm
+                      action={removeAdminAccess.bind(null, a.id)}
+                      submitLabel="Remove access"
+                      pendingLabel="Removing…"
+                      submitClassName="btn btn-outline-danger btn-sm"
+                      confirmMessage={`Remove ${a.full_name || "this admin"} from the admin team? They won't be able to open the Admin Console any more. Their past actions stay in the Audit Log, and you can restore their access later.`}
+                      inline
+                    />
+                  </>
                 )}
               </div>
             );

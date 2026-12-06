@@ -252,6 +252,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       items: [
         { id: "announcements", label: "Announcements", icon: "marketing", href: "/admin/announcements" },
         { id: "niches", label: "Niches", icon: "target", href: "/admin/niches" },
+        { id: "followerTiers", label: "Influencer Tiers", icon: "users", href: "/admin/follower-tiers" },
         { id: "tutorials", label: "Tutorials", icon: "video", href: "/admin/tutorials" },
         { id: "support", label: "Support Desk", icon: "chat", href: "/admin/support" },
       ],

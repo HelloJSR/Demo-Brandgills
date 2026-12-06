@@ -44,6 +44,46 @@ export async function setAdminRole(adminId: string, _prev: AdminActionState, for
   return { success: "Role updated." };
 }
 
+/**
+ * Super admin only: takes someone off the admin team. Their login stops working for the
+ * Admin Console (status "deactivated", like any blocked account), but the account and
+ * everything they did stay, so the Audit Log keeps its history. Restore gives it back.
+ */
+export async function removeAdminAccess(adminId: string, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+  const me = await requireSuperAdmin();
+  if (!me) return NOT_SUPER;
+  if (adminId === me.id) return { error: "You can't remove your own access." };
+  const service = createAdminClient();
+  const { data: target } = await service.from("profiles").select("id, full_name, account_type, admin_role, status").eq("id", adminId).maybeSingle();
+  if (!target || target.account_type !== "admin") return { error: "Admin not found." };
+  if (target.status === "deactivated") return { success: "Access already removed." };
+  // There must always be a super admin left who can manage the team.
+  if ((target.admin_role ?? "super") === "super") {
+    const { data: supers } = await service.from("profiles").select("id, admin_role, status").eq("account_type", "admin").eq("status", "active");
+    const others = (supers ?? []).filter((p) => p.id !== adminId && (p.admin_role ?? "super") === "super");
+    if (others.length === 0) return { error: "This is the last super admin. Make someone else a super admin first." };
+  }
+  const { error } = await service.from("profiles").update({ status: "deactivated" }).eq("id", adminId);
+  if (error) return { error: error.message };
+  await logAdminAction(me.id, "admin_team.remove", { targetUserId: adminId, entityType: "admin", entityId: adminId, notes: target.full_name ?? null, metadata: { role: target.admin_role ?? "super", before: target.status } });
+  revalidatePath("/admin/team");
+  return { success: `${target.full_name || "This admin"} can no longer open the Admin Console.` };
+}
+
+/** Super admin only: gives a removed admin their access back, with the role they had. */
+export async function restoreAdminAccess(adminId: string, _prev: AdminActionState, _formData: FormData): Promise<AdminActionState> {
+  const me = await requireSuperAdmin();
+  if (!me) return NOT_SUPER;
+  const service = createAdminClient();
+  const { data: target } = await service.from("profiles").select("id, full_name, account_type, status").eq("id", adminId).maybeSingle();
+  if (!target || target.account_type !== "admin") return { error: "Admin not found." };
+  const { error } = await service.from("profiles").update({ status: "active" }).eq("id", adminId);
+  if (error) return { error: error.message };
+  await logAdminAction(me.id, "admin_team.restore", { targetUserId: adminId, entityType: "admin", entityId: adminId, notes: target.full_name ?? null, metadata: { before: target.status } });
+  revalidatePath("/admin/team");
+  return { success: `${target.full_name || "This admin"} has access again.` };
+}
+
 export async function inviteAdmin(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   const me = await requireSuperAdmin();
   if (!me) return NOT_SUPER;

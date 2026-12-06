@@ -3,7 +3,9 @@ import { meetsFollowerRequirement, ratingSummary, totalFollowers, weightedEngage
 import { maskName } from "@/lib/access";
 import { brandLockState } from "@/lib/creator-campaigns-data";
 import type { CampaignBrief } from "@/lib/campaign-data";
-import { FOLLOWER_TIERS, type AgeBand } from "@brandgills/shared";
+import type { AgeBand } from "@brandgills/shared";
+import { DEFAULT_FOLLOWER_TIER_LIST, followerTierLabels, type FollowerTier } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 
 // Extra context for a creator looking at one campaign brief: does the
 // creator actually fit it (from their real stats — no invented score), who
@@ -77,17 +79,21 @@ export interface FitProfile {
     age_bands: unknown;
     top_cities: string[] | null;
   } | null;
+  /** Admin → Influencer Tiers, for the follower check. */
+  tiers?: FollowerTier[];
 }
 
 export async function loadFitProfile(creatorId: string): Promise<FitProfile> {
   const admin = createAdminClient();
-  const [{ data: accounts }, { data: cp }] = await Promise.all([
+  const [{ data: accounts }, { data: cp }, tiers] = await Promise.all([
     admin.from("social_accounts").select("platform, handle, followers, engagement").eq("creator_id", creatorId),
     admin.from("creator_profiles").select("categories, languages, location, gender_female_pct, age_bands, top_cities").eq("profile_id", creatorId).maybeSingle(),
+    getFollowerTiers(),
   ]);
   return {
     accounts: (accounts ?? []).map((a) => ({ ...a, followers: Number(a.followers) || 0, engagement: Number(a.engagement) || 0 })),
     profile: cp ?? null,
+    tiers,
   };
 }
 
@@ -106,7 +112,8 @@ export function computeFit(c: CampaignBrief, fp: FitProfile): CampaignFit {
 
   // Followers — explicit min/max beat the tier preset.
   if (c.follower_tier || e.min_followers != null || e.max_followers != null) {
-    const tierLabel = FOLLOWER_TIERS.find((t) => t.value === c.follower_tier)?.label;
+    const tiers = fp.tiers ?? DEFAULT_FOLLOWER_TIER_LIST;
+    const tierLabel = c.follower_tier ? followerTierLabels(tiers)[c.follower_tier] : undefined;
     const range =
       e.min_followers != null || e.max_followers != null
         ? `${e.min_followers != null ? fmtK(e.min_followers) : "0"} – ${e.max_followers != null ? fmtK(e.max_followers) : "∞"}`
@@ -116,7 +123,7 @@ export function computeFit(c: CampaignBrief, fp: FitProfile): CampaignFit {
       label: "Followers",
       required: range,
       yours: acc.length ? fmtK(followers) : "No accounts added",
-      state: acc.length === 0 ? "unknown" : meetsFollowerRequirement(followers, c.follower_tier, e) ? "pass" : "fail",
+      state: acc.length === 0 ? "unknown" : meetsFollowerRequirement(followers, c.follower_tier, e, tiers) ? "pass" : "fail",
       fixHref: acc.length === 0 ? "/creator/social" : undefined,
     });
   }

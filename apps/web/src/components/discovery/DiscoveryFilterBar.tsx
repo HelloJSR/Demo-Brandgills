@@ -80,12 +80,17 @@ export const SORT_PRESETS: { label: string; value: DiscoverySortBy }[] = [
   { label: "Price: Low to High", value: "price_asc" },
 ];
 
-const FOLLOWER_TIERS = [
-  { label: "Starter (0 - 1K)", min: 0, max: 999 },
-  { label: "Nano (1K - 10K)", min: 1000, max: 10000 },
-  { label: "Micro (10K - 100K)", min: 10000, max: 100000 },
-  { label: "Mid (100K - 1M)", min: 100000, max: 1000000 },
-  { label: "Macro (1M+)", min: 1000000, max: Infinity },
+/** A quick follower filter (Admin → Influencer Tiers): max null = no top. */
+export type DiscoveryTierChip = { label: string; min: number; max: number | null };
+
+// Used when the page doesn't pass the admin's tiers.
+const DEFAULT_TIER_CHIPS: DiscoveryTierChip[] = [
+  { label: "Starter (0 – 1K)", min: 0, max: 999 },
+  { label: "Nano (1K – 10K)", min: 1000, max: 9999 },
+  { label: "Micro (10K – 50K)", min: 10000, max: 49999 },
+  { label: "Mid (50K – 250K)", min: 50000, max: 249999 },
+  { label: "Macro (250K – 1M)", min: 250000, max: 999999 },
+  { label: "Mega (1M+)", min: 1000000, max: null },
 ];
 
 export function countActiveFilters(filters: DiscoveryFilters): number {
@@ -128,7 +133,10 @@ export function DiscoveryFilterBar({
   languageOptions,
   nationalityOptions = [],
   country,
+  tierChips = DEFAULT_TIER_CHIPS,
 }: {
+  /** Admin → Influencer Tiers, as quick follower filters. */
+  tierChips?: DiscoveryTierChip[];
   draft: DiscoveryFilters;
   applied: DiscoveryFilters;
   /** The full filter grid shows only when the "Filters" button is open. */
@@ -154,6 +162,7 @@ export function DiscoveryFilterBar({
 
   const activeCount = countActiveFilters(applied);
   const isTopRated = applied.minRating === 4.5;
+  const FOLLOWER_TIERS = tierChips.map((t) => ({ label: t.label, min: t.min, max: t.max ?? Infinity }));
   const activeTier = FOLLOWER_TIERS.find((t) => t.min === applied.minFollowers && t.max === applied.maxFollowers);
 
   return (

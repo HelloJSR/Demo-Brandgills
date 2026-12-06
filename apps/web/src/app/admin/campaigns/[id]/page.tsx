@@ -11,6 +11,8 @@ import { APPLICATION_STATUS_TONE, CAMPAIGN_STATUS_TONE, COLLAB_STAGE_TONE } from
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { APPLICATION_STATUS_LABEL, CAMPAIGN_TYPE_META, COLLAB_STAGE_LABEL, type ApplicationStatus, type CollabStage } from "@brandgills/shared";
 import { getAdminMoney } from "@/lib/admin/money";
+import { followerTierLabels } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 
 interface CampaignDetail {
   id: string;
@@ -45,10 +47,11 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
   const { data: campaign } = await supabase.from("campaigns").select("*").eq("id", id).maybeSingle<CampaignDetail>();
   if (!campaign) notFound();
 
-  const [{ data: applications }, { data: collabs }, { data: history }] = await Promise.all([
+  const [{ data: applications }, { data: collabs }, { data: history }, tiers] = await Promise.all([
     supabase.from("campaign_applications").select("id, creator_id, status, quote, applied_at").eq("campaign_id", id).order("applied_at", { ascending: false }),
     supabase.from("collaborations").select("id, creator_id, stage, amount, created_at").eq("campaign_id", id).order("created_at", { ascending: false }),
     supabase.from("admin_audit_log").select("id, action, notes, created_at").eq("entity_type", "campaign").eq("entity_id", id).order("created_at", { ascending: false }).limit(10),
+    getFollowerTiers(),
   ]);
   const appRows = (applications ?? []) as { id: string; creator_id: string; status: ApplicationStatus; quote: number | null; applied_at: string }[];
   const collabRows = (collabs ?? []) as { id: string; creator_id: string; stage: CollabStage; amount: number | null; created_at: string }[];
@@ -89,7 +92,7 @@ export default async function AdminCampaignDetailPage({ params }: { params: Prom
                 { label: "Platforms", value: campaign.platforms?.join(", ") || null },
                 { label: "Category", value: campaign.category },
                 { label: "Location", value: campaign.location },
-                { label: "Follower tier", value: humanize(campaign.follower_tier) },
+                { label: "Follower tier", value: campaign.follower_tier ? (followerTierLabels(tiers)[campaign.follower_tier] ?? humanize(campaign.follower_tier)) : "Any" },
                 { label: "Execution", value: humanize(campaign.execution_mode) },
                 { label: "Dates", value: campaign.start_date ? `${fmtDate(campaign.start_date)} → ${campaign.end_date ? fmtDate(campaign.end_date) : "open"}` : null },
                 { label: "Apply by", value: campaign.application_deadline ? fmtDate(campaign.application_deadline) : null },

@@ -17,6 +17,8 @@ import { brandNeedsMembership } from "@/lib/brand-membership";
 import { MembershipRequired } from "@/components/brand/MembershipRequired";
 import { planUsage } from "@/lib/plan-limits";
 import { orgLabel } from "@/lib/portal";
+import { followerTierBands } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
@@ -108,6 +110,10 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         unlockCost={accessCost(await getAccessRule("creator_profile", profile.id))}
         brandCountry={profile.country}
         brandFeePct={brandFeePctFor(await getPlatformSettings(), profile)}
+        // Switched-off tiers drop out, except the one a duplicated campaign already uses.
+        followerTiers={followerTierBands(await getFollowerTiers())
+          .filter((t) => t.active || t.value === prefill?.followerTier)
+          .map((t) => ({ value: t.value, label: t.label }))}
         brandName={profile.business_name || profile.full_name || `Your ${orgLabel(profile)}`}
         brandWebsite={brandProfile?.website ?? null}
         brandLogoUrl={brandProfile?.logo_url ?? null}

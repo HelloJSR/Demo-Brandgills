@@ -11,6 +11,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { localToInr } from "@/lib/currency";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { meetsFollowerRequirement } from "@/lib/creator-stats";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 import { CONTENT_FORMAT_FIELDS, accessCost } from "@brandgills/shared";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { accessRulesFor, getAccessRule, brandIdentityRuleFor, getUnlockedTargets, performUnlock } from "@/lib/access";
@@ -83,7 +84,7 @@ export async function applyToCampaign(_prev: ActionState, formData: FormData): P
 
   const { data: socialAccounts } = await supabase.from("social_accounts").select("followers").eq("creator_id", profile.id);
   const creatorFollowers = (socialAccounts ?? []).reduce((s, a) => s + (a.followers ?? 0), 0);
-  if (!meetsFollowerRequirement(creatorFollowers, campaign.follower_tier, campaign.eligibility)) {
+  if (!meetsFollowerRequirement(creatorFollowers, campaign.follower_tier, campaign.eligibility, await getFollowerTiers())) {
     return { error: "Your follower count doesn't match this campaign's requirement." };
   }
 

@@ -37,6 +37,7 @@ import {
   type CampaignEligibility,
 } from "@brandgills/shared";
 import { setupPending } from "@/lib/setup-pending";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 import { refundUnusedCampaignFunds, unusedCampaignFunds } from "@/lib/campaign-funds";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
@@ -102,6 +103,8 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     ? (visibilityRaw as CampaignVisibility)
     : "public";
   const invitedCreatorIds = Array.from(new Set(formData.getAll("invited_creator_ids").map(String).filter(Boolean)));
+  // "Selected Creators (Invite Only)" is no longer offered for new campaigns.
+  if (visibilityRaw === "invite_only") return { error: "Choose Public or Private / Draft for this campaign." };
 
   // Eligibility filters are all optional — stored as-is in campaigns.eligibility.
   const languages = String(formData.get("languages") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -157,6 +160,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
     if (!location.toLowerCase().endsWith(home)) return { error: `Pick a state and city in ${countryName(profile.country)}, your registered country.` };
   }
   if (!followerTier) return { error: "Choose a follower requirement." };
+  if (!(await getFollowerTiers()).some((t) => t.value === followerTier)) return { error: "That follower requirement is no longer offered. Pick another one." };
   if (!startDate) return { error: "Choose a start date." };
   const scheduleModeRaw = String(formData.get("schedule_mode") ?? "");
   // A fixed date only makes sense for a one-day campaign or one on fixed dates.
@@ -171,11 +175,17 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   const earliest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   if (startDate < earliest) return { error: "The start date can't be in the past." };
   if (deadlineMode === "fixed" && deadlineInput < startDate) return { error: "The deliverable deadline can't be before the start date." };
-  // One day ends on the start date; otherwise the brand picks the last day.
-  // A weekly campaign may run with no end date (until the brand closes it); the others need one.
-  const endDate = scheduleModeRaw === "single" ? startDate : endDateRaw;
+  // One day ends on the start date. The end date is optional otherwise: a campaign on
+  // chosen dates then ends on its last chosen date, a weekly one runs until the brand closes it.
+  const lastChosenDate = formData
+    .getAll("schedule_dates")
+    .map((d) => String(d).trim())
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort()
+    .pop();
+  const endDate = scheduleModeRaw === "single" ? startDate : endDateRaw || (scheduleModeRaw === "dates" ? (lastChosenDate ?? "") : "");
   const openEnded = scheduleModeRaw === "weekly" && !endDate;
-  if (!openEnded && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return { error: "Choose an end date." };
+  if (!openEnded && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return { error: scheduleModeRaw === "dates" ? "Pick at least one campaign date." : "Choose an end date." };
   if (endDate && endDate < startDate) return { error: "The end date can't be before the start date." };
   // "Within N days": the latest possible day (last campaign day + N) goes in application_deadline,
   // so reminders, lists and countdowns keep a date to work with.

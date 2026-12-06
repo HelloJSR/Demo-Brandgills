@@ -6,6 +6,8 @@ import { loadAgreementLayout } from "@/lib/agreement-layout";
 import type { AgreementTemplate } from "@brandgills/shared";
 import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
 import { hideContacts, hideLayoutContacts } from "@/lib/agreement-template";
+import { followerTierLabels } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 
 // Mirrors the summary applications.ts builds when auto-composing an
 // agreement from a campaign brief — reused here so "Make an Offer" can
@@ -516,7 +518,9 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(({ label, url, sourceLabel }) => ({ label, url, sourceLabel }));
 
-  const campaignBrief = campaign ? buildCampaignBrief(campaign) : null;
+  const builtBrief = campaign ? buildCampaignBrief(campaign) : null;
+  // The tier's name as Admin → Influencer Tiers has it now.
+  const campaignBrief = builtBrief?.followerTier ? { ...builtBrief, followerTier: followerTierLabels(await getFollowerTiers())[builtBrief.followerTier] ?? builtBrief.followerTier } : builtBrief;
   const layout = agreementRow
     ? await loadAgreementLayout(supabase, agreementRow, { campaign_id: collab.campaign_id, campaignType: (campaign as { campaign_type?: string | null } | null)?.campaign_type })
     : null;

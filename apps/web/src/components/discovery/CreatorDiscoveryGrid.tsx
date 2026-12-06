@@ -14,7 +14,7 @@ import { CompareTray, CompareModal, MAX_COMPARE } from "@/components/discovery/C
 import { fmtNumber } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { getRecommendations, MATCH_TIER_LABEL, type BrandPrefs, type DiscoveryCreator, type RecommendedCreator } from "@/lib/discovery-types";
-import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy } from "@/components/discovery/DiscoveryFilterBar";
+import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, type DiscoveryFilters, type DiscoverySortBy, type DiscoveryTierChip } from "@/components/discovery/DiscoveryFilterBar";
 import { countryName, parseLocation } from "@/lib/geo-regions";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { CAMPAIGN_LANGUAGES } from "@brandgills/shared";
@@ -165,8 +165,11 @@ export function CreatorDiscoveryGrid({
   trending = {},
   prefs = null,
   niches = [],
+  tierChips,
 }: {
   creators: DiscoveryCreator[];
+  /** Admin → Influencer Tiers, as the quick follower filters. */
+  tierChips?: DiscoveryTierChip[];
   /** Admin's niche list (Admin → Niches) for the Category filter. */
   niches?: string[];
   country: string | null;
@@ -552,6 +555,7 @@ export function CreatorDiscoveryGrid({
           languageOptions={languageOptions}
           nationalityOptions={nationalityOptions}
           country={country}
+          tierChips={tierChips}
         />
       )}
 

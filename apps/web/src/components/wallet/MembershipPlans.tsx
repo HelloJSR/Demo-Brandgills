@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { PayButton } from "@/components/wallet/PayButton";
 import { startPlanTrial, subscribeMembership, toggleTrialAutoBilling, type ActionState, type TrialActionState } from "@/lib/actions/wallet";
 import { parsePlanTrial, trialEnd, trialLabel, trialNeedsCheckout, trialTerms, type PlanTrial } from "@/lib/plan-trial";
-import { nowMs } from "@/lib/format";
+import { fmtDate, nowMs } from "@/lib/format";
 import { currencyForCountry, fmtCurrencyLocalized } from "@/lib/currency";
 import { PLAN_PERIODS, type PlanPeriod } from "@/lib/plan-period";
 import { planOptions, planRef, savingVsShortest, type PlanOption } from "@/lib/plan-billing";
@@ -79,6 +79,8 @@ function PlanCard({
   trial,
   diff,
   creditsDiffer,
+  currentEnds,
+  renewNote = false,
 }: {
   plan: Offer;
   country: string | null;
@@ -93,6 +95,10 @@ function PlanCard({
   diff: Set<string>;
   /** The included credits differ between the plans in view. */
   creditsDiffer: boolean;
+  /** The running plan's end date, shown on its card. */
+  currentEnds?: string | null;
+  /** Buying this card renews the running plan (days go after its end date). */
+  renewNote?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(subscribeMembership.bind(null, plan.ref, undefined), undefined);
   const [trialState, trialAction, trialPending] = useActionState<TrialActionState, FormData>(startPlanTrial.bind(null, plan.id), undefined);
@@ -149,6 +155,12 @@ function PlanCard({
       {paid && o.period === "custom" && o.days > 31 && (
         <div className="mp-permonth">
           {perMonth(o.priceInr, o.days / 30)} a month, paid every {o.days} days
+        </div>
+      )}
+      {isCurrent && currentEnds && (
+        <div className="mp-valid">
+          <Icon name="calendar" size={14} /> Valid until <b>{currentEnds}</b>
+          {renewNote ? <small>Renewing adds {o.days} days after this date.</small> : null}
         </div>
       )}
       {plan.credits_included > 0 && (
@@ -217,6 +229,7 @@ export function MembershipPlans({
   country,
   currentPlan,
   daysLeft,
+  expiresAt = null,
   payments,
   highlights = {},
   trialOk = false,
@@ -232,6 +245,8 @@ export function MembershipPlans({
   currentPlan: string | null;
   /** Days until the active plan expires (computed on the server). */
   daysLeft: number | null;
+  /** When the active plan expires (ISO), shown with the days left. */
+  expiresAt?: string | null;
   /** This member may start a plan's free trial (once per account). */
   trialOk?: boolean;
   /** The current plan is a free trial. */
@@ -262,6 +277,7 @@ export function MembershipPlans({
   const creditsDiffer = shown.length > 1 && new Set(shown.map((o) => o.credits_included)).size > 1;
 
   const current = active ? offers.find((o) => o.name === currentPlan && o.first) : undefined;
+  const endsLabel = active && expiresAt ? fmtDate(expiresAt) : null;
   /** The trial this member can start from this card: the plan's first option only, while it can still start. */
   const trialFor = (o: Offer): PlanTrial | null => {
     if (!trialOk || !o.first || !(Number(o.price_inr) > 0)) return null;
@@ -283,12 +299,12 @@ export function MembershipPlans({
       <div className="mp-head">
         <div>
           <h3>{active ? "Plans" : "Choose your plan"}</h3>
-          <p>Pick the plan that fits you. It starts the moment you choose it.</p>
+          <p>{active && !onTrial ? "A new plan starts the moment you choose it. Renewing your current plan adds its days after the current end date, so you lose nothing by renewing early." : "Pick the plan that fits you. It starts the moment you choose it."}</p>
         </div>
         {active && (
           <span className={`badge ${daysLeft! <= 7 ? "badge-warning" : "badge-success"}`}>
             {currentPlan}
-            {onTrial ? " · trial" : ""} · {daysLeft} day{daysLeft === 1 ? "" : "s"} left
+            {onTrial ? " · trial" : ""} · {daysLeft} day{daysLeft === 1 ? "" : "s"} left{endsLabel ? ` · expires ${endsLabel}` : ""}
           </span>
         )}
       </div>
@@ -334,6 +350,8 @@ export function MembershipPlans({
             trial={trialFor(p)}
             diff={diff}
             creditsDiffer={creditsDiffer}
+            currentEnds={endsLabel}
+            renewNote={active && !onTrial && p.name === currentPlan}
           />
         ))}
       </div>

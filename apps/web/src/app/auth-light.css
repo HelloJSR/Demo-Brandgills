@@ -1025,3 +1025,118 @@
 .reg-ref-status .reg-ref-err {
   display: block;
 }
+
+/* ==========================================================================
+   Light theme, sign-in / sign-up screens: no yellow. The brand side is the same
+   black panel as the dark theme (dark-theme colours inside it, white-text logo)
+   and the main buttons and the picked role use the charcoal of every other
+   button in the app. The form side stays white.
+   ========================================================================== */
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel {
+  --color-surface: #111113;
+  --color-surface-alt: #1a1a1d;
+  --color-border: #26262a;
+  --color-border-strong: #3a3a3f;
+  --color-text: #f2f2ef;
+  --color-text-secondary: #b7b8b2;
+  --color-muted: #93948e;
+  --color-gold-soft: rgba(217, 168, 86, 0.16);
+  --gold-ink: #d9a856;
+  --gold-ink-light: #f8cc5c;
+  background: linear-gradient(160deg, #0a0a0a 0%, #0e0e10 100%);
+  color: var(--color-text);
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel::before,
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel::after {
+  background: none;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-headline em {
+  color: #d9a856;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel .bg-logo.tone-auto .for-dark {
+  display: block;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel .bg-logo.tone-auto .for-light {
+  display: none;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel .stage-tile.t-tiktok {
+  background: #ffffff;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel .stage-tile.t-x {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel .auth-feature {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-brand-panel .auth-feature-icon {
+  background: var(--color-gold-soft);
+  border-color: rgba(217, 168, 86, 0.3);
+}
+
+/* Buttons and the picked role: charcoal with white text, like the rest of the app. */
+:root[data-theme="light"] .auth-wrap .btn-gold,
+:root[data-theme="light"] .auth-wrap .btn-primary,
+:root[data-theme="light"] .auth-wrap .reg-role.active {
+  background: var(--brand-btn-bg);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: var(--brand-btn-shadow);
+}
+:root[data-theme="light"] .auth-wrap .btn-gold:hover:not(:disabled),
+:root[data-theme="light"] .auth-wrap .btn-primary:hover:not(:disabled) {
+  background: var(--brand-btn-bg);
+  border-color: transparent;
+  filter: brightness(1.25);
+}
+:root[data-theme="light"] .auth-wrap :is(.btn-gold, .btn-primary, .reg-role.active) svg {
+  color: #d9a856;
+}
+:root[data-theme="light"] .auth-wrap input:focus,
+:root[data-theme="light"] .auth-wrap select:focus {
+  border-color: #18181b;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12);
+}
+:root[data-theme="light"] .auth-form-avatar,
+:root[data-theme="light"] .status-hero.celebrate .status-icon {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+  color: #18181b;
+}
+:root[data-theme="light"] .auth-form-card::before {
+  background: var(--brand-btn-bg);
+}
+:root[data-theme="light"] .auth-wrap .reg-role-seg {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+}
+:root[data-theme="light"] .auth-wrap .reg-ref-toggle {
+  border-color: #d4d4d8;
+  background: #fafafa;
+}
+:root[data-theme="light"] .auth-wrap .reg-ref-toggle:hover {
+  border-color: #18181b;
+  background: #f4f4f5;
+}
+/* The page itself never scrolls sideways (a focused field used to slide it), and the
+   gold glow behind the split page is gone with the rest of the yellow. */
+:root[data-theme="light"] .auth-wrap {
+  overflow: clip;
+}
+:root[data-theme="light"] .auth-wrap.full-bleed .auth-floaties {
+  display: none;
+}
+:root[data-theme="light"] .auth-wrap {
+  background: #f6f6f7;
+  background-image: radial-gradient(ellipse 70% 55% at 12% 30%, rgba(24, 24, 27, 0.05), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f4f4f5 100%);
+}
+:root[data-theme="light"] .auth-wrap .auth-blob {
+  display: none;
+}
+:root[data-theme="light"] .auth-form-card,
+:root[data-theme="light"] .auth-card {
+  border-color: #e4e4e7;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+}

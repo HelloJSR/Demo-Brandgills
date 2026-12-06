@@ -240,7 +240,8 @@ export async function savePlatformSettings(section: Section, _prev: AdminActionS
 
   const supabase = await createClient();
   const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
-  const current = mergePlatformSettings(row?.settings);
+  // Keeps keys saved outside PlatformSettings (e.g. follower_tiers, Admin → Influencer Tiers).
+  const current = { ...((row?.settings ?? {}) as Record<string, unknown>), ...mergePlatformSettings(row?.settings) };
   // Credits is saved from more than one form, so keep the fields a form doesn't send.
   const next = { ...current, [section]: section === "credits" ? { ...current.credits, ...parsed } : section === "creator_refer" ? { ...current.creator_refer, ...parsed } : parsed };
 
@@ -281,7 +282,8 @@ export async function saveBranding(_prev: AdminActionState, formData: FormData):
   const admin = await requireRole("admin");
   const supabase = await createClient();
   const { data: row } = await supabase.from("platform_settings").select("settings").eq("id", true).maybeSingle();
-  const current = mergePlatformSettings(row?.settings);
+  // Keeps keys saved outside PlatformSettings (e.g. follower_tiers, Admin → Influencer Tiers).
+  const current = { ...((row?.settings ?? {}) as Record<string, unknown>), ...mergePlatformSettings(row?.settings) };
 
   const accent = text(formData, "accent_color");
   if (accent && !/^#[0-9a-f]{6}$/i.test(accent)) return { error: "Accent colour must be a hex value like #f3a33a." };

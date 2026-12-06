@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { CampaignBrief } from "@/lib/campaign-data";
 import type { ApplicationStatus } from "@brandgills/shared";
 import { tierForFollowers, weightedEngagement } from "@/lib/creator-stats";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 import { computeApplicationTags, type ApplicationFitSignals } from "@/lib/campaign-match";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getAccessRule, maskName } from "@/lib/access";
@@ -166,12 +167,13 @@ export async function getApplicationFitTags(brandId: string, applications: Brand
   const creatorIds = Array.from(new Set(applications.map((a) => a.creator_id)));
   const campaignIds = Array.from(new Set(applications.map((a) => a.campaign_id)));
 
-  const [{ data: campaignRows }, { data: creatorProfiles }, { data: socialRows }, { data: reviewRows }, { data: collabRows }] = await Promise.all([
+  const [{ data: campaignRows }, { data: creatorProfiles }, { data: socialRows }, { data: reviewRows }, { data: collabRows }, tiers] = await Promise.all([
     supabase.from("campaigns").select("id, category, follower_tier, platforms").in("id", campaignIds),
     admin.from("profiles").select("id, category").in("id", creatorIds),
     admin.from("social_accounts").select("creator_id, platform, handle, followers, engagement").in("creator_id", creatorIds),
     admin.from("reviews").select("reviewee_id, rating").in("reviewee_id", creatorIds),
     admin.from("collaborations").select("creator_id, brand_id, stage").in("creator_id", creatorIds),
+    getFollowerTiers(),
   ]);
 
   const campaignMetaById = new Map((campaignRows ?? []).map((c) => [c.id, c]));
@@ -213,7 +215,7 @@ export async function getApplicationFitTags(brandId: string, applications: Brand
 
     const signals: ApplicationFitSignals = {
       categoryMatch: !!campaign?.category && categoryByCreatorId.get(app.creator_id) === campaign.category,
-      followerTierMatch: !!campaign?.follower_tier && tierForFollowers(totalFollowers) === campaign.follower_tier,
+      followerTierMatch: !!campaign?.follower_tier && tierForFollowers(totalFollowers, tiers) === campaign.follower_tier,
       platformOverlap: (campaign?.platforms ?? []).filter((p: string) => accounts.some((a) => a.platform === p)).length,
       avgRating,
       reviewCount: ratings.length,

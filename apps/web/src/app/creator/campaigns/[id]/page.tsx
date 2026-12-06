@@ -16,9 +16,10 @@ import { fmtDate, fmtRelativeTime } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { readSchedule, readVisitSlots, scheduleLine, scheduleShort, visitLines } from "@/lib/campaign-schedule";
 import { applicationsClosed } from "@/lib/campaign-deadline";
-import { deadlineRuleText, FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
+import { followerTierLabels } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
+import { deadlineRuleText, EXECUTION_MODES, CAMPAIGN_TYPE_META } from "@brandgills/shared";
 
-const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
 const FIT_ICON: Record<FitState, IconName> = { pass: "checkCircle", fail: "close", unknown: "info" };
 const PRETTY_KEY = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
@@ -39,7 +40,8 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
   if (!item) notFound();
 
   const c = item.campaign;
-  const [fit, trust, similar] = await Promise.all([getCampaignFit(c, profile.id), getBrandTrust(c, item.brandLocked), getSimilarCampaigns(c, profile.id)]);
+  const [fit, trust, similar, tiers] = await Promise.all([getCampaignFit(c, profile.id), getBrandTrust(c, item.brandLocked), getSimilarCampaigns(c, profile.id), getFollowerTiers()]);
+  const FOLLOWER_LABEL = followerTierLabels(tiers);
   const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
   const money = (n: number | null) => fmtCurrencyLocalized(n, profile.country);
   const isPaid = c.campaign_type === "paid";
@@ -311,7 +313,7 @@ async function CampaignDetailContent({ params }: { params: Promise<{ id: string 
               </div>
               <div>
                 <span>Follower tier</span>
-                <b>{c.follower_tier ? FOLLOWER_LABEL[c.follower_tier] : "Any"}</b>
+                <b>{c.follower_tier ? (FOLLOWER_LABEL[c.follower_tier] ?? c.follower_tier) : "Any"}</b>
               </div>
               <div>
                 <span>Execution</span>

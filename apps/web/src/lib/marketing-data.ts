@@ -1,5 +1,6 @@
 import "server-only";
-import { FOLLOWER_TIERS } from "@brandgills/shared";
+import { followerTierBands } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 import { createClient } from "@/lib/supabase/server";
 import { getNetwork } from "@/lib/marketing-audience";
 import { limitUsage } from "@/lib/plan-limits";
@@ -184,7 +185,7 @@ export async function getMarketingHub(brandId: string, brandName: string) {
   }
   const audience: AudienceOptions = {
     network: network.length,
-    tiers: FOLLOWER_TIERS.map((t) => ({ value: t.value as string, label: t.label as string, count: tierCount.get(t.value) ?? 0 })).filter((t) => t.count > 0),
+    tiers: followerTierBands(await getFollowerTiers()).map((t) => ({ value: t.value, label: t.label, count: tierCount.get(t.value) ?? 0 })).filter((t) => t.count > 0),
     categories: [...catCount.entries()].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, count })),
   };
 

@@ -50,6 +50,8 @@ import { countWordsOf, plainText } from "@/lib/markdown-lite";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
+// What a brand can pick now: "Selected Creators (Invite Only)" was taken off (owner, Dec 2026).
+const OFFERED_VISIBILITIES: CampaignVisibility[] = ["public", "private"];
 const AGE_BAND_LABELS = ["18-24", "25-34", "35-44", "45+"];
 const PREVIEW_DESCRIPTION_MAX_WORDS = 22;
 const SCHEDULE_ICON: Record<CampaignScheduleMode, IconName> = { single: "calendar", dates: "grid", weekly: "refresh" };
@@ -71,7 +73,7 @@ const CAMPAIGN_TYPE_ICONS: Record<CampaignBriefType, IconName> = {
 const STEPS = [
   { key: "basics", label: "Basics", sub: "Campaign details", intro: "Campaign type, budget, platforms, formats and timeline." },
   { key: "eligibility", label: "Creator Eligibility", sub: "Set requirements", intro: "Optional filters to narrow down which creators this brief is meant for." },
-  { key: "creators", label: "Creators", sub: "Who can see this", intro: "Choose who can see this brief — everyone, or a hand-picked list you invite." },
+  { key: "creators", label: "Creators", sub: "Who can see this", intro: "Choose who can see this brief: every matching creator, or keep it as a private draft." },
   { key: "review", label: "Review & Publish", sub: "Check and launch", intro: "Double-check everything below before it goes live." },
 ] as const;
 
@@ -148,7 +150,10 @@ export function CreateCampaignForm({
   brandCountry,
   niches,
   brandFeePct = 0,
+  followerTiers = FOLLOWER_TIERS as unknown as { value: string; label: string }[],
 }: {
+  /** Admin → Influencer Tiers: the follower requirements a brand can pick. */
+  followerTiers?: { value: string; label: string }[];
   /** Admin → Niches: what the brand can pick, A to Z. */
   niches: string[];
   /** Admin's brand fee %, secured together with a paid campaign's budget. */
@@ -176,7 +181,7 @@ export function CreateCampaignForm({
   const prefillListed = !prefill?.category || niches.includes(prefill.category);
   const [categoryChoice, setCategoryChoice] = useState(prefill?.category ? (prefillListed ? prefill.category : "Other") : "");
   const [categoryOther, setCategoryOther] = useState(prefillListed ? "" : (prefill?.category ?? ""));
-  const [visibility, setVisibility] = useState<CampaignVisibility>(prefill?.visibility ?? "public");
+  const [visibility, setVisibility] = useState<CampaignVisibility>(prefill?.visibility === "private" ? "private" : "public");
   const [budget, setBudget] = useState(prefill?.budget ?? "");
   const [barterOffer, setBarterOffer] = useState(prefill?.barterOffer ?? "");
   const isBarter = campaignType === "barter";
@@ -475,7 +480,7 @@ export function CreateCampaignForm({
       location={preview.location}
       description={preview.description ? truncateWords(plainText(preview.description), PREVIEW_DESCRIPTION_MAX_WORDS) : undefined}
       deliverablesLabel={selectedFormats.length ? selectedFormats.join(", ") : "—"}
-      creatorRequirementLabel={FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
+      creatorRequirementLabel={followerTiers.find((t) => t.value === preview.followerTier)?.label ?? "Any"}
       payoutLabel={payoutLabel}
       payoutTitle={isBarter ? "In exchange" : undefined}
       timelineLabel={preview.startDate || preview.endDate || preview.deadline ? fmtDateRange(preview.startDate, preview.endDate || preview.deadline) : "—"}
@@ -818,7 +823,7 @@ export function CreateCampaignForm({
               <option value="" disabled>
                 Select a tier
               </option>
-              {FOLLOWER_TIERS.map((t) => (
+              {followerTiers.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
@@ -985,7 +990,7 @@ export function CreateCampaignForm({
             </div>
             <div className="field">
               <label htmlFor="end_date">
-                Campaign End Date {scheduleMode === "weekly" ? <span className="text-muted" style={{ fontWeight: 400 }}>(optional)</span> : <span className="req">*</span>}
+                Campaign End Date {scheduleMode === "single" ? <span className="req">*</span> : <span className="text-muted" style={{ fontWeight: 400 }}>(optional)</span>}
               </label>
               {scheduleMode === "single" ? (
                 <>
@@ -1004,10 +1009,10 @@ export function CreateCampaignForm({
                     setPreview((p) => ({ ...p, endDate: v }));
                     setScheduleDates((list) => list.map((d) => (d && v && d > v ? "" : d)));
                   }}
-                  required={scheduleMode !== "weekly"}
                 />
               )}
               {scheduleMode === "weekly" && <div className="hint">Leave it empty to keep the campaign running every week until you close it.</div>}
+              {scheduleMode === "dates" && <div className="hint">Leave it empty and the campaign ends on the last date you pick below.</div>}
             </div>
           </div>
           <div className="field">
@@ -1306,7 +1311,7 @@ export function CreateCampaignForm({
             Campaign Visibility <span className="req">*</span>
           </label>
           <div className="radio-card-group radio-card-group-visibility">
-            {CAMPAIGN_VISIBILITIES.map((v) => {
+            {OFFERED_VISIBILITIES.map((v) => {
               const meta = CAMPAIGN_VISIBILITY_META[v];
               return (
                 <label className="radio-card radio-card-visibility" key={v}>
@@ -1385,7 +1390,7 @@ export function CreateCampaignForm({
               </div>
               <div>
                 <span>Follower Requirement</span>
-                <b>{FOLLOWER_TIERS.find((t) => t.value === preview.followerTier)?.label ?? "—"}</b>
+                <b>{followerTiers.find((t) => t.value === preview.followerTier)?.label ?? "—"}</b>
               </div>
               <div>
                 <span>Start Date</span>

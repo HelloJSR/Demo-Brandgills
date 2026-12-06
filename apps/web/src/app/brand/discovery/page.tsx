@@ -5,10 +5,16 @@ import { getNicheNames } from "@/lib/niches";
 import { getBrandPrefs } from "@/lib/discovery-data";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CreatorDiscoveryGrid } from "@/components/discovery/CreatorDiscoveryGrid";
+import { followerTierBands } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 
 export default async function BrandDiscoveryPage() {
   const profile = await getCurrentProfile();
-  const [creators, lists, prefs, niches] = await Promise.all([getDiscoverableCreators(profile.id), getBrandLists(profile.id), getBrandPrefs(profile.id), getNicheNames()]);
+  const [creators, lists, prefs, niches, tiers] = await Promise.all([getDiscoverableCreators(profile.id), getBrandLists(profile.id), getBrandPrefs(profile.id), getNicheNames(), getFollowerTiers()]);
+  // Admin → Influencer Tiers as quick filters: each runs up to just below the next tier.
+  const tierChips = followerTierBands(tiers)
+    .filter((t) => t.active)
+    .map((t) => ({ label: t.label, min: t.min, max: t.max === null ? null : t.max - 1 }));
 
   return (
     <div>
@@ -19,6 +25,7 @@ export default async function BrandDiscoveryPage() {
         trending={lists.trending}
         prefs={prefs}
         niches={niches}
+        tierChips={tierChips}
       />
     </div>
   );

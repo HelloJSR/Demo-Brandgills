@@ -112,7 +112,8 @@ export async function saveVerificationDocs(audience: VerificationAudience, _prev
 
   const service = createAdminClient();
   const { data: row } = await service.from("platform_settings").select("settings").eq("id", true).maybeSingle();
-  const current = mergePlatformSettings(row?.settings);
+  // Keeps keys saved outside PlatformSettings (e.g. follower_tiers, Admin → Influencer Tiers).
+  const current = { ...((row?.settings ?? {}) as Record<string, unknown>), ...mergePlatformSettings(row?.settings) };
   const next = { ...current, verification: { ...current.verification, [audience]: map } };
   const { error } = await service.from("platform_settings").upsert({ id: true, settings: next, updated_at: new Date().toISOString(), updated_by: admin.id });
   if (error) return { error: error.message };

@@ -206,7 +206,7 @@ export async function getCreatorCampaignBoard(creatorId: string): Promise<{ item
   // on, since their follower count may have simply changed since then.
   // Campaigns past their "Applications close" date drop off the list too (same exception).
   const eligibleOpenCampaigns = ((openCampaigns as CampaignBrief[] | null) ?? []).filter(
-    (c) => appliedByCampaign.has(c.id) || collabByCampaign.has(c.id) || (meetsFollowerRequirement(creatorFollowers, c.follower_tier, c.eligibility) && !deadlinePassed(c.application_deadline)),
+    (c) => appliedByCampaign.has(c.id) || collabByCampaign.has(c.id) || (meetsFollowerRequirement(creatorFollowers, c.follower_tier, c.eligibility, fitProfile.tiers) && !deadlinePassed(c.application_deadline)),
   );
   const allCampaigns = [...eligibleOpenCampaigns, ...extraCampaigns];
 

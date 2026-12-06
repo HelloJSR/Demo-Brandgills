@@ -106,6 +106,7 @@ export async function MembershipRequired({ profile, usage = [] }: { profile: Pro
           country={profile.country}
           currentPlan={active ? profile.membership_plan : null}
           daysLeft={daysLeft}
+          expiresAt={active ? profile.membership_expires_at : null}
           trialOk={trialCheck.ok}
           onTrial={trialNow}
           trialBilling={trialBilling}

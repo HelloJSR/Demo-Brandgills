@@ -14,6 +14,7 @@ import { checkCoupon, listCheckoutOffers, normalizeCouponCode, type CheckoutOffe
 import { createCheckoutSession, stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { fulfilCheckout } from "@/lib/payment-fulfil";
 import { planFits } from "@/lib/plan-audience";
+import { fmtDate } from "@/lib/format";
 import { setupPending } from "@/lib/setup-pending";
 
 // Stripe Checkout for wallet top-ups, credit packs and memberships.
@@ -113,10 +114,20 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     const creditsIncluded = option.credits;
     // Someone already on a plan can still renew it after it is hidden in their country.
     if (price.hidden && profile.membership_plan !== plan.name) return { error: "This plan isn't available in your country." };
+    // The same dates activateMembership() sets: renewing the plan that is still running adds
+    // the new period after its current end date; anything else starts today.
+    const now = Date.now();
+    const currentEnd = profile.membership_expires_at ? new Date(profile.membership_expires_at).getTime() : 0;
+    const renewing = profile.membership_plan === plan.name && currentEnd > now;
+    const startsAt = renewing ? currentEnd : now;
+    const endsAt = startsAt + days * 86_400_000;
     const lines = [
       { label: "Plan", value: plan.name },
       { label: "Billing", value: billingLabel(option.period, days) },
       { label: "Valid for", value: `${days} days` },
+      ...(renewing ? [{ label: "Current plan ends", value: fmtDate(new Date(currentEnd)) }] : []),
+      { label: renewing ? "Renewal starts" : "Starts", value: renewing ? fmtDate(new Date(startsAt)) : `Today, ${fmtDate(new Date(startsAt))}` },
+      { label: "Expires on", value: fmtDate(new Date(endsAt)) },
     ];
     // The plan's own offer (Admin → plan → Discount): the full price and what comes off it.
     if (price.listInr > price.priceInr) {
@@ -152,7 +163,11 @@ async function priceOrder(profile: Profile, purpose: PaymentPurpose, reference: 
     }
     return {
       amountInr,
-      notice: upgrade ? `Your new plan starts today and runs for ${days} days. The unused part of ${upgrade.fromPlan} has been taken off the price.` : undefined,
+      notice: upgrade
+        ? `Your new plan starts today and runs for ${days} days. The unused part of ${upgrade.fromPlan} has been taken off the price.`
+        : renewing
+          ? `You're renewing early, so you lose no days: your current plan runs until ${fmtDate(new Date(currentEnd))} and this renewal continues it until ${fmtDate(new Date(endsAt))}.${creditsIncluded > 0 ? ` The ${creditsIncluded.toLocaleString("en-IN")} credits are added today and can be used until ${fmtDate(new Date(endsAt))}.` : ""}`
+          : undefined,
       upgraded: !!upgrade,
       description: `${plan.name} membership${periodSuffix(option.period, days)}`,
       item: `${plan.name} membership${periodSuffix(option.period, days)}`,

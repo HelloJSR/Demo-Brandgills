@@ -11,9 +11,10 @@ import { CampaignManageActions } from "@/components/campaigns/CampaignManageActi
 import { fmtCurrencyLocalized } from "@/lib/currency";
 import { fmtDate } from "@/lib/format";
 import { readSchedule, readVisitSlots, scheduleLine, visitLines } from "@/lib/campaign-schedule";
-import { deadlineRuleText, FOLLOWER_TIERS, EXECUTION_MODES, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
+import { followerTierLabels } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
+import { deadlineRuleText, EXECUTION_MODES, CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META, CONTENT_FORMAT_FIELDS } from "@brandgills/shared";
 
-const FOLLOWER_LABEL = Object.fromEntries(FOLLOWER_TIERS.map((t) => [t.value, t.label]));
 const EXECUTION_LABEL = Object.fromEntries(EXECUTION_MODES.map((m) => [m.value, m.label]));
 
 const STATUS_TONE: Record<string, string> = {
@@ -36,6 +37,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
   const profile = await getCurrentProfile();
   const c = await getBrandCampaignById(profile.id, id);
   if (!c) notFound();
+  const FOLLOWER_LABEL = followerTierLabels(await getFollowerTiers());
 
   const payoutPerCreator = c.budget ? Math.round(Number(c.budget) / Math.max(1, c.creator_slots)) : null;
   const schedule = readSchedule(c.eligibility?.schedule);
@@ -131,7 +133,7 @@ export default async function BrandCampaignDetailPage({ params }: { params: Prom
               </div>
               <div>
                 <span>Follower Requirement</span>
-                <b>{followerRange ?? (c.follower_tier ? FOLLOWER_LABEL[c.follower_tier] : "Any")}</b>
+                <b>{followerRange ?? (c.follower_tier ? (FOLLOWER_LABEL[c.follower_tier] ?? c.follower_tier) : "Any")}</b>
               </div>
               <div>
                 <span>Campaign Type</span>

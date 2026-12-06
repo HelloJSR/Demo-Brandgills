@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
-import { FOLLOWER_TIERS } from "@brandgills/shared";
+import { followerTierBands, followerTierFor, followerTierLabels, type FollowerTier } from "@/lib/follower-tiers";
+import { getFollowerTiers } from "@/lib/follower-tiers-server";
 import type { DateBounds } from "@/lib/date-range";
 
 // Brand → Reports: every collaboration the brand agreed, with what it cost and what the
@@ -48,15 +49,17 @@ export interface BrandAnalytics {
 const AGREED = new Set(["agreement", "scheduling", "escrow_funded", "content_creation", "content_submission", "review", "revision", "approval", "payment", "completion", "rating"]);
 const DONE = new Set(["completion", "rating"]);
 
-export function tierOf(followers: number): string {
-  const t = followers >= 1_000_000 ? "mega" : followers >= 250_000 ? "macro" : followers >= 50_000 ? "mid" : followers >= 10_000 ? "micro" : followers >= 1_000 ? "nano" : "starter";
-  return FOLLOWER_TIERS.find((x) => x.value === t)?.label ?? t;
+/** The influencer tier label (Admin → Influencer Tiers) for a follower count. */
+export function tierOf(followers: number, tiers: FollowerTier[]): string {
+  const t = followerTierFor(followers, tiers);
+  return followerTierLabels(tiers)[t] ?? t;
 }
 
 const cityOf = (location: string | null | undefined) => (location ?? "").split(",")[0].trim() || "Not set";
 
 export async function getBrandAnalytics(brandId: string, bounds: DateBounds, f: ReportFilters): Promise<BrandAnalytics> {
   const supabase = await createClient();
+  const tiers = await getFollowerTiers();
   const [{ data: campaigns }, { data: collabs }, { data: views }] = await Promise.all([
     supabase.from("campaigns").select("id, title, campaign_type, category, location").eq("brand_id", brandId).limit(1000),
     supabase.from("collaborations").select("id, campaign_id, creator_id, stage, amount, platform, created_at").eq("brand_id", brandId).limit(5000),
@@ -102,7 +105,7 @@ export async function getBrandAnalytics(brandId: string, bounds: DateBounds, f: 
       niche: campaign?.category || creator?.categories?.[0] || "Not set",
       location: cityOf(campaign?.location || creator?.location),
       platform,
-      tier: tierOf(accounts.reduce((s, a) => s + a.followers, 0)),
+      tier: tierOf(accounts.reduce((s, a) => s + a.followers, 0), tiers),
       creatorId: c.creator_id,
       creatorName: person?.full_name || person?.username || "Creator",
       stage: c.stage,
@@ -133,7 +136,7 @@ export async function getBrandAnalytics(brandId: string, bounds: DateBounds, f: 
       platforms: uniq(all.map((d) => d.platform)),
       niches: uniq(all.map((d) => d.niche)),
       locations: uniq(all.map((d) => d.location)),
-      tiers: FOLLOWER_TIERS.map((t) => t.label).filter((l) => all.some((d) => d.tier === l)),
+      tiers: followerTierBands(tiers).map((t) => t.label).filter((l) => all.some((d) => d.tier === l)),
       creators: Array.from(new Map(all.map((d) => [d.creatorId, d.creatorName])).entries()).map(([id, name]) => ({ id, name })),
     },
     applications: applications ?? 0,
