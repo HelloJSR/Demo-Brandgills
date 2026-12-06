@@ -7,7 +7,8 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { bulkUserAction, type BulkAction, type BulkResult } from "@/app/admin/users/bulk-actions";
 
 // Admin → Users: act on every ticked user at once. The tick boxes are in the
-// table (input[data-bulk], rendered by AdminUsersView); this bar counts them.
+// table (input[data-bulk], rendered by AdminUsersView, UserSegmentPage and the
+// Duplicate Accounts page); this bar counts them.
 
 const ACTIONS: { value: BulkAction | ""; label: string }[] = [
   { value: "", label: "Choose an action" },
@@ -28,6 +29,8 @@ const ACTIONS: { value: BulkAction | ""; label: string }[] = [
 ];
 
 const boxes = () => Array.from(document.querySelectorAll<HTMLInputElement>("input[data-bulk]"));
+/** One box per user: a user can be listed twice (e.g. in two duplicate groups). */
+const perUser = (list: HTMLInputElement[]) => [...new Map(list.map((b) => [b.value, b])).values()];
 
 /** "2 Active · 1 Deactivated" from the ticked rows' data-* settings. */
 function tally(list: HTMLInputElement[], key: "status" | "plan" | "type"): { label: string; n: number }[] {
@@ -55,7 +58,7 @@ export function BulkUsersBar({ plans }: { plans: { id: string; name: string }[] 
   const [summary, setSummary] = useState<{ title: string; items: { label: string; n: number }[] }[]>([]);
 
   const recount = useCallback(() => {
-    const all = boxes();
+    const all = perUser(boxes());
     const ticked = all.filter((b) => b.checked);
     setTotal(all.length);
     setCount(ticked.length);
@@ -71,7 +74,13 @@ export function BulkUsersBar({ plans }: { plans: { id: string; name: string }[] 
 
   useEffect(() => {
     const onChange = (e: Event) => {
-      if ((e.target as HTMLElement).matches?.("input[data-bulk]")) recount();
+      const box = e.target as HTMLInputElement;
+      if (!box.matches?.("input[data-bulk]")) return;
+      // The same user listed twice: tick or untick every box of theirs.
+      boxes().forEach((b) => {
+        if (b !== box && b.value === box.value) b.checked = box.checked;
+      });
+      recount();
     };
     document.addEventListener("change", onChange);
     // The table re-renders after filters / paging: count again.
@@ -107,9 +116,7 @@ export function BulkUsersBar({ plans }: { plans: { id: string; name: string }[] 
 
   function apply() {
     if (!ready || !action) return;
-    const ids = boxes()
-      .filter((b) => b.checked)
-      .map((b) => b.value);
+    const ids = perUser(boxes().filter((b) => b.checked)).map((b) => b.value);
     const fd = new FormData();
     fd.set("reason", reason);
     fd.set("plan_id", planId);

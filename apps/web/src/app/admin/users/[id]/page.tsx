@@ -576,6 +576,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
       if (status === "pending_approval" || status === "pending_verification") manageLinks.push({ href: `${base}/status/reject`, label: "Reject registration", desc: "With a reason shown to the user", icon: "close", danger: true });
       if (status === "active") manageLinks.push({ href: `${base}/status/suspend`, label: "Suspend account", desc: "Sign them out until reactivated", icon: "lock", danger: true });
       if (status !== "deactivated") manageLinks.push({ href: `${base}/status/deactivate`, label: "Deactivate account", desc: "Close the account", icon: "eyeOff", danger: true });
+      manageLinks.push({ href: `${base}/delete`, label: "Delete account", desc: "Remove the account and its login for good (old or duplicate users)", icon: "trash", danger: true });
     }
     body = (
       <SectionCard title="Manage account" flush actions={<span className="text-xs text-muted">The user is notified in-app (and by e-mail when enabled) about every change.</span>}>

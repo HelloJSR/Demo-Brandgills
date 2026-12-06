@@ -7,11 +7,14 @@ import { mobileDigits } from "@/lib/mobile";
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, displayName } from "@/lib/admin/data";
 import { fmtDate } from "@/lib/format";
 import type { AccountStatus } from "@brandgills/shared";
+import { BulkUsersBar } from "@/components/admin/BulkUsersBar";
+import { isTrialPlanName } from "@/lib/trial";
 
 // One creator identity = one BrandGills account. This lists every place two
 // or more accounts share the same identity signal — the same social handle,
 // the same platform account id, or the same mobile number — so an admin can
-// review them and suspend / deactivate the extras (Users → account → Suspend).
+// review them and suspend, deactivate or delete the extras: tick them and use
+// the bulk bar, or open the account (Users → account → Manage).
 
 interface Person {
   id: string;
@@ -20,6 +23,7 @@ interface Person {
   username: string | null;
   account_type: string;
   status: AccountStatus;
+  membership_plan: string | null;
   created_at: string;
 }
 interface Group {
@@ -34,10 +38,13 @@ export default async function AdminDuplicatesPage({ searchParams }: { searchPara
   const params = await searchParams;
   const admin = createAdminClient();
 
-  const [{ data: socials }, { data: profiles }] = await Promise.all([
+  const [{ data: socials }, { data: profiles }, { data: planRows }] = await Promise.all([
     admin.from("social_accounts").select("creator_id, platform, handle, handle_key, platform_account_id").limit(20000),
-    admin.from("profiles").select("id, full_name, business_name, username, mobile, account_type, status, created_at").limit(20000),
+    admin.from("profiles").select("id, full_name, business_name, username, mobile, account_type, status, membership_plan, created_at").limit(20000),
+    admin.from("membership_plans").select("id, name").eq("active", true).order("sort_order"),
   ]);
+  // Plans for the bulk bar's "Give a membership plan".
+  const plans = ((planRows ?? []) as { id: string; name: string }[]).filter((p) => !isTrialPlanName(p.name));
   const byId = new Map((profiles ?? []).map((p) => [p.id, p as Person & { mobile: string | null }]));
 
   const groups: Group[] = [];
@@ -154,6 +161,9 @@ export default async function AdminDuplicatesPage({ searchParams }: { searchPara
             ]}
             right={<span className="text-xs text-muted">{shown.length === groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"}` : `${shown.length} of ${groups.length} group${groups.length === 1 ? "" : "s"}`}</span>}
           />
+          <div className="dup-bulk">
+            <BulkUsersBar plans={plans} />
+          </div>
           {shown.length === 0 && <p className="text-sm text-muted" style={{ padding: 16 }}>No group matches these filters.</p>}
           {shown.map((g, i) => (
           <section className="dup-group" key={i}>
@@ -168,12 +178,26 @@ export default async function AdminDuplicatesPage({ searchParams }: { searchPara
                 .sort((a, b) => (a.created_at < b.created_at ? -1 : 1))
                 .map((p, idx) => (
                   <div className="dup-person" key={p.id}>
+                    <div className="dup-who">
+                      {p.account_type !== "admin" && (
+                        <input
+                          type="checkbox"
+                          className="bub-box"
+                          data-bulk=""
+                          data-type={p.account_type.charAt(0).toUpperCase() + p.account_type.slice(1)}
+                          data-status={ACCOUNT_STATUS_LABEL[p.status] ?? p.status}
+                          data-plan={p.membership_plan || "No plan"}
+                          value={p.id}
+                          aria-label={`Select ${displayName(p)}`}
+                        />
+                      )}
                     <div>
                       <b>{displayName(p)}</b> {idx === 0 && <span className="badge badge-neutral">Oldest</span>}
                       <small>
                         {p.username ? `@${p.username} · ` : ""}
                         {p.account_type} · joined {fmtDate(p.created_at)}
                       </small>
+                    </div>
                     </div>
                     <div className="flex items-center gap-8">
                       <StatusBadge tone={ACCOUNT_STATUS_TONE[p.status] ?? "neutral"}>{ACCOUNT_STATUS_LABEL[p.status] ?? p.status}</StatusBadge>

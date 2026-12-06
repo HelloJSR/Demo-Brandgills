@@ -177,6 +177,15 @@ export async function bulkUserAction(ids: string[], action: BulkAction, formData
   return { done, skipped, message };
 }
 
+/** Admin → Users → account → Delete account: the same delete as the bulk bar, for one user. */
+export async function deleteUserAccount(id: string, _prev: { error?: string; success?: string } | undefined, formData: FormData): Promise<{ error?: string; success?: string }> {
+  const res = await bulkUserAction([id], "delete", formData);
+  if (res?.error) return { error: res.error };
+  const why = res?.skipped?.[0]?.why;
+  if (why) return { error: `Not deleted: ${why}.` };
+  return { success: "Account deleted." };
+}
+
 /**
  * Deletes one account for good. A few records point at the person without
  * "on delete" rules (audit trail, chat, agreements, reviews): those links are

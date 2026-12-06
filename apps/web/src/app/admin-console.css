@@ -6932,6 +6932,14 @@ html[data-theme="light"] .pbf-check input { accent-color: #17171a; }
 .bub-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--color-text-secondary); cursor: pointer; }
 .bub-check input, .bub-box { width: 16px; height: 16px; margin: 0; accent-color: var(--color-gold); cursor: pointer; vertical-align: middle; }
 html[data-theme="light"] .bub-check input, html[data-theme="light"] .bub-box { accent-color: #17171a; }
+/* Admin → Users → account → Delete account. */
+.udel-list { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-text-secondary); }
+.udel-warn { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--color-danger); border-radius: 8px; background: var(--color-danger-bg); font-size: 13px; color: var(--color-text); }
+/* Admin → Duplicate Accounts: tick boxes and the bulk bar. */
+.dup-bulk { margin: 0 0 14px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.dup-bulk .bub { border-bottom: 0; border-radius: var(--radius); }
+.dup-person .bub-box { margin-right: 10px; flex: none; }
+.dup-who { display: flex; align-items: center; }
 .bub-danger { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--color-danger); border-radius: 8px; background: rgba(226, 104, 92, 0.08); color: var(--color-danger); }
 .bub-danger > svg { flex: none; margin-top: 2px; }
 .bub-danger > div { display: grid; gap: 6px; }
