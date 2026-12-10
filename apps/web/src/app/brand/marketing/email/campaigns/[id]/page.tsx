@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getEmailCampaign, getEmailSettings } from "@/lib/email-suite/data";
-import { isEmailProviderConnected } from "@/lib/email";
+import { isMarketingEmailLive } from "@/lib/email-suite/dispatch";
 import { isAgencyPortal } from "@/lib/portal";
 import { toAgencyPath } from "@/lib/portal-path";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -26,5 +26,5 @@ export default async function EmailCampaignPage({ params }: { params: Promise<{ 
     );
   }
   const brandName = profile.business_name || profile.full_name || "Your brand";
-  return <EmailCampaignDetail campaign={detail.campaign} messages={detail.messages} base={base} live={isEmailProviderConnected()} brandName={brandName} sender={settings?.sender_name || brandName} />;
+  return <EmailCampaignDetail campaign={detail.campaign} messages={detail.messages} base={base} live={isMarketingEmailLive()} brandName={brandName} sender={settings?.sender_name || brandName} />;
 }

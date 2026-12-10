@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { EmailMessageFields } from "@/components/email/EmailFields";
 import { addEmailContact } from "@/lib/actions/email-suite";
 import { createStudioTemplate, deleteStudioTemplate, duplicateStudioTemplate, renameTemplateTag, saveStudioTemplate } from "@/lib/actions/content-emails";
+import { getTemplateAudience, sendTemplateTest, sendTemplateToCustomers, type TemplateAudience } from "@/lib/actions/studio-email-send";
 import { cleanTag, tagsOf, type OkResult, type StudioEmailsMissing, type StudioTemplate } from "@/lib/content-studio/email-types";
 import { fillEmail } from "@/lib/email-suite/types";
 import { StatCard, useStudioCreate, weekly } from "@/components/content-studio/StudioBits";
@@ -97,6 +98,8 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
   useStudioCreate("email", () => setCreating(true));
   const [managing, setManaging] = useState(false);
   const [addingCustomer, setAddingCustomer] = useState(false);
+  // "Send" from the ⋮ menu: send to customers, or a test copy.
+  const [sending, setSending] = useState<StudioTemplate | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [confirm, confirmUi] = useConfirm();
@@ -316,6 +319,9 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
                   }} onDetails={() => {
                     setMenu(null);
                     setDetails(t);
+                  }} onSend={() => {
+                    setMenu(null);
+                    setSending(t);
                   }} onDuplicate={() => duplicate(t)} onDelete={() => remove(t)} />
                 </div>
                 <h3 className="cem-name">{t.name}</h3>
@@ -382,6 +388,9 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
                   }} onDetails={() => {
                     setMenu(null);
                     setDetails(t);
+                  }} onSend={() => {
+                    setMenu(null);
+                    setSending(t);
                   }} onDuplicate={() => duplicate(t)} onDelete={() => remove(t)} />
                       </div>
                     </td>
@@ -470,6 +479,21 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
           }}
         />
       )}
+      {sending && (
+        <SendTemplate
+          t={sending}
+          onClose={() => setSending(null)}
+          onAddCustomer={() => {
+            setSending(null);
+            setAddingCustomer(true);
+          }}
+          onDone={(msg) => {
+            setSending(null);
+            setToast(msg);
+            router.refresh();
+          }}
+        />
+      )}
       {confirmUi}
       {toast && (
         <div className="ccal-toast" role="status">
@@ -528,6 +552,7 @@ function RowMenu({
   onToggle,
   onEdit,
   onDetails,
+  onSend,
   onDuplicate,
   onDelete,
 }: {
@@ -538,6 +563,7 @@ function RowMenu({
   onToggle: () => void;
   onEdit: () => void;
   onDetails: () => void;
+  onSend: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
@@ -554,6 +580,10 @@ function RowMenu({
           </button>
           {canWrite && (
             <>
+              <button type="button" role="menuitem" onClick={onSend}>
+                <Icon name="send" size={14} />
+                Send
+              </button>
               <button type="button" role="menuitem" onClick={onDetails}>
                 <Icon name="pen" size={14} />
                 Name &amp; tags
@@ -944,6 +974,148 @@ function AddCustomer({ onClose, onAdded }: { onClose: () => void; onAdded: () =>
           </button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+/** Send a template: to all subscribed customers or chosen tags, or a [Test] copy to one address. */
+function SendTemplate({ t, onClose, onDone, onAddCustomer }: { t: StudioTemplate; onClose: () => void; onDone: (msg: string) => void; onAddCustomer: () => void }) {
+  const [aud, setAud] = useState<TemplateAudience | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"all" | "tags">("all");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [testTo, setTestTo] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const [testing, startTest] = useTransition();
+  const [sure, setSure] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    getTemplateAudience()
+      .then((res) => {
+        if (!live) return;
+        if ("error" in res) return setLoadError(res.error);
+        setAud(res);
+        setTestTo(res.testEmail);
+      })
+      .catch(() => live && setLoadError("Couldn't load your customers. Please try again."));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // Customers with any of the chosen tags (a person with two chosen tags counts once at most, so this is an upper bound).
+  const count = !aud ? 0 : mode === "all" ? aud.total : Math.min(aud.total, aud.tags.filter((g) => picked.includes(g.tag)).reduce((n, g) => n + g.count, 0));
+  const overLimit = !!aud && count > aud.remainingToday;
+  const canSend = !!aud && aud.live && !aud.suspended && count > 0 && (mode === "all" || picked.length > 0);
+
+  return (
+    <Modal open onClose={onClose} title={`Send “${t.name}”`}>
+      <div className="ccal-form">
+        {loadError && <p className="ccal-error" role="alert">{loadError}</p>}
+        {!aud && !loadError && <p className="ccal-muted">Loading your customers…</p>}
+        {aud && (
+          <>
+            {!aud.live && <p className="ccal-error" role="alert">BrandGills' email provider isn't connected yet, so nothing can be sent.</p>}
+            {aud.suspended && <p className="ccal-error" role="alert">Sending is on hold for your account (too many bounces or spam reports). Contact BrandGills support.</p>}
+
+            <div className="field">
+              <label>Send a test first</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input type="email" value={testTo} maxLength={200} placeholder="you@example.com" onChange={(e) => setTestTo(e.target.value)} style={{ flex: 1 }} aria-label="Test email address" />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={testing || !aud.live || !testTo.trim()}
+                  onClick={() =>
+                    startTest(async () => {
+                      setError(null);
+                      setNote(null);
+                      const res = await sendTemplateTest(t.id, testTo);
+                      if (res?.error) return setError(res.error);
+                      setNote(res?.success ?? "Test sent.");
+                    })
+                  }
+                >
+                  <Icon name="send" size={14} />
+                  {testing ? "Sending…" : "Send test"}
+                </button>
+              </div>
+              <p className="hint">The subject starts with [Test] and {"{{name}}"} shows a sample name.</p>
+            </div>
+
+            {aud.total === 0 ? (
+              <div className="field">
+                <label>Customers</label>
+                <p className="ccal-muted">You have no subscribed customers yet. Add people who agreed to get emails from you.</p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={onAddCustomer}>
+                  <Icon name="plus" size={14} />
+                  Add customer
+                </button>
+              </div>
+            ) : (
+              <div className="field">
+                <label>Send to</label>
+                <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
+                  <input type="radio" name="cem-send-mode" checked={mode === "all"} onChange={() => (setMode("all"), setSure(false))} />
+                  All subscribed customers ({aud.total.toLocaleString("en-IN")})
+                </label>
+                <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
+                  <input type="radio" name="cem-send-mode" checked={mode === "tags"} disabled={!aud.tags.length} onChange={() => (setMode("tags"), setSure(false))} />
+                  Customers with these tags{aud.tags.length ? "" : " (no tags yet)"}
+                </label>
+                {mode === "tags" && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                    {aud.tags.map((g) => {
+                      const on = picked.includes(g.tag);
+                      return (
+                        <button key={g.tag} type="button" className={`st-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => (setPicked((p) => (on ? p.filter((x) => x !== g.tag) : [...p, g.tag])), setSure(false))}>
+                          {g.tag} · {g.count}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <p className="hint">
+                  About <b>{count.toLocaleString("en-IN")}</b> {count === 1 ? "person" : "people"} will get this email. You can send {aud.remainingToday.toLocaleString("en-IN")} more today
+                  {overLimit ? "; the rest stay queued and go out when you press “Send remaining” tomorrow." : "."}
+                </p>
+              </div>
+            )}
+          </>
+        )}
+        {note && <p className="ccal-muted" role="status">{note}</p>}
+        {error && (
+          <p className="ccal-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="modal-footer ccal-form-ft">
+          <span className="ccal-sp" />
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={pending}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={pending || !canSend}
+            onClick={() => {
+              if (!sure) return setSure(true);
+              start(async () => {
+                setError(null);
+                const res = await sendTemplateToCustomers(t.id, mode === "tags" ? picked : null);
+                if (res?.error) return setError(res.error);
+                onDone(res?.success ?? "Sent");
+              });
+            }}
+          >
+            <Icon name="send" size={14} />
+            {pending ? "Sending…" : sure ? `Yes, send to ${count.toLocaleString("en-IN")}` : "Send now"}
+          </button>
+        </div>
+      </div>
     </Modal>
   );
 }

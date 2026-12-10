@@ -1,6 +1,6 @@
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { getEmailCampaign, getEmailContacts, getEmailSettings, getEmailTemplates } from "@/lib/email-suite/data";
-import { isEmailProviderConnected } from "@/lib/email";
+import { isMarketingEmailLive } from "@/lib/email-suite/dispatch";
 import { isAgencyPortal } from "@/lib/portal";
 import { toAgencyPath } from "@/lib/portal-path";
 import { EmailCampaignForm, type CampaignDraft } from "@/components/email/EmailCampaignForm";
@@ -31,7 +31,7 @@ export default async function NewEmailCampaignPage({ searchParams }: { searchPar
       base={agency ? toAgencyPath("/brand/marketing/email") : "/brand/marketing/email"}
       brandName={brandName}
       sender={settings?.sender_name || brandName}
-      live={isEmailProviderConnected()}
+      live={isMarketingEmailLive()}
     />
   );
 }

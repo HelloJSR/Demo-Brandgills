@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { emailMissingMigration, getEmailSettings } from "@/lib/email-suite/data";
-import { isEmailProviderConnected } from "@/lib/email";
+import { isMarketingEmailLive } from "@/lib/email-suite/dispatch";
 import { isAgencyPortal } from "@/lib/portal";
 import { toAgencyPath } from "@/lib/portal-path";
 import { Icon } from "@/components/icons/Icon";
@@ -35,7 +35,7 @@ async function Frame({ children }: { children: ReactNode }) {
   }
   const [settings, agency] = await Promise.all([getEmailSettings(profile.id), isAgencyPortal()]);
   const href = (p: string) => (agency ? toAgencyPath(p) : p);
-  const live = isEmailProviderConnected();
+  const live = isMarketingEmailLive();
   const brandName = profile.business_name || profile.full_name || "Your brand";
   const senderName = settings?.sender_name || brandName;
   const paused = !!settings?.paused;

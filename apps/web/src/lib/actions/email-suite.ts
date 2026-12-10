@@ -9,9 +9,8 @@ import { gateActionFeature } from "@/lib/features";
 import { checkPlanLimit } from "@/lib/plan-limits";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { getNetwork } from "@/lib/marketing-audience";
-import { isEmailProviderConnected } from "@/lib/email";
 import { getEmailSettings, senderOf } from "@/lib/email-suite/data";
-import { sendQueued, type OutgoingRow } from "@/lib/email-suite/dispatch";
+import { isMarketingEmailLive, sendQueued, type OutgoingRow, type SendOutcome } from "@/lib/email-suite/dispatch";
 import { isStudioDemo } from "@/lib/demo/guard";
 import { fillEmail, isValidEmail, normalizeEmail, type EmailAudience, type EmailTrigger } from "@/lib/email-suite/types";
 
@@ -119,9 +118,9 @@ async function runAutomations(c: Ctx, trigger: EmailTrigger, people: PersonLite[
       status: "queued",
       sent_by: c.personId,
     }));
-    const { data: inserted } = await c.supabase.from("email_messages").insert(rows).select("id, contact_id, kind, to_email, subject, body");
+    const { data: inserted } = await c.supabase.from("email_messages").insert(rows).select("id, contact_id, kind, to_email, to_name, subject, body");
     if (!inserted?.length) continue;
-    const { sent } = await sendQueued(c.supabase, inserted as OutgoingRow[], settings, c.brandName);
+    const { sent } = await sendQueued(c.supabase, inserted as OutgoingRow[], settings, c.brandName, { brandId: c.profile.id });
     if (sent) {
       const { data: cur } = await c.supabase.from("email_automations").select("sent_count").eq("id", a.id).maybeSingle();
       await c.supabase.from("email_automations").update({ sent_count: (cur?.sent_count ?? 0) + sent }).eq("id", a.id);
@@ -459,10 +458,12 @@ async function launch(c: Ctx, campaignId: string): Promise<EmailActionState> {
 /** Sends one batch of a campaign's queued emails and reports where it stands. */
 async function pump(c: Ctx, campaignId: string, total?: number): Promise<EmailActionState> {
   const settings = await sender(c);
-  const live = isEmailProviderConnected();
+  const live = isMarketingEmailLive();
+  let outcome: SendOutcome | null = null;
   if (live && !settings.paused) {
-    const { data } = await c.supabase.from("email_messages").select("id, contact_id, kind, to_email, subject, body").eq("campaign_id", campaignId).eq("status", "queued").order("created_at", { ascending: true }).limit(BATCH);
-    await sendQueued(c.supabase, (data ?? []) as OutgoingRow[], settings, c.brandName);
+    const { data: camp } = await c.supabase.from("email_campaigns").select("html").eq("id", campaignId).maybeSingle();
+    const { data } = await c.supabase.from("email_messages").select("id, contact_id, kind, to_email, to_name, subject, body").eq("campaign_id", campaignId).eq("status", "queued").order("created_at", { ascending: true }).limit(BATCH);
+    outcome = await sendQueued(c.supabase, (data ?? []) as OutgoingRow[], settings, c.brandName, { brandId: c.profile.id, html: ((camp as { html?: string | null } | null)?.html ?? null) || null });
   }
   const { sent, failed, queued } = await settleCampaign(c, campaignId);
   refresh();
@@ -474,6 +475,8 @@ async function pump(c: Ctx, campaignId: string, total?: number): Promise<EmailAc
   }
   if (!live) return { success: `Queued for ${plural(n, "contact")}. The emails go out as soon as BrandGills' email provider is connected.`, id: campaignId };
   if (settings.paused) return { success: `Queued for ${plural(n, "contact")}. Email is paused in Email Settings, so nothing goes out until you switch it back on.`, id: campaignId };
+  if (outcome?.heldFor === "suspended") return { error: "Sending is on hold for your account (too many bounces or spam reports). Contact BrandGills support to restore it. Your emails stay queued.", id: campaignId };
+  if (outcome?.heldFor === "limit") return { success: `Sent ${sent.toLocaleString("en-IN")} of ${n.toLocaleString("en-IN")}. You've reached today's sending limit; press “Send remaining” tomorrow to send the rest.`, id: campaignId };
   return { success: `Sent ${sent.toLocaleString("en-IN")} of ${n.toLocaleString("en-IN")} so far. Open the campaign and press “Send remaining” to continue.`, id: campaignId };
 }
 
@@ -499,16 +502,33 @@ export async function saveEmailCampaign(input: CampaignInput): Promise<EmailActi
   const audience = cleanAudience(input.audience);
   if (input.audience?.all === false && !audience.tags?.length) return { error: "Choose at least one tag, or send to all subscribers." };
 
-  const row = { name, subject, body, audience, template_id: input.templateId ? String(input.templateId) : null };
+  const templateId = input.templateId ? String(input.templateId) : null;
+  // A template made in the email builder sends its designed HTML.
+  let html: string | null = null;
+  if (templateId) {
+    const { data: t } = await c.supabase.from("email_templates").select("html").eq("id", templateId).eq("brand_id", c.profile.id).maybeSingle();
+    html = ((t as { html?: string | null } | null)?.html ?? null) || null;
+  }
+  let row: Record<string, unknown> = { name, subject, body, audience, template_id: templateId, ...(html ? { html } : {}) };
+  // Before migration 0117 campaigns have no html column: save the plain version.
+  const noHtml = (e: { message: string } | null) => !!e && html !== null && /html/.test(e.message) && /(column|schema cache)/i.test(e.message);
   let id = input.id ? String(input.id) : "";
   if (id) {
     const { data: cur } = await c.supabase.from("email_campaigns").select("status").eq("id", id).eq("brand_id", c.profile.id).maybeSingle();
     if (!cur) return { error: "Campaign not found." };
     if (cur.status !== "draft") return { error: "Only a draft can be edited." };
-    const { error } = await c.supabase.from("email_campaigns").update(row).eq("id", id);
+    let { error } = await c.supabase.from("email_campaigns").update(row).eq("id", id);
+    if (noHtml(error)) {
+      row = { name, subject, body, audience, template_id: templateId };
+      ({ error } = await c.supabase.from("email_campaigns").update(row).eq("id", id));
+    }
     if (error) return { error: error.message };
   } else {
-    const { data, error } = await c.supabase.from("email_campaigns").insert({ ...row, brand_id: c.profile.id, created_by: c.personId }).select("id").single();
+    let { data, error } = await c.supabase.from("email_campaigns").insert({ ...row, brand_id: c.profile.id, created_by: c.personId }).select("id").single();
+    if (noHtml(error)) {
+      row = { name, subject, body, audience, template_id: templateId };
+      ({ data, error } = await c.supabase.from("email_campaigns").insert({ ...row, brand_id: c.profile.id, created_by: c.personId }).select("id").single());
+    }
     if (error || !data) return { error: error?.message ?? "Couldn't save the campaign." };
     id = data.id as string;
   }
@@ -532,7 +552,7 @@ export async function sendRemainingEmails(campaignId: string): Promise<EmailActi
     await c.supabase.from("email_messages").update({ status: "queued", error: null }).eq("campaign_id", campaign.id).eq("status", "failed");
     await c.supabase.from("email_campaigns").update({ status: "queued" }).eq("id", campaign.id);
   } else if (campaign.status !== "queued") return { error: "Nothing is waiting to be sent in this campaign." };
-  if (!isEmailProviderConnected()) return { error: "BrandGills' email provider isn't connected yet. The emails stay queued until it is." };
+  if (!isMarketingEmailLive()) return { error: "BrandGills' email provider isn't connected yet. The emails stay queued until it is." };
   return pump(c, campaign.id as string);
 }
 
@@ -587,13 +607,15 @@ export async function sendDirectEmail(input: { email: string; name?: string | nu
       status: "queued",
       sent_by: c.personId,
     })
-    .select("id, contact_id, kind, to_email, subject, body")
+    .select("id, contact_id, kind, to_email, to_name, subject, body")
     .single();
   if (error || !row) return { error: error?.message ?? "Couldn't save the email." };
   const settings = await sender(c);
-  const { sent, failed } = await sendQueued(c.supabase, [row as OutgoingRow], settings, c.brandName);
+  const { sent, failed, heldFor } = await sendQueued(c.supabase, [row as OutgoingRow], settings, c.brandName, { brandId: c.profile.id });
   refresh();
   if (sent) return { success: "Email sent." };
+  if (heldFor === "suspended") return { error: "Sending is on hold for your account (too many bounces or spam reports). Contact BrandGills support." };
+  if (heldFor === "limit") return { error: "You've reached today's sending limit. The email is saved and goes out with your next send tomorrow." };
   if (failed) return { error: "The email provider rejected this email. It is saved in the thread: check the address and try again." };
   return { success: settings.paused ? "Saved, but Email is paused in Email Settings, so it hasn't gone out." : "Saved. It goes out as soon as BrandGills' email provider is connected." };
 }
