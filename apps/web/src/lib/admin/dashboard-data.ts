@@ -147,7 +147,7 @@ export async function getAdminDashboardData(range?: { fromIso: string | null; to
     inRange(collabsRows("amount").in("stage", DONE_STAGES)).limit(5000),
     inRange(txBase("amount, platform_fee").eq("type", "collaboration_payout")).limit(5000),
     inRange(txBase("amount").eq("type", "escrow_deposit")).limit(5000),
-    inRange(byOwner(supabase.from("withdrawal_requests").select(owned("amount, platform_fee", "profiles!inner(country)")), "profiles.country", "creator_id").eq("status", "paid"), "processed_at").limit(5000),
+    inRange(byOwner(supabase.from("withdrawal_requests").select(owned("amount, platform_fee", "profiles!withdrawal_requests_creator_id_fkey!inner(country)")), "profiles.country", "creator_id").eq("status", "paid"), "processed_at").limit(5000),
     ranged
       ? count(inRange(byOwner(supabase.from("membership_subscriptions").select(owned("id", "profiles!inner(country)"), { count: "exact", head: true }), "profiles.country", "profile_id")))
       : count(profilesAll().gt("membership_expires_at", now.toISOString())),

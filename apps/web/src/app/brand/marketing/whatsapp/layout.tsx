@@ -68,7 +68,7 @@ async function Frame({ children }: { children: ReactNode }) {
           </small>
         </div>
         <div className="wa-head-actions">
-          <Link href={href("/brand/marketing/whatsapp/campaigns")} className="btn btn-secondary">
+          <Link href={href("/brand/marketing/whatsapp/campaigns?summary=1")} className="btn btn-secondary">
             Campaign Summary
           </Link>
           <Link href={href("/brand/marketing/whatsapp/inbox")} className="btn btn-secondary">

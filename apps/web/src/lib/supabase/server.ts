@@ -1,9 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 // Server Components / Server Actions / Route Handlers client.
 // Reads/writes the Supabase auth cookies via Next's cookie store.
 export async function createClient() {
+  // Local AI Studio demo (/zz-ai-studio, dev only): the proxy marks those requests, and
+  // they read and write the in-memory demo store, never Supabase.
+  if (process.env.NODE_ENV !== "production" && (await headers()).get("x-bg-demo") === "ai-studio") {
+    const { demoDb } = await import("@/lib/demo/store");
+    return demoDb() as unknown as Awaited<ReturnType<typeof sessionClient>>;
+  }
+  return sessionClient();
+}
+
+async function sessionClient() {
   const cookieStore = await cookies();
 
   return createServerClient(

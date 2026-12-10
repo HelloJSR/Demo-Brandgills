@@ -4,6 +4,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { aiAvailability, generateText } from "@/lib/ai";
+import { isStudioDemo } from "@/lib/demo/guard";
 
 // Inline "Help me write" for any free-text field (AiTextarea). Free for the
 // user and kept out of the AI Content Studio allowance (getAiAllowance skips
@@ -44,6 +45,8 @@ export type AiAssistResult = { text: string } | { error: string };
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
 export async function aiAssist(input: AiAssistInput): Promise<AiAssistResult> {
+  // The local AI Studio demo (/zz-ai-studio, dev only) writes its own text: no AI provider.
+  if (await isStudioDemo()) return (await import("@/lib/demo/studio-ai")).demoAiAssist(input);
   const profile = await getCurrentProfile();
   const settings = await getPlatformSettings();
   const avail = aiAvailability(settings, "text", profile.account_type === "admin");

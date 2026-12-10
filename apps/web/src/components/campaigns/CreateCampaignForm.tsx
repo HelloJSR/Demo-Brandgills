@@ -453,7 +453,7 @@ export function CreateCampaignForm({
   // A fixed deadline only for a one-day campaign or one on fixed dates; weekly campaigns count days.
   const fixedDeadlineAllowed = scheduleMode !== "weekly";
   const effectiveDeadlineMode = fixedDeadlineAllowed ? deadlineMode : "after";
-  const effectiveDeadlineFrom: DeadlineFrom = deadlineFrom === "visit" && executionMode === "onsite" ? "visit" : deadlineFrom === "product" && executionMode !== "onsite" ? "product" : deadlineFrom === "approval" ? "approval" : executionMode === "onsite" ? "visit" : "product";
+  const effectiveDeadlineFrom: DeadlineFrom = deadlineFrom === "visit" && executionMode === "onsite" ? "visit" : deadlineFrom === "product" && executionMode !== "onsite" ? "product" : deadlineFrom === "service" && executionMode !== "onsite" ? "service" : deadlineFrom === "approval" ? "approval" : executionMode === "onsite" ? "visit" : "product";
   const deadlineSummary =
     effectiveDeadlineMode === "after" ? deadlineRuleText({ mode: "after", days: Number(deadlineDays) || 0, from: effectiveDeadlineFrom }, null, fmtDate) : preview.deadline ? fmtDate(preview.deadline) : "—";
   const selectedCreators = creators.filter((c) => selectedCreatorIds.includes(c.id));
@@ -1181,9 +1181,9 @@ export function CreateCampaignForm({
               <div className="field mt-12">
                 <label>Counted from</label>
                 <div className="chip-select">
-                  {(executionMode === "onsite" ? (["visit", "approval"] as const) : (["product", "approval"] as const)).map((f) => (
+                  {(executionMode === "onsite" ? (["visit", "approval"] as const) : (["product", "service", "approval"] as const)).map((f) => (
                     <button type="button" key={f} className={`chip-opt${effectiveDeadlineFrom === f ? " active" : ""}`} onClick={() => setDeadlineFrom(f)}>
-                      {f === "visit" ? "Their visit" : f === "product" ? "Receiving the product" : "Being selected"}
+                      {f === "visit" ? "Their visit" : f === "product" ? "Receiving the product" : f === "service" ? "Getting service access" : "Being selected"}
                     </button>
                   ))}
                 </div>

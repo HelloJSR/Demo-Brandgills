@@ -13,6 +13,8 @@ import { BRAND_VERIFICATION_PATH, creatorGateApplies, isBrandGateAllowedPath, is
 // Only ever set here (never left as whatever a client sent) and re-verified
 // on the read side, so it can't be spoofed.
 export const PROFILE_HEADER = "x-bg-profile";
+/** The local AI Studio demo marker (see lib/demo/studio-profile.ts); never trusted from the browser. */
+const DEMO_HEADER = "x-bg-demo";
 
 // Brand workspaces (migration 0051). When a team member / agency works in
 // another brand's workspace, PROFILE_HEADER carries that workspace's profile
@@ -46,6 +48,7 @@ function forwardHeaders(request: NextRequest): Headers {
   h.delete(PROFILE_HEADER);
   h.delete(ACTOR_HEADER);
   h.delete(PORTAL_BASE_HEADER);
+  h.delete(DEMO_HEADER);
   return h;
 }
 

@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { createWaTemplate, deleteWaTemplate, syncWaTemplates, uploadWaMedia } from "@/lib/actions/whatsapp";
 import { WA_LANGUAGES, WA_TEMPLATE_CATEGORIES, templateVariables, type WaButtonType, type WaHeaderType, type WaTemplate } from "@/lib/whatsapp/types";
@@ -39,6 +40,11 @@ const BUTTON_OPTIONS: { type: WaButtonType; label: string; hint: string; icon: I
   { type: "copy_code", label: "Copy offer code", hint: "Copies a coupon code", icon: "copy" },
 ];
 const BUTTON_LIMIT: Record<WaButtonType, number> = { quick_reply: 10, url: 2, phone: 1, copy_code: 1 };
+const LANGUAGE_OPTIONS = WA_LANGUAGES.map((l) => ({ value: l.value, label: l.label }));
+const URL_TYPES = [
+  { value: "static", label: "Same link for everyone" },
+  { value: "dynamic", label: "Link ending changes per send" },
+];
 
 const FORMATS: { label: string; mark: string; glyph: string }[] = [
   { label: "Bold", mark: "*", glyph: "B" },
@@ -55,8 +61,25 @@ function FieldError({ messages }: { messages: (string | null | undefined)[] }) {
   return <div className="wa-field-err">{list.join(" · ")}</div>;
 }
 
-function TemplateEditor({ businessName, onClose, onSaved }: { businessName: string; onClose: () => void; onSaved: (message: string) => void }) {
-  const [form, setForm] = useState<TemplateForm>(emptyTemplateForm);
+export function TemplateEditor({
+  businessName,
+  onClose,
+  onSaved,
+  variant = "modal",
+  initial,
+}: {
+  businessName: string;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+  /** "page" = full screen, like the email builder (AI Content Studio → Messaging). */
+  variant?: "modal" | "page";
+  /** Starting values: the name from the first step, or a template being copied. */
+  initial?: Partial<TemplateForm>;
+}) {
+  const [form, setForm] = useState<TemplateForm>(() => ({ ...emptyTemplateForm, ...initial }));
+  const [startedAs] = useState(() => JSON.stringify({ ...emptyTemplateForm, ...initial }));
+  const dirty = JSON.stringify(form) !== startedAs;
+  const [confirmLeave, confirmNode] = useConfirm();
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -125,24 +148,12 @@ function TemplateEditor({ businessName, onClose, onSaved }: { businessName: stri
     });
   }
 
-  return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal wa-modal-xl" role="dialog" aria-modal="true" aria-label="Create template">
-        <div className="modal-header">
-          <div>
-            <h3>Create Template</h3>
-            <p className="wa-muted">Submitted for review by WhatsApp. It&apos;s usually approved within a few hours.</p>
-          </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={16} />
-          </button>
-        </div>
-
-        <div className="modal-body wa-editor">
+  const body = (
+    <>
           <div className="wa-editor-form">
             <div className="field">
-              <label htmlFor="wt_name">Template Name</label>
-              <input id="wt_name" value={form.name} onChange={(e) => set("name", e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60))} placeholder="e.g. diwali_offer_v1" />
+              <label htmlFor="wt_name">{variant === "page" ? "Message name" : "Template name"}</label>
+              <input id="wt_name" type="text" value={form.name} onChange={(e) => set("name", e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60))} placeholder="e.g. diwali_offer_v1" />
               <div className="hint">Lowercase letters, numbers, and underscores only. Not shown to customers.</div>
               <FieldError messages={[tried ? errors.name : null]} />
             </div>
@@ -160,14 +171,8 @@ function TemplateEditor({ businessName, onClose, onSaved }: { businessName: stri
             </div>
 
             <div className="field">
-              <label htmlFor="wt_lang">Language</label>
-              <select id="wt_lang" value={form.language} onChange={(e) => set("language", e.target.value)}>
-                {WA_LANGUAGES.map((l) => (
-                  <option key={l.value} value={l.value}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
+              <label>Language</label>
+              <CustomSelect value={form.language} onChange={(v) => set("language", v)} options={LANGUAGE_OPTIONS} ariaLabel="Language" />
             </div>
 
             <div className="field">
@@ -340,11 +345,8 @@ function TemplateEditor({ businessName, onClose, onSaved }: { businessName: stri
                     {b.type === "url" && (
                       <>
                         <div className="wa-row-2">
-                          <select value={b.urlType} onChange={(e) => setButton(i, { urlType: e.target.value as "static" | "dynamic" })} aria-label="URL type">
-                            <option value="static">Static link</option>
-                            <option value="dynamic">Dynamic link (ending changes per send)</option>
-                          </select>
-                          <input value={b.url} onChange={(e) => setButton(i, { url: e.target.value.trim() })} placeholder="https://www.example.com" inputMode="url" />
+                          <CustomSelect value={b.urlType} onChange={(v) => setButton(i, { urlType: v as "static" | "dynamic" })} options={URL_TYPES} ariaLabel="Link type" />
+                          <input type="url" value={b.url} onChange={(e) => setButton(i, { url: e.target.value.trim() })} placeholder="https://www.example.com" inputMode="url" />
                         </div>
                         {b.urlType === "dynamic" ? (
                           <input value={b.example} onChange={(e) => setButton(i, { example: e.target.value.trim() })} placeholder="Full sample link, e.g. https://www.example.com/offer/abc" inputMode="url" />
@@ -381,7 +383,66 @@ function TemplateEditor({ businessName, onClose, onSaved }: { businessName: stri
               />
             </WaPhone>
           </aside>
+    </>
+  );
+
+  if (variant === "page") {
+    const back = async () => {
+      if (dirty && !(await confirmLeave({ title: "Leave without submitting?", message: "This message isn't saved yet. If you leave now, your changes are lost.", confirmLabel: "Leave", tone: "danger" }))) return;
+      onClose();
+    };
+    return (
+      <div className="msg-ed">
+        <header className="msg-ed-top">
+          <button type="button" className="msg-ed-back" onClick={back} disabled={saving}>
+            <Icon name="arrowRight" size={15} className="msg-ed-flip" />
+            Back
+          </button>
+          <span className="msg-ed-sep" aria-hidden />
+          <label className="msg-ed-name" htmlFor="wt_name">
+            <small>Message:</small>
+            <b>{form.name || "untitled"}</b>
+            <Icon name="pen" size={13} />
+          </label>
+          <span className={`msg-ed-state${dirty ? " on" : ""}`}>
+            <i />
+            {dirty ? "Unsaved changes" : "New"}
+          </span>
+          <span className="msg-ed-sp" />
+          {error && (
+            <span className="msg-ed-err" role="alert">
+              {error}
+            </span>
+          )}
+          <button type="button" className="msg-ed-save" onClick={submit} disabled={saving || uploading}>
+            <Icon name="send" size={14} />
+            {saving ? "Submitting…" : "Submit for review"}
+          </button>
+        </header>
+        <p className="msg-ed-note">
+          <Icon name="info" size={13} />
+          WhatsApp reviews every message before it can be sent, usually within a few hours. Approved messages can&apos;t be changed, so check the preview first.
+        </p>
+        <div className="msg-ed-main wa-editor">{body}</div>
+        {confirmNode}
+      </div>
+    );
+  }
+
+  return (
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal wa-modal-xl" role="dialog" aria-modal="true" aria-label="Create template">
+        <div className="modal-header">
+          <div>
+            <h3>Create Template</h3>
+            <p className="wa-muted">Submitted for review by WhatsApp. It&apos;s usually approved within a few hours.</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={16} />
+          </button>
         </div>
+
+        <div className="modal-body wa-editor">{body}</div>
 
         <div className="modal-footer">
           {error && <span className="wa-footer-err">{error}</span>}

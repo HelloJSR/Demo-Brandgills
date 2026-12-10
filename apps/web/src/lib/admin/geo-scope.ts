@@ -42,3 +42,5 @@ export async function idsInScope(geo: LocationScope): Promise<string[] | null> {
 
 /** Shorthand for the most common shape: rows owned by one profile through a single `profile_id`-style column. */
 export const OWNER_JOIN = "profiles!inner(country)";
+/** withdrawal_requests links to profiles twice (creator_id, processed_by): name the creator link. */
+export const WITHDRAWAL_OWNER_JOIN = "profiles!withdrawal_requests_creator_id_fkey!inner(country)";

@@ -217,7 +217,7 @@ export default async function AdminTransactionsPage({ searchParams }: { searchPa
       totalsOf(supabase.from("referral_sales").select("commission_amount, created_at").in("status", ["approved", "paid"]), "sales_id", false, f, t),
       // Withdrawals are dated by when they were paid, and only creators make them.
       (() => {
-        let w = supabase.from("withdrawal_requests").select(geo.country ? "amount, profiles!inner(country)" : "amount").eq("status", "paid");
+        let w = supabase.from("withdrawal_requests").select(geo.country ? "amount, profiles!withdrawal_requests_creator_id_fkey!inner(country)" : "amount").eq("status", "paid");
         if (geo.country) w = w.eq("profiles.country", geo.country);
         if (f) w = w.gte("processed_at", f);
         if (t) w = w.lte("processed_at", t);

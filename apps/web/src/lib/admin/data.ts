@@ -37,7 +37,7 @@ export const getAdminPendingCounts = cache(async (): Promise<AdminPendingCounts>
   const [approvals, verifications, withdrawals, openTickets, onsiteReviews] = await Promise.all([
     where(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending_approval"), "country", "id"),
     where(supabase.from("creator_profiles").select(owned("profile_id", "profiles!inner(country)"), { count: "exact", head: true }).eq("verification_status", "pending"), "profiles.country", "profile_id"),
-    where(supabase.from("withdrawal_requests").select(owned("id", "profiles!inner(country)"), { count: "exact", head: true }).eq("status", "pending"), "profiles.country", "creator_id"),
+    where(supabase.from("withdrawal_requests").select(owned("id", "profiles!withdrawal_requests_creator_id_fkey!inner(country)"), { count: "exact", head: true }).eq("status", "pending"), "profiles.country", "creator_id"),
     where(
       supabase.from("support_tickets").select(owned("id", "owner:profiles!profile_id!inner(country)"), { count: "exact", head: true }).in("status", ["open", "in_progress"]).eq("last_reply_by_staff", false),
       "owner.country",

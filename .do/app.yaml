@@ -71,3 +71,13 @@ services:
       - key: META_TUNNEL_BASE_URL
         scope: RUN_AND_BUILD_TIME
         type: SECRET
+      # AI (Content Studio): text on Gemini, images on OpenAI GPT Image, video on Kling 3.0.
+      - key: GEMINI_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: OPENAI_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: KLING_API_KEY
+        scope: RUN_TIME
+        type: SECRET

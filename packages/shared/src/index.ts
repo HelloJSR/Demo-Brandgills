@@ -157,7 +157,8 @@ export interface WithdrawalRequest {
   amount: number;
   payout_method: "upi" | "bank" | "iban";
   payout_details: Record<string, string>;
-  status: "pending" | "paid" | "rejected";
+  /** failed = marked paid, then the bank sent it back (amount returned to the wallet; migration 0115). */
+  status: "pending" | "paid" | "rejected" | "failed";
   admin_note: string | null;
   requested_at: string;
   processed_at: string | null;
@@ -551,7 +552,7 @@ export interface CampaignEligibility {
 }
 
 /** What a relative deliverable deadline is counted from. */
-export type DeadlineFrom = "visit" | "product" | "approval";
+export type DeadlineFrom = "visit" | "product" | "service" | "approval";
 /**
  * When creators must deliver. "fixed": by campaigns.application_deadline (one-day
  * or fixed-date campaigns). "after": within `days` of the visit / receiving the
@@ -563,7 +564,7 @@ export interface DeadlineRule {
   days?: number;
   from?: DeadlineFrom;
 }
-export const DEADLINE_FROM_LABEL: Record<DeadlineFrom, string> = { visit: "the visit", product: "receiving the product", approval: "being selected" };
+export const DEADLINE_FROM_LABEL: Record<DeadlineFrom, string> = { visit: "the visit", product: "receiving the product", service: "getting the service access", approval: "being selected" };
 export const DEADLINE_DAY_CHOICES = [1, 2, 3, 5, 7, 14] as const;
 export const MAX_DEADLINE_DAYS = 60;
 /** "Within 3 days of the visit" / "By 25 Nov 2026" — fmt formats a YYYY-MM-DD date. */
@@ -1259,30 +1260,6 @@ export const AI_TOOLS: AiTool[] = [
     instruction: "Write a well-structured marketing blog article with a title, short intro, H2 sections and a conclusion with a call to action. Use Markdown headings.",
   },
   {
-    id: "ad_copy",
-    title: "Ad copy",
-    description: "High-converting copy for Meta, Google and LinkedIn ads.",
-    kind: "text",
-    group: "write",
-    portals: ["brand"],
-    defaultCredits: 2,
-    placeholder: "Product, offer and audience, e.g. Online yoga classes, first month free, women 25-40",
-    options: ["platform", "tone"],
-    instruction: "Write 3 ad variations. Each has a headline (max 40 characters), primary text (max 125 characters) and a call-to-action button label.",
-  },
-  {
-    id: "email",
-    title: "Email copy",
-    description: "Subject lines and body for a marketing email.",
-    kind: "text",
-    group: "write",
-    portals: ["brand"],
-    defaultCredits: 2,
-    placeholder: "What's the email for? e.g. Invite past customers to our new store opening",
-    options: ["tone", "length"],
-    instruction: "Write a marketing email: 3 subject line options, a preview line, and the email body with a clear call to action.",
-  },
-  {
     id: "ideas",
     title: "Content & campaign ideas",
     description: "Ideas, target audience and a posting plan.",
@@ -1479,8 +1456,10 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
       icon: "marketing",
       items: [
         { key: "brand.marketing", title: "Marketing Automation", description: "WhatsApp and Email campaigns to creators in your network.", kind: "page", href: "/brand/marketing" },
-        { key: "brand.google_business", title: "Google Business & reviews", description: "Manage Google Business Profile and reviews.", kind: "page", href: "/brand/google-business" },
+        { key: "brand.google_business", title: "Google Reviews", description: "Google Business Profile reviews for every location: AI replies, auto-reply rules, alerts, review requests and review QR posters.", kind: "page", href: "/brand/google-business" },
         { key: "brand.ai_ads", title: "AI Ads Manager", description: "Meta and TikTok ads.", kind: "page", href: "/brand/ai-ads" },
+        { key: "brand.loyalty", title: "Loyalty, Coupons & Wallet card", description: "Points and stamp card, rewards, coupon codes, wallet card and the counter screen for each store.", kind: "page", href: "/brand/loyalty" },
+        { key: "brand.wifi", title: "WiFi Marketing", description: "Store WiFi login page (captive portal): guests, visits, offers and QR posters for each store.", kind: "page", href: "/brand/wifi" },
       ],
     },
     {
@@ -1632,8 +1611,9 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   ai: {
     provider: "gemini",
     text_model: "gemini-3.6-flash",
-    image_model: "gemini-3.1-flash-image",
-    video_model: "veo-3.1-fast-generate-preview",
+    // The proposal (§3.3): OpenAI GPT Image (gpt-image-1 is retired; gpt-image-2 replaces it) and Kling 3.0 Standard for video.
+    image_model: "gpt-image-2",
+    video_model: "kling-3.0",
     enabled: false,
     credits_per_text: 1,
     credits_per_image: 5,

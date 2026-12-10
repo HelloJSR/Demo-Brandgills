@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<script>try{var t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("bg-theme");if(t==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captive Portal Plus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Prototype: the Captive Portal pages we have today, with the features from the Affinect review added.
+   Everything NEW is drawn in red (dashed red outline + "NEW" tag); the rest is what exists now.
+   Theme = the website's own: dark by default, light with data-theme="light". Sample brand: Brew & Co. */
+:root{
+  --bg:#0b0b0d;--surface:#111113;--alt:#1a1a1d;--line:#26262a;--line2:#3a3a3f;
+  --text:#f2f2ef;--text2:#b7b8b2;--muted:#93948e;
+  --gold:#D9A856;--gold-light:#F8CC5C;--gold-soft:rgba(217,168,86,.16);--gold-ink:#0a0a0a;
+  --ink:#0a0a0a;--ink-fg:#fff;
+  --ok:#34c98b;--ok-bg:rgba(52,201,139,.14);--warn:#e8b23d;--warn-bg:rgba(232,178,61,.14);--bad:#e2685c;--bad-bg:rgba(226,104,92,.14);--info:#5b9fe8;
+  --new:var(--text);--new-bg:var(--alt);
+  --side-bg:#0a0a0a;--side-line:rgba(255,255,255,.08);--side-text:#e9e9e6;--side-mid:#c9c9c5;--side-faint:#7c7d78;--side-hover:rgba(255,255,255,.06);--side-active:rgba(217,168,86,.14);
+  --r:4px;--r2:8px;--shadow:0 1px 2px rgba(0,0,0,.3);
+  --font:"IBM Plex Sans",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+:root[data-theme="light"]{
+  --bg:#f4f4f5;--surface:#fff;--alt:#ececee;--line:#e4e4e7;--line2:#d4d4d8;
+  --text:#211d15;--text2:#5d5646;--muted:#8c8471;--gold-soft:rgba(217,168,86,.12);--gold-ink:#111820;
+  --ink:#1c1913;--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--warn:#b8631a;--warn-bg:rgba(184,99,26,.14);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.1);--info:#2f5e9c;
+  
+  --side-bg:#fff;--side-line:#e4e4e7;--side-text:#211d15;--side-mid:#5d5646;--side-faint:#8c8471;--side-hover:#efeff1;--side-active:rgba(217,168,86,.12);
+  --shadow:0 1px 3px rgba(24,24,27,.08);
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font)}
+button,input,select{font:inherit;color:inherit}a{color:inherit}
+.n{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{border-right:1px solid var(--side-line);background:var(--side-bg);color:var(--side-text);padding:0 10px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;min-height:52px;margin:0 -10px 6px;padding:10px 18px;border-bottom:1px solid var(--side-line);font-weight:600}
+.brand .logo{width:30px;height:30px;border-radius:var(--r2);background:var(--gold);color:var(--gold-ink);display:grid;place-items:center;font-size:12px}
+.brand small{display:block;color:var(--side-faint);font-weight:400;font-size:12px}
+.sec{padding:14px 10px 6px;font-size:10.5px;color:var(--side-faint);text-transform:uppercase;letter-spacing:.08em}
+.nav a{display:flex;align-items:center;gap:6px;margin-bottom:2px;padding:7px 10px 7px 22px;border-radius:var(--r);text-decoration:none;color:var(--side-mid);font-size:13px;cursor:pointer}
+.nav a:hover{background:var(--side-hover);color:var(--side-text)}
+.nav a.on{background:var(--side-active);color:var(--gold-light);font-weight:600}
+:root[data-theme="light"] .nav a.on{color:#a87a2c}
+.nav .grp{padding:9px 10px 4px;font-size:13.5px;font-weight:600;color:var(--side-text)}
+.nav a.isnew{color:var(--new)}
+.main{min-width:0}
+.top{display:flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+.crumb{color:var(--muted)}.crumb b{color:var(--text);font-weight:500}
+.sp{flex:1}
+.legend{color:var(--new);font-size:12.5px;font-weight:600}
+.page{padding:22px 24px 48px;max-width:1240px}
+h1{margin:0;font-size:20px;font-weight:600}
+h2{margin:0 0 4px;font-size:15px;font-weight:600}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+.lead{margin:2px 0 16px;color:var(--text2)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line2);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--gold);background:var(--gold-soft)}
+.btn.primary{background:var(--ink);border-color:var(--line2);color:var(--ink-fg)}
+:root[data-theme="light"] .btn.primary{border-color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:none;color:var(--text2)}
+.card{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow);padding:16px}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.input,select.input{height:34px;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r);background:var(--alt);min-width:0}
+textarea.input{height:auto;padding:8px 10px;width:100%;resize:vertical}
+label.f{display:grid;gap:5px;font-size:12.5px;color:var(--text2)}
+.tabs{display:flex;gap:2px;margin:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs a{padding:8px 12px;text-decoration:none;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tabs a.on{color:var(--text);border-color:var(--gold);font-weight:500}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:30px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:var(--surface);color:var(--text2);font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+:root:not([data-theme="light"]) .chip.on{background:var(--gold-soft);color:var(--text);border-color:var(--gold)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.mute{background:var(--alt);color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--alt);font-size:11px;font-weight:600;margin-right:8px;vertical-align:middle}
+.sum{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--text2);margin:4px 0 14px}.sum b{color:var(--text)}
+
+/* NEW = red */
+/* New feature = red text (data in tables and what people type stays normal) */
+.new,.new h2,.new .kv span,.new label.f,.new .cond-head,.new .opt b{color:var(--new)}
+.new td,.new input,.new select,.new textarea,.new .kv b,.new .est b{color:var(--text)}
+th.new{color:var(--muted)!important}
+.new .btn.primary,.btn.primary.new{color:var(--ink-fg)!important}
+.new .btn.gold{color:var(--gold-ink)}
+.sub-head{display:flex;align-items:center;gap:10px;margin:22px 0 10px}.sub-head h2{margin:0}
+.tag-new{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:var(--new);color:#fff;font-size:9.5px;font-weight:600;letter-spacing:.05em;vertical-align:middle}
+
+/* Targets builder */
+.cond-group{border:1px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--alt)}
+.cond-head{display:inline-block;margin-bottom:10px;padding:2px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:12px;color:var(--text2)}
+.cond{display:grid;grid-template-columns:1.2fr 1fr 1.2fr 34px;gap:8px;margin-bottom:8px}
+.cond .x{width:34px;padding:0;justify-content:center}
+.or-sep{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--new);font-weight:600;font-size:12px}
+.or-sep::before,.or-sep::after{content:"";flex:1;height:1px;background:var(--new);opacity:.4}
+.est{text-align:center;padding:6px 0 10px}
+.est b{display:block;font-size:34px;font-weight:600;line-height:1.1}
+.bar{height:6px;border-radius:9px;background:var(--alt);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--gold)}
+.kv{display:flex;justify-content:space-between;font-size:13px;color:var(--text2)}.kv b{color:var(--text)}
+
+/* Campaigns */
+.stat-list .kv{padding:5px 0}
+.donut{width:110px;height:110px;border-radius:50%;flex-shrink:0}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px;padding:8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+.steps a{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:var(--r);color:var(--text2);text-decoration:none;cursor:pointer;font-size:13px}
+.steps a i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);font-style:normal;font-size:11px}
+.steps a.on{background:var(--gold-soft);color:var(--text);font-weight:600}.steps a.on i{border-color:var(--gold);color:var(--gold)}
+.steps a.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{display:flex;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);cursor:pointer;text-align:left}
+.opt:hover{border-color:var(--line2)}
+.opt.on{border-color:var(--gold);background:var(--gold-soft)}
+.opt .rd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line2);flex-shrink:0;margin-top:2px}
+.opt.on .rd{border:5px solid var(--gold)}
+.opt b{display:block;font-size:13.5px}.opt span{font-size:12.5px;color:var(--muted)}
+.opt.soon{opacity:.55;cursor:not-allowed}
+.switch{width:34px;height:20px;border-radius:99px;background:var(--line2);position:relative;cursor:pointer;flex-shrink:0;border:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.switch.on{background:var(--ok)}.switch.on::after{left:17px}
+.preview{border:1px solid var(--line);border-radius:var(--r2);background:#2a0d0d;min-height:260px;display:grid;place-items:center;color:#f3d9a6;text-align:center;padding:20px}
+.wa-bubble{max-width:300px;margin:0 auto;padding:10px 12px;border-radius:8px;background:#dcf8c6;color:#111;font-size:13px;text-align:left}
+.stack{display:grid;gap:14px}
+.pager{display:flex;align-items:center;gap:6px;justify-content:space-between;padding:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pager .pg{display:flex;gap:4px}.pager .pg button{min-width:30px;height:28px;border:1px solid var(--line2);border-radius:var(--r);background:var(--surface);cursor:pointer}
+.pager .pg button.on{background:var(--gold-soft);border-color:var(--gold)}
+@media (max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto}.grid2,.grid3,.opts{grid-template-columns:1fr}.cond{grid-template-columns:1fr 1fr}.top{position:static}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">B&amp;C</span><span>Brew &amp; Co<small>Brand · prototype</small></span></div>
+    <div class="sec">Captive Portal</div>
+    <nav class="nav" id="nav">
+      <div class="grp">WiFi Marketing</div>
+      <a data-p="dash">Dashboard</a>
+      <a data-p="customers">Customers</a>
+      <a data-p="calendar">Calendar</a>
+      <a data-p="stats">Statistics</a>
+      <a data-p="login">WiFi login page</a>
+      <a data-p="flow">Customer flow</a>
+      <a data-p="outlets">Outlets</a>
+      <div class="grp">Loyalty &amp; Coupons</div>
+      <a data-p="ldash">Dashboard</a>
+      <a data-p="program">Loyalty program</a>
+      <a data-p="coupons">Coupons</a>
+      <a data-p="wallet">Wallet card</a>
+      <a data-p="members">Members</a>
+      <a data-p="counter">Redeem at counter</a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <span class="crumb">Captive Portal / <b id="crumb">Dashboard</b></span>
+      <span class="sp"></span>
+      
+      <button class="btn sm" id="themeBtn">Light</button>
+    </header>
+
+    <!-- ============ CUSTOMERS (existing page + new bits) ============ -->
+    <section class="page" data-page="customers" hidden>
+      <div class="ph"><h1>Customers</h1><span class="sp"></span>
+        <select class="input new" style="color:var(--new)"><option>Manage list…</option><option>Import contacts (CSV / Excel)</option><option>Duplicates (143) · review &amp; merge</option><option>Unsubscribed (1,408)</option><option>Export CSV</option></select>
+        <button class="btn primary">Add customer</button></div>
+      <div class="sum"><span><b class="n">24,511</b> customers</span><span><b class="n">18,902</b> allowed offers</span><span><b class="n">1,204</b> new this month</span></div>
+      <div class="tabs" style="margin-bottom:10px"><a class="on">All</a><a>VIP</a><a>At risk</a><a>Birthday</a><a>New</a><a>Lunch regulars</a>
+        <a class="new" data-go="targets">+ New group</a></div>
+      <div class="row" style="margin-bottom:12px">
+        <input class="input" placeholder="Search name or phone" style="width:220px">
+        <input class="input new" placeholder="Search email or outlet" style="width:200px">
+        <select class="input"><option>Visits: any</option></select>
+        <select class="input"><option>Last visit: any</option></select>
+        <select class="input"><option>Tag: any</option></select>
+        <select class="input new" style="color:var(--new)"><option>Gender: any</option><option>Male</option><option>Female</option><option>Not disclosed</option></select>
+        <span class="sp"></span>
+        <div class="tabs" style="margin:0;border:0"><a class="on" id="actTab">Active</a><a id="arcTab" class="new">Archived</a></div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="row new" id="bulk" style="padding:8px 10px;margin:8px;border-radius:6px;background:var(--alt)" hidden>
+          <b id="bulkN">0 selected</b><button class="btn sm">Add tag</button><button class="btn sm" id="bulkArchive">Archive</button><button class="btn sm">Send campaign</button><button class="btn sm">Export</button>
+        </div>
+        <table>
+          <thead><tr><th class="new" style="width:34px"><input type="checkbox" id="chkAll"></th><th>Name</th><th>Phone</th><th class="new">Gender</th><th>Tags</th><th>Visits</th><th>Last visit</th><th class="new">Source</th><th></th></tr></thead>
+          <tbody id="custRows"></tbody>
+        </table>
+        <div class="pager new">
+          <span class="muted small">Page 1 of 491 · Total 24,511</span>
+          <div class="row"><span class="small muted">Per page</span><select class="input" style="height:28px"><option>50</option><option>100</option></select></div>
+          <div class="pg"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>…</button><button>491</button><button>›</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TARGETS (new page) ============ -->
+    <section class="page" data-page="targets">
+      <div class="ph"><button class="btn sm ghost" data-go="customers">‹</button><h1>New group</h1><span class="sp"></span><button class="btn" data-go="customers">Cancel</button><button class="btn primary">Save group</button></div>
+      <p class="lead">Today a group is saved from the filter chips. <span style="color:var(--new)">New: build it from conditions, with OR groups and a live count.</span></p>
+      <div class="grid2">
+        <div class="stack">
+          <div class="card new">
+            <div class="row" style="margin-bottom:10px"><input class="input" id="tName" value="Weekend regulars, Bandra" style="flex:1;min-width:200px"></div>
+            <div id="groups"></div>
+            <div class="row" style="margin-top:12px"><button class="btn" id="addOr">Add OR group</button><span class="sp"></span><span class="small muted">The group shows up next to VIP, At risk… and in campaigns.</span></div>
+          </div>
+          <div class="card new">
+            <div class="row" style="margin-bottom:8px"><h2>Matching contacts</h2><span class="sp"></span><span class="small muted" id="matchN"></span></div>
+            <table><thead><tr><th>Name</th><th>Gender</th><th>Age</th><th>Visits</th><th>Last visit</th><th>Source</th><th>Tags</th></tr></thead><tbody id="matchRows"></tbody></table>
+          </div>
+        </div>
+        <div class="stack" style="position:sticky;top:70px">
+          <div class="card new">
+            <h2>Review audience</h2><p class="small muted" style="margin:0 0 6px">Updates as you change conditions.</p>
+            <div class="est"><b class="n" id="estN">0</b><span class="muted small">estimated audience</span></div>
+            <div class="kv"><span>With email</span><b class="n" id="estE">0</b></div><div class="bar"><i id="barE"></i></div>
+            <div class="kv"><span>With WhatsApp number</span><b class="n" id="estP">0</b></div><div class="bar"><i id="barP"></i></div>
+          </div>
+          <div class="card new">
+            <h2>Share of subscribed</h2>
+            <div class="est"><b class="n" id="pct">0%</b><span class="muted small">of customers who allowed offers</span></div>
+            <div class="kv"><span>Selected</span><b class="n" id="sel">0</b></div>
+            <div class="kv"><span>Available (allowed offers)</span><b class="n" id="avail">0</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WIFI DASHBOARD: the Offers section grows into Campaigns ============ -->
+    <section class="page" data-page="dash" hidden>
+      <div class="ph"><h1>Dashboard</h1></div>
+      <div class="sum"><span><b class="n">24,511</b> customers</span><span><b class="n">1,204</b> new this month</span><span><b class="n">38</b> online now</span><span>Visits up <b>15%</b></span></div>
+      <div class="card" style="margin-bottom:14px"><p class="muted small" style="margin:0">Tips, heat map, best times, visits chart, calendar and live guests stay as they are today.</p></div>
+      <div class="sub-head"><h2>Offers <span class="new">&amp; campaigns</span></h2><span class="sp"></span><button class="btn primary" data-go="wizard">New offer</button></div>
+      <div class="grid3" style="margin-bottom:14px">
+        <div class="card new stat-list"><h2>Status</h2>
+          <div class="kv"><span>Running</span><b>3</b></div><div class="kv"><span>Scheduled</span><b>1</b></div><div class="kv"><span>Completed</span><b>21</b></div><div class="kv"><span>Drafts</span><b>4</b></div><div class="kv"><span>Cancelled</span><b>2</b></div></div>
+        <div class="card new"><h2>Audience reached</h2>
+          <div class="row" style="margin-top:8px"><div class="donut" style="background:conic-gradient(var(--gold) 0 62%,var(--info) 62% 88%,var(--line2) 88%)"></div>
+          <div class="small" style="display:grid;gap:4px"><span><b style="color:var(--gold)">■</b> 1 visit · 62%</span><span><b style="color:var(--info)">■</b> 2–5 visits · 26%</span><span><b class="muted">■</b> 6+ visits · 12%</span></div></div></div>
+        <div class="card new"><h2>Best performing</h2>
+          <div class="kv" style="padding:5px 0"><span>Birthday wishes</span><b>41% opened</b></div><div class="kv" style="padding:5px 0"><span>Come back in 30 days</span><b>33% opened</b></div><div class="kv" style="padding:5px 0"><span>Sunday brunch</span><b>28% opened</b></div></div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="row" style="padding:10px"><div class="tabs" style="margin:0;border:0"><a class="on">Active</a><a class="new">Archived</a></div><span class="sp"></span><select class="input new" style="color:var(--new)"><option>Status: all</option></select><select class="input"><option>Channel: all</option></select></div>
+        <table>
+          <thead><tr><th>Status</th><th>Offer</th><th>Runs when</th><th class="new">Program</th><th class="new">Email</th><th class="new">WhatsApp</th><th class="new">Repeats</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill ok">Running</span></td><td>Birthday wishes</td><td>Birthday</td><td class="new">Free dessert coupon</td><td class="new n">2,184 sent · 41% opened</td><td class="new muted">—</td><td class="new">Every year</td><td><button class="btn sm ghost new">Copy</button></td></tr>
+            <tr><td><span class="pill ok">Running</span></td><td>Come back in 30 days</td><td>No visit for 30 days</td><td class="new">10% off coupon</td><td class="new muted">—</td><td class="new n">3,412 sent · 2.1% clicked</td><td class="new">Always on</td><td><button class="btn sm ghost">Edit</button></td></tr>
+            <tr><td><span class="pill ok">Running</span></td><td>Card complete: free coffee</td><td class="new">Loyalty card completed</td><td class="new">Coffee card</td><td class="new muted">—</td><td class="new n">612 sent · 9.4% clicked</td><td class="new">Always on</td><td><button class="btn sm ghost">Edit</button></td></tr>
+            <tr><td><span class="pill warn">Scheduled</span></td><td>Christmas brunch</td><td class="new">One-time, 20 Dec 10 am</td><td class="new muted">—</td><td class="new n">Target: 8,901</td><td class="new muted">—</td><td class="new">Once</td><td><button class="btn sm ghost">Edit</button></td></tr>
+            <tr><td><span class="pill mute">Draft</span></td><td>Tag added: VIP welcome</td><td class="new">Tag "VIP" added</td><td class="new muted">—</td><td class="new muted">—</td><td class="new muted">—</td><td class="new">—</td><td><button class="btn sm ghost">Continue</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ CAMPAIGN WIZARD (new) ============ -->
+    <section class="page" data-page="wizard" hidden>
+      <div class="ph"><button class="btn sm ghost" data-go="dash">‹</button><h1>New offer</h1><span class="sp"></span><button class="btn new">Save draft</button><button class="btn primary" id="wNext">Continue</button></div>
+      <p class="lead">Today an offer is one form: trigger, channel, message. <span style="color:var(--new)">New: these steps.</span></p>
+      <div class="steps new" id="steps"></div>
+
+      <div data-step="0" class="stack">
+        <div class="card"><h2>What starts this campaign?</h2><p class="small muted" style="margin:0 0 12px">The activity wakes the campaign up. Who gets it is decided in Targeting.</p>
+          <div class="opts" id="causes"></div></div>
+      </div>
+
+      <div data-step="1" class="stack" hidden>
+        <div class="card"><h2>Configure</h2>
+          <div class="grid3" style="margin-top:10px">
+            <label class="f">When<select class="input"><option>After the first visit</option><option>When they haven't visited for…</option><option>On their Nth visit</option><option>On their birthday</option></select></label>
+            <label class="f">Days / visits<input class="input" value="30"></label>
+            <label class="f new">Send at<select class="input"><option>Right away</option><option>Next day 11 am</option><option>Custom time…</option></select></label>
+          </div>
+          <div class="grid3 new" style="margin-top:16px">
+            <label class="f">Repeats<select class="input"><option>Always on</option><option>Once</option><option>Every year</option><option>Every month</option></select></label>
+            <label class="f">Starts<input class="input" type="date" value="2026-12-05"></label>
+            <label class="f">Ends (optional)<input class="input" type="date"></label>
+          </div>
+        </div>
+      </div>
+
+      <div data-step="2" class="stack" hidden>
+        <div class="card new"><h2>Who gets it</h2>
+          <div class="opts" style="margin-top:10px">
+            <button class="opt on"><span class="rd"></span><span><b>A customer group</b><span>Weekend regulars, Bandra · 1,284 people</span></span></button>
+            <button class="opt"><span class="rd"></span><span><b>Everyone who allowed offers</b><span>18,902 people</span></span></button>
+          </div>
+          <div class="row" style="margin-top:12px"><select class="input" style="min-width:260px"><option>Weekend regulars, Bandra</option><option>Lunch regulars</option><option>VIP</option><option>At risk</option></select><button class="btn" data-go="targets">New group</button></div>
+        </div>
+      </div>
+
+      <div data-step="3" class="stack" hidden>
+        <div class="card"><h2>Delivery channel</h2><p class="small muted" style="margin:0 0 10px">One channel per campaign.</p>
+          <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="chans">
+            <button class="opt on" data-ch="wa"><span class="rd"></span><span><b>WhatsApp</b><span>Send on WhatsApp</span></span></button>
+            <button class="opt new" data-ch="email"><span class="rd"></span><span><b>Email</b><span>Uses your email templates</span></span></button>
+            <button class="opt soon"><span class="rd"></span><span><b>SMS</b><span>Coming soon</span></span></button>
+          </div></div>
+        <div class="card new"><div class="row"><h2 style="margin:0">Attach a program</h2><span class="sp"></span><button class="switch on" id="progSw"></button></div>
+          <p class="small muted" style="margin:4px 0 10px">The coupon or loyalty card goes in the message as a link. Its rules live in Loyalty &amp; Coupons.</p>
+          <select class="input" id="progSel" style="min-width:260px"><option>10% off coupon</option><option>Free dessert coupon</option><option>Coffee card (buy 9, 10th free)</option></select></div>
+        <div class="card"><div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+          <div class="stack" id="waForm">
+            <label class="f">Message<textarea class="input" rows="5">Hi {name}, we miss you at Brew &amp; Co! Here's 10% off your next coffee: {coupon_link}</textarea></label>
+            <div class="small muted">Today's offer box: a plain message. <span style="color:var(--new)">New: pick an approved WhatsApp template.</span></div>
+            <select class="input new"><option>Template: we_miss_you (approved)</option></select>
+          </div>
+          <div class="stack new" id="emailForm" hidden>
+            <div class="row"><select class="input" style="flex:1"><option>Email template: Occasion</option><option>Come back offer</option></select><button class="btn">Create new</button></div>
+            <label class="f">Subject<input class="input" value="We saved you a seat ☕"></label>
+            <label class="f">Preview text<input class="input" value="10% off your next visit, this week only"></label>
+            <label class="f">Sender name<input class="input" value="Brew & Co"></label>
+          </div>
+          <div><div class="row" style="margin-bottom:8px"><span class="small muted">Preview</span><span class="sp"></span><div class="tabs new" style="margin:0;border:0" id="pvTabs"><a class="on">Phone</a><a>Desktop</a></div></div>
+            <div class="preview" id="pvBox"><div class="wa-bubble">Hi Aanya, we miss you at Brew &amp; Co! Here's 10% off your next coffee: <u>brgl.in/c/K7Q2</u></div></div></div>
+        </div></div>
+      </div>
+
+      <div data-step="4" class="stack" hidden>
+        <div class="card new"><h2>Don't send to</h2><p class="small muted" style="margin:0 0 10px">Keeps people from getting too many messages.</p>
+          <div class="stack" id="supp"></div></div>
+      </div>
+
+      <div data-step="5" class="stack" hidden>
+        <div class="card new"><h2>Review</h2>
+          <div class="stack" style="margin-top:10px">
+            <div class="kv"><span>Starts when</span><b>No visit for 30 days</b></div>
+            <div class="kv"><span>Who</span><b>Weekend regulars, Bandra · 1,284</b></div>
+            <div class="kv"><span>After "Don't send to"</span><b>1,051 will get it</b></div>
+            <div class="kv"><span>Channel</span><b>WhatsApp · 10% off coupon attached</b></div>
+            <div class="kv"><span>Repeats</span><b>Always on, from 5 Dec</b></div>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn">Send me a test</button><span class="sp"></span><button class="btn">Save draft</button><button class="btn gold">Start campaign</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ VALIDATORS (new) ============ -->
+    <section class="page" data-page="counter" hidden>
+      <div class="ph"><h1>Redeem at counter</h1></div>
+      <div class="card" style="max-width:520px"><label class="f">Customer's code or phone<div class="row"><input class="input" placeholder="K7Q2 or 98xxxxxx21" style="flex:1"><button class="btn primary">Check</button></div></label>
+        <p class="small new" style="margin:10px 0 0">Redeeming as: <b>Rahul S. (Bandra)</b> · switch staff</p></div>
+      <div class="sub-head new"><h2>Counter staff</h2><span class="sp"></span><button class="btn primary">Add staff</button></div>
+      <p class="small new" style="margin:-4px 0 10px">Each person gets a PIN to redeem coupons and stamps, so you see who redeemed what.</p>
+      <div class="card new" style="padding:0"><table>
+        <thead><tr><th>Name</th><th>Phone</th><th>Outlets</th><th>PIN</th><th>Redeemed (30 days)</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><span class="av">RS</span>Rahul S.</td><td class="n">98xxxxxx21</td><td>Bandra, Juhu</td><td class="n">••••</td><td class="n">212</td><td><span class="pill ok">Active</span></td><td><button class="btn sm ghost">Edit</button></td></tr>
+          <tr><td><span class="av">PK</span>Priya K.</td><td class="n">99xxxxxx07</td><td>Powai</td><td class="n">••••</td><td class="n">148</td><td><span class="pill ok">Active</span></td><td><button class="btn sm ghost">Edit</button></td></tr>
+          <tr><td><span class="av">AM</span>Arjun M.</td><td class="n">97xxxxxx54</td><td>Kala Ghoda</td><td class="n">••••</td><td class="n">0</td><td><span class="pill mute">Paused</span></td><td><button class="btn sm ghost">Edit</button></td></tr>
+        </tbody></table></div>
+      <p class="small muted" style="margin-top:10px">Today the counter works from the owner's login only.</p>
+    </section>
+
+    
+    <!-- ============ WIFI LOGIN PAGE: ask gender and age ============ -->
+    <section class="page" data-page="login" hidden>
+      <div class="ph"><h1>WiFi login page</h1><span class="sp"></span><button class="btn primary">Save</button></div>
+      <p class="lead">What guests fill in before they get WiFi. Gender and age group unlock the Gender / Age conditions in New group and the Gender column in Customers.</p>
+      <div class="grid2" style="grid-template-columns:minmax(0,1fr) 300px">
+        <div class="card"><h2>Fields</h2>
+          <table><thead><tr><th>Field</th><th>Ask it</th><th>Required</th></tr></thead><tbody>
+            <tr><td>Mobile number</td><td><button class="switch on"></button></td><td style="font-size:12px;color:var(--muted)">Always</td></tr>
+            <tr><td>Name</td><td><button class="switch on"></button></td><td><button class="switch on"></button></td></tr>
+            <tr><td>Email</td><td><button class="switch on"></button></td><td><button class="switch"></button></td></tr>
+            <tr><td>Birthday</td><td><button class="switch on"></button></td><td><button class="switch"></button></td></tr>
+            <tr><td><b>Gender</b><div style="font-size:12px;color:var(--muted)">Female · Male · Prefer not to say</div></td><td><button class="switch on" data-f="g"></button></td><td><button class="switch"></button></td></tr>
+            <tr><td><b>Age group</b><div style="font-size:12px;color:var(--muted)">Under 18 · 18–24 · 25–34 · 35–44 · 45+</div></td><td><button class="switch on" data-f="a"></button></td><td><button class="switch"></button></td></tr>
+          </tbody></table>
+          <p style="margin:10px 0 0;font-size:12px;color:var(--muted)">Age group, not exact age: quicker for guests and enough for offers.</p></div>
+        <div class="card" style="padding:12px"><div style="margin-bottom:8px;font-size:12px;color:var(--muted)">Phone preview</div>
+          <div style="border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;background:var(--alt)">
+            <b style="text-align:center">Free WiFi at Brew &amp; Co</b>
+            <input class="input" placeholder="Mobile number"><input class="input" placeholder="Name"><input class="input" placeholder="Email (optional)">
+            <input class="input" placeholder="Birthday DD/MM">
+            <div class="chips" id="pvG"><span style="width:100%;font-size:12px;color:var(--muted)">Gender</span><button class="chip">Female</button><button class="chip">Male</button><button class="chip">Prefer not to say</button></div>
+            <div class="chips" id="pvA"><span style="width:100%;font-size:12px;color:var(--muted)">Age group</span><button class="chip">Under 18</button><button class="chip">18–24</button><button class="chip">25–34</button><button class="chip">35–44</button><button class="chip">45+</button></div>
+            <button class="btn gold" style="justify-content:center">Connect</button></div></div>
+      </div>
+    </section>
+
+    <div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;background:var(--ink);color:var(--ink-fg);border:1px solid var(--line2);box-shadow:0 6px 24px rgba(0,0,0,.35);z-index:20;font-size:13.5px"></div>
+
+    <!-- ============ Existing pages: unchanged in this proposal ============ -->
+    <section class="page" data-page="other" hidden>
+      <div class="ph"><h1 id="otherTitle">Dashboard</h1></div>
+      <div class="card"><p class="muted" style="margin:0">This page stays as it is today. The new features (red text) are on <b>Dashboard</b> (offers become campaigns: New offer → 6 steps), <b>Customers</b> (New group, Manage list, gender, source, archive, bulk actions) and <b>Redeem at counter</b> (counter staff).</p></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  /* ---- theme ---- */
+  var root=document.documentElement,tb=$('#themeBtn');
+  var label=function(){tb.textContent=root.getAttribute('data-theme')==='light'?'Dark':'Light'};label();
+  tb.onclick=function(){if(root.getAttribute('data-theme')==='light')root.removeAttribute('data-theme');else root.setAttribute('data-theme','light');label()};
+
+  /* ---- sample customers ---- */
+  var first=['Aanya','Rohan','Ishita','Kabir','Meera','Arjun','Sana','Vikram','Neha','Dev','Tara','Yash','Riya','Aman','Zoya','Karan','Pooja','Nikhil','Simran','Rahul'];
+  var last=['Shah','Mehta','Iyer','Kapoor','Rao','Khan','Desai','Nair','Joshi','Patel'];
+  var seed=7;function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  var srcs=['WiFi login','WiFi login','WiFi login','Imported','Added by hand','QR form'],logins=['Phone OTP','Phone OTP','Google','Form'];
+  var tagsAll=['VIP','Lunch regulars','Weekend','Student','Coffee card'];
+  var people=[];
+  for(var i=0;i<240;i++){
+    var g=rnd()<.48?'Female':rnd()<.85?'Male':'Not disclosed';
+    var t=[];tagsAll.forEach(function(x){if(rnd()<.22)t.push(x)});
+    var lastDays=Math.floor(rnd()*rnd()*120);
+    people.push({name:first[i%20]+' '+last[Math.floor(rnd()*10)],g:g,age:18+Math.floor(rnd()*42),visits:1+Math.floor(rnd()*rnd()*24),last:lastDays,
+      src:srcs[Math.floor(rnd()*srcs.length)],login:logins[Math.floor(rnd()*logins.length)],tags:t,bday:Math.floor(rnd()*365),
+      email:rnd()<.62,phone:rnd()<.93,ok:rnd()<.78,outlet:['Bandra','Powai','Kala Ghoda','Juhu'][Math.floor(rnd()*4)],weekend:rnd()<.45});
+  }
+  var SCALE=24511/240,fmt=function(n){return Math.round(n).toLocaleString('en-IN')};
+  var dayText=function(d){return d===0?'Today':d===1?'Yesterday':d+' days ago'};
+
+  /* ---- customers table ---- */
+  $('#custRows').innerHTML=people.slice(0,10).map(function(p,i){var ini=p.name.split(' ').map(function(w){return w[0]}).join('');
+    return '<tr><td class="new"><input type="checkbox" class="rc"></td><td><span class="av">'+ini+'</span>'+p.name+'</td><td class="n">98xxxxx'+(100+i)+'</td><td class="new">'+p.g+'</td><td>'+(p.tags.join(', ')||'<span class="muted">—</span>')+'</td><td class="n">'+p.visits+'</td><td>'+dayText(p.last)+'</td><td class="new">'+p.src+'</td><td><button class="btn sm ghost">⋯</button></td></tr>'}).join('');
+  var syncBulk=function(){var n=$$('.rc').filter(function(c){return c.checked}).length;$('#bulk').hidden=!n;$('#bulkN').textContent=n+' selected'};
+  document.addEventListener('change',function(e){if(e.target.id==='chkAll'){$$('.rc').forEach(function(c){c.checked=e.target.checked})}if(e.target.id==='chkAll'||e.target.classList.contains('rc'))syncBulk()});
+  ['actTab','arcTab'].forEach(function(id){$('#'+id).onclick=function(){$('#actTab').classList.toggle('on',id==='actTab');$('#arcTab').classList.toggle('on',id==='arcTab')}});
+
+  /* ---- targets builder ---- */
+  var FIELDS={
+    visited:{label:'Date visited',ops:['after','before','on'],kind:'date'},
+    lastvisit:{label:'Last visit',ops:['within the last','more than'],kind:'days'},
+    visits:{label:'Number of visits',ops:['at least','at most','exactly'],kind:'num'},
+    birthday:{label:'Birthday (upcoming)',ops:['in the next'],kind:'days'},
+    age:{label:'Age',ops:['between'],kind:'range'},
+    gender:{label:'Gender',ops:['is','is not'],kind:'pick',vals:['Female','Male','Not disclosed']},
+    source:{label:'Contact source',ops:['is','is not'],kind:'pick',vals:['WiFi login','Imported','Added by hand','QR form']},
+    login:{label:'Login method used',ops:['is','is not'],kind:'pick',vals:['Phone OTP','Google','Form']},
+    tags:{label:'Tags',ops:['has','doesn\'t have'],kind:'pick',vals:tagsAll},
+    outlet:{label:'Outlet',ops:['is','is not'],kind:'pick',vals:['Bandra','Powai','Kala Ghoda','Juhu']},
+    weekend:{label:'Comes on',ops:['is'],kind:'pick',vals:['Mostly weekends','Mostly weekdays']},
+    offers:{label:'Allowed offers',ops:['is'],kind:'pick',vals:['Yes','No']}
+  };
+  var groups=[[{f:'weekend',op:'is',v:'Mostly weekends'},{f:'outlet',op:'is',v:'Bandra'},{f:'visits',op:'at least',v:'3'}]];
+  function valInput(c,gi,ci){var F=FIELDS[c.f];var a='data-g="'+gi+'" data-c="'+ci+'" data-k="v"';
+    if(F.kind==='pick')return '<select class="input" '+a+'>'+F.vals.map(function(v){return '<option'+(v===c.v?' selected':'')+'>'+v+'</option>'}).join('')+'</select>';
+    if(F.kind==='date')return '<input class="input" type="date" '+a+' value="'+(c.v||'2026-11-01')+'">';
+    if(F.kind==='range')return '<input class="input" '+a+' value="'+(c.v||'25-40')+'" placeholder="25-40">';
+    return '<input class="input" type="number" min="0" '+a+' value="'+(c.v||'30')+'" placeholder="'+(F.kind==='days'?'days':'number')+'">'}
+  function renderGroups(){
+    $('#groups').innerHTML=groups.map(function(g,gi){
+      return (gi?'<div class="or-sep">OR</div>':'')+'<div class="cond-group"><span class="cond-head">'+(gi?'Or a customer matches all of these':'A customer must match every condition below')+'</span>'+
+        g.map(function(c,ci){var F=FIELDS[c.f];return '<div class="cond"><select class="input" data-g="'+gi+'" data-c="'+ci+'" data-k="f">'+Object.keys(FIELDS).map(function(k){return '<option value="'+k+'"'+(k===c.f?' selected':'')+'>'+FIELDS[k].label+'</option>'}).join('')+'</select>'+
+          '<select class="input" data-g="'+gi+'" data-c="'+ci+'" data-k="op">'+F.ops.map(function(o){return '<option'+(o===c.op?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'+valInput(c,gi,ci)+
+          '<button class="btn x" data-del="'+gi+':'+ci+'" title="Remove">✕</button></div>'}).join('')+
+        '<div class="row"><button class="btn primary sm" data-add="'+gi+'">+ Add condition</button><select class="input" data-lib="'+gi+'" style="height:28px"><option value="">From library…</option><option value="bday">Birthday in the next 7 days</option><option value="risk">Not seen in 30 days</option><option value="new">New this week</option><option value="vip">Tag: VIP</option></select>'+(gi?'<span class="sp"></span><button class="btn sm ghost" data-delg="'+gi+'">Remove group</button>':'')+'</div></div>'}).join('');
+    estimate()}
+  function match(p,c){var v=c.v,n=parseInt(v,10);switch(c.f){
+    case 'visited':var d=Math.floor((Date.parse('2026-12-03')-Date.parse(v||'2026-11-01'))/864e5);return c.op==='after'?p.last<d:c.op==='before'?p.last>d:p.last===d;
+    case 'lastvisit':return c.op==='within the last'?p.last<=n:p.last>n;
+    case 'visits':return c.op==='at least'?p.visits>=n:c.op==='at most'?p.visits<=n:p.visits===n;
+    case 'birthday':return p.bday<=n;
+    case 'age':var r=String(v).split('-').map(Number);return p.age>=(r[0]||0)&&p.age<=(r[1]||200);
+    case 'gender':return (p.g===v)===(c.op==='is');
+    case 'source':return (p.src===v)===(c.op==='is');
+    case 'login':return (p.login===v)===(c.op==='is');
+    case 'tags':return (p.tags.indexOf(v)>=0)===(c.op==='has');
+    case 'outlet':return (p.outlet===v)===(c.op==='is');
+    case 'weekend':return p.weekend===(v==='Mostly weekends');
+    case 'offers':return p.ok===(v==='Yes')}return true}
+  function estimate(){
+    var m=people.filter(function(p){return groups.some(function(g){return g.every(function(c){return match(p,c)})})});
+    var e=m.filter(function(p){return p.email}).length,ph=m.filter(function(p){return p.phone}).length,ok=m.filter(function(p){return p.ok}).length,allOk=people.filter(function(p){return p.ok}).length;
+    $('#estN').textContent=fmt(m.length*SCALE);$('#estE').textContent=fmt(e*SCALE);$('#estP').textContent=fmt(ph*SCALE);
+    $('#barE').style.width=(m.length?e/m.length*100:0)+'%';$('#barP').style.width=(m.length?ph/m.length*100:0)+'%';
+    $('#pct').textContent=(allOk?Math.round(ok/allOk*1000)/10:0)+'%';$('#sel').textContent=fmt(ok*SCALE);$('#avail').textContent=fmt(allOk*SCALE);
+    $('#matchN').textContent=fmt(m.length*SCALE)+' people · showing '+Math.min(8,m.length);
+    $('#matchRows').innerHTML=m.slice(0,8).map(function(p){return '<tr><td>'+p.name+'</td><td>'+p.g+'</td><td class="n">'+p.age+'</td><td class="n">'+p.visits+'</td><td>'+dayText(p.last)+'</td><td>'+p.src+'</td><td>'+(p.tags.join(', ')||'—')+'</td></tr>'}).join('')||'<tr><td colspan="7" class="muted">Nobody matches yet. Loosen a condition.</td></tr>'}
+  var LIB={bday:{f:'birthday',op:'in the next',v:'7'},risk:{f:'lastvisit',op:'more than',v:'30'},new:{f:'lastvisit',op:'within the last',v:'7'},vip:{f:'tags',op:'has',v:'VIP'}};
+  $('#groups').addEventListener('change',function(e){var t=e.target;
+    if(t.dataset.lib!==undefined){if(t.value){groups[+t.dataset.lib].push(Object.assign({},LIB[t.value]));renderGroups()}return}
+    var c=groups[+t.dataset.g][+t.dataset.c];if(!c)return;
+    if(t.dataset.k==='f'){c.f=t.value;c.op=FIELDS[c.f].ops[0];c.v=FIELDS[c.f].vals?FIELDS[c.f].vals[0]:'';renderGroups();return}
+    c[t.dataset.k]=t.value;estimate()});
+  $('#groups').addEventListener('input',function(e){var t=e.target;if(t.dataset.k==='v'&&t.tagName==='INPUT'){groups[+t.dataset.g][+t.dataset.c].v=t.value;estimate()}});
+  $('#groups').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+    if(t.dataset.add!==undefined){groups[+t.dataset.add].push({f:'visits',op:'at least',v:'2'});renderGroups()}
+    if(t.dataset.del){var p=t.dataset.del.split(':');groups[+p[0]].splice(+p[1],1);if(!groups[+p[0]].length&&groups.length>1)groups.splice(+p[0],1);renderGroups()}
+    if(t.dataset.delg){groups.splice(+t.dataset.delg,1);renderGroups()}});
+  $('#addOr').onclick=function(){groups.push([{f:'birthday',op:'in the next',v:'7'}]);renderGroups()};
+  renderGroups();
+
+  /* ---- campaign wizard ---- */
+  var STEPS=['Run cause','Configure','Targeting','Content','Don\'t send to','Review'],step=0;
+  var CAUSES=[['Visit','First visit, no visit for N days, Nth visit (today\'s offers)',0],['Birthday','On the guest\'s birthday (today\'s offers)',0],['Coupon','Claimed, redeemed or about to expire',1],['Loyalty card','Card completed, reward earned, new cycle',1],['Tag change','A tag is added or removed',1],['Message interaction','They opened or clicked an earlier message',1],['QR form submit','A QR page or form is filled in',1],['One-time send','Send once, now or at a set time',1],['Survey / feedback','After a survey or rating · coming soon',2]];
+  $('#causes').innerHTML=CAUSES.map(function(c,i){return '<button class="opt'+(i===0?' on':'')+(c[2]===1?' new':'')+(c[2]===2?' soon new':'')+'"><span class="rd"></span><span><b>'+c[0]+'</b><span>'+c[1]+'</span></span></button>'}).join('');
+  var SUPP=[['Anyone messaged in the last 3 days',1],['Anyone who already used this coupon',1],['Archived customers',1],['Customers who said no to offers',0],['Staff and test numbers (tag "Staff")',1],['More than 2 campaign messages this week',1]];
+  $('#supp').innerHTML=SUPP.map(function(s){return '<div class="row"><button class="switch'+(s[1]?' on':'')+'"></button><span>'+s[0]+'</span></div>'}).join('')+'<p class="small muted" style="margin:0">Of 1,284 in the target, <b style="color:var(--text)">1,051</b> will get it.</p>';
+  function drawSteps(){$('#steps').innerHTML=STEPS.map(function(s,i){return '<a class="'+(i===step?'on':i<step?'done':'')+'" data-step-go="'+i+'"><i>'+(i<step?'✓':i+1)+'</i>'+s+'</a>'}).join('');
+    $$('[data-step]').forEach(function(el){el.hidden=+el.dataset.step!==step});$('#wNext').textContent=step===5?'Start campaign':'Continue'}
+  $('#steps').onclick=function(e){var a=e.target.closest('[data-step-go]');if(a){step=+a.dataset.stepGo;drawSteps()}};
+  $('#wNext').onclick=function(){if(step<5){step++;drawSteps()}};
+  drawSteps();
+  document.addEventListener('click',function(e){
+    var o=e.target.closest('.opt');if(o&&!o.classList.contains('soon')){$$('.opt',o.parentNode).forEach(function(x){x.classList.toggle('on',x===o)});
+      if(o.dataset.ch){var em=o.dataset.ch==='email';$('#emailForm').hidden=!em;$('#waForm').hidden=em;
+        $('#pvBox').innerHTML=em?'<div><div style="font:600 26px Georgia;letter-spacing:.06em">B-TOWN</div><div style="margin:8px 0">We saved you a seat ☕</div><div style="display:inline-block;padding:8px 14px;background:#f3d9a6;color:#2a0d0d;border-radius:4px;font-weight:600">Get 10% off</div></div>':'<div class="wa-bubble">Hi Aanya, we miss you at Brew &amp; Co! Here\'s 10% off your next coffee: <u>brgl.in/c/K7Q2</u></div>'}}
+    var sw=e.target.closest('.switch');if(sw){sw.classList.toggle('on');if(sw.id==='progSw')$('#progSel').hidden=!sw.classList.contains('on')}
+    var tab=e.target.closest('.tabs a');if(tab&&!tab.dataset.go){$$('a',tab.parentNode).forEach(function(x){x.classList.toggle('on',x===tab)})}
+  });
+
+  /* ---- toast: Undo after archive, "Send offer" after saving a group ---- */
+  var toastT;function toast(html){var t=$('#toast');t.innerHTML=html;t.style.display='flex';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},6000)}
+  $('#bulkArchive').onclick=function(){var n=$$('.rc').filter(function(c){return c.checked}).length;
+    toast(n+' guest'+(n===1?'':'s')+' archived <button class="btn sm" id="undo" style="background:none;color:var(--gold-light);border-color:var(--gold)">Undo</button>');
+    $$('.rc').forEach(function(c){c.checked=false});$('#chkAll').checked=false;syncBulk()};
+  document.addEventListener('click',function(e){
+    if(e.target.id==='undo'){toast('Restored');return}
+    if(e.target.closest('[data-page=targets] .btn.primary')){go('customers');
+      toast('\u201c'+($('#tName').value||'My group')+'\u201d saved <button class="btn sm" data-go="wizard" style="background:var(--gold);color:var(--gold-ink);border-color:var(--gold)">Send offer to this group</button>');return}
+    var sw=e.target.closest('[data-f]');if(sw){$(sw.dataset.f==='g'?'#pvG':'#pvA').hidden=!sw.classList.contains('on')}
+    var ch=e.target.closest('#pvG .chip,#pvA .chip');if(ch){$$('.chip',ch.parentNode).forEach(function(x){x.classList.toggle('on',x===ch)})}});
+
+  /* ---- pages ---- */
+  var TITLES={dash:'WiFi Marketing / Dashboard',customers:'WiFi Marketing / Customers',targets:'WiFi Marketing / Customers / New group',wizard:'WiFi Marketing / Dashboard / New offer',calendar:'WiFi Marketing / Calendar',stats:'WiFi Marketing / Statistics',login:'WiFi Marketing / WiFi login page',flow:'WiFi Marketing / Customer flow',outlets:'WiFi Marketing / Outlets',ldash:'Loyalty / Dashboard',program:'Loyalty / Loyalty program',coupons:'Loyalty / Coupons',wallet:'Loyalty / Wallet card',members:'Loyalty / Members',counter:'Loyalty / Redeem at counter'};
+  var PARENT={targets:'customers',wizard:'dash'};
+  function go(p){var real=document.querySelector('[data-page="'+p+'"]');$$('[data-page]').forEach(function(s){s.hidden=s!==(real||$('[data-page="other"]'))});
+    if(!real)$('#otherTitle').textContent=TITLES[p].split(' / ').pop();$('#crumb').textContent=TITLES[p];
+    $$('#nav a').forEach(function(a){a.classList.toggle('on',a.dataset.p===(PARENT[p]||p))});
+    try{history.replaceState(null,'','#'+p)}catch(e){}window.scrollTo(0,0)}
+  document.addEventListener('click',function(e){var a=e.target.closest('[data-p],[data-go]');if(!a)return;e.preventDefault();go(a.dataset.p||a.dataset.go)});
+  go((location.hash||'#dash').slice(1));
+})();
+</script>
+</body>
+</html>

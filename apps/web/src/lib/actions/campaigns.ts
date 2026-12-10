@@ -170,7 +170,7 @@ export async function createCampaign(_prev: ActionState, formData: FormData): Pr
   } else if (!(deadlineDays >= 1 && deadlineDays <= MAX_DEADLINE_DAYS)) {
     return { error: `Choose how many days creators get to deliver (1 to ${MAX_DEADLINE_DAYS}).` };
   }
-  const deadlineFrom: DeadlineFrom = deadlineFromRaw === "visit" && executionMode === "onsite" ? "visit" : deadlineFromRaw === "product" ? "product" : deadlineFromRaw === "approval" ? "approval" : executionMode === "onsite" ? "visit" : "product";
+  const deadlineFrom: DeadlineFrom = deadlineFromRaw === "visit" && executionMode === "onsite" ? "visit" : deadlineFromRaw === "product" ? "product" : deadlineFromRaw === "service" ? "service" : deadlineFromRaw === "approval" ? "approval" : executionMode === "onsite" ? "visit" : "product";
   // A day of leeway: the brand's "today" can still be yesterday on the server's clock.
   const earliest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   if (startDate < earliest) return { error: "The start date can't be in the past." };

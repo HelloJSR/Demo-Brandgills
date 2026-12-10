@@ -8,7 +8,20 @@ import { formatIban, maskIban } from "@/lib/iban";
 
 type Method = "bank" | "iban";
 
-export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platform fee rule for withdrawals (INR for the flat part). */ fee?: { pct: number; flatInr: number } }) {
+export function WithdrawSection({
+  profile,
+  fee,
+  minInr = 0,
+  hasPending = false,
+}: {
+  profile: Profile;
+  /** Platform fee rule for withdrawals (INR for the flat part). */
+  fee?: { pct: number; flatInr: number };
+  /** Smallest withdrawal allowed (Admin → Pricing → Payouts), in INR. */
+  minInr?: number;
+  /** A request is already waiting for approval: only one at a time. */
+  hasPending?: boolean;
+}) {
   const [payoutState, payoutAction, payoutPending] = useActionState<ActionState, FormData>(savePayoutDetails, undefined);
   const [withdrawState, withdrawAction, withdrawPending] = useActionState<ActionState, FormData>(requestWithdrawal, undefined);
   // Bank details only: an Indian bank account (account number + IFSC) for India, an IBAN for everyone else.
@@ -16,6 +29,16 @@ export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platfo
   const saved = profile.payout_method === "bank" || profile.payout_method === "iban" ? profile.payout_method : null;
   const [method] = useState<Method>(saved ?? (inIndia ? "bank" : "iban"));
   const [editingPayout, setEditingPayout] = useState(!saved);
+  // Once the bank details are saved, close the form and say so (the page reloads with them).
+  const [seenPayoutState, setSeenPayoutState] = useState<ActionState>(undefined);
+  const [payoutSaved, setPayoutSaved] = useState<string | null>(null);
+  if (payoutState !== seenPayoutState) {
+    setSeenPayoutState(payoutState);
+    if (payoutState?.success) {
+      setEditingPayout(false);
+      setPayoutSaved(payoutState.success);
+    }
+  }
 
   const balance = profile.wallet_balance ?? 0;
   // The creator types the amount in their own currency.
@@ -114,10 +137,22 @@ export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platfo
                     : `${profile.payout_bank_holder_name} · ••••${(profile.payout_bank_account ?? "").slice(-4)}`}
               </b>
             </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingPayout(true)}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setPayoutSaved(null);
+                setEditingPayout(true);
+              }}
+            >
               Change
             </button>
           </div>
+          {payoutSaved && (
+            <div className="badge badge-success mb-16" style={{ display: "flex" }}>
+              {payoutSaved}
+            </div>
+          )}
           <form action={withdrawAction}>
             {withdrawState?.error && <div className="auth-error">{withdrawState.error}</div>}
             {withdrawState?.success && (
@@ -141,11 +176,13 @@ export function WithdrawSection({ profile, fee }: { profile: Profile; /** Platfo
                   )}
                 </div>
               )}
+              {minInr > 0 && balance > 0 && !hasPending && <div className="hint">Minimum withdrawal: {fmtCurrencyLocalized(minInr, profile.country)}.</div>}
+              {balance <= 0 && <div className="hint">Your wallet balance is empty.</div>}
+              {hasPending && <div className="hint">You have a withdrawal waiting for approval. You can request another once it is processed.</div>}
             </div>
-            <button className="btn btn-gold btn-sm" type="submit" disabled={withdrawPending || balance <= 0}>
+            <button className="btn btn-gold btn-sm" type="submit" disabled={withdrawPending || balance <= 0 || hasPending}>
               {withdrawPending ? "Requesting…" : "Request Withdrawal"}
             </button>
-            {balance <= 0 && <div className="hint mt-8">Your wallet balance is empty.</div>}
           </form>
         </>
       )}

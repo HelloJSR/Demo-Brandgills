@@ -51,6 +51,17 @@ export function CustomSelect({
     };
   }, []);
 
+  // A long list opens at the chosen option (e.g. 10:00 am), not at the top.
+  const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const pop = popRef.current;
+    const sel = pop?.querySelector<HTMLElement>(".custom-select-option.selected");
+    if (!pop || !sel) return;
+    const box = sel.closest<HTMLElement>(".loc-filter-list") ?? pop;
+    const top = sel.offsetTop - (box === pop ? 0 : box.offsetTop);
+    box.scrollTop = Math.max(0, top - (box.clientHeight - sel.offsetHeight) / 2);
+  }, [open]);
+
   const items = shown.map((o) => (
     <button
       type="button"
@@ -82,7 +93,7 @@ export function CustomSelect({
         <Icon name="chevronDown" size={13} />
       </button>
       {open && (
-        <div className={`custom-select-popover${withSearch ? " loc-filter-popover cs-searchable" : ""}`}>
+        <div ref={popRef} className={`custom-select-popover${withSearch ? " loc-filter-popover cs-searchable" : ""}`}>
           {withSearch ? (
             <>
               <label className="loc-filter-search">

@@ -25,6 +25,7 @@ import {
   type WaRound,
 } from "@/lib/whatsapp/types";
 import { setupPending } from "@/lib/setup-pending";
+import { isStudioDemo } from "@/lib/demo/guard";
 
 export type WaActionState = { error?: string; success?: string } | undefined;
 
@@ -55,7 +56,11 @@ const tagsOf = (list: string[]) => {
   return out.slice(0, 20);
 };
 const dialOf = (c: Ctx) => DIAL_CODES[c.profile.country ?? ""] ?? "";
-const refresh = () => revalidatePath(BASE, "layout");
+const refresh = () => {
+  revalidatePath(BASE, "layout");
+  // The same campaigns also live in AI Content Studio → Messaging → Campaigns.
+  revalidatePath("/brand/ai-studio/messaging", "layout");
+};
 
 async function activeAccount(c: Ctx) {
   const { data } = await c.supabase.from("wa_accounts").select("status, phone_number_id").eq("brand_id", c.profile.id).maybeSingle();
@@ -183,6 +188,12 @@ export async function uploadWaMedia(fd: FormData): Promise<{ error?: string; url
   if (!kind) return { error: "WhatsApp accepts JPG or PNG images, MP4 videos, PDFs and office documents." };
   if (file.size > MEDIA_LIMITS[kind].max) return { error: `That ${kind} is too large. The limit is ${Math.round(MEDIA_LIMITS[kind].max / 1024 / 1024)}MB.` };
   const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6) || "bin";
+  // The local AI Studio demo (/zz-ai-studio, dev only) keeps the file in the page, not in storage.
+  if (await isStudioDemo()) {
+    if (file.size > 2 * 1024 * 1024) return { error: "In the demo, files up to 2MB can be attached." };
+    const url = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+    return { url, name: file.name.slice(0, 120), mime: file.type, size: file.size, kind };
+  }
   const path = `${c.profile.id}/${randomUUID()}.${ext}`;
   const storage = createAdminClient().storage.from("wa-media");
   const { error } = await storage.upload(path, file, { contentType: file.type, upsert: false });
@@ -420,7 +431,8 @@ export async function createWaTemplate(input: WaTemplateInput): Promise<WaAction
   const providerName = `bg_${c.profile.id.replace(/-/g, "").slice(0, 8)}_${name}`;
   let status: "pending" | "approved" = "pending";
   let providerId: string | null = null;
-  if (whatsappTemplatesConnected()) {
+  // The demo never sends templates to WhatsApp: it approves them at once, like test mode.
+  if (whatsappTemplatesConnected() && !(await isStudioDemo())) {
     const res = await registerTemplate({ name: providerName, category, language, headerType, headerText, headerExample, headerMediaUrl, body, footer, buttons, examples, trackedBase: trackedLinkBase() });
     if (!res.ok) return { error: `WhatsApp didn't accept this template: ${res.error}` };
     providerId = res.id;
@@ -459,7 +471,7 @@ export async function deleteWaTemplate(id: string): Promise<WaActionState> {
   if (!template) return { error: "Template not found." };
   const { error } = await c.supabase.from("wa_templates").delete().eq("id", id).eq("brand_id", c.profile.id);
   if (error) return { error: /foreign key|violates/i.test(error.message) ? "This template is used by a campaign, so it can't be deleted." : error.message };
-  if (whatsappTemplatesConnected() && template.provider_name) await removeTemplate(template.provider_name as string);
+  if (whatsappTemplatesConnected() && template.provider_name && !(await isStudioDemo())) await removeTemplate(template.provider_name as string);
   refresh();
   return { success: "Template deleted." };
 }
@@ -468,7 +480,7 @@ export async function deleteWaTemplate(id: string): Promise<WaActionState> {
 export async function syncWaTemplates(): Promise<WaActionState> {
   const c = await ctx();
   if ("error" in c) return { error: c.error };
-  if (!whatsappTemplatesConnected()) return { success: "Templates are approved instantly in test mode." };
+  if (!whatsappTemplatesConnected() || (await isStudioDemo())) return { success: "Templates are approved instantly in test mode." };
   const { data: mine } = await c.supabase.from("wa_templates").select("id, provider_name, status").eq("brand_id", c.profile.id);
   const statuses = await fetchTemplateStatuses();
   let changed = 0;
@@ -987,6 +999,7 @@ export async function openWaConversation(contactId: string): Promise<{ error?: s
   if ("error" in c) return { error: c.error };
   const { data: contact } = await c.supabase.from("wa_contacts").select("id").eq("id", contactId).eq("brand_id", c.profile.id).maybeSingle();
   if (!contact) return { error: "Contact not found." };
+  if (await isStudioDemo()) return { error: "Demo: chats open in the WhatsApp inbox, which isn't part of this demo." };
   const id = await ensureConversation(c.supabase, c.profile.id, contactId);
   if (!id) return { error: "Could not open the conversation." };
   revalidatePath(`${BASE}/inbox`);

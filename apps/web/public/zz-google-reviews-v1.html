@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Reviews</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#f4f4f5;--card:#fff;--panel:#fff;--text:#18181b;--text2:#52525b;--muted:#71717a;--line:#e4e4e7;--field:#fff;--gold:#d9a856;--gold-ink:#8d6416;--ink:#3a3a3e;--t-gold:#faf3e3;--t-grey:#f4f4f5;--soft:#f1f1f3;
+--pill:linear-gradient(90deg,#060607,#18181b 55%,#3a3a3e);--pill-shadow:0 8px 18px -8px rgba(0,0,0,.45);--nav-on:linear-gradient(90deg,#060607,#18181b 55%,#3a3a3e);--nav-ic:#d9a856;--tile:linear-gradient(145deg,#3a3a3f,#1c1c1f 50%,#060607);--tile-fg:#d9a856;
+--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--warn:#a16207;--warn-bg:rgba(202,138,4,.12);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.1);--shadow:0 1px 2px rgba(0,0,0,.04);--glow:rgba(217,168,86,.06);--ggrad:linear-gradient(135deg,#ffd978,#f5bb27 52%,#d9a21b)}
+:root[data-theme="dark"]{--canvas:#09090d;--card:#111116;--panel:linear-gradient(160deg,#1a1814,#111116 75%);--text:#f5f5f2;--text2:#b3b2c0;--muted:#8c8b9c;--line:#22222b;--field:#0f0f13;--ink:#b3b2c0;--t-gold:rgba(217,168,86,.10);--t-grey:#17171e;--soft:#17171e;
+--pill:linear-gradient(90deg,rgba(150,118,62,.78),rgba(112,90,52,.46) 46%,rgba(64,54,38,.22));--pill-shadow:none;--nav-on:linear-gradient(90deg,rgba(150,118,62,.78),rgba(112,90,52,.46) 46%,rgba(64,54,38,.22));--nav-ic:#d9b87a;--tile:rgba(185,154,94,.18);--tile-fg:#b99a5e;
+--ok:#34c98b;--ok-bg:rgba(52,201,139,.12);--warn:#e7b04b;--warn-bg:rgba(231,176,75,.12);--bad:#e2685c;--bad-bg:rgba(226,104,92,.12);--shadow:none;--glow:rgba(217,168,86,.07)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--canvas);color:var(--text);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh;background:radial-gradient(40% 30% at 100% 0%,var(--glow),transparent 70%),var(--canvas)}
+.side{display:flex;flex-direction:column;gap:2px;padding:20px 14px;background:var(--card);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 6px 18px}
+.brand .mk{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:var(--tile);color:var(--tile-fg);font-weight:800;font-size:13px}
+.brand b{font-size:15px}.brand small{display:block;font-size:11.5px;color:var(--muted)}
+.sec-l{padding:14px 10px 6px;font-size:12.5px;color:var(--muted)}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 14px;border:0;border-radius:8px;background:none;color:var(--text2);font-size:14px;text-align:left;width:100%}
+.nav:hover{color:var(--text)}
+.nav.on{background:var(--nav-on);color:#fff;font-weight:600;box-shadow:var(--pill-shadow)}
+.nav.on svg{color:var(--nav-ic)}
+.nav .tag{margin-left:auto;min-width:22px;padding:2px 7px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;text-align:center}
+.nav .tag.g{background:var(--tile);color:var(--tile-fg)}
+.side .sp{flex:1}
+.main{min-width:0;padding:22px 26px 40px}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.top h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.top .sp{flex:1}
+.note{margin-bottom:16px;padding:9px 14px;border:1px dashed var(--line);border-radius:8px;font-size:12.5px;color:var(--text2)}
+.note b{color:var(--text)}
+.view{display:none}.view.on{display:block}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow);min-width:0}
+.ch{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:18px 20px 12px}
+.ch .tt{flex:1;min-width:0}.ch h2{margin:0;font-size:16px}.ch p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.cb{padding:0 20px 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 15px;border:0;border-radius:8px;background:var(--pill);color:#fff;font-weight:600;font-size:13px;box-shadow:var(--pill-shadow);white-space:nowrap}
+.btn svg{color:var(--nav-ic);width:16px;height:16px}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}.btn.ghost svg{color:currentColor}
+.btn.gold{background:var(--ggrad);color:#1c1608;box-shadow:0 10px 22px -12px rgba(217,162,27,.8)}.btn.gold svg{color:#1c1608}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.pills{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--soft)}
+.pills button{height:30px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--text2);font-size:12.5px;font-weight:600}
+.pills button.on{background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}
+.tile{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--tile);color:var(--tile-fg)}
+.muted{color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.warn{background:var(--warn-bg);color:var(--warn)}.badge.bad{background:var(--bad-bg);color:var(--bad)}.badge.n{background:var(--soft);color:var(--text2)}.badge.g{background:var(--t-gold);color:var(--gold)}
+.stars{display:inline-flex;gap:1px;color:#f5b301}.stars svg{width:14px;height:14px;fill:currentColor;stroke:none}.stars .off{color:var(--line)}
+.sel{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text)}
+.in{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);outline:0}
+.in:focus,textarea:focus{border-color:var(--gold)}
+textarea{width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);outline:0;resize:vertical;line-height:1.5}
+.agency{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.agency .mk{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ggrad);color:#1c1608;font-size:11px;font-weight:800}
+.agency select{border:0;background:none;outline:0;font-weight:600}
+/* alert strip */
+.alertbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:12px;background:var(--bad-bg)}
+.alertbar .tile{background:var(--bad);color:#fff}
+.alertbar b{display:block}.alertbar small{color:var(--text2)}
+.alertbar .sp{flex:1}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kp{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.kp small{display:block;font-size:12px;color:var(--muted)}
+.kp b{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-size:26px;font-weight:700}
+.kp b em{font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
+.kp span{font-size:12px;font-weight:600}.kp .up{color:var(--ok)}.kp .dn{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.chart svg{width:100%;height:220px;display:block}
+.dist{display:grid;gap:8px}
+.dist div{display:grid;grid-template-columns:34px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:12.5px}
+.dist .tr{height:9px;border-radius:9px;background:var(--soft);overflow:hidden}.dist .tr i{display:block;height:100%;border-radius:9px;background:#f5b301}
+.dist em{font-style:normal;text-align:right;color:var(--text2)}
+.donut{display:flex;align-items:center;gap:18px}
+.donut svg{width:130px;height:130px;flex:none}
+.donut dl{margin:0;display:grid;gap:6px;font-size:13px}.donut dt{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}.donut dt i{width:9px;height:9px;border-radius:50%}.donut dd{margin:0 0 4px;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{padding:10px 20px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.tbl td{padding:12px 20px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+/* review cards */
+.rv{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:2px 12px;padding:16px 20px;border-bottom:1px solid var(--line);cursor:pointer}
+.rv:hover{background:var(--t-grey)}
+.rv.on{background:var(--t-gold);box-shadow:inset 3px 0 0 var(--gold)}
+.av{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:700;font-size:13px}
+.rv .h{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.rv .h b{font-size:14px}.rv .h small{color:var(--muted);font-size:12px}
+.rv p{grid-column:2;margin:4px 0 0;font-size:13.5px;color:var(--text2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rv .meta{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.inbox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.filters .search{flex:1;min-width:180px}
+.list{max-height:720px;overflow-y:auto}
+.detail{position:sticky;top:16px}
+.dhead{display:flex;gap:12px;padding:20px;border-bottom:1px solid var(--line)}
+.dhead .who b{display:block;font-size:16px}.dhead .who small{color:var(--muted)}
+.dbody{padding:18px 20px;display:grid;gap:14px}
+.quote{padding:14px 16px;border-radius:12px;background:var(--t-grey);font-size:14px;line-height:1.55}
+.reply{padding:14px 16px;border-left:3px solid var(--gold);border-radius:0 12px 12px 0;background:var(--t-gold);font-size:13.5px}
+.reply small{display:block;margin-bottom:4px;font-weight:700;color:var(--gold)}
+.aibar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.aibar label{font-size:12px;font-weight:600;color:var(--text2)}
+.kw{display:flex;flex-wrap:wrap;gap:6px}
+.kw span{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;cursor:pointer;background:var(--card)}
+.kw span.on{border-color:#d9a21b;background:var(--t-gold);color:var(--gold);font-weight:600}
+.typing::after{content:"▍";animation:blink 1s infinite;color:var(--gold)}
+@keyframes blink{50%{opacity:0}}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.seo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.seo i{flex:1;height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.seo i b{display:block;height:100%;background:var(--ggrad)}
+/* rules */
+.rule{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.rule:last-child{border-bottom:0}
+.rule b{display:block}.rule small{color:var(--muted);font-size:12.5px}
+.tg{position:relative;width:42px;height:24px;border:0;border-radius:999px;background:var(--line)}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.tg.on{background:var(--nav-on)}.tg.on::after{left:21px;background:#d9a856}
+.queue .rv{cursor:default}
+/* locations */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.loc{display:grid;gap:12px;padding:18px}
+.loc .h{display:flex;gap:12px;align-items:flex-start}.loc .h>div{flex:1;min-width:0}.loc .h b{display:block;font-size:15px}.loc .h small{color:var(--muted);font-size:12px}
+.lstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lstats div{padding:10px;border-radius:8px;background:var(--t-grey);text-align:center}.lstats b{display:block;font-size:17px}.lstats small{font-size:11.5px;color:var(--muted)}
+.qrrow{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--t-grey)}
+.qrrow .q{width:84px;height:84px;padding:6px;border-radius:8px;background:#fff;flex:none}
+.qrrow .q img,.qrrow .q canvas{width:72px!important;height:72px!important;display:block}
+.qrrow code{display:block;font-size:11.5px;word-break:break-all;color:var(--text2)}
+.connect{display:grid;justify-items:center;gap:12px;padding:40px 20px;text-align:center}
+.gbtn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#1f1f1f;font-weight:600}
+.gbtn i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);color:#fff;font-style:normal;font-size:11px;font-weight:800}
+/* customer helper (phone) */
+.helper{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
+.phone{position:relative;width:310px;padding:11px;border-radius:50px;background:linear-gradient(145deg,#2c2c30,#0e0e10);box-shadow:0 40px 80px -30px rgba(0,0,0,.85),inset 0 0 0 2px #3a3a40}
+.phone .scr{position:relative;height:640px;overflow-y:auto;border-radius:40px;background:#f4f2ee;color:#18181b;scrollbar-width:none}
+.phone .scr::-webkit-scrollbar{display:none}
+.phone .scr::before{content:"";position:sticky;top:11px;display:block;width:96px;height:28px;margin:11px auto -39px;border-radius:20px;background:#000;z-index:5}
+.ph-hero{padding:56px 18px 50px;background:linear-gradient(160deg,#050506,#141417 55%,#26262b);color:#fff;border-radius:0 0 24px 24px;position:relative;overflow:hidden}
+.ph-hero::after{content:"";position:absolute;top:-70px;right:-60px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(239,205,140,.5),transparent 70%)}
+.ph-hero .bm{display:flex;align-items:center;gap:12px;position:relative}
+.ph-hero .lg{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,#3a3a3f,#0b0b0d);box-shadow:inset 0 0 0 1px rgba(239,205,140,.45);color:#d9a856;font-weight:800}
+.ph-hero b{font-size:16px}.ph-hero small{display:block;font-size:12px;color:rgba(255,255,255,.65)}
+.ph-card{position:relative;z-index:1;display:grid;gap:12px;margin:-30px 12px 16px;padding:18px 16px;border-radius:20px;background:#fff;box-shadow:0 20px 40px -24px rgba(0,0,0,.45)}
+.ph-card h3{margin:0;font-size:19px;font-weight:800}.ph-card p{margin:0;font-size:12.5px;color:#52525b}
+.bigstars{display:flex;justify-content:center;gap:6px}
+.bigstars button{border:0;background:none;padding:2px;color:#e4e1d8}.bigstars button.on{color:#f5b301}
+.bigstars svg{width:34px;height:34px;fill:currentColor}
+.hl{display:flex;flex-wrap:wrap;gap:6px}
+.hl span{padding:7px 11px;border:1.5px solid #e6e1d6;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:#fff}
+.hl span.on{border-color:#d9a21b;background:var(--ggrad);color:#1c1608}
+.ph-card textarea{min-height:120px;background:#faf9f6;border:1.5px solid #e6e1d6;color:#18181b;font-size:13px;border-radius:12px}
+.ph-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border:0;border-radius:14px;background:linear-gradient(135deg,#050506,#1c1c20 55%,#34343a);color:#fff;font-weight:700;box-shadow:inset 0 -2px 0 #d9a856}
+.ph-btn.light{background:#fff;color:#18181b;border:1.5px solid #e6e1d6;box-shadow:none}
+.ph-btn:disabled{opacity:.5}
+.ph-note{font-size:11px;color:#8a8a93;text-align:center}
+.gmaps{display:grid;gap:10px;padding:56px 16px 16px}
+.gmaps .bar{display:flex;align-items:center;gap:8px;font-weight:700}
+.gmaps .box{padding:14px;border:1px solid #dadce0;border-radius:12px;background:#fff;font-size:13px}
+.steps-ex{display:grid;gap:10px}
+.steps-ex div{display:flex;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.steps-ex .n{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--ggrad);color:#1c1608;font-weight:800;font-size:13px}
+.steps-ex b{display:block}.steps-ex small{color:var(--muted)}
+/* alerts */
+.al{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.al .tile{background:var(--bad-bg);color:var(--bad)}
+.al.seen .tile{background:var(--soft);color:var(--muted)}
+.al b{display:block}.al small{color:var(--muted)}
+.set{display:grid;gap:4px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.setrow b{display:block;font-size:13.5px}.setrow small{color:var(--muted);font-size:12px}
+/* modal + toast */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:none}.scrim.on{display:block}
+.modal{position:fixed;left:50%;top:50%;z-index:41;display:none;flex-direction:column;width:min(560px,calc(100% - 32px));max-height:calc(100vh - 40px);transform:translate(-50%,-50%);border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 30px 70px -20px rgba(0,0,0,.6);overflow:hidden}
+.modal.on{display:flex}
+.mh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}.mh h3{margin:0;flex:1;font-size:16px}
+.mb{display:grid;gap:12px;padding:18px 20px;overflow-y:auto}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.pick{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.pick input{width:18px;height:18px;accent-color:#d9a21b}
+.pick b{display:block}.pick small{color:var(--muted)}
+.prog{height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;background:var(--ggrad);transition:width .25s}
+.toast{position:fixed;left:50%;bottom:24px;z-index:70;transform:translate(-50%,20px);opacity:0;padding:11px 18px;border-radius:10px;background:var(--text);color:var(--card);font-size:13px;font-weight:600;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.iconbtn{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+:root:not([data-theme="dark"]) :is(.rv.on,.kw span.on){background:var(--ggrad);color:#1c1608}
+@media (max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2,.inbox,.helper{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:1fr}.detail{position:static}}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;padding:10px}.brand,.sec-l,.side .sp{display:none}.nav{width:auto;white-space:nowrap}.main{padding:16px}.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="mk">BG</span><div><b>Google Reviews</b><small>Brew &amp; Co</small></div></div>
+    <div class="sec-l">Reviews</div>
+    <button class="nav on" data-v="dash" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Dashboard</button>
+    <button class="nav" data-v="inbox" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Reviews<span class="tag" id="pendTag">0</span></button>
+    <button class="nav" data-v="rules" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/></svg>AI auto-reply<span class="tag g" id="queueTag">0</span></button>
+    <button class="nav" data-v="alerts" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg>Alerts<span class="tag" id="alertTag">0</span></button>
+    <div class="sec-l">Get more reviews</div>
+    <button class="nav" data-v="locs" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Locations &amp; QR</button>
+    <button class="nav" data-v="helper" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Customer review page</button>
+    <div class="sec-l">Platform</div>
+    <button class="nav" data-v="admin" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Admin view</button>
+    <span class="sp"></span>
+    <button class="nav" id="theme" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Switch theme</button>
+  </aside>
+  <main class="main">
+    <div class="top"><h1 id="title">Dashboard</h1><span class="sp"></span>
+      <label class="agency" title="Agencies manage reviews for their client brands"><span class="mk" id="agMk">BC</span><select id="agency"><option value="brew">Brew &amp; Co</option><option value="zv">ZV Cafe (client)</option><option value="lux">Luxe Salon (client)</option></select></label>
+      <button class="btn ghost sm" type="button" id="syncBtn"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg><span id="syncTxt">Synced 2 min ago</span></button>
+    </div>
+    <div class="note"><b>Prototype.</b> Google Business Profile &amp; Review Management (proposal section 4.19). Sample brand, locations and reviews. Nothing is sent to Google.</div>
+
+    <section class="view on" id="v-dash">
+      <div id="alertbar"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="ch"><div class="tt"><h2>Rating over time</h2><p>Average Google rating and new reviews per week</p></div><div class="pills" id="trRange"><button class="on" data-r="12" type="button">12 weeks</button><button data-r="26" type="button">6 months</button></div></div><div class="cb chart"><svg id="trend" viewBox="0 0 640 220" preserveAspectRatio="none"></svg></div></div>
+        <div class="card"><div class="ch"><div class="tt"><h2>Star breakdown</h2><p>All locations</p></div></div><div class="cb dist" id="dist"></div></div>
+      </div>
+      <div class="grid3" style="margin-bottom:16px">
+        <div class="card"><div class="ch"><div class="tt"><h2>Sentiment</h2><p>Worked out from the review text</p></div></div><div class="cb donut" id="senti"></div></div>
+        <div class="card"><div class="ch"><div class="tt"><h2>What people mention</h2><p>Most common topics</p></div></div><div class="cb dist" id="topics"></div></div>
+        <div class="card"><div class="ch"><div class="tt"><h2>Waiting for a reply</h2><p>Oldest first</p></div></div><div id="pendMini"></div></div>
+      </div>
+      <div class="card"><div class="ch"><div class="tt"><h2>Location performance</h2><p>Rating, reviews, replies and response time per location</p></div></div><table class="tbl" id="locTbl"></table></div>
+    </section>
+
+    <section class="view" id="v-inbox">
+      <div class="inbox">
+        <div class="card">
+          <div class="filters">
+            <input class="in search" id="q" placeholder="Search name or words in the review">
+            <select class="sel" id="fLoc"></select>
+            <select class="sel" id="fStar"><option value="0">All stars</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+            <div class="pills" id="fState"><button class="on" data-s="all" type="button">All</button><button data-s="pending" type="button">Needs reply</button><button data-s="replied" type="button">Replied</button><button data-s="neg" type="button">Negative</button></div>
+          </div>
+          <div class="list" id="list"></div>
+        </div>
+        <div class="card detail" id="detail"></div>
+      </div>
+    </section>
+
+    <section class="view" id="v-rules">
+      <div class="grid2">
+        <div class="card"><div class="ch"><div class="tt"><h2>Auto-reply rules</h2><p>Which replies AI writes and publishes on its own, and which wait for you</p></div></div><div id="rules"></div></div>
+        <div class="card"><div class="ch"><div class="tt"><h2>AI reply style</h2><p>Used for every AI reply</p></div></div><div class="cb" style="display:grid;gap:14px">
+          <div><div class="aibar"><label>Tone</label><div class="pills" id="defTone"><button class="on" data-t="warm" type="button">Warm</button><button data-t="pro" type="button">Professional</button><button data-t="short" type="button">Short</button></div></div></div>
+          <div><label class="muted" style="font-size:12px;font-weight:600">SEO keywords to mention naturally</label><div class="kw" id="kwSet" style="margin-top:6px"></div></div>
+          <div class="setrow"><div><b>Sign replies as</b><small>Shown at the end of every reply</small></div><input class="in" style="width:200px" value="Team Brew & Co"></div>
+          <div class="setrow"><div><b>Reply language</b><small>Same as the review, or always English</small></div><div class="pills"><button class="on" type="button">Same as review</button><button type="button">English</button></div></div>
+        </div></div>
+      </div>
+      <div class="card queue"><div class="ch"><div class="tt"><h2>Waiting for approval</h2><p>AI drafts that need a quick yes before going live on Google</p></div><button class="btn gold sm" type="button" id="approveAll">Approve all</button></div><div id="queue"></div></div>
+    </section>
+
+    <section class="view" id="v-alerts">
+      <div class="grid2">
+        <div class="card"><div class="ch"><div class="tt"><h2>Negative review alerts</h2><p>1–2 stars, or unhappy words in a higher rating</p></div><div class="pills" id="alF"><button class="on" data-a="new" type="button">New</button><button data-a="all" type="button">All</button></div></div><div id="alerts"></div></div>
+        <div class="card"><div class="ch"><div class="tt"><h2>How we tell you</h2><p>Alerts reach the brand right away</p></div></div>
+          <div class="set">
+            <div class="setrow"><div><b>Dashboard alert</b><small>Red banner and menu badge</small></div><button class="tg on" type="button"></button></div>
+            <div class="setrow"><div><b>E-mail</b><small>owner@brewco.ae</small></div><button class="tg on" type="button"></button></div>
+            <div class="setrow"><div><b>WhatsApp</b><small>+971 50 ••• 4567</small></div><button class="tg" type="button"></button></div>
+            <div class="setrow"><div><b>Alert when rating is</b><small>Or below</small></div><select class="sel"><option>2 stars</option><option>3 stars</option><option>1 star</option></select></div>
+            <div class="setrow"><div><b>Also catch unhappy words</b><small>e.g. "rude", "cold", "waited" in a 3–4 star review</small></div><button class="tg on" type="button"></button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-locs">
+      <div id="locsWrap"></div>
+    </section>
+
+    <section class="view" id="v-helper">
+      <div class="helper">
+        <div class="phone"><div class="scr" id="phone"></div></div>
+        <div style="display:grid;gap:16px">
+          <div class="card"><div class="ch"><div class="tt"><h2>How customers leave a review</h2><p>They scan the location's QR. This page helps them write it, then sends them to Google.</p></div></div>
+            <div class="cb steps-ex">
+              <div><span class="n">1</span><span><b>Scan the QR at the counter or table</b><small>Each location has its own QR, so the review lands on the right Google listing.</small></span></div>
+              <div><span class="n">2</span><span><b>Tap the stars and what they liked</b><small>e.g. Coffee, Staff, Ambience. Takes 5 seconds.</small></span></div>
+              <div><span class="n">3</span><span><b>AI writes a suggested review</b><small>In their words: they can edit it, write a new one, or copy it.</small></span></div>
+              <div><span class="n">4</span><span><b>Copy &amp; post on Google</b><small>The text is copied and Google Maps opens the review box. They paste and post.</small></span></div>
+            </div>
+          </div>
+          <div class="card"><div class="ch"><div class="tt"><h2>Fair to Google's rules</h2><p>Every customer can post, whatever the stars. The page never hides Google from unhappy customers (Google doesn't allow that), but it also offers them a private note to the brand.</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-admin">
+      <div class="kpis" id="adKpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="ch"><div class="tt"><h2>Connected brands</h2><p>Google Business Profiles linked on BrandGills</p></div></div><table class="tbl" id="adTbl"></table></div>
+        <div class="card"><div class="ch"><div class="tt"><h2>API &amp; platform settings</h2><p>For the whole platform</p></div></div>
+          <div class="set">
+            <div class="setrow"><div><b>Google Business Profile API</b><small>Quota today: 1,240 of 10,000 calls</small></div><span class="badge ok">Healthy</span></div>
+            <div class="setrow"><div><b>Review sync</b><small>Every 15 minutes</small></div><select class="sel"><option>15 minutes</option><option>30 minutes</option><option>1 hour</option></select></div>
+            <div class="setrow"><div><b>AI replies per brand per day</b><small>Limit for auto-published replies</small></div><input class="in" style="width:90px" value="50"></div>
+            <div class="setrow"><div><b>Allow auto-publish</b><small>Brands can turn on rules that publish without approval</small></div><button class="tg on" type="button"></button></div>
+            <div class="setrow"><div><b>Feature in plans</b><small>Access Control → Brand → Google Reviews</small></div><span class="badge g">Growth &amp; up</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="ch"><div class="tt"><h2>Recent activity</h2><p>Across all brands</p></div></div><div id="adLog"></div></div>
+    </section>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const I=d=>`<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const IC={star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',ai:'<path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/>',warn:'<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',pin:'<path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',ext:'<path d="M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',check:'<path d="M20 6 9 17l-5-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+const stars=(n,size)=>`<span class="stars">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 24 24" class="${i<=n?"":"off"}" ${size?`style="width:${size}px;height:${size}px"`:""}><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>`).join("")}</span>`;
+const toastEl=$("#toast");function toast(t){toastEl.textContent=t;toastEl.classList.add("show");clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove("show"),2400)}
+function openModal(h){$("#modal").innerHTML=h;$("#modal").classList.add("on");$("#scrim").classList.add("on")}
+function closeModal(){$("#modal").classList.remove("on");$("#scrim").classList.remove("on");$("#modal").onclick=null}
+$("#scrim").onclick=closeModal;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+
+/* ---------- data ---------- */
+let connected=true;
+const LOCS=[{id:"mw",name:"Marina Walk",addr:"Marina Walk, Dubai Marina",place:"ChIJ_marina_walk",rating:4.7,total:412},{id:"jlt",name:"JLT Cluster D",addr:"Cluster D, JLT, Dubai",place:"ChIJ_jlt_cluster_d",rating:4.3,total:268},{id:"dt",name:"Downtown",addr:"Boulevard, Downtown Dubai",place:"ChIJ_downtown",rating:4.5,total:137}];
+const COLORS=["#e2685c","#4285f4","#34a853","#c084fc","#f59e0b","#0ea5e9","#ec4899","#14b8a6"];
+const SEED=[
+ ["Riya Sharma","mw",5,"Best flat white in the Marina! Staff remembered my order and the window seats are perfect for working.",0.2,null],
+ ["Omar Haddad","jlt",2,"Waited 25 minutes for two lattes and the barista was rude when I asked. Coffee was cold by the time it came.",1.5,null],
+ ["Fatima Al Ali","mw",5,"Lovely ambience, amazing pistachio croissant. Will come back with friends.",3,"Thank you so much, Fatima! We're thrilled you loved the pistachio croissant and the ambience at Marina Walk. See you and your friends soon! – Team Brew & Co"],
+ ["Lucas Martin","dt",4,"Great coffee, a bit noisy during lunch but the staff were friendly.",5,null],
+ ["Ananya Rao","jlt",1,"Found a hair in my sandwich. Very disappointing, nobody apologised.",7,null],
+ ["Ahmed Khan","mw",5,"Specialty coffee done right. Free WiFi is fast too.",9,"Thanks a lot, Ahmed! Specialty coffee is our passion, and we're glad the WiFi kept up with you. – Team Brew & Co"],
+ ["Sara Ibrahim","dt",3,"Coffee is good but prices went up and portions are smaller.",11,null],
+ ["Daniel Costa","jlt",5,"Friendly team, perfect cold brew on a hot day.",13,"Thank you, Daniel! Nothing beats a cold brew on a Dubai summer day. – Team Brew & Co"],
+ ["Meera Nair","mw",4,"Cosy place, good cappuccino. Parking can be hard.",16,null],
+ ["Yusuf Ali","dt",5,"My go-to spot in Downtown. Love the oat milk latte.",19,"Thank you, Yusuf! We're happy to be your Downtown go-to. – Team Brew & Co"],
+ ["Chloe Dubois","jlt",3,"Nice cakes but the table was not clean when we sat down.",22,null],
+ ["Arjun Mehta","mw",5,"Amazing service from Priya at the counter. Best breakfast in Dubai Marina.",26,"Thank you, Arjun! We'll pass your kind words to Priya. – Team Brew & Co"],
+];
+let reviews=SEED.map(([name,loc,rating,text,daysAgo,reply],i)=>({id:"r"+i,name,loc,rating,text,daysAgo,reply,color:COLORS[i%COLORS.length],sent:senti(rating,text),repliedIn:reply?Math.round(2+i*1.7):null,alertSeen:false,draft:null}));
+function senti(r,t){const neg=/rude|cold|waited|hair|disappoint|dirty|not clean|smaller|noisy|slow/i.test(t);if(r<=2)return"neg";if(r===3)return neg?"neg":"neu";if(neg)return r>=4?"mix":"neg";return"pos"}
+let KW=["specialty coffee","Dubai Marina","breakfast","Brew & Co"],kwOn=new Set(["specialty coffee","Brew & Co"]);
+let RULES=[{id:"r5",t:"5 stars, positive",d:"AI writes the reply and publishes it on Google straight away",mode:"auto",on:true},{id:"r4",t:"4 stars",d:"AI writes a draft; you approve it before it goes live",mode:"approve",on:true},{id:"r3",t:"3 stars or mixed feelings",d:"AI writes a draft; you approve it",mode:"approve",on:true},{id:"r12",t:"1–2 stars or negative",d:"Never automatic: you get an alert and reply yourself (AI can help)",mode:"manual",on:true}];
+let tone="warm";
+const locName=id=>LOCS.find(l=>l.id===id)?.name||"—";
+const ago=d=>d<1?`${Math.max(1,Math.round(d*24))} hours ago`:d<2?"Yesterday":d<7?`${Math.round(d)} days ago`:d<31?`${Math.round(d/7)} week${Math.round(d/7)>1?"s":""} ago`:`${Math.round(d/30)} months ago`;
+const SBADGE={pos:'<span class="badge ok">Positive</span>',neu:'<span class="badge n">Neutral</span>',mix:'<span class="badge warn">Mixed</span>',neg:'<span class="badge bad">Negative</span>'};
+
+/* ---------- AI reply (template, SEO-aware) ---------- */
+function aiReply(r,t=tone){
+  const first=r.name.split(" ")[0],loc=locName(r.loc),kws=[...kwOn];
+  const liked=(r.text.match(/flat white|croissant|cold brew|cappuccino|latte|breakfast|cakes|coffee|ambience|staff|service|WiFi/i)||["visit"])[0].toLowerCase();
+  const kwLine=kws.includes("specialty coffee")&&r.rating>=4?` Serving great specialty coffee is what we love most.`:"";
+  const sign=" – Team Brew & Co";
+  if(r.rating>=4){
+    if(t==="short")return `Thank you, ${first}! So glad you enjoyed the ${liked} at ${loc}. See you soon!${sign}`;
+    if(t==="pro")return `Dear ${first}, thank you for your ${r.rating}-star review of Brew & Co ${loc}. We are pleased the ${liked} met your expectations.${kwLine}${/noisy|parking|price/i.test(r.text)?" We have also noted your feedback and are working on it.":""} We look forward to welcoming you again.${sign}`;
+    return `Thank you so much, ${first}! We're thrilled you enjoyed the ${liked} at our ${loc} café.${kwLine}${/noisy|parking|price/i.test(r.text)?" Thanks for the honest tip too, we're on it.":""} Can't wait to see you again!${sign}`;
+  }
+  const issue=(r.text.match(/waited|rude|cold|hair|not clean|prices|smaller|noisy/i)||["experience"])[0].toLowerCase();
+  if(t==="short")return `${first}, we're sorry about the ${issue}. Please message us at hello@brewco.ae so we can make it right.${sign}`;
+  return `Hi ${first}, we're truly sorry about your visit to Brew & Co ${loc}. ${issue==="hair"?"This is not the standard we hold ourselves to, and we've raised it with the kitchen team today.":issue==="rude"||issue==="waited"?"Long waits and unfriendly service are not what we want for our guests, and we've shared your feedback with the team.":"Thank you for letting us know, and we've shared it with the team."} We'd love the chance to make it up to you: please reach us at hello@brewco.ae.${sign}`;
+}
+const seoScore=txt=>{const k=[...kwOn].filter(w=>txt.toLowerCase().includes(w.toLowerCase())).length;return Math.min(100,40+k*20+(txt.length>120?20:0))};
+
+/* ---------- derived ---------- */
+const pending=()=>reviews.filter(r=>!r.reply);
+const negNew=()=>reviews.filter(r=>r.sent==="neg"&&!r.alertSeen);
+const queue=()=>reviews.filter(r=>!r.reply&&r.draft);
+function badges(){$("#pendTag").textContent=pending().length;$("#alertTag").textContent=negNew().length;$("#alertTag").style.display=negNew().length?"":"none";$("#queueTag").textContent=queue().length;$("#queueTag").style.display=queue().length?"":"none"}
+
+/* ---------- dashboard ---------- */
+function drawDash(){
+  const n=negNew();
+  $("#alertbar").innerHTML=n.length?`<div class="alertbar"><span class="tile">${I(IC.warn)}</span><div><b>${n.length} negative review${n.length>1?"s":""} need${n.length>1?"":"s"} your attention</b><small>Latest: ${esc(n[0].name)} · ${n[0].rating}★ · ${locName(n[0].loc)} · ${ago(n[0].daysAgo)}</small></div><span class="sp"></span><button class="btn sm" type="button" data-go="alerts">See alerts</button></div>`:"";
+  const total=LOCS.reduce((a,l)=>a+l.total,0),avg=(LOCS.reduce((a,l)=>a+l.rating*l.total,0)/total).toFixed(1);
+  const replied=reviews.filter(r=>r.reply).length,rate=Math.round(replied/reviews.length*100);
+  const resp=reviews.filter(r=>r.repliedIn).map(r=>r.repliedIn),avgResp=resp.length?(resp.reduce((a,b)=>a+b,0)/resp.length).toFixed(1):"—";
+  const pos=Math.round(reviews.filter(r=>r.sent==="pos").length/reviews.length*100);
+  $("#kpis").innerHTML=[["Average rating",`${avg}<em>/ 5</em>`,'<span class="up">↑ 0.2 vs last month</span>'],["Total reviews",total.toLocaleString("en-US"),'<span class="up">↑ 38 this month</span>'],["Waiting for reply",pending().length,pending().length?'<span class="dn">Reply soon to rank better</span>':'<span class="up">All replied</span>'],["Reply rate",rate+"%",`<span class="up">Avg reply in ${avgResp} h</span>`],["Positive",pos+"%",'<span class="up">↑ 4% vs last month</span>']].map(([l,v,s])=>`<div class="kp"><small>${l}</small><b class="num">${v}</b>${s}</div>`).join("");
+  drawTrend();
+  const dist=[5,4,3,2,1].map(s=>[s,Math.round(total*({5:.64,4:.19,3:.08,2:.04,1:.05}[s]))]);const dmax=Math.max(...dist.map(d=>d[1]));
+  $("#dist").innerHTML=dist.map(([s,v])=>`<div><span>${s} ★</span><span class="tr"><i style="width:${v/dmax*100}%"></i></span><em>${v}</em></div>`).join("");
+  const cnt=k=>reviews.filter(r=>r.sent===k).length,C=2*Math.PI*48;let off=0;const seg=[["pos","#34c98b","Positive"],["neu","#8c8b9c","Neutral"],["mix","#e7b04b","Mixed"],["neg","#e2685c","Negative"]];
+  $("#senti").innerHTML=`<svg viewBox="0 0 130 130">${seg.map(([k,c])=>{const f=cnt(k)/reviews.length;const s=`<circle cx="65" cy="65" r="48" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${C*f} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 65 65)"/>`;off+=C*f;return s}).join("")}<text x="65" y="70" text-anchor="middle" font-size="20" font-weight="700" fill="var(--text)">${pos}%</text></svg><dl>${seg.map(([k,c,l])=>`<dt><i style="background:${c}"></i>${l}</dt><dd>${cnt(k)} reviews</dd>`).join("")}</dl>`;
+  const T=[["Coffee",/coffee|latte|flat white|brew|cappuccino/i],["Staff",/staff|barista|service|team/i],["Food",/croissant|sandwich|cakes|breakfast/i],["Ambience",/ambience|cosy|window|noisy/i],["Waiting time",/waited|slow|minutes/i]].map(([l,re])=>[l,reviews.filter(r=>re.test(r.text)).length]);const tmax=Math.max(...T.map(t=>t[1]));
+  $("#topics").innerHTML=T.map(([l,v])=>`<div style="grid-template-columns:90px minmax(0,1fr) 30px"><span>${l}</span><span class="tr"><i style="width:${v/tmax*100}%;background:var(--gold)"></i></span><em>${v}</em></div>`).join("");
+  $("#pendMini").innerHTML=pending().slice().sort((a,b)=>b.daysAgo-a.daysAgo).slice(0,4).map(r=>`<div class="rv" data-open="${r.id}" style="padding:12px 20px"><span class="av" style="background:${r.color}">${r.name[0]}</span><div><div class="h"><b>${esc(r.name)}</b>${stars(r.rating)}</div><small class="muted">${locName(r.loc)} · waiting ${ago(r.daysAgo).replace(" ago","")}</small></div></div>`).join("")||`<div class="cb muted">Nothing waiting. Nice work!</div>`;
+  $("#locTbl").innerHTML=`<tr><th>Location</th><th>Rating</th><th>Reviews</th><th>Waiting</th><th>Reply rate</th><th>Avg response</th><th></th></tr>`+LOCS.map(l=>{const rs=reviews.filter(r=>r.loc===l.id),p=rs.filter(r=>!r.reply).length,rr=rs.length?Math.round((rs.length-p)/rs.length*100):0;const resp=rs.filter(r=>r.repliedIn).map(r=>r.repliedIn);return `<tr><td><b>${l.name}</b><br><small class="muted">${l.addr}</small></td><td>${stars(Math.round(l.rating))} <b>${l.rating}</b></td><td class="num">${l.total}</td><td>${p?`<span class="badge ${p>1?"bad":"warn"}">${p}</span>`:'<span class="badge ok">0</span>'}</td><td class="num">${rr}%</td><td class="num">${resp.length?(resp.reduce((a,b)=>a+b,0)/resp.length).toFixed(1)+" h":"—"}</td><td><button class="btn ghost sm" type="button" data-locf="${l.id}">Open reviews</button></td></tr>`}).join("");
+}
+let trR=12;
+function drawTrend(){
+  const W=640,H=220,L=36,R=36,T=12,B=28,iw=W-L-R,ih=H-T-B,n=trR;
+  const rat=Array.from({length:n},(_,i)=>+(4.2+0.4*(i/n)+Math.sin(i*1.3)*0.06).toFixed(2)),cnt=Array.from({length:n},(_,i)=>Math.round(6+i*0.6+Math.abs(Math.sin(i))*5));
+  const x=i=>L+i*(iw/(n-1)),yr=v=>T+ih-(v-3.8)/(5-3.8)*ih,cmax=Math.max(...cnt)*1.3,bw=iw/n*.5;
+  let s="";for(let k=0;k<=4;k++){const yy=T+ih*k/4;s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${(5-k*0.3).toFixed(1)}</text>`}
+  cnt.forEach((c,i)=>{const h=c/cmax*ih;s+=`<rect x="${x(i)-bw/2}" y="${T+ih-h}" width="${bw}" height="${h}" rx="3" fill="var(--ink)" opacity=".18"/>`});
+  const pts=rat.map((v,i)=>[x(i),yr(v)]);const d=pts.reduce((a,[px,py],i)=>{if(!i)return`M${px},${py}`;const[qx,qy]=pts[i-1],c=(qx+px)/2;return a+` C${c},${qy} ${c},${py} ${px},${py}`},"");
+  s+=`<defs><linearGradient id="gg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d9a856" stop-opacity=".3"/><stop offset="1" stop-color="#d9a856" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W-R},${T+ih} L${L},${T+ih}Z" fill="url(#gg)"/><path d="${d}" fill="none" stroke="#d9a856" stroke-width="2.4"/>`;
+  pts.forEach(([px,py],i)=>{if(i===n-1)s+=`<circle cx="${px}" cy="${py}" r="4.5" fill="#d9a856" stroke="var(--card)" stroke-width="2"/>`});
+  s+=`<text x="${L}" y="${H-6}" font-size="10.5" fill="var(--muted)">${n} weeks ago</text><text x="${W-R}" y="${H-6}" font-size="10.5" fill="var(--muted)" text-anchor="end">This week</text>`;
+  $("#trend").innerHTML=s;
+}
+
+/* ---------- inbox ---------- */
+let sel=null,fState="all";
+function filtered(){const q=$("#q").value.trim().toLowerCase(),loc=$("#fLoc").value,st=+$("#fStar").value;return reviews.filter(r=>(!q||r.name.toLowerCase().includes(q)||r.text.toLowerCase().includes(q))&&(loc==="all"||r.loc===loc)&&(!st||r.rating===st)&&(fState==="all"||(fState==="pending"?!r.reply:fState==="replied"?!!r.reply:r.sent==="neg"))).sort((a,b)=>a.daysAgo-b.daysAgo)}
+function drawList(){
+  const list=filtered();
+  $("#list").innerHTML=list.map(r=>`<div class="rv${sel===r.id?" on":""}" data-open="${r.id}"><span class="av" style="background:${r.color}">${r.name[0]}</span><div><div class="h"><b>${esc(r.name)}</b>${stars(r.rating)}<small>${ago(r.daysAgo)}</small></div></div><p>${esc(r.text)}</p><div class="meta"><span class="badge n">${I(IC.pin).replace('class="i"','class="i" style="width:11px;height:11px"')} ${locName(r.loc)}</span>${SBADGE[r.sent]}${r.reply?'<span class="badge ok">Replied</span>':r.draft?'<span class="badge g">AI draft waiting</span>':'<span class="badge warn">Needs reply</span>'}</div></div>`).join("")||`<div class="cb muted" style="padding:30px 20px">No review matches.</div>`;
+}
+function drawDetail(){
+  const r=reviews.find(x=>x.id===sel);
+  if(!r){$("#detail").innerHTML=`<div class="connect"><span class="tile">${I(IC.star)}</span><b>Pick a review</b><small class="muted">Read it, reply yourself or let AI write a reply for you.</small></div>`;return}
+  const loc=LOCS.find(l=>l.id===r.loc);
+  $("#detail").innerHTML=`<div class="dhead"><span class="av" style="background:${r.color};width:46px;height:46px">${r.name[0]}</span><div class="who"><b>${esc(r.name)}</b><small>${stars(r.rating,15)} · ${ago(r.daysAgo)} · ${loc.name}</small></div></div>
+  <div class="dbody"><div class="quote">${esc(r.text)}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${SBADGE[r.sent]}${r.sent==="neg"?'<span class="badge bad">Alert sent to brand</span>':""}</div>
+  ${r.reply?`<div class="reply"><small>Your reply · on Google</small>${esc(r.reply)}</div><div class="acts"><button class="btn ghost sm" type="button" id="editReply">${I(IC.edit)}Edit reply</button></div>`:`
+  <div class="aibar"><label>AI tone</label><div class="pills" id="tone">${[["warm","Warm"],["pro","Professional"],["short","Short"]].map(([k,l])=>`<button type="button" class="${tone===k?"on":""}" data-tone="${k}">${l}</button>`).join("")}</div><span style="flex:1"></span><button class="btn gold sm" type="button" id="genAi">${I(IC.ai)}Write with AI</button></div>
+  <div><label class="muted" style="font-size:12px;font-weight:600">Keywords for SEO</label><div class="kw" id="kwPick" style="margin-top:6px">${KW.map(k=>`<span class="${kwOn.has(k)?"on":""}" data-kw="${esc(k)}">${esc(k)}</span>`).join("")}</div></div>
+  <textarea id="replyTxt" placeholder="Write your reply, or let AI write one…">${esc(r.draft||"")}</textarea>
+  <div class="seo"><span>SEO score</span><i><b id="seoBar" style="width:${seoScore(r.draft||"")}%"></b></i><span id="seoNum">${seoScore(r.draft||"")}</span></div>
+  <div class="acts"><button class="btn ghost sm" type="button" id="saveDraft">Save draft</button><button class="btn sm" type="button" id="publish">${I(IC.send)}Publish to Google</button></div>`}
+  </div>`;
+}
+function typeInto(el,text,done){let i=0;el.value="";el.classList.add("typing");const t=setInterval(()=>{i+=3;el.value=text.slice(0,i);if(i>=text.length){clearInterval(t);el.classList.remove("typing");done&&done()}},14)}
+
+/* ---------- rules + queue ---------- */
+function drawRules(){
+  $("#rules").innerHTML=RULES.map(r=>`<div class="rule"><span class="tile" style="${r.mode==="manual"?"background:var(--bad-bg);color:var(--bad)":""}">${I(r.mode==="manual"?IC.warn:IC.ai)}</span><div><b>${r.t}</b><small>${r.d}</small><div style="margin-top:6px"><span class="badge ${r.mode==="auto"?"ok":r.mode==="approve"?"g":"bad"}">${r.mode==="auto"?"Auto-publish":r.mode==="approve"?"Needs approval":"Manual + alert"}</span></div></div><button class="tg${r.on?" on":""}" type="button" data-rule="${r.id}" aria-label="Turn ${r.t} on or off"></button></div>`).join("");
+  $("#kwSet").innerHTML=KW.map(k=>`<span class="${kwOn.has(k)?"on":""}" data-kw="${esc(k)}">${esc(k)}</span>`).join("")+`<span data-addkw>+ Add</span>`;
+  const q=queue();
+  $("#queue").innerHTML=q.map(r=>`<div class="rv"><span class="av" style="background:${r.color}">${r.name[0]}</span><div><div class="h"><b>${esc(r.name)}</b>${stars(r.rating)}<small>${locName(r.loc)}</small></div><small class="muted">${esc(r.text)}</small><div class="reply" style="margin-top:8px"><small>AI draft</small>${esc(r.draft)}</div><div class="acts" style="margin-top:8px;justify-content:flex-start"><button class="btn sm" type="button" data-approve="${r.id}">${I(IC.check)}Approve &amp; publish</button><button class="btn ghost sm" type="button" data-editq="${r.id}">${I(IC.edit)}Edit</button></div></div></div>`).join("")||`<div class="cb muted">Nothing waiting for approval.</div>`;
+  $("#approveAll").disabled=!q.length;
+}
+function runRules(){
+  // New 4-star and 3-star reviews get AI drafts; 5-star are auto-published.
+  let auto=0;
+  reviews.filter(r=>!r.reply&&!r.draft).forEach(r=>{
+    if(r.rating===5&&r.sent==="pos"&&RULES[0].on){r.reply=aiReply(r);r.repliedIn=0.1;auto++}
+    else if(r.rating===4&&RULES[1].on)r.draft=aiReply(r);
+    else if((r.rating===3||r.sent==="mix")&&RULES[2].on&&r.sent!=="neg")r.draft=aiReply(r);
+  });
+  return auto;
+}
+
+/* ---------- alerts ---------- */
+let alF="new";
+function drawAlerts(){
+  const list=reviews.filter(r=>r.sent==="neg"&&(alF==="all"||!r.alertSeen));
+  $("#alerts").innerHTML=list.map(r=>`<div class="al${r.alertSeen?" seen":""}"><span class="tile">${I(IC.warn)}</span><div><b>${esc(r.name)} · ${r.rating}★ · ${locName(r.loc)}</b><small>${esc(r.text.slice(0,90))}… · ${ago(r.daysAgo)}</small></div><div style="display:flex;gap:6px"><button class="btn sm" type="button" data-open="${r.id}">Reply</button>${r.alertSeen?"":`<button class="btn ghost sm" type="button" data-seen="${r.id}">Mark seen</button>`}</div></div>`).join("")||`<div class="cb muted">No new negative reviews.</div>`;
+}
+
+/* ---------- locations ---------- */
+const reviewLink=l=>`https://search.google.com/local/writereview?placeid=${l.place}`;
+const helperLink=l=>`https://brandgills.ai/r/brewco-${l.id}`;
+function drawLocs(){
+  if(!connected){$("#locsWrap").innerHTML=`<div class="card"><div class="connect"><span class="tile" style="width:56px;height:56px">${I(IC.pin)}</span><h2 style="margin:0">Connect your Google Business Profile</h2><p class="muted" style="max-width:440px;margin:0">Sign in with the Google account that manages your business. We'll bring in your locations, rating and reviews. You can disconnect any time.</p><button class="gbtn" type="button" id="connect"><i>G</i>Connect with Google</button></div></div>`;return}
+  $("#locsWrap").innerHTML=`<div class="card" style="margin-bottom:16px"><div class="ch"><span class="tile">${I(IC.check)}</span><div class="tt"><h2>Google Business Profile connected</h2><p>owner@brewco.ae · ${LOCS.length} locations · reviews sync every 15 minutes</p></div><button class="btn ghost sm" type="button" id="addLoc">${I(IC.plus)}Add location</button><button class="btn ghost sm" type="button" id="disconnect">Disconnect</button></div></div>
+  <div class="lgrid">${LOCS.map(l=>{const rs=reviews.filter(r=>r.loc===l.id);return `<div class="card loc"><div class="h"><span class="tile">${I(IC.pin)}</span><div><b>${l.name}</b><small>${l.addr}</small></div><span class="badge ok">Synced</span></div>
+  <div class="lstats"><div><b>${l.rating}</b><small>Rating</small></div><div><b>${l.total}</b><small>Reviews</small></div><div><b>${rs.filter(r=>!r.reply).length}</b><small>Waiting</small></div></div>
+  <div class="qrrow"><span class="q" data-qr="${l.id}"></span><div style="min-width:0"><small class="muted" style="font-size:11px;font-weight:700;letter-spacing:.06em">REVIEW PAGE LINK</small><code>${helperLink(l)}</code><small class="muted" style="font-size:11px">Opens the review helper, then Google</small></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-copy="${helperLink(l)}">${I(IC.copy)}Copy link</button><button class="btn ghost sm" type="button" data-dlqr="${l.id}">${I(IC.dl)}Download QR</button><button class="btn ghost sm" type="button" data-copy="${reviewLink(l)}">${I(IC.ext)}Direct Google link</button></div></div>`}).join("")}</div>`;
+  $$("[data-qr]").forEach(el=>{if(window.QRCode)new QRCode(el,{text:helperLink(LOCS.find(l=>l.id===el.dataset.qr)),width:72,height:72,colorDark:"#111",colorLight:"#fff"})});
+}
+
+/* ---------- customer helper (phone) ---------- */
+let ph={step:0,rating:0,hl:new Set(),text:""};
+const HL=["Coffee","Staff","Food","Ambience","Fast service","WiFi","Value"];
+function drawPhone(){
+  const hero=`<div class="ph-hero"><div class="bm"><span class="lg">BC</span><div><b>Brew &amp; Co</b><small>Marina Walk · Dubai</small></div></div></div>`;
+  if(ph.step===2){$("#phone").innerHTML=`<div class="gmaps"><div class="bar"><span class="gbtn" style="height:30px;padding:0 10px;border:0"><i>G</i></span>Google Maps</div><div class="box"><b>Brew &amp; Co – Marina Walk</b><div style="margin:8px 0">${stars(ph.rating,22)}</div><div style="padding:10px;border:1px solid #dadce0;border-radius:8px;min-height:120px;color:#202124">${esc(ph.text)}</div><div style="display:flex;justify-content:flex-end;margin-top:10px"><span style="padding:8px 18px;border-radius:999px;background:#1a73e8;color:#fff;font-weight:600">Post</span></div></div><p class="ph-note">The review text was copied. The customer pastes it and taps Post.</p><button class="ph-btn light" type="button" id="phAgain">Start again</button></div>`;return}
+  if(ph.step===1){$("#phone").innerHTML=hero+`<div class="ph-card"><h3>Here's a review for you</h3><p>Written from what you picked. Change anything you like.</p><textarea id="phText">${esc(ph.text)}</textarea><button class="ph-btn light" type="button" id="phRegen">${I(IC.ai)} Write another</button><button class="ph-btn" type="button" id="phPost">${I(IC.copy)} Copy &amp; post on Google</button>${ph.rating<=3?`<button class="ph-btn light" type="button" id="phPrivate">Send a private note to the team</button>`:""}<p class="ph-note">Your review goes to Google. Brew &amp; Co sees it there.</p></div>`;return}
+  $("#phone").innerHTML=hero+`<div class="ph-card" style="text-align:center"><h3>How was your visit?</h3><p>Tap the stars</p><div class="bigstars">${[1,2,3,4,5].map(i=>`<button type="button" data-ps="${i}" class="${i<=ph.rating?"on":""}" aria-label="${i} stars"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button>`).join("")}</div>${ph.rating?`<p style="text-align:left;font-weight:700;color:#18181b">${ph.rating>=4?"What did you like?":"What could be better?"}</p><div class="hl">${HL.map(h=>`<span class="${ph.hl.has(h)?"on":""}" data-ph="${h}">${h}</span>`).join("")}</div><button class="ph-btn" type="button" id="phWrite">${I(IC.ai)} Write my review</button>`:""}<p class="ph-note">Takes 10 seconds · Powered by BrandGills</p></div>`;
+}
+function phWrite(){const picks=[...ph.hl];const list=picks.length?picks.map(p=>p.toLowerCase()).join(", ").replace(/, ([^,]*)$/," and $1"):"the whole experience";const v=[`${ph.rating>=4?"Loved":"Visited"} Brew & Co at Marina Walk! ${ph.rating>=4?`The ${list} ${picks.length>1?"were":"was"} excellent`:`The ${list} could be better`}. ${ph.rating>=4?"Great specialty coffee in Dubai Marina, I'll definitely be back.":"Hope to see improvements on my next visit."}`,`${ph.rating>=4?"Really nice":"Okay"} visit to Brew & Co Marina Walk. ${ph.rating>=4?`Special mention for the ${list}.`:`Not happy with the ${list} this time.`} ${ph.rating>=4?"Recommended for anyone looking for good coffee in Dubai Marina!":"Coffee has potential though."}`];ph.text=v[Math.floor(Math.random()*v.length)]}
+
+/* ---------- admin ---------- */
+function drawAdmin(){
+  $("#adKpis").innerHTML=[["Connected brands","24"],["Locations","61"],["Reviews synced","18,402"],["AI replies today","312"],["Open negative alerts","9"]].map(([l,v])=>`<div class="kp"><small>${l}</small><b class="num">${v}</b></div>`).join("");
+  $("#adTbl").innerHTML=`<tr><th>Brand</th><th>Locations</th><th>Rating</th><th>Waiting</th><th>Status</th></tr>`+[["Brew & Co",3,4.6,pending().length,"ok","Connected"],["ZV Cafe (via agency)",2,4.4,6,"ok","Connected"],["Luxe Salon (via agency)",1,4.8,0,"ok","Connected"],["Spice Route",4,4.1,14,"warn","Token expires in 3 days"],["Urban Fit Gym",1,3.9,2,"bad","Disconnected"]].map(([b,l,r,p,c,s])=>`<tr><td><b>${b}</b></td><td class="num">${l}</td><td>${r}</td><td class="num">${p}</td><td><span class="badge ${c}">${s}</span></td></tr>`).join("");
+  $("#adLog").innerHTML=[["AI reply published","Brew & Co · Marina Walk · 5★ review by Riya Sharma","2 min ago"],["Negative alert sent","Spice Route · 1★ review · e-mail + dashboard","14 min ago"],["Profile connected","Luxe Salon (Agency: Bright Media) · 1 location","1 hour ago"],["Sync failed","Urban Fit Gym · Google token revoked by the owner","3 hours ago"]].map(([t,d,w])=>`<div class="al seen"><span class="tile">${I(IC.clock)}</span><div><b>${t}</b><small>${d}</small></div><small class="muted">${w}</small></div>`).join("");
+}
+
+/* ---------- nav ---------- */
+const TITLES={dash:"Dashboard",inbox:"Reviews",rules:"AI auto-reply",alerts:"Alerts",locs:"Locations & QR",helper:"Customer review page",admin:"Admin view"};
+function show(v){$$(".nav[data-v]").forEach(n=>n.classList.toggle("on",n.dataset.v===v));$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("#title").textContent=TITLES[v];scrollTo({top:0});render()}
+function render(){badges();drawDash();drawList();drawDetail();drawRules();drawAlerts();drawLocs();drawPhone();drawAdmin()}
+$("#fLoc").innerHTML=`<option value="all">All locations</option>`+LOCS.map(l=>`<option value="${l.id}">${l.name}</option>`).join("");
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,[data-open],[data-kw],[data-ph],[data-addkw]");if(!b)return;
+  if(b.dataset.v){show(b.dataset.v);return}
+  if(b.id==="theme"){const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";drawTrend();return}
+  if(b.dataset.go){show(b.dataset.go);return}
+  if(b.dataset.open){sel=b.dataset.open;if(!$("#v-inbox").classList.contains("on"))show("inbox");else{drawList();drawDetail()}return}
+  if(b.dataset.locf){$("#fLoc").value=b.dataset.locf;show("inbox");return}
+  if(b.dataset.r){trR=+b.dataset.r;$$("#trRange button").forEach(x=>x.classList.toggle("on",x===b));drawTrend();return}
+  if(b.dataset.s){fState=b.dataset.s;$$("#fState button").forEach(x=>x.classList.toggle("on",x===b));drawList();return}
+  if(b.dataset.tone){tone=b.dataset.tone;$$("#tone button").forEach(x=>x.classList.toggle("on",x===b));return}
+  if(b.dataset.t){tone=b.dataset.t;$$("#defTone button").forEach(x=>x.classList.toggle("on",x===b));toast("Default tone saved");return}
+  if(b.dataset.kw){const k=b.dataset.kw;kwOn.has(k)?kwOn.delete(k):kwOn.add(k);b.classList.toggle("on");return}
+  if(b.dataset.addkw!==undefined){const k=prompt("New SEO keyword (e.g. 'best coffee Dubai')");if(k&&k.trim()){KW.push(k.trim());kwOn.add(k.trim());drawRules()}return}
+  if(b.id==="genAi"){const r=reviews.find(x=>x.id===sel);b.disabled=true;typeInto($("#replyTxt"),aiReply(r),()=>{b.disabled=false;const s=seoScore($("#replyTxt").value);$("#seoBar").style.width=s+"%";$("#seoNum").textContent=s});return}
+  if(b.id==="saveDraft"){const r=reviews.find(x=>x.id===sel);r.draft=$("#replyTxt").value.trim()||null;render();toast(r.draft?"Draft saved: it's in the approval list":"Draft cleared");return}
+  if(b.id==="publish"){const r=reviews.find(x=>x.id===sel),t=$("#replyTxt").value.trim();if(!t){$("#replyTxt").focus();toast("Write a reply first");return}r.reply=t;r.draft=null;r.repliedIn=0.2;r.alertSeen=true;render();toast("Reply published on Google");return}
+  if(b.id==="editReply"){const r=reviews.find(x=>x.id===sel);r.draft=r.reply;r.reply=null;drawDetail();drawList();return}
+  if(b.dataset.rule){const r=RULES.find(x=>x.id===b.dataset.rule);r.on=!r.on;drawRules();toast(`${r.t}: ${r.on?"on":"off"}`);return}
+  if(b.dataset.approve){const r=reviews.find(x=>x.id===b.dataset.approve);r.reply=r.draft;r.draft=null;r.repliedIn=1;render();toast("Published on Google");return}
+  if(b.id==="approveAll"){const q=queue();q.forEach(r=>{r.reply=r.draft;r.draft=null;r.repliedIn=1});render();toast(`${q.length} replies published on Google`);return}
+  if(b.dataset.editq){sel=b.dataset.editq;show("inbox");return}
+  if(b.dataset.a){alF=b.dataset.a;$$("#alF button").forEach(x=>x.classList.toggle("on",x===b));drawAlerts();return}
+  if(b.dataset.seen){reviews.find(x=>x.id===b.dataset.seen).alertSeen=true;render();toast("Marked as seen");return}
+  if(b.dataset.copy){navigator.clipboard?.writeText(b.dataset.copy);toast("Link copied");return}
+  if(b.dataset.dlqr){const c=$(`[data-qr="${b.dataset.dlqr}"] canvas`);if(c){const a=document.createElement("a");a.href=c.toDataURL();a.download=`review-qr-${b.dataset.dlqr}.png`;a.click();toast("QR downloaded")}return}
+  if(b.id==="disconnect"){connected=false;drawLocs();toast("Google Business Profile disconnected");return}
+  if(b.id==="connect"||b.id==="addLoc"){openModal(`<div class="mh"><h3>Choose locations</h3><button class="iconbtn" type="button" data-x>${I(IC.x)}</button></div><div class="mb"><p class="muted" style="margin:0">Signed in as owner@brewco.ae. Pick the locations BrandGills should manage.</p>${LOCS.map(l=>`<label class="pick"><input type="checkbox" checked><span><b>${l.name}</b><small>${l.addr} · ${l.rating}★ · ${l.total} reviews</small></span></label>`).join("")}<label class="pick"><input type="checkbox"><span><b>Al Barsha (new)</b><small>Al Barsha 1, Dubai · 4.6★ · 54 reviews</small></span></label><div id="syncP" style="display:none"><div class="prog"><i id="syncBar" style="width:0"></i></div><small class="muted" id="syncMsg"></small></div></div><div class="mf"><button class="btn ghost" type="button" data-x>Cancel</button><button class="btn" type="button" id="doSync">Connect &amp; sync</button></div>`);return}
+  if(b.dataset.x!==undefined){closeModal();return}
+  if(b.id==="doSync"){b.disabled=true;$("#syncP").style.display="grid";let p=0;const msgs=["Reading locations…","Bringing in ratings…","Bringing in reviews…","Checking for negative reviews…","Done"];const t=setInterval(()=>{p+=20;$("#syncBar").style.width=p+"%";$("#syncMsg").textContent=msgs[p/20-1];if(p>=100){clearInterval(t);setTimeout(()=>{connected=true;closeModal();render();toast("Google Business Profile connected · 3 locations synced")},400)}},350);return}
+  if(b.id==="syncBtn"){$("#syncTxt").textContent="Syncing…";setTimeout(()=>{reviews.unshift({id:"r"+Date.now(),name:"Hamza Saeed",loc:"mw",rating:5,text:"Excellent espresso and super quick service this morning!",daysAgo:0.02,reply:null,color:"#14b8a6",sent:"pos",repliedIn:null,alertSeen:false,draft:null});const auto=runRules();$("#syncTxt").textContent="Synced just now";render();toast(`1 new review${auto?` · AI replied to ${auto} on its own (5★ rule)`:""}`)},900);return}
+  if(b.dataset.ps){ph.rating=+b.dataset.ps;drawPhone();return}
+  if(b.dataset.ph){const h=b.dataset.ph;ph.hl.has(h)?ph.hl.delete(h):ph.hl.add(h);drawPhone();return}
+  if(b.id==="phWrite"){phWrite();ph.step=1;drawPhone();return}
+  if(b.id==="phRegen"){phWrite();drawPhone();return}
+  if(b.id==="phPost"){ph.text=$("#phText").value;navigator.clipboard?.writeText(ph.text);ph.step=2;drawPhone();return}
+  if(b.id==="phPrivate"){toast("Private note sent to the Brew & Co team");return}
+  if(b.id==="phAgain"){ph={step:0,rating:0,hl:new Set(),text:""};drawPhone();return}
+});
+document.addEventListener("input",e=>{
+  if(["q"].includes(e.target.id))drawList();
+  if(e.target.id==="replyTxt"){const s=seoScore(e.target.value);$("#seoBar").style.width=s+"%";$("#seoNum").textContent=s}
+});
+document.addEventListener("change",e=>{if(["fLoc","fStar"].includes(e.target.id))drawList();if(e.target.id==="agency"){$("#agMk").textContent={brew:"BC",zv:"ZV",lux:"LS"}[e.target.value];toast(`Now managing ${e.target.options[e.target.selectedIndex].text}`)}});
+// AI rules run once at the start so 4★ / 3★ reviews already have drafts waiting.
+reviews.filter(r=>!r.reply&&r.rating>=3&&r.sent!=="neg").forEach(r=>{if(r.rating<5)r.draft=aiReply(r)});
+sel=reviews.find(r=>r.sent==="neg"&&!r.reply)?.id||null;
+const h=location.hash.slice(1);render();if(TITLES[h])show(h);
+})();
+</script>
+</body>
+</html>

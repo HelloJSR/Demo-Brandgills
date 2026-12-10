@@ -16,6 +16,10 @@ import { countryPrice, membershipPrice } from "@/lib/country-pricing";
 import { parsePlanRef } from "@/lib/plan-billing";
 import { gateActionFeature } from "@/lib/features";
 import { setupPending } from "@/lib/setup-pending";
+import { creatorGateApplies } from "@/lib/creator-gate";
+import { notifyUser } from "@/lib/admin/notify";
+import { getActor } from "@/lib/workspace";
+import { businessTypeOf, type Profile } from "@brandgills/shared";
 import { headers } from "next/headers";
 import { setTrialAutoBilling, startTrial } from "@/lib/plan-trial-billing";
 
@@ -31,7 +35,6 @@ export type ActionState = { error?: string; success?: string } | undefined;
 // -----------------------------------------------------------------------
 export async function buyCredits(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
-  const supabase = await createClient();
 
   const packageId = String(formData.get("package_id") ?? "");
   // Packages are admin-managed (Admin → Credits & Commission); only active
@@ -44,7 +47,8 @@ export async function buyCredits(_prev: ActionState, formData: FormData): Promis
   if (price.hidden) return { error: "This credit package isn't available in your country." };
   if (stripeConfigured() && price.priceInr > 0) return { error: "Please pay online to buy this pack." };
 
-  const { error } = await supabase.from("credit_transactions").insert({
+  // Users may only insert debits (migration 0108), so the server adds the credits.
+  const { error } = await createAdminClient().from("credit_transactions").insert({
     profile_id: profile.id,
     type: "credit_purchase",
     description: `Purchased ${pkg.credits} credits`,
@@ -97,6 +101,9 @@ export async function fundEscrow(_prev: ActionState, formData: FormData): Promis
 export async function savePayoutDetails(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
   const supabase = await createClient();
+  // Bank details decide where money is sent: only the account itself sets them,
+  // never a team member or agency working in a brand's workspace.
+  if (await getActor()) return { error: "Only the account owner can change payout bank details." };
 
   const method = String(formData.get("payout_method") ?? "");
   if (method !== "bank" && method !== "iban") return { error: "Add your bank details." };
@@ -127,94 +134,147 @@ export async function savePayoutDetails(_prev: ActionState, formData: FormData):
   const { error } = await supabase.from("profiles").update(update).eq("id", profile.id);
   if (error) return { error: /payout_iban|payout_swift|payout_bank_name|payout_method_check/.test(error.message) ? setupPending("International payouts aren't set up yet (run migration 0041).") : error.message };
 
-  revalidatePath("/creator/wallet");
-  return { success: "Payout details saved." };
+  // Changing an existing payout account: tell the owner (in-app + email), and new
+  // withdrawals wait 24 hours (the database stamps the change, migration 0115).
+  const changed = !!profile.payout_method && Object.entries(update).some(([k, v]) => (profile as unknown as Record<string, unknown>)[k] !== v);
+  if (changed) {
+    await notifyUser(profile.id, {
+      category: "payment",
+      title: "Your payout bank details were changed",
+      sub: "If this wasn't you, contact support right away. For your safety, new withdrawals open 24 hours after a change.",
+      link: walletPathFor(profile),
+      emailSubject: "BrandGills: your payout bank details were changed",
+    });
+  }
+
+  revalidateWallets();
+  return { success: changed ? "Payout details saved. Withdrawals to the new account open in 24 hours." : "Payout details saved." };
 }
 
 // -----------------------------------------------------------------------
 // No payout API is connected yet, so this doesn't move real money — it
-// reserves the amount from the wallet immediately (so it can't be
-// double-withdrawn) and creates a tracked request. An admin sends the
-// money manually from their own bank, then marks it paid from
-// /admin/withdrawals. wallet_transactions is admin-insert-only under RLS,
-// so the debit is routed through the service-role client, same as the
-// escrow-funding and payout-release flows.
+// holds the amount in the wallet and creates a tracked request. An admin
+// sends the money manually from the BrandGills bank, then marks it paid
+// from /admin/withdrawals (or rejects it, which returns the hold).
+// The hold and the request are written together by the request_withdrawal()
+// database function (migration 0115), with the wallet row locked, so two
+// requests at once can't spend the same balance.
 // -----------------------------------------------------------------------
+/** New payout bank details wait this long before a withdrawal can use them. */
+const PAYOUT_CHANGE_HOLD_HOURS = 24;
+
+/** Where an account's wallet lives (agencies open the Brand Portal's wallet at /agency/…). */
+function walletPathFor(profile: { account_type: string; metadata?: unknown }): string {
+  if (profile.account_type === "creator") return "/creator/wallet";
+  return businessTypeOf(profile.metadata as Profile["metadata"]) === "agency" || profile.account_type === "agency" ? "/agency/wallet" : "/brand/wallet";
+}
+
+function revalidateWallets() {
+  revalidatePath("/creator/wallet");
+  revalidatePath("/brand/wallet");
+  revalidatePath("/agency/wallet");
+}
+
+function withdrawalErrorMessage(raw: string, country: string | null | undefined, minInr: number): string {
+  const code = /wd_[a-z_]+/.exec(raw)?.[0];
+  switch (code) {
+    case "wd_not_creator":
+    case "wd_not_allowed_account":
+      return "This account can't withdraw money.";
+    case "wd_inactive":
+      return "Your account isn't active, so withdrawals are paused. Contact support.";
+    case "wd_no_bank":
+      return "Add your bank details first.";
+    case "wd_bank_hold":
+      return `Your bank details were changed recently. For your safety, withdrawals open ${PAYOUT_CHANGE_HOLD_HOURS} hours after a change.`;
+    case "wd_bad_amount":
+      return "Enter a valid amount.";
+    case "wd_below_min":
+      return `The minimum withdrawal is ${fmtCurrencyLocalized(minInr, country)}.`;
+    case "wd_fee":
+      return "The platform fee is higher than this withdrawal — enter a larger amount.";
+    case "wd_balance":
+      return "You can't withdraw more than your wallet balance.";
+    case "wd_pending":
+      return "You already have a withdrawal waiting for approval. You can request another once it is processed.";
+    default:
+      if (/request_withdrawal|function .* does not exist|schema cache/i.test(raw)) return setupPending("Withdrawals need migration 0115_withdrawal_hardening.sql.");
+      return raw || "Couldn't create the withdrawal request.";
+  }
+}
+
 export async function requestWithdrawal(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const profile = await getCurrentProfile();
-  const supabase = await createClient();
+  const db = createAdminClient();
 
+  // Creators withdraw their earnings. Brands and agencies take unused wallet money
+  // back to their bank: money secured for campaigns and collaborations has
+  // already left wallet_balance, so only the free balance can go (migration 0116).
+  const isCreator = profile.account_type === "creator";
+  if (!isCreator && profile.account_type !== "brand" && profile.account_type !== "agency") return { error: "This account can't withdraw money." };
+  // Only the account itself — never a team member or agency working in a brand's workspace.
+  if (await getActor()) return { error: "Only the account owner can withdraw money." };
   if (profile.payout_method !== "bank" && profile.payout_method !== "iban") return { error: "Add your bank details first." };
 
-  // Entered in the creator's own currency; stored in INR.
+  // New creators (the verification gate) must be verified before money leaves.
+  if (isCreator && creatorGateApplies(profile.created_at)) {
+    const { data: cp } = await db.from("creator_profiles").select("verification_status").eq("profile_id", profile.id).maybeSingle<{ verification_status: string | null }>();
+    if (cp?.verification_status !== "verified") return { error: "Complete your verification (KYC) before withdrawing." };
+  }
+
+  // Entered in the creator's own currency; stored in INR. The balance check here
+  // is only for a friendly message — request_withdrawal() re-checks it with the
+  // wallet locked.
   const amountRaw = String(formData.get("amount") ?? "").trim();
   const localAmount = Number(amountRaw);
-  if (!amountRaw || !(localAmount > 0)) return { error: "Enter a valid amount." };
+  if (!amountRaw || !Number.isFinite(localAmount) || !(localAmount > 0)) return { error: "Enter a valid amount." };
   const balance = profile.wallet_balance ?? 0;
   if (localAmount > inrToLocal(balance, profile.country)) return { error: "You can't withdraw more than your wallet balance." };
   // Withdrawing the full (rounded) balance shouldn't fail on conversion rounding.
-  const amount = Math.min(localToInr(localAmount, profile.country), balance);
+  const amount = Math.round(Math.min(localToInr(localAmount, profile.country), balance) * 100) / 100;
   const settings = await getPlatformSettings();
-  const minWithdrawal = settings.payouts.min_withdrawal_inr;
+  // Whole rupees: the setting can carry paise (e.g. 1,000 AED = ₹22,727.27) but the
+  // minimum is shown rounded, so typing exactly what is shown must be accepted.
+  const minWithdrawal = Math.floor(Number(settings.payouts.min_withdrawal_inr) || 0);
   if (amount < minWithdrawal) return { error: `The minimum withdrawal is ${fmtCurrencyLocalized(minWithdrawal, profile.country)}.` };
-  // The platform fee is fixed now, so the creator knows exactly what they will
-  // receive; the admin confirms it when approving the request.
-  const fee = withdrawalFeeFor(settings, amount);
+  // The platform fee is fixed now, so the creator knows exactly what they will receive.
+  // It is the creator fee: a brand gets its own unused money back in full.
+  const fee = isCreator ? withdrawalFeeFor(settings, amount) : 0;
   if (fee >= amount) return { error: "The platform fee is higher than this withdrawal — enter a larger amount." };
   const net = Math.round((amount - fee) * 100) / 100;
 
-  const gate = await gateActionFeature(profile.id, "creator.withdraw");
+  // Creator plans can switch withdrawals off or charge credits for them; brand refunds are always open.
+  const gate = isCreator ? await gateActionFeature(profile.id, "creator.withdraw") : ({ ok: true, charged: 0 } as const);
   if (!gate.ok) return { error: gate.error };
 
-  const payoutDetails =
-    profile.payout_method === "iban"
-        ? {
-            holder_name: profile.payout_bank_holder_name ?? "",
-            iban: profile.payout_iban ?? "",
-            swift: profile.payout_swift ?? "",
-            bank_name: profile.payout_bank_name ?? "",
-          }
-        : {
-          holder_name: profile.payout_bank_holder_name ?? "",
-          account: profile.payout_bank_account ?? "",
-          ifsc: profile.payout_bank_ifsc ?? "",
-        };
-
-  const base = { creator_id: profile.id, amount, payout_method: profile.payout_method, payout_details: payoutDetails };
-  // The fee columns come from migration 0057; until it has run, fall back to
-  // a plain request (the fee is then worked out again when it is approved).
-  let { data: request, error: reqError } = await supabase
-    .from("withdrawal_requests")
-    .insert({ ...base, platform_fee: fee, net_amount: net })
-    .select("id")
-    .single();
-  if (reqError && /platform_fee|net_amount|wallet_transaction_id/.test(reqError.message)) {
-    ({ data: request, error: reqError } = await supabase.from("withdrawal_requests").insert(base).select("id").single());
-  }
-  if (reqError || !request) return { error: reqError?.message ?? "Couldn't create the withdrawal request." };
-
-  const { data: tx, error: txError } = await createAdminClient()
-    .from("wallet_transactions")
-    .insert({
-      profile_id: profile.id,
-      type: "withdrawal",
-      description: fee > 0 ? "Withdrawal requested (platform fee applies on approval)" : "Withdrawal requested",
-      amount,
-      direction: "debit",
-    })
-    .select("id")
-    .single();
-  if (!txError && tx) await supabase.from("withdrawal_requests").update({ wallet_transaction_id: tx.id }).eq("id", request.id);
-  if (txError) {
-    // The balance debit failed — don't leave a tracked request with nothing
-    // actually reserved behind it.
-    await supabase.from("withdrawal_requests").delete().eq("id", request.id);
-    return { error: txError.message };
+  // One database call: checks again with the wallet locked, holds the amount
+  // and records the request — all or nothing (migration 0115).
+  const { data: request, error: rpcError } = await db.rpc("request_withdrawal", {
+    p_profile: profile.id,
+    p_amount: amount,
+    p_fee: fee,
+    p_min: minWithdrawal,
+    p_hold_hours: PAYOUT_CHANGE_HOLD_HOURS,
+  });
+  if (rpcError || !request) {
+    // Credits charged by the feature gate come back when nothing was requested.
+    if (gate.charged > 0) {
+      await db.from("credit_transactions").insert({
+        profile_id: profile.id,
+        type: "feature_refund",
+        description: "Withdrawal wasn't requested — credits returned",
+        amount: gate.charged,
+        direction: "credit",
+      });
+    }
+    // Before migration 0116 the database only accepts creators.
+    if (!isCreator && /wd_not_creator/.test(rpcError?.message ?? "")) return { error: setupPending("Brand withdrawals need migration 0116_brand_withdrawals.sql.") };
+    return { error: withdrawalErrorMessage(rpcError?.message ?? "", profile.country, minWithdrawal) };
   }
 
   await notifyAdmins({
     category: "payment",
-    title: "New withdrawal request",
+    title: isCreator ? "New withdrawal request" : "New brand refund request",
     sub: `${profile.business_name || profile.full_name || profile.username || "A user"} asked to withdraw ${fmtCurrencyLocalized(amount, "AE")}.`,
     link: "/admin/withdrawals",
     emailSubject: `Withdrawal request: ${profile.business_name || profile.full_name || profile.username || "A user"}`,
@@ -226,7 +286,7 @@ export async function requestWithdrawal(_prev: ActionState, formData: FormData):
     ],
     ctaLabel: "Open payout requests",
   });
-  revalidatePath("/creator/wallet");
+  revalidateWallets();
   return {
     success:
       fee > 0

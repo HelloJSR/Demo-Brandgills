@@ -83,7 +83,7 @@
 
 .em-preview {
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 4px;
   overflow: hidden;
   background: var(--color-surface-alt);
   min-width: 0;
@@ -200,7 +200,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 5px;
   color: var(--gold-ink);
   background: var(--color-gold-soft);
 }
@@ -294,7 +294,7 @@
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 4px;
   cursor: pointer;
   background: var(--color-surface);
 }
@@ -441,7 +441,7 @@
   max-width: 88%;
   padding: 12px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--color-surface-alt);
 }
 .em-msg.out {

@@ -6,12 +6,12 @@ import "./fonts.css";
 import "./admin.css";
 import "./admin-console.css";
 import "./access-matrix.css";
-import "./ai-studio.css";
 import "./creator-social.css";
 import "./creator-shell.css";
 import "./creator-pages.css";
 import "./creator-refine.css";
 import "./chat-focus.css";
+import "./handmade.css";
 import "./campaign-detail.css";
 import "./notifications.css";
 import "./invoices.css";
@@ -46,8 +46,10 @@ import "./admin-skin.css";
 import "./commission-rules.css";
 import "./checkout-offers.css";
 import "./responsive.css";
-// Light theme: selected options / tabs / chips in a golden gradient (see the file).
+// Light theme: selected options / tabs / chips in the charcoal of the selected menu item (see the file).
 import "./gold-highlight.css";
+// Light theme: every other selected / active / focused state that painted gold turns charcoal too.
+import "./light-no-gold.css";
 // Last: keeps every panel inside the screen at any size, zoom, phone or iOS (see the file).
 import "./ui-guard.css";
 import { OverflowCheck } from "@/components/dev/OverflowCheck";

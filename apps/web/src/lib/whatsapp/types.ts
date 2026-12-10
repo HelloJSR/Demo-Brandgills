@@ -35,7 +35,7 @@ export interface WaContact {
   opted_in: boolean;
   opted_out_at: string | null;
   opt_out_reason: string | null;
-  source: "manual" | "import" | "inbound";
+  source: "manual" | "import" | "inbound" | "captive_portal";
   addedBy: string | null;
   created_at: string;
 }

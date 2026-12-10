@@ -1,85 +1,96 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth/require-role";
 import { logAdminAction } from "@/lib/admin/audit";
 import { notifyUser } from "@/lib/admin/notify";
 import { fmtForProfile } from "@/lib/profile-currency";
 import { getPlatformSettings, withdrawalFeeFor } from "@/lib/platform-settings";
+import { adminCanAccess, businessTypeOf } from "@brandgills/shared";
+
+// -----------------------------------------------------------------------
+// Creator withdrawals (Admin → Withdrawals). Every step runs inside the
+// admin_settle_withdrawal() database function (migration 0115). The status
+// is checked in the same UPDATE, so a request can only be paid, rejected or
+// failed once: a double-click or two admins at once can't pay AND refund it.
+// Only super admins and finance admins may act (checked here and in the DB).
+// -----------------------------------------------------------------------
+type SettleAction = "paid" | "rejected" | "failed";
+type SettledRequest = { id: string; creator_id: string; amount: number; platform_fee: number | null; net_amount: number | null; payout_reference: string | null };
+
+async function settleWithdrawal(id: string, action: SettleAction, note: string, reference: string): Promise<{ adminId: string; request: SettledRequest } | null> {
+  const admin = await requireRole("admin");
+  if (!adminCanAccess(admin.admin_role ?? null, "/admin/withdrawals")) return null;
+  const db = createAdminClient();
+  // Requests from before migration 0057 carry no fee; the database uses this one for them.
+  const { data: current } = await db.from("withdrawal_requests").select("amount").eq("id", id).maybeSingle();
+  if (!current) return null;
+  const feeIfMissing = withdrawalFeeFor(await getPlatformSettings(), Number(current.amount));
+  const { data, error } = await db.rpc("admin_settle_withdrawal", {
+    p_id: id,
+    p_action: action,
+    p_admin: admin.id,
+    p_note: note || null,
+    p_reference: reference || null,
+    p_fee_if_missing: feeIfMissing,
+  });
+  if (error || !data) {
+    console.error(`[withdrawals] ${action} ${id} failed: ${error?.message ?? "no row returned"}`);
+    return null;
+  }
+  return { adminId: admin.id, request: data as SettledRequest };
+}
+
+function revalidateWithdrawals() {
+  revalidatePath("/admin/withdrawals");
+  revalidatePath("/admin/transactions");
+  revalidatePath("/creator/wallet");
+  revalidatePath("/brand/wallet");
+  revalidatePath("/agency/wallet");
+}
+
+/** The requester's wallet page: creators, brands, and agencies (Brand Portal at /agency/…). */
+async function walletPathOf(profileId: string): Promise<string> {
+  const { data } = await createAdminClient().from("profiles").select("account_type, metadata").eq("id", profileId).maybeSingle<{ account_type: string; metadata: Record<string, unknown> | null }>();
+  if (!data || data.account_type === "creator") return "/creator/wallet";
+  return data.account_type === "agency" || businessTypeOf(data.metadata) === "agency" ? "/agency/wallet" : "/brand/wallet";
+}
 
 export async function markWithdrawalPaid(id: string, formData: FormData) {
-  const admin = await requireRole("admin");
-  const supabase = await createClient();
   const reference = String(formData.get("reference") ?? "").trim();
+  const done = await settleWithdrawal(id, "paid", "", reference);
+  if (!done) return revalidateWithdrawals();
+  const { adminId, request } = done;
+  const fee = Number(request.platform_fee ?? 0);
+  const net = Number(request.net_amount ?? request.amount);
 
-  const { data: request } = await supabase.from("withdrawal_requests").select("*").eq("id", id).single();
-  if (!request || request.status !== "pending") return;
-
-  // The fee was fixed when the creator requested (so they saw it up front).
-  // Requests made before migration 0057 carry none — work it out now.
-  const stored = request.platform_fee != null && request.net_amount != null;
-  const fee = stored ? Number(request.platform_fee) : withdrawalFeeFor(await getPlatformSettings(), Number(request.amount));
-  const net = stored ? Number(request.net_amount) : Math.round((Number(request.amount) - fee) * 100) / 100;
-
-  const { error } = await supabase
-    .from("withdrawal_requests")
-    .update({ status: "paid", processed_at: new Date().toISOString(), admin_note: reference ? `Ref: ${reference}` : null })
-    .eq("id", id);
-  if (error) return;
-
-  // Record the approval on the ledger: the fee is stamped on the reserved
-  // withdrawal row, so Transactions can total platform earnings from it.
-  const ledger = createAdminClient();
-  const note = fee > 0 ? `Withdrawal paid — platform fee ${fee} deducted, ${net} sent` : "Withdrawal paid";
-  if (request.wallet_transaction_id) {
-    await ledger.from("wallet_transactions").update({ platform_fee: fee, description: note }).eq("id", request.wallet_transaction_id);
-  }
-  // Older requests also have the fee/net recorded now, if the columns exist.
-  if (!stored) await supabase.from("withdrawal_requests").update({ platform_fee: fee, net_amount: net }).eq("id", id);
-
-  await logAdminAction(admin.id, "payout.paid", {
+  await logAdminAction(adminId, "payout.paid", {
     targetUserId: request.creator_id,
     entityType: "withdrawal_request",
     entityId: id,
     notes: reference || null,
     metadata: { amount: request.amount, platform_fee: fee, net_amount: net },
   });
+  const feeNote = fee > 0 ? ` (${await fmtForProfile(request.creator_id, fee)} platform fee deducted from ${await fmtForProfile(request.creator_id, Number(request.amount))})` : "";
   await notifyUser(request.creator_id, {
     category: "payment",
     title: "Your withdrawal has been paid",
-    sub: `${await fmtForProfile(request.creator_id, net)} was sent to your payout account${fee > 0 ? ` (${await fmtForProfile(request.creator_id, fee)} platform fee deducted from ${await fmtForProfile(request.creator_id, Number(request.amount))})` : ""}.${reference ? ` Reference: ${reference}` : ""}`,
-    link: "/creator/wallet",
+    sub: `${await fmtForProfile(request.creator_id, net)} was sent to your payout account${feeNote}.${reference ? ` Reference: ${reference}` : ""}`,
+    link: await walletPathOf(request.creator_id),
     emailSubject: "BrandGills: your withdrawal has been paid",
   });
-  revalidatePath("/admin/withdrawals");
+  revalidateWithdrawals();
 }
 
-// Rejecting refunds the reserved amount back to the creator's wallet — the
-// original request debited it immediately on submission.
+// Rejecting returns the held amount to the creator's wallet.
 export async function rejectWithdrawal(id: string, formData: FormData) {
-  const admin = await requireRole("admin");
-  const supabase = await createClient();
   const note = String(formData.get("admin_note") ?? "").trim();
+  const done = await settleWithdrawal(id, "rejected", note, "");
+  if (!done) return revalidateWithdrawals();
+  const { adminId, request } = done;
 
-  const { data: request } = await supabase.from("withdrawal_requests").select("creator_id, amount, status").eq("id", id).single();
-  if (!request || request.status !== "pending") return;
-
-  await supabase
-    .from("withdrawal_requests")
-    .update({ status: "rejected", admin_note: note || null, processed_at: new Date().toISOString() })
-    .eq("id", id);
-
-  await createAdminClient().from("wallet_transactions").insert({
-    profile_id: request.creator_id,
-    type: "withdrawal_reversal",
-    description: "Withdrawal request rejected — amount refunded",
-    amount: request.amount,
-    direction: "credit",
-  });
-
-  await logAdminAction(admin.id, "payout.rejected", {
+  await logAdminAction(adminId, "payout.rejected", {
     targetUserId: request.creator_id,
     entityType: "withdrawal_request",
     entityId: id,
@@ -90,11 +101,35 @@ export async function rejectWithdrawal(id: string, formData: FormData) {
     category: "payment",
     title: "Your withdrawal request was declined",
     sub: `${note || "Please check your payout details."} The amount has been returned to your wallet.`,
-    link: "/creator/wallet",
+    link: await walletPathOf(request.creator_id),
     emailSubject: "BrandGills: withdrawal request declined",
   });
+  revalidateWithdrawals();
+}
 
-  revalidatePath("/admin/withdrawals");
+// A payout already marked paid that the bank sent back (wrong or closed
+// account…): the full amount returns to the creator's wallet.
+export async function markWithdrawalFailed(id: string, formData: FormData) {
+  const note = String(formData.get("admin_note") ?? "").trim();
+  const done = await settleWithdrawal(id, "failed", note, "");
+  if (!done) return revalidateWithdrawals();
+  const { adminId, request } = done;
+
+  await logAdminAction(adminId, "payout.failed", {
+    targetUserId: request.creator_id,
+    entityType: "withdrawal_request",
+    entityId: id,
+    notes: note || null,
+    metadata: { amount: request.amount, reference: request.payout_reference },
+  });
+  await notifyUser(request.creator_id, {
+    category: "payment",
+    title: "Your withdrawal payout failed",
+    sub: `${note || "The bank returned the transfer."} The full amount is back in your wallet. Check your bank details and request again.`,
+    link: await walletPathOf(request.creator_id),
+    emailSubject: "BrandGills: withdrawal payout failed",
+  });
+  revalidateWithdrawals();
 }
 
 // -----------------------------------------------------------------------

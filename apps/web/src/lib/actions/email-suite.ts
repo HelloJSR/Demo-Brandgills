@@ -12,6 +12,7 @@ import { getNetwork } from "@/lib/marketing-audience";
 import { isEmailProviderConnected } from "@/lib/email";
 import { getEmailSettings, senderOf } from "@/lib/email-suite/data";
 import { sendQueued, type OutgoingRow } from "@/lib/email-suite/dispatch";
+import { isStudioDemo } from "@/lib/demo/guard";
 import { fillEmail, isValidEmail, normalizeEmail, type EmailAudience, type EmailTrigger } from "@/lib/email-suite/types";
 
 export type EmailActionState = { error?: string; success?: string; id?: string; /** Set when a campaign was saved but could not be sent. */ status?: "failed" } | undefined;
@@ -95,6 +96,8 @@ interface PersonLite {
 /** Queues and sends the active automations for `trigger` to these (subscribed) people. */
 async function runAutomations(c: Ctx, trigger: EmailTrigger, people: PersonLite[], tag?: string): Promise<void> {
   if (!people.length) return;
+  // The local AI Studio demo (/zz-ai-studio, dev only) never sends email.
+  if (await isStudioDemo()) return;
   const { data } = await c.supabase.from("email_automations").select("id, tag, subject, body").eq("brand_id", c.profile.id).eq("trigger", trigger).eq("active", true);
   const autos = ((data ?? []) as { id: string; tag: string | null; subject: string; body: string }[]).filter((a) => trigger === "contact_added" || (!!tag && a.tag?.toLowerCase() === tag.toLowerCase()));
   if (!autos.length) return;
@@ -251,6 +254,17 @@ export async function bulkAddEmailContacts(input: { rows: BulkRow[]; tags: strin
 export async function importCreatorsAsContacts(): Promise<EmailActionState> {
   const c = await ctx();
   if ("error" in c) return { error: c.error };
+  if (await isStudioDemo()) {
+    // Demo: three sample creators from the brand's "network" (no real people).
+    const sample = [
+      { name: "Mumbai Coffee Diaries", email: "coffeediaries@example.com" },
+      { name: "Bandra Brunch Club", email: "brunchclub@example.com" },
+      { name: "Work From Café", email: "workfromcafe@example.com" },
+    ];
+    const { added, skipped } = await insertContacts(c, sample, ["creator"], "creator");
+    refresh();
+    return { success: `Imported ${plural(added.length, "creator")} from your network${skipped ? ` (${skipped} already saved)` : ""}.` };
+  }
   const network = await getNetwork(c.profile.id);
   if (!network.length) return { error: "You haven't unlocked any creators yet. Unlock creators in Find Creators first." };
   const ids = network.map((n) => n.id).slice(0, 500);

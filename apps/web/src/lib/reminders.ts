@@ -298,6 +298,46 @@ async function unfinishedProfiles(db: Db, now: Date): Promise<number> {
   return sent;
 }
 
+/**
+ * Service-based campaigns (migration 0109): the brand hasn't shared the access 2 days into
+ * the deal, or the creator hasn't confirmed it 2 days after it was shared. A nudge only:
+ * the creator's delivery time never starts on its own.
+ */
+async function serviceAccess(db: Db, now: Date): Promise<number> {
+  let sent = 0;
+  const twoDays = new Date(now.getTime() - 2 * DAY).toISOString();
+  const open = ["escrow_funded", "content_creation", "accepted", "agreement", "negotiation"];
+  // Shared but not confirmed by the creator.
+  const { data: waiting, error } = await db
+    .from("collaborations")
+    .select("id, creator_id, brand_id, stage, product_shipped_at, product_received_at, service_access")
+    .not("service_access", "is", null)
+    .is("product_received_at", null)
+    .lt("product_shipped_at", twoDays)
+    .limit(500);
+  if (error) return 0;
+  for (const c of waiting ?? []) {
+    if (!open.includes(String(c.stage))) continue;
+    if (await remind(db, c.creator_id, `svc-confirm:${c.id}`, { category: "collaboration", title: "Did the service access work?", sub: "Tap Received in your deal chat once you can use it. Your delivery time starts then.", link: `/creator/chat/${c.id}` })) sent++;
+  }
+  // Service campaigns whose access the brand hasn't shared yet.
+  const { data: camps } = await db.from("campaigns").select("id").eq("execution_mode", "remote").eq("eligibility->deadline_rule->>from", "service").limit(1000);
+  const ids = (camps ?? []).map((c) => c.id);
+  if (!ids.length) return sent;
+  const { data: pending } = await db
+    .from("collaborations")
+    .select("id, brand_id, stage, created_at, service_access")
+    .in("campaign_id", ids)
+    .is("service_access", null)
+    .in("stage", ["escrow_funded", "content_creation"])
+    .lt("created_at", twoDays)
+    .limit(500);
+  for (const c of pending ?? []) {
+    if (await remind(db, c.brand_id, `svc-share:${c.id}`, { category: "collaboration", title: "Share the service access", sub: "Your creator is waiting for the link and login to start.", link: `/brand/chat/${c.id}` })) sent++;
+  }
+  return sent;
+}
+
 export async function runDailyReminders(): Promise<Record<string, number | string>> {
   const db = createAdminClient();
   const now = new Date();
@@ -309,6 +349,7 @@ export async function runDailyReminders(): Promise<Record<string, number | strin
     ["campaignDeadlines", campaignDeadlines],
     ["unfinishedProfiles", unfinishedProfiles],
     ["trials", (d) => runTrialJobs(d)],
+    ["serviceAccess", serviceAccess],
   ];
   for (const [name, job] of jobs) {
     try {

@@ -1,0 +1,143 @@
+/* ============================================================================
+   Hand-made look for Captive Portal (WiFi Marketing, Loyalty & Coupons, Google
+   Reviews) and AI Marketing (AI Content Studio, email / message editors, the
+   WhatsApp and Email suites). AppShell adds .hm to the content area on those
+   pages only; the rest of the app is unchanged. Colours stay the site's own
+   (globals.css), in dark and light. Design: public/zz-handmade-ui.html.
+   The rules, in order:
+     · numbers line up (tabular figures)
+     · four matching stat tiles become one summary line
+     · flat: no decorative gradients, glows or blur; one light shadow at most
+     · gold only for the selected item (the main button is the site's black one)
+     · pills only for statuses; filters, tabs and tags are square-ish
+     · underline tabs instead of a sliding pill
+   ============================================================================ */
+
+.hm { font-variant-numeric: tabular-nums; }
+
+/* ---------- stat tiles → one summary line ---------- */
+/* Captive Portal: rows of MetricCard (WiFi, Loyalty, …). */
+.hm .grid:has(> .metric-card) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; padding: 2px 0 4px; }
+.hm .metric-card { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.hm .metric-card:hover { border: 0; box-shadow: none; transform: none; }
+.hm .metric-card .m-top { margin: 0; }
+.hm .metric-card .m-icon-badge, .hm .metric-card .m-menu-btn, .hm .metric-card .m-trend-neutral { display: none; }
+.hm .metric-card .m-label { color: var(--color-text-secondary); font-size: 13.5px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.hm .metric-card .m-row { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.hm .metric-card .m-value { font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
+.hm .metric-card .m-trend { order: 2; padding: 0; background: none; font-size: 12px; }
+
+/* AI Content Studio: the StatCard row. */
+.hm .st-bento { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; margin-bottom: 14px; }
+/* Reads "1 In review · 1 rejected": the value's parts join the card's own row so the
+   label can sit between the number and its note / actions. */
+.hm .st-stat { display: flex; align-items: baseline; gap: 6px; min-height: 0; padding: 0; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 15px; font-weight: 600; }
+.hm .st-stat.feature { background: none; }
+.hm .st-stat-ic, .hm .st-spark { display: none; }
+.hm .st-stat-val { display: contents; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.hm .st-stat-lab { order: 1; color: var(--color-text-secondary); font-size: 13.5px; font-weight: 400; }
+.hm .st-delta { order: 2; font-size: 12.5px; font-weight: 500; }
+.hm .st-delta::before { content: "· "; color: var(--color-muted); }
+.hm .st-stat-val .st-stat-acts { order: 3; margin-left: 4px; font-size: 12px; }
+.hm .st-stat-val .st-chip { height: 24px; padding: 0 8px; }
+
+/* ---------- headings ---------- */
+.hm .st-hero { margin-bottom: 8px; }
+.hm .st-hero h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: 0; }
+.hm .st-hero h1 em { background: none; color: inherit; -webkit-background-clip: border-box; background-clip: border-box; }
+.hm .st-hero p, .hm .st-eyebrow { display: none; }
+
+/* ---------- tabs: underline, no sliding pill ---------- */
+.hm .st-nav { background: var(--color-background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hm .st-tabs { gap: 2px; padding: 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: none; }
+.hm .st-pill { display: none; }
+.hm .st-tabs a { height: 36px; margin-bottom: -1px; padding: 0 12px; border-bottom: 2px solid transparent; border-radius: 0; color: var(--color-text-secondary); font-weight: 500; }
+.hm .st-tabs a.on { border-bottom-color: var(--color-gold); color: var(--color-text); font-weight: 600; }
+.hm .st-tabs a .st-n, .hm .st-tabs a.on .st-n { min-width: 0; padding: 0; background: none; color: var(--color-muted); font-weight: 500; }
+
+/* ---------- flat: solid buttons, no glows or decorative gradients ---------- */
+.hm .st { --st-ink: var(--color-black); --st-sh: var(--shadow-sm); --st-sh-lg: var(--shadow); --st-glow: transparent; }
+.hm .st-btn-ink { background: var(--color-black); box-shadow: none; }
+:root:not([data-theme="light"]) .hm .st-btn-ink { border-color: var(--color-border-strong); }
+.hm .card:hover { box-shadow: var(--shadow-sm); transform: none; }
+.hm .st-ai::before { display: none; }
+.hm .st-ai { border: 1px solid var(--color-border); }
+.hm .st-orb { background: var(--color-gold-soft); color: var(--gold-ink); }
+.hm .st-over { background: color-mix(in srgb, var(--color-background) 72%, transparent); }
+.hm .st-over .btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Selected options: the site's gold tint, not a gradient. */
+.hm .wf-seg.on, .hm .wf-oo.on, .hm .wf-rt.on, .hm .wf-fstep.on { background: var(--color-gold-soft); box-shadow: none; }
+.hm .ly-stamp.on { background: var(--color-gold); box-shadow: none; }
+.hm .ly-fs .bar i { background: var(--color-gold); }
+.hm .ly-sm-res.ok { background: var(--color-success-bg); }
+.hm .ly-sm-res.bad { background: var(--color-danger-bg); }
+.hm .gr-av { background: var(--color-neutral-bg); color: var(--color-text-secondary); }
+
+/* AI Tools (ai-hub): a plain header panel instead of a glowing hero. */
+.hm .ah-hero { background: var(--color-black); }
+:root:not([data-theme="light"]) .hm .ah-hero { background: var(--color-surface-alt); }
+.hm .ah-hero::before, .hm .ah-hero::after { display: none; }
+.hm .ah-tile, .hm .ah-empty-ic, .hm .ah-no, .hm .ah-kit-av, .hm .ah-ig-av, .hm .ah-cr-av, .hm .ah-persona-av { background: var(--color-neutral-bg); color: var(--color-text); }
+
+/* ---------- pills only for statuses ---------- */
+/* Filters, tabs, tags and small buttons: square-ish. Statuses (.badge, .ccal-badge,
+   .ly-tier, .st-status…), switches, progress bars and avatars keep their shape. */
+.hm .wf-types button,
+.hm .ly-chip,
+.hm .gr-tab,
+.hm .gr-chip,
+.hm .st-chip,
+.hm .st .ccal-tab,
+.hm .ah-chips button,
+.hm .ah-sugg button,
+.hm .ah-credits,
+.hm .cem-tag,
+.hm .cem-kebab,
+.hm .wf-poster-code,
+.hm .st-n,
+.hm .ccal-cnt,
+.hm .gr-count,
+.hm .gr-ai-badge,
+.hm .st-chip { border-radius: var(--radius-sm); }
+.hm .st-stat-val .st-chip { border-radius: var(--radius-sm); }
+
+/* Notices: a plain note with a coloured edge, not a gradient wash and icon tile. */
+.hm .st-banner { padding: 10px 12px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-warning); border-radius: var(--radius-sm); background: var(--color-surface); }
+.hm .st-banner-ic { display: none; }
+
+/* Icons only on actions: no decorative icon tile beside each name. */
+.hm .cem-type-ic { display: none; }
+
+/* ===================== polish ===================== */
+
+/* Main buttons and the selected filter: the site's black with white text, in both themes.
+   (Matches .st .btn.st-btn-ink and its light-theme gradient, so it has to be this specific.) */
+.hm .st, :root[data-theme="light"] .hm .st { --st-ink: var(--color-black); --st-ink-fg: #fff; }
+.hm .st .btn.st-btn-ink { background: var(--color-black); color: #fff; box-shadow: none; }
+.hm .st .btn.st-btn-ink:hover:not(:disabled) { background: #000; filter: none; box-shadow: 0 0 0 1px rgba(217, 168, 86, 0.45); }
+.hm .st .btn.st-btn-ink svg { color: var(--gold-ink); }
+:root:not([data-theme="light"]) .hm .st .btn.st-btn-ink { border-color: var(--color-border-strong); }
+.hm .st-chip.on { background: var(--color-black); color: #fff; }
+:root:not([data-theme="light"]) .hm .st-chip.on { background: var(--color-gold-soft); border-color: var(--color-gold); color: var(--gold-ink-light); }
+
+/* Calm, even rhythm: heading → tabs → notice → summary → filters → list. */
+.hm .st-hero { margin-bottom: 6px; }
+.hm .st-nav { margin-bottom: 18px; }
+.hm .st-banner { margin-bottom: 14px; }
+.hm .st-bento { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
+.hm .ccal-bar { margin-bottom: 10px; }
+.hm .st-tagrow { margin: 0 0 12px; }
+.hm .cmsg-mode { margin: 0 0 12px; color: var(--color-muted); }
+
+/* Summary line: a touch larger, so the numbers read first. */
+.hm .st-stat, .hm .st-stat-val { font-size: 16px; }
+.hm .grid:has(> .metric-card) { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
+.hm .metric-card .m-value { font-size: 16px; }
+
+/* Tables: sentence-case headings, roomy rows, quiet hover; no icon tile beside names. */
+.hm .ccal-tbl th, .hm table th { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--color-muted); }
+.hm .ccal-tbl td { padding-top: 13px; padding-bottom: 13px; }
+.hm .ccal-tbl tbody tr:hover td { background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.hm .cmsg-wa-ic { display: none; }
+.hm .cem-rowname { font-weight: 600; }

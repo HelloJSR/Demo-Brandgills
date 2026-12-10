@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout Coupons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4f5;--page:#ffffff;--surface:#ffffff;--alt:#f6f6f7;--line:#e4e4e7;--line2:#d4d4d8;--text:#18181b;--text2:#52525b;--muted:#71717a;
+--gold:#d9a856;--gold-ink:#8f6a1a;--gold-soft:rgba(217,168,86,.12);--gold-line:rgba(217,168,86,.45);
+--btn-bg:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);--btn-line:transparent;--btn-fg:#fff;--btn-ic:#d9a856;--btn-shadow:0 8px 18px -8px rgba(0,0,0,.45);
+--tile-bg:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);--tile-fg:#d9a856;--tile-line:rgba(217,168,86,.35);
+--ok:#1f7a52;--ok-soft:rgba(31,122,82,.1);--bad:#b13a2c;--bad-soft:rgba(177,58,44,.08);--scrim:rgba(24,24,27,.45);--shadow:0 30px 80px -20px rgba(0,0,0,.35)}
+:root[data-theme="dark"]{--bg:#09090d;--page:#0b0b0d;--surface:#111113;--alt:#17171b;--line:#26262a;--line2:#3a3a3f;--text:#f5f5f2;--text2:#b7b8b2;--muted:#93948e;
+--gold:#d9a856;--gold-ink:#d9a856;--gold-soft:rgba(217,168,86,.14);--gold-line:rgba(217,168,86,.4);
+--btn-bg:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--btn-line:rgba(201,167,106,.32);--btn-fg:#fff;--btn-ic:#d9b87a;--btn-shadow:none;
+--tile-bg:rgba(185,154,94,.18);--tile-fg:#b99a5e;--tile-line:transparent;
+--ok:#34c98b;--ok-soft:rgba(52,201,139,.12);--bad:#e2685c;--bad-soft:rgba(226,104,92,.12);--scrim:rgba(0,0,0,.6);--shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* page behind */
+.note{position:fixed;bottom:12px;left:12px;z-index:30;display:flex;gap:12px;align-items:center;padding:8px 14px;border:1px dashed var(--line2);border-radius:8px;background:var(--surface);font-size:12.5px;color:var(--text2);white-space:nowrap}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold-ink)}
+.behind{padding:80px 40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1100px;margin:0 auto}
+.behind div{height:260px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:10;display:grid;place-items:center;padding:20px}
+
+/* modal */
+.modal{position:relative;width:min(560px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.m-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.m-head h2{margin:0;font-size:17px;font-weight:700}
+.steps{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:11.5px;font-weight:600;color:var(--muted)}
+.steps b{display:inline-flex;align-items:center;gap:5px;color:var(--text)}
+.steps b i{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--btn-bg);color:var(--btn-ic);font-style:normal;font-size:10px}
+.steps span{display:inline-flex;align-items:center;gap:5px}
+.steps span i{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line2);font-style:normal;font-size:10px}
+.steps em{width:14px;height:1px;background:var(--line2)}
+.x{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text2)}
+.x:hover{border-color:var(--line2);color:var(--text)}
+.m-body{padding:18px 20px 6px;overflow-y:auto}
+
+/* plan */
+.plan{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--alt)}
+.tile{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:10px;background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line);color:var(--tile-fg)}
+.tile svg{width:20px;height:20px}
+.plan small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink)}
+.plan h3{margin:1px 0 6px;font-size:17px}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.facts span{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font-size:12px;color:var(--text2)}
+.facts svg{width:12px;height:12px;color:var(--gold)}
+.plan .price{margin-left:auto;text-align:right}
+.plan .price b{display:block;font-size:17px}
+.plan .price span{font-size:11.5px;color:var(--muted)}
+
+/* offers */
+.sec-h{display:flex;align-items:baseline;gap:8px;margin:20px 0 10px}
+.sec-h h4{margin:0;font-size:14px}
+.sec-h .count-plain{font-size:12.5px;color:var(--muted)}
+.sec-h .count-x{padding:1px 7px;border-radius:4px;background:var(--tile-bg);color:var(--tile-fg);font-size:11.5px;font-weight:700}
+.sec-h .sp{flex:1}
+.sec-h button{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--gold-ink)}
+.offers{display:grid;gap:10px}
+.ticket{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr) auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);transition:border-color .15s}
+.ticket:hover:not(.off){border-color:var(--line2)}
+.ticket.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+:root[data-theme="dark"] .ticket.on{border-color:#d9a856;box-shadow:inset 0 0 0 1px #d9a856}
+.ticket.off{background:var(--alt)}
+.ticket.off .stub{background:var(--line2);color:var(--muted)}.ticket.off .stub span{color:var(--muted)}
+.stub{display:grid;align-content:center;justify-items:center;gap:1px;padding:14px 6px;border-radius:9px 0 0 9px;background:#18181b;color:#d9a856;text-align:center}
+:root[data-theme="dark"] .stub{background:#1f1d1a}
+.stub b{font-size:22px;line-height:1.05;font-weight:600;letter-spacing:-.01em}
+.stub span{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:rgba(217,168,86,.8)}
+.perf{position:absolute;top:8px;bottom:8px;left:87px;border-left:1px dashed var(--line2)}
+.t-mid{min-width:0;padding:12px 12px 12px 16px}
+.t-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.t-mid h5{margin:0;font-size:14px;line-height:1.35;font-weight:600}
+.flag{font-size:11.5px;font-weight:600;color:var(--gold-ink)}
+.flag.soon{color:var(--bad)}
+.t-meta{margin-top:3px;font-size:12px;color:var(--muted)}
+.t-meta i{font-style:normal;margin:0 6px;color:var(--line2)}
+.t-code{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px}
+.t-code code{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--text)}
+.t-code button{border:0;background:none;padding:0;font-size:12px;font-weight:600;color:var(--text2)}
+.t-code button:hover{color:var(--text);text-decoration:underline}
+.terms{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--alt);font-size:12px;color:var(--text2)}
+.terms ul{margin:0;padding-left:16px}.terms li{margin:1px 0}
+.t-side{display:grid;align-content:center;justify-items:end;gap:6px;padding:12px 14px 12px 6px}
+.save{font-size:13px;font-weight:600;color:var(--ok);white-space:nowrap}
+.apply{min-width:84px;height:32px;padding:0 14px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);font-size:13px;font-weight:600}
+.apply:hover{border-color:var(--text)}
+.ticket.on .apply{background:var(--btn-bg);border-color:var(--btn-line);color:var(--btn-fg);box-shadow:none}
+.apply svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px;color:var(--btn-ic)}
+.why{max-width:130px;font-size:12px;color:var(--muted);text-align:right}
+.more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:34px;border:1px dashed var(--line2);border-radius:8px;background:none;font-size:12.5px;font-weight:600;color:var(--text2)}
+.more:hover{border-color:var(--gold);color:var(--gold-ink)}
+
+/* code input */
+.codebox{display:flex;gap:8px;margin-top:12px}
+.field{position:relative;flex:1;min-width:0;display:flex;align-items:center;height:44px;border:1px solid var(--line2);border-radius:8px;background:var(--surface)}
+.field:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.field.err{border-color:var(--bad)}
+.field svg{margin-left:12px;color:var(--muted)}
+.field input{flex:1;min-width:0;height:100%;padding:0 10px;border:0;background:none;outline:0;font-family:"IBM Plex Mono",monospace;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.field input::placeholder{font-family:"IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}
+.field .paste{margin-right:6px;padding:4px 8px;border:0;border-radius:5px;background:var(--alt);font-size:11.5px;font-weight:600;color:var(--text2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--btn-line);border-radius:8px;background:var(--btn-bg);color:var(--btn-fg);font-weight:600;font-size:14px;box-shadow:var(--btn-shadow)}
+.btn svg{color:var(--btn-ic)}
+.btn.sec{background:var(--surface);border-color:var(--line2);color:var(--text);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.msg{margin-top:6px;font-size:12px;display:flex;align-items:center;gap:6px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.msg svg{width:13px;height:13px}
+
+/* bill */
+.bill{margin-top:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bill .rows{padding:10px 14px}
+.bill .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px;color:var(--text2)}
+.bill .row b{color:var(--text);font-weight:600}
+.bill .row.disc b{color:var(--ok)}
+.bill .tot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;background:var(--alt);border-top:1px solid var(--line)}
+.bill .tot span{font-size:13px;font-weight:600}
+.bill .tot small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.bill .tot .amt{text-align:right}
+.bill .tot s{display:block;font-size:12px;color:var(--muted)}
+.bill .tot b{font-size:24px;line-height:1.1}
+.saved{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:600;animation:pop .3s ease}
+.saved svg{width:15px;height:15px}
+.saved button{margin-left:auto;border:0;background:none;padding:0;font-size:12px;font-weight:600;color:var(--text2);text-decoration:underline}
+.secure{display:flex;gap:8px;align-items:flex-start;margin:14px 0 4px;font-size:12px;color:var(--muted)}
+.secure svg{width:14px;height:14px;color:var(--ok);margin-top:1px}
+
+.m-foot{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:var(--surface)}
+.m-foot .btn.sec{flex:0 0 120px}
+.m-foot .btn:not(.sec){flex:1}
+
+.toast{position:fixed;left:50%;top:20px;z-index:40;transform:translate(-50%,-16px);opacity:0;padding:10px 16px;border-radius:8px;background:var(--text);color:var(--surface);font-size:13px;font-weight:600;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:600px){
+  .note{display:none}
+  .behind{grid-template-columns:1fr;padding:20px}
+  .scrim{align-items:end;padding:0}
+  .modal{width:100%;max-height:92vh;border-radius:16px 16px 0 0;animation:sheet .3s ease}
+  @keyframes sheet{from{transform:translateY(40px);opacity:.5}}
+  .m-head{padding:14px 16px}.m-body{padding:14px 16px 6px}.m-foot{padding:12px 16px}
+  .steps{display:none}.m-head .x{margin-left:auto}
+  .plan{position:relative;align-items:flex-start}.plan .price{position:absolute;top:14px;right:14px}.plan .facts{margin-right:-60px}
+  .ticket{grid-template-columns:72px minmax(0,1fr)}
+  .perf{left:71px}
+  .stub{grid-row:span 2}
+  .stub b{font-size:18px}
+  .t-side{grid-column:2;grid-auto-flow:column;justify-content:space-between;align-items:center;padding:0 12px 12px 16px}
+  .why{max-width:none;text-align:left}
+
+  .m-foot .btn.sec{flex:0 0 96px}
+}
+</style>
+</head>
+<body>
+<div class="note"><span><b>Prototype.</b> Sample coupons only. Nothing is charged.</span><button class="link" id="theme" type="button">Switch theme</button><button class="link" id="reopen" type="button">Reopen popup</button></div>
+<div class="behind"><div></div><div></div><div></div></div>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="m-head">
+      <h2 id="mt">Review your order</h2>
+      <div class="steps" aria-label="Step 1 of 2"><b><i>1</i>Review</b><em></em><span><i>2</i>Secure payment</span></div>
+      <button class="x" id="close" type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+
+    <div class="m-body">
+      <div class="plan">
+        <span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="m3 17 9 5 9-5M3 12l9 5 9-5"/></svg></span>
+        <div>
+          <small>Membership</small>
+          <h3>Micro membership</h3>
+          <div class="facts">
+            <span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>365 days</span>
+            <span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-2.5-1.5c-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2A2.5 2.5 0 0 1 9.5 15M12 6v1.5M12 16.5V18"/></svg>1,000 credits</span>
+            <span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>harshit</span>
+          </div>
+        </div>
+        <div class="price"><b class="num">₹1,000</b><span>one payment</span></div>
+      </div>
+
+      <div class="sec-h"><h4>Available offers</h4><span class="count-plain" id="count"></span><span class="sp"></span><button type="button" id="bestBtn">Apply best offer</button></div>
+      <div class="offers" id="offers"></div>
+      <button class="more" type="button" id="moreBtn" style="margin-top:10px"></button>
+
+      <div class="sec-h" style="margin-top:18px"><h4>Have a code?</h4></div>
+      <div class="codebox">
+        <label class="field" id="field"><svg class="i" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><input id="code" placeholder="Enter coupon code" autocomplete="off" maxlength="24" aria-label="Coupon code"><button type="button" class="paste" id="paste">Paste</button></label>
+        <button class="btn sec" id="applyCode" type="button" disabled>Apply</button>
+      </div>
+      <div id="codeMsg"></div>
+
+      <div class="bill" id="bill"></div>
+      <div id="savedBox"></div>
+      <div class="secure"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You'll enter your card details on Stripe's secure payment page on the next step. BrandGills never sees or stores them.</span></div>
+    </div>
+
+    <div class="m-foot">
+      <button class="btn sec" id="cancel" type="button">Cancel</button>
+      <button class="btn" id="pay" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="payLabel"></span></button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PRICE=1000;
+const COUPONS=[
+  {code:"FESTIVE25",cat:"FESTIVE",icon:"spark",type:"percent",value:25,max:250,desc:"Festive offer on any membership",endsIn:(1*24+22)*3600+14*60,uses:"Once per account",claimed:68,total:100,terms:["Any membership plan","Up to ₹250 off","Once per account","Can't be combined with other coupons"]},
+  {code:"WELCOME20",cat:"NEW MEMBER",icon:"gift",type:"percent",value:20,max:300,desc:"Welcome offer for new members",ends:"25 Nov 2026",uses:"First membership only",terms:["Your first paid membership","Up to ₹300 off","Valid till 25 Nov 2026"]},
+  {code:"MICRO150",cat:"PLAN OFFER",icon:"layers",type:"flat",value:150,desc:"Flat off the Micro plan",ends:null,uses:"Micro plan only",terms:["Micro plan only","No expiry","Once per account"]},
+  {code:"CREATOR10",cat:"CREATORS",icon:"user",type:"percent",value:10,max:null,desc:"For every creator account",ends:"13 Dec 2026",uses:"Once per account",terms:["Creator accounts","Any plan","Valid till 13 Dec 2026"]},
+  {code:"PRO500",cat:"PLAN OFFER",icon:"layers",type:"flat",value:500,desc:"Flat off the Pro and Business plans",ends:"3 Dec 2026",uses:"Pro and Business only",off:"Not for the Micro plan",terms:["Pro and Business plans only"]},
+];
+let openTerms=null;
+const t0=Date.now();
+const left=c=>Math.max(0,c.endsIn-Math.floor((Date.now()-t0)/1000));
+const fmtLeft=s=>{const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return (d?d+"d ":"")+String(h).padStart(2,"0")+"h "+String(m).padStart(2,"0")+"m "+String(x).padStart(2,"0")+"s"};
+let applied=null,showAll=false;
+const $=q=>document.querySelector(q);
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const save=c=>{let s=c.type==="percent"?PRICE*c.value/100:c.value;if(c.max)s=Math.min(s,c.max);return Math.min(s,PRICE)};
+const eligible=COUPONS.filter(c=>!c.off).sort((a,b)=>save(b)-save(a));
+const best=eligible[0];
+const order=[...eligible,...COUPONS.filter(c=>c.off)];
+const IC={star:'<svg class="i" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>',clock:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',user:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',check:'<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',cap:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></svg>',info:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',party:'<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'};
+
+function ticket(c){
+  const on=applied===c.code,isBest=c===best&&!c.off;
+  const big=c.type==="percent"?c.value+"%":"₹"+c.value;
+  const hrs=c.endsIn?Math.floor(c.endsIn/3600):0;
+  const ending=c.endsIn?(hrs>=24?"Ends in "+Math.floor(hrs/24)+" day"+(Math.floor(hrs/24)===1?"":"s")+" "+(hrs%24)+" hrs":"Ends in "+hrs+" hrs"):"";
+  const meta=[];
+  if(c.ends)meta.push("Valid till "+c.ends);else if(!c.endsIn)meta.push("No expiry");
+  meta.push(c.uses);
+  if(c.max&&c.type==="percent")meta.push("Max "+inr(c.max));
+  if(c.total)meta.push((c.total-c.claimed)+" left");
+  const flag=c.off?"":isBest?'<span class="flag">Best value</span>':"";
+  const soon=c.endsIn&&!c.off?'<span class="flag soon">'+ending+"</span>":"";
+  return '<div class="ticket'+(on?" on":"")+(c.off?" off":"")+'">'
+    +'<div class="stub"><b class="num">'+big+"</b><span>OFF</span></div><span class='perf'></span>"
+    +'<div class="t-mid"><div class="t-top"><h5>'+c.desc+"</h5>"+flag+soon+'</div><div class="t-meta">'+meta.join("<i>·</i>")+"</div>"
+    +'<div class="t-code"><code>'+c.code+'</code><button type="button" data-copy="'+c.code+'">Copy</button><button type="button" data-terms="'+c.code+'">'+(openTerms===c.code?"Hide terms":"Terms")+"</button></div>"
+    +(openTerms===c.code?'<div class="terms"><ul>'+c.terms.map(x=>"<li>"+x+"</li>").join("")+"</ul></div>":"")+"</div>"
+    +'<div class="t-side">'+(c.off?'<span class="why">'+c.off+"</span>":'<span class="save">Save '+inr(save(c))+'</span><button type="button" class="apply" data-code="'+c.code+'">'+(on?IC.check+"Applied":"Apply")+"</button>")+"</div></div>";
+}
+
+function render(){
+  const list=showAll?order:order.slice(0,3);
+  $("#offers").innerHTML=list.map(ticket).join("");
+  $("#count").textContent=eligible.length+" available";
+  const hidden=order.length-3;
+  $("#moreBtn").style.display=hidden>0?"":"none";
+  $("#moreBtn").innerHTML=showAll?"Show fewer offers":`See ${hidden} more offer${hidden===1?"":"s"}`;
+  $("#bestBtn").style.display=applied===best.code?"none":"";
+  const c=COUPONS.find(x=>x.code===applied),off=c?save(c):0,total=PRICE-off;
+  $("#bill").innerHTML=`<div class="rows"><div class="row"><span>Micro membership, 365 days</span><b class="num">${inr(PRICE)}</b></div>${c?`<div class="row disc"><span>Coupon ${c.code}</span><b class="num">− ${inr(off)}</b></div>`:""}<div class="row"><span>Tax</span><b>Included</b></div></div>
+    <div class="tot"><span>Total payable<small>Charged once, in INR</small></span><div class="amt">${c?`<s class="num">${inr(PRICE)}</s>`:""}<b class="num">${inr(total)}</b></div></div>`;
+  $("#savedBox").innerHTML=c?`<div class="saved">${IC.party}<span>You save ${inr(off)} with ${c.code}</span><button type="button" id="remove">Remove</button></div>`:"";
+  $("#payLabel").textContent="Pay "+inr(total)+" securely";
+}
+function apply(code,from){
+  const c=COUPONS.find(x=>x.code===code);
+  if(!c){msg("err","This coupon code isn't valid.");return}
+  if(c.off){msg("err",c.off+".");return}
+  applied=applied===code&&from==="tap"?null:code;
+  if(from==="typed"){msg("ok",`${code} applied. You save ${inr(save(c))}.`);$("#code").value="";$("#applyCode").disabled=true}else msg("");
+  if(applied&&!showAll&&order.indexOf(c)>2)showAll=true;
+  render();
+  if(applied)toast(`${code} applied · you save ${inr(save(c))}`);
+}
+function msg(kind,text){$("#field").classList.toggle("err",kind==="err");$("#codeMsg").innerHTML=text?`<div class="msg ${kind}">${kind==="err"?IC.info:IC.check}${text}</div>`:""}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),1800)}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.code){apply(b.dataset.code,"tap");return}
+  if(b.dataset.copy){navigator.clipboard?.writeText(b.dataset.copy).catch(()=>{});toast(b.dataset.copy+" copied");return}
+  if(b.dataset.terms){openTerms=openTerms===b.dataset.terms?null:b.dataset.terms;render();return}
+  if(b.id==="bestBtn"){apply(best.code);return}
+  if(b.id==="moreBtn"){showAll=!showAll;render();return}
+  if(b.id==="remove"){applied=null;render();return}
+  if(b.id==="applyCode"){apply($("#code").value.trim().toUpperCase(),"typed");return}
+  if(b.id==="paste"){navigator.clipboard?.readText().then(t=>{$("#code").value=t.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,24);$("#applyCode").disabled=$("#code").value.length<3}).catch(()=>toast("Paste with Ctrl+V"));return}
+  if(b.id==="theme"){const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";return}
+  if(b.id==="close"||b.id==="cancel"){$("#scrim").style.display="none";return}
+  if(b.id==="reopen"){$("#scrim").style.display="";return}
+  if(b.id==="pay"){toast("Next: Stripe's secure payment page");return}
+});
+$("#code").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,24);$("#applyCode").disabled=e.target.value.length<3;msg("")});
+$("#code").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.value.length>=3)apply(e.target.value,"typed")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#scrim").style.display="none"});
+render();
+</script>
+</body>
+</html>

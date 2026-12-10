@@ -93,3 +93,202 @@
   font-size: 12.5px;
   color: var(--color-danger);
 }
+
+/* Deal chat: what starts the creator's delivery clock (KickoffPanel) */
+.kick {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 10px 20px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-gold);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--color-gold-soft);
+}
+.kick.is-done {
+  border-color: var(--color-border);
+  border-left-color: var(--color-success, #22a06b);
+  background: var(--color-surface-alt);
+}
+.kick-ic {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--gold-ink);
+}
+.kick.is-done .kick-ic {
+  color: var(--color-success, #22a06b);
+}
+.kick-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.kick-body > b {
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+.kick-body > span {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.kick-due {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.kick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.kick-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.kick-pick .input {
+  width: auto;
+  height: 32px;
+}
+.kick-msg {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--color-success, #22a06b);
+}
+.kick-msg.is-err {
+  color: var(--color-danger, #d64545);
+}
+.kick-act {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+}
+.kick-form .input {
+  width: 220px;
+  height: 32px;
+}
+@media (max-width: 640px) {
+  .kick {
+    flex-wrap: wrap;
+    margin: 8px 12px 0;
+  }
+  .kick-act,
+  .kick-form .input {
+    width: 100%;
+  }
+  .kick-act .btn {
+    flex: 1;
+  }
+}
+/* Steps: Pick a day → Visit → Post by … / Shipped → Received → Post by … */
+.kick-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+.kick-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kick-steps li + li::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  margin: 0 8px;
+  background: var(--color-border-strong, var(--color-border));
+}
+.kick-dot {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  font-size: 10px;
+  font-weight: 600;
+}
+.kick-steps li.is-done {
+  color: var(--color-text);
+}
+.kick-steps li.is-done .kick-dot {
+  border-color: var(--color-success, #22a06b);
+  background: var(--color-success, #22a06b);
+  color: #fff;
+}
+.kick-steps li.is-now {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.kick-steps li.is-now .kick-dot {
+  border-color: var(--color-gold);
+  color: var(--gold-ink);
+}
+.kick-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.kick-meta a,
+.kick-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+}
+.kick-meta a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+.kick-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.kick .kick-change {
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong, var(--color-border));
+}
+
+/* Service campaigns: the shared access (link, user ID, password, code) and the brand's form. */
+.kick-acc { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; margin: 8px 0 2px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-alt); }
+.kick-acc > div { min-width: 0; }
+.kick-acc > div.wide, .kick-acc-safe { grid-column: 1 / -1; }
+.kick-acc dt { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-muted); }
+.kick-acc dd { display: flex; align-items: center; gap: 6px; margin: 1px 0 0; font-size: 13px; color: var(--color-text); min-width: 0; }
+.kick-acc dd a, .kick-acc dd code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kick-acc dd a { color: var(--color-text); text-decoration: underline; text-underline-offset: 2px; }
+.kick-acc dd code { font: 600 12.5px ui-monospace, Menlo, Consolas, monospace; }
+.kick-acc-notes { white-space: pre-wrap !important; display: block !important; font-size: 12.5px !important; color: var(--color-text-secondary) !important; }
+.kick-copy { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-muted); cursor: pointer; }
+.kick-copy:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+.kick-acc-safe { display: flex; align-items: center; gap: 5px; margin: 4px 0 0; font-size: 11px; color: var(--color-muted); }
+.kick-acc-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; width: 100%; }
+.kick-acc-form textarea { grid-column: 1 / -1; resize: vertical; }
+.kick-acc-btns { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+/* The brand's access form takes its own full-width row under the card text. */
+.kick:has(.kick-acc-form) { flex-wrap: wrap; }
+.kick:has(.kick-acc-form) .kick-body { flex: 1 1 0; min-width: 0; }
+.kick-acc-form { flex: 1 1 100%; margin-left: 40px; }
+@media (max-width: 600px) { .kick-acc-form { margin-left: 0; } }

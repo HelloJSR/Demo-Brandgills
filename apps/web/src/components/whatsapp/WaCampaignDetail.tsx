@@ -13,7 +13,7 @@ import { WaBubble, WaPhone } from "@/components/whatsapp/WaBubble";
 import { CAMPAIGN_STATUS, RECIPIENT_STATUS, fmtWhen, rate } from "@/components/whatsapp/status";
 import { WaResendModal, WaSummaryModal, resendState } from "@/components/whatsapp/WaCampaignModals";
 
-const BASE = "/brand/marketing/whatsapp/campaigns";
+const DEFAULT_BASE = "/brand/marketing/whatsapp/campaigns";
 
 const SERIES: { key: "sent" | "delivered" | "read" | "replied"; label: string; color: string }[] = [
   { key: "sent", label: "Messages sent", color: "var(--color-gold)" },
@@ -117,7 +117,18 @@ const VIEWS: { key: View; label: string }[] = [
   { key: "skipped", label: "Skipped" },
 ];
 
-export function WaCampaignDetail({ detail, live, businessName }: { detail: Detail; live: boolean; businessName: string }) {
+export function WaCampaignDetail({
+  detail,
+  live,
+  businessName,
+  base: BASE = DEFAULT_BASE,
+}: {
+  detail: Detail;
+  live: boolean;
+  businessName: string;
+  /** Where the campaigns live: WhatsApp Marketing, or AI Content Studio → Messaging. */
+  base?: string;
+}) {
   const { campaign, template, recipients, clicks, sibling } = detail;
   const router = useRouter();
   const s = campaign.stats;

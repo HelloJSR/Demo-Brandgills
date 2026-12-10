@@ -21,6 +21,25 @@ import {
 
 type Db = SupabaseClient;
 
+/**
+ * The client campaign sends run on. Local AI Studio demo (/zz-ai-studio, dev only):
+ * the in-memory demo store, so a demo Launch or Resend never touches Supabase.
+ */
+async function sendDb(): Promise<Db> {
+  if (process.env.NODE_ENV !== "production") {
+    try {
+      const { headers } = await import("next/headers");
+      if ((await headers()).get("x-bg-demo") === "ai-studio") {
+        const { demoDb } = await import("@/lib/demo/store");
+        return demoDb() as unknown as Db;
+      }
+    } catch {
+      // Outside a request (the cron): the real database.
+    }
+  }
+  return createAdminClient();
+}
+
 export interface ContactLite {
   id: string;
   name: string | null;
@@ -248,7 +267,7 @@ interface RecipientRow {
 
 /** Opens a new send round for a campaign: the first send, or a resend. */
 export async function startRound(campaignId: string, brandId: string, kind: "initial" | "resend", triggeredBy?: string | null): Promise<string | null> {
-  const admin = createAdminClient();
+  const admin = await sendDb();
   const { data: last } = await admin.from("wa_campaign_rounds").select("round_no").eq("campaign_id", campaignId).order("round_no", { ascending: false }).limit(1).maybeSingle();
   const { data } = await admin
     .from("wa_campaign_rounds")
@@ -271,7 +290,7 @@ async function openRound(admin: Db, campaignId: string, brandId: string, trigger
  * that the campaign belongs to the brand being worked in.
  */
 export async function runCampaign(campaignId: string, sentBy?: string | null): Promise<{ error?: string; sent: number; failed: number; skipped: number; remaining: number }> {
-  const admin = createAdminClient();
+  const admin = await sendDb();
   const none = { sent: 0, failed: 0, skipped: 0, remaining: 0 };
   const { data: campaign } = await admin
     .from("wa_campaigns")

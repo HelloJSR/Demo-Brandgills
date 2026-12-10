@@ -4,10 +4,12 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { DataTable } from "@/components/ui/DataTable";
 import { BuyCreditsForm } from "@/components/wallet/BuyCreditsForm";
 import { FundEscrowForm } from "@/components/wallet/FundEscrowForm";
 import { WithdrawSection } from "@/components/wallet/WithdrawSection";
+import { getActor } from "@/lib/workspace";
 import { WalletTabs, type WalletTab } from "@/components/wallet/WalletTabs";
 import { daysUntil, fmtDate } from "@/lib/format";
 import { fmtCurrencyLocalized } from "@/lib/currency";
@@ -19,13 +21,14 @@ import { stripeConfigured, stripeIsTest } from "@/lib/stripe";
 import { expireCredits } from "@/lib/credits";
 import { getCreditBuckets } from "@/lib/credit-buckets";
 import { CreditWalletCard } from "@/components/wallet/CreditWalletCard";
-import { accessCost, type CreditRateSheetItem, type WithdrawalRequest } from "@brandgills/shared";
+import { accessCost, type CreditRateSheetItem, type Profile, type WithdrawalRequest } from "@brandgills/shared";
 import { planAudiencesFor } from "@/lib/plan-audience";
 
 const WITHDRAWAL_STATUS_TONE: Record<WithdrawalRequest["status"], string> = {
   pending: "warning",
   paid: "success",
   rejected: "danger",
+  failed: "danger",
 };
 
 interface WalletTxRow {
@@ -47,9 +50,21 @@ interface CreditTxRow {
 
 /** "wallet": money in and out. "credits": My Credits (buy credits, credit history). */
 export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credits" } = {}) {
-  const profile = await getCurrentProfile();
+  const sessionProfile = await getCurrentProfile();
+  // The session copy of the profile is taken before a form on this page runs, so
+  // re-read the money fields: a just-saved bank account or a just-made withdrawal
+  // shows straight away instead of after the next page load.
+  const { data: fresh } = await createAdminClient()
+    .from("profiles")
+    .select("wallet_balance, payout_method, payout_bank_holder_name, payout_bank_account, payout_bank_ifsc, payout_iban, payout_swift, payout_bank_name")
+    .eq("id", sessionProfile.id)
+    .maybeSingle<Partial<Profile>>();
+  const profile: Profile = fresh ? { ...sessionProfile, ...fresh } : sessionProfile;
   const supabase = await createClient();
   const isCreator = profile.account_type === "creator";
+  // Creators withdraw earnings; a brand / agency takes unused money back to its bank (migration 0116).
+  // Only the account itself — not a team member or agency working in the workspace.
+  const canWithdraw = isCreator || (!(await getActor()) && (profile.account_type === "brand" || profile.account_type === "agency"));
   // Stripe connected? Then top-ups, credit packs and paid plans go through checkout.
   const payments = { enabled: stripeConfigured(), test: stripeIsTest() };
   // Brands: their recent bank-transfer top-ups (migration 0074; none before it is run).
@@ -82,19 +97,19 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
       .eq("profile_id", profile.id)
       .order("created_at", { ascending: false })
       .limit(500),
-    isCreator
+    canWithdraw
       ? (async () => {
           // platform_fee / net_amount arrive with migration 0057; read without them until it has run.
           const full = await supabase
             .from("withdrawal_requests")
-            .select("id, amount, payout_method, status, requested_at, processed_at, platform_fee, net_amount, wallet_transaction_id")
+            .select("id, amount, payout_method, status, admin_note, requested_at, processed_at, platform_fee, net_amount, wallet_transaction_id")
             .eq("creator_id", profile.id)
             .order("requested_at", { ascending: false })
             .limit(50);
           if (!full.error) return full;
           return supabase
             .from("withdrawal_requests")
-            .select("id, amount, payout_method, status, requested_at, processed_at, wallet_transaction_id")
+            .select("id, amount, payout_method, status, admin_note, requested_at, processed_at, wallet_transaction_id")
             .eq("creator_id", profile.id)
             .order("requested_at", { ascending: false })
             .limit(50);
@@ -127,41 +142,46 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
   const onHoldInr = pendingWithdrawals.reduce((s, r) => s + Number(r.amount), 0);
 
   const balance = fmtCurrencyLocalized(profile.wallet_balance ?? 0, profile.country);
+  const withdrawTab: WalletTab = {
+    key: "withdraw",
+    label: "Withdraw",
+    icon: "wallet" as const,
+    count: withdrawalRows.filter((r) => r.status === "pending").length,
+    content: (
+      <>
+        <WithdrawSection profile={profile} fee={isCreator ? { pct: settings.commission.default_pct, flatInr: 0 } : undefined} minInr={Math.floor(Number(settings.payouts.min_withdrawal_inr) || 0)} hasPending={pendingWithdrawals.length > 0} />
+        {withdrawalRows.length > 0 && (
+          <div className="card mb-16">
+            <div className="card-header">
+              <h3>Withdrawal Requests</h3>
+            </div>
+            <DataTable
+              columns={[
+                { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
+                { label: "Method", render: (r) => (r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
+                { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
+                { label: "Platform fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrencyLocalized(Number(r.platform_fee), profile.country) : "—") },
+                { label: "You receive", render: (r) => fmtCurrencyLocalized(Number(r.net_amount ?? r.amount), profile.country) },
+                {
+                  label: "Status",
+                  render: (r) => <span className={`badge badge-${WITHDRAWAL_STATUS_TONE[r.status] ?? "warning"}`}>{r.status}</span>,
+                },
+                {
+                  label: "Note",
+                  render: (r) => r.admin_note || "—",
+                },
+              ]}
+              rows={withdrawalRows}
+            />
+          </div>
+        )}
+      </>
+    ),
+  };
   const tabs: WalletTab[] = [
     ...(isCreator
       ? [
-          {
-            key: "withdraw",
-            label: "Withdraw",
-            icon: "wallet" as const,
-            count: withdrawalRows.filter((r) => r.status === "pending").length,
-            content: (
-              <>
-                <WithdrawSection profile={profile} fee={{ pct: settings.commission.default_pct, flatInr: 0 }} />
-                {withdrawalRows.length > 0 && (
-                  <div className="card mb-16">
-                    <div className="card-header">
-                      <h3>Withdrawal Requests</h3>
-                    </div>
-                    <DataTable
-                      columns={[
-                        { label: "Requested", render: (r: WithdrawalRequest) => fmtDate(r.requested_at) },
-                        { label: "Method", render: (r) => (r.payout_method === "iban" ? "International (IBAN)" : "Bank Account") },
-                        { label: "Amount", render: (r) => fmtCurrencyLocalized(r.amount, profile.country) },
-                        { label: "Platform fee", render: (r) => (Number(r.platform_fee) > 0 ? fmtCurrencyLocalized(Number(r.platform_fee), profile.country) : "—") },
-                        { label: "You receive", render: (r) => fmtCurrencyLocalized(Number(r.net_amount ?? r.amount), profile.country) },
-                        {
-                          label: "Status",
-                          render: (r) => <span className={`badge badge-${WITHDRAWAL_STATUS_TONE[r.status]}`}>{r.status}</span>,
-                        },
-                      ]}
-                      rows={withdrawalRows}
-                    />
-                  </div>
-                )}
-              </>
-            ),
-          },
+          withdrawTab,
         ]
       : [
           {
@@ -175,6 +195,7 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
               </>
             ),
           },
+          ...(canWithdraw ? [withdrawTab] : []),
         ]),
     { key: "credits", label: "Buy credits", icon: "ai", content: <BuyCreditsForm payments={payments} country={profile.country} packages={packages} rateSheet={rateSheet} unlockCost={accessCost(settings.access.creator_profile)} /> },
     {
@@ -270,7 +291,7 @@ export async function WalletPage({ view = "wallet" }: { view?: "wallet" | "credi
           <span className="db-eyebrow">Wallet</span>
           <div className="wl-balance">{balance}</div>
           <p>{isCreator ? "Available to withdraw — payouts land here when a brand approves your content." : "Available to secure funds for your collaborations."}</p>
-          {isCreator && onHoldInr > 0 && (
+          {onHoldInr > 0 && (
             <p className="wl-hold">
               <Icon name="clock" size={13} /> {fmtCurrencyLocalized(onHoldInr, profile.country)} is on hold for your pending withdrawal — it is paid out when BrandGills approves it, and comes back here if it is declined.
             </p>

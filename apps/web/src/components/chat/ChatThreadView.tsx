@@ -10,6 +10,7 @@ import { EscrowActionButton } from "@/components/collaboration/EscrowActionButto
 import { createClient } from "@/lib/supabase/client";
 import { StageBadge } from "@/components/collaboration/StageBadge";
 import { ChatLockedComposer } from "@/components/chat/ChatLockedComposer";
+import { KickoffPanel } from "@/components/chat/KickoffPanel";
 import { ChatOfferForm } from "@/components/chat/ChatOfferForm";
 import { ChatCampaignInvite } from "@/components/chat/ChatCampaignInvite";
 import type { InviteCampaignOption } from "@/lib/campaign-invite-data";
@@ -116,6 +117,8 @@ export function ChatThreadView({
   // Signed by both, but a paid deal's chat waits for the brand to secure the payment (barter opens on signing).
   const paymentPending = agreementSigned && !isClosed && Number(thread.amount ?? 0) > 0 && !FUNDED_STAGES.has(thread.stage);
   const chatOpen = agreementSigned && !paymentPending;
+  // "Within N days of the visit / product": no countdown until that day is set.
+  const waitingKickoff = !!thread.kickoff?.days && !thread.kickoff.dueAt;
   const payButton =
     paymentPending && viewerRole === "brand" ? (
       <EscrowActionButton
@@ -290,7 +293,7 @@ export function ChatThreadView({
               <div className="chat-due">
                 <span>Content due in</span>
                 <b>
-                  <DeadlineCountdown to={thread.deadline} compact label="" endedLabel="Past due" />
+                  {waitingKickoff ? (thread.kickoff!.kind === "product" ? "Starts when received" : "Starts on the visit day") : <DeadlineCountdown to={thread.kickoff?.dueAt ?? thread.deadline} compact label="" endedLabel="Past due" />}
                 </b>
               </div>
             )}
@@ -307,6 +310,10 @@ export function ChatThreadView({
             )
           )}
         </div>
+
+        {chatOpen && !isClosed && thread.kickoff && (
+          <KickoffPanel kickoff={thread.kickoff} stage={thread.stage} viewerRole={viewerRole} partnerName={thread.otherPartyName} collaborationId={thread.collaborationId} />
+        )}
 
         <div className="chat-log">
           {campaignCard}

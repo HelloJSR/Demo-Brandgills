@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer Filters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#f4f4f5;--card:#fff;--text:#18181b;--text2:#52525b;--muted:#71717a;--line:#e4e4e7;--line2:#f0f0f2;--field:#fff;--soft:#f4f4f5;--hover:rgba(24,24,27,.04);
+--gold:#d9a856;--gtext:#8d6416;--pill:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);--pill-shadow:0 8px 18px -8px rgba(0,0,0,.45);--pill-ic:#d9a856;
+--tile:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);--tile-fg:#d9a856;--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--bad:#b13a2c;--bad-bg:rgba(177,58,44,.1);--info:#2f6fb7;--info-bg:rgba(47,111,183,.1);--shadow:0 18px 40px -18px rgba(0,0,0,.35)}
+:root[data-theme="dark"]{--canvas:#09090d;--card:#111116;--text:#f5f5f2;--text2:#b3b2c0;--muted:#8c8b9c;--line:#22222b;--line2:#1a1a21;--field:#0f0f13;--soft:#17171e;--hover:rgba(255,255,255,.04);--gtext:#efcd8c;
+--pill:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--pill-shadow:none;--pill-ic:#efcd8c;--ok:#34c98b;--ok-bg:rgba(52,201,139,.12);--bad:#e2685c;--bad-bg:rgba(226,104,92,.12);--info:#5b9fe8;--info-bg:rgba(91,159,232,.12);--shadow:0 18px 40px -18px rgba(0,0,0,.8)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:14px/1.45 "IBM Plex Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}input,select{font:inherit;color:var(--text)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1320px;margin:0 auto;padding:24px 26px 60px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.top .sp{flex:1}
+.sub{margin:0 0 18px;color:var(--muted);font-size:13px}
+.note{margin-bottom:16px;padding:9px 14px;border:1px dashed var(--line);border-radius:9px;font-size:12.5px;color:var(--text2)}
+.note b{color:var(--text)}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ch{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 10px;flex-wrap:wrap}
+.ch .tt{flex:1;min-width:0}.ch h2{margin:0;font-size:15.5px}.ch p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.cb{padding:0 18px 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.pri{border-color:transparent;background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}
+.btn.pri svg{color:var(--pill-ic)}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.ib{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted)}
+.ib:hover{background:var(--hover);color:var(--text)}
+.tile{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:var(--tile);color:var(--tile-fg)}
+/* groups */
+.groups{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.grp{display:grid;gap:2px;min-width:150px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);text-align:left;position:relative}
+.grp:hover{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.grp b{font-size:13px;padding-right:16px}.grp small{font-size:11.5px;color:var(--muted)}
+.grp em{font-style:normal;font-size:18px;font-weight:700}
+.grp.on{border-color:transparent;background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}
+.grp.on small{color:rgba(255,255,255,.7)}
+.grp .x{position:absolute;top:6px;right:6px;width:20px;height:20px;border:0;border-radius:6px;background:none;color:inherit;opacity:.6;display:grid;place-items:center}
+.grp .x:hover{opacity:1;background:rgba(127,127,127,.2)}
+/* layout */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+/* filter bar */
+.fbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;flex:1 1 220px;max-width:280px;height:36px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--muted)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0}
+.fchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 11px;border:1px solid var(--line);border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:600}
+.fchip>button{border:0;background:none;padding:0}
+.fchip .lbl{color:var(--text2);font-weight:500}
+.fchip .ib{width:22px;height:22px;border-radius:50%}
+.andor{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--soft)}
+.andor button{height:24px;padding:0 10px;border:0;border-radius:999px;background:none;font-size:11.5px;font-weight:700;color:var(--text2)}
+.andor button.on{background:var(--pill);color:#fff}
+.addf{border-style:dashed}
+.sumrow{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+.sumrow b.n{font-size:20px}
+.sumrow .muted{color:var(--muted)}
+/* builder */
+.builder{display:grid;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);background:var(--soft)}
+.brow{display:grid;grid-template-columns:70px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.3fr) 32px;gap:8px;align-items:center}
+.brow .w{font-size:12px;font-weight:700;color:var(--muted);text-align:right;text-transform:uppercase;letter-spacing:.05em}
+.in{width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--field);outline:0}
+.in:focus{border-color:var(--gold)}
+.multi{display:flex;flex-wrap:wrap;gap:5px}
+.multi button{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text2)}
+.multi button.on{border-color:transparent;background:var(--pill);color:#fff}
+.bfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bfoot .sp{flex:1}
+.pick{position:absolute;top:36px;left:0;z-index:40;width:300px;max-height:420px;overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+.pick h6{margin:8px 8px 4px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pick button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:13px}
+.pick button:hover{background:var(--hover)}
+.pick button svg{color:var(--muted)}
+/* table */
+.tr{display:grid;grid-template-columns:minmax(0,2fr) 80px 120px minmax(0,1fr) minmax(0,1.2fr) 90px;gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line2);font-size:13px}
+.tr.head{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tr.head button{border:0;background:none;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;display:inline-flex;align-items:center;gap:4px}
+.tr.head button.on{color:var(--text)}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who>span:last-child{min-width:0}
+.who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who small{color:var(--muted);font-size:11.5px}
+.av{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--tile);color:var(--tile-fg);font-size:11.5px;font-weight:700}
+.tag{display:inline-flex;padding:1px 8px;margin:1px 3px 1px 0;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--text2)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.no{background:var(--soft);color:var(--muted)}
+.more{display:flex;justify-content:center;padding:14px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+/* suggestions */
+.sug{display:grid;gap:8px}
+.sg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.sg .tile{grid-row:span 2}
+.sg b{font-size:13.5px}
+.sg p{margin:0;font-size:12px;color:var(--muted)}
+.sg .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sg .cnt{font-style:normal;font-weight:700;color:var(--gtext)}
+.sg.on{border-color:var(--text)}
+.why{display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:11.5px;color:var(--muted)}
+/* modal & toast */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45)}
+.modal{position:fixed;left:50%;top:50%;z-index:51;width:520px;max-width:calc(100vw - 24px);border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);transform:translate(-50%,-50%)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}.mh h3{flex:1;margin:0;font-size:16px}
+.mb{display:grid;gap:12px;padding:18px}.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.f{display:grid;gap:6px}.f label{font-size:12px;font-weight:600;color:var(--text2)}
+.err{min-height:16px;color:var(--bad);font-size:12.5px}
+.hint{font-size:11.5px;color:var(--muted)}
+.rules{display:flex;flex-wrap:wrap;gap:6px}
+.toast{position:fixed;left:50%;bottom:24px;z-index:70;padding:11px 18px;border-radius:10px;background:var(--text);color:var(--card);font-size:13px;font-weight:600;transform:translate(-50%,20px);opacity:0;transition:.2s;pointer-events:none}
+.toast.on{transform:translate(-50%,0);opacity:1}
+@media (max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}.tr{grid-template-columns:minmax(0,2fr) 70px 110px minmax(0,1fr)}.tr>:nth-child(n+5){display:none}}
+@media (max-width:700px){.wrap{padding:16px}.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px}.brow .w{display:none}.brow>:nth-child(4){grid-column:1/3}.tr{grid-template-columns:minmax(0,1fr) 60px}.tr>:nth-child(n+3){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Customers</h1><span class="sp"></span><button class="btn" type="button" id="themeBtn">Switch theme</button><button class="btn" type="button" id="resetBtn">Reset demo</button></div>
+  <p class="sub">WiFi Marketing · everyone who joined your store WiFi</p>
+  <div class="note"><b>Prototype.</b> 120 sample guests. Pick a suggested filter, or build your own with <b>+ Add filter</b>. Saved groups stay in this browser.</div>
+  <div class="groups" id="groups"></div>
+  <div class="cols">
+    <div class="card" id="listCard"></div>
+    <div class="card"><div class="ch"><div class="tt"><h2>Suggested filters</h2><p>Groups worth a look right now, from your guests' WiFi visits</p></div></div><div class="cb"><div class="sug" id="sug"></div></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const P={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+ star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',warn:'<path d="M12 3 2 21h20zM12 10v4M12 17h.01"/>',cake:'<path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0M12 11V7"/>',
+ users:'<circle cx="9" cy="7" r="3"/><path d="M3 21a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 21a6 6 0 0 0-4-5.7"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>',insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+ repeat:'<path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/>',send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/>',
+ dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',gift:'<path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
+ store:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',sort:'<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>',bulb:'<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>'};
+const I=(n,st="")=>`<svg class="i" viewBox="0 0 24 24" style="${st}">${P[n]||""}</svg>`;
+const DAY=864e5,NOW=new Date(),M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MONTHL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const thisMonth=NOW.getMonth()+1,nextMonth=thisMonth%12+1;
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2600)};
+
+/* ---------- sample guests ---------- */
+const rnd=(()=>{let s=7;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}})();
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const FIRST=["Riya","Omar","Fatima","Lucas","Ananya","Ahmed","Sara","Daniel","Meera","Yusuf","Chloe","Arjun","Layla","Noah","Priya","Hamza","Aisha","Ethan","Mariam","Kabir","Nora","Zayd","Elena","Rohan","Hessa","James","Leila","Vikram","Amira","Tom"];
+const LAST=["Sharma","Haddad","Al Ali","Martin","Rao","Khan","Ibrahim","Costa","Nair","Ali","Dubois","Mehta","Hassan","Weber","Kapoor","Saeed","Rahman","Brown","Al Mansoori","Singh"];
+const STORES=["Marina Walk","JLT Cluster D","Downtown"];
+const HEARD=["Instagram","A friend","Walked by","Google Maps","TikTok"];
+const DRINK=["Coffee","Tea","Juice","Smoothie"];
+const AGE=["18–24","25–34","35–44","45+"];
+const TAGS=["Regular","Staff","Family","Influencer","Corporate"];
+const guests=Array.from({length:120},(_,i)=>{
+  const visits=Math.max(1,Math.round(Math.pow(rnd(),3)*32));
+  const firstAgo=Math.round(3+rnd()*300),lastAgo=Math.min(firstAgo,Math.round(Math.pow(rnd(),1.6)*(visits>1?90:firstAgo)));
+  const bm=1+Math.floor(rnd()*12),bd=1+Math.floor(rnd()*28);
+  const tags=[];if(visits>=8&&rnd()<.6)tags.push("Regular");if(rnd()<.05)tags.push("Staff");if(rnd()<.12)tags.push("Family");if(rnd()<.05)tags.push("Influencer");if(rnd()<.1)tags.push("Corporate");
+  const offers=Math.min(visits,Math.floor(rnd()*5)),used=Math.floor(offers*rnd()*.9+(rnd()<.3?1:0));
+  return{id:i,name:`${pick(FIRST)} ${pick(LAST)}`,mobile:"9715"+String(10000000+Math.floor(rnd()*89999999)),email:rnd()<.62?"yes":"",
+    birthday:rnd()<.85?`${String(bd).padStart(2,"0")}/${String(bm).padStart(2,"0")}`:null,visits,firstAgo,lastAgo,store:pick(STORES),consent:rnd()<.8,tags,
+    device:rnd()<.58?"iPhone":"Android",lang:pick(["English","English","Arabic","Hindi"]),time:pick(["Morning","Morning","Afternoon","Evening"]),day:rnd()<.42?"Weekends":"Weekdays",
+    heard:pick(HEARD),drink:pick(DRINK),age:pick(AGE),offers,used:Math.min(used,offers)}});
+// A few fixed ones so the suggestions always have something.
+Object.assign(guests[0],{name:"Riya Sharma",visits:22,lastAgo:41,tags:["Regular"],consent:true});Object.assign(guests[1],{name:"Omar Haddad",visits:14,lastAgo:36,consent:true});
+Object.assign(guests[2],{name:"Fatima Al Ali",birthday:`12/${String(thisMonth).padStart(2,"0")}`});Object.assign(guests[3],{name:"Lucas Martin",visits:1,firstAgo:5,lastAgo:5});
+
+/* ---------- filter fields ---------- */
+// type: num (count), ago (days ago), enum (one of), multi (any of list), bool, text
+const FIELDS=[
+ {k:"visits",l:"Number of visits",g:"Visits",ic:"repeat",t:"num",get:g=>g.visits,unit:"visits"},
+ {k:"lastAgo",l:"Last visit",g:"Visits",ic:"clock",t:"ago",get:g=>g.lastAgo},
+ {k:"firstAgo",l:"First visit",g:"Visits",ic:"cal",t:"ago",get:g=>g.firstAgo},
+ {k:"store",l:"Store",g:"Visits",ic:"store",t:"multi",opts:STORES,get:g=>g.store},
+ {k:"time",l:"Usually visits in the",g:"Visits",ic:"sun",t:"multi",opts:["Morning","Afternoon","Evening"],get:g=>g.time},
+ {k:"day",l:"Usually visits on",g:"Visits",ic:"cal",t:"multi",opts:["Weekdays","Weekends"],get:g=>g.day},
+ {k:"bmonth",l:"Birthday month",g:"About them",ic:"cake",t:"multi",opts:["This month","Next month",...MONTHL],get:g=>{const m=g.birthday?+g.birthday.slice(3):0;return m?[MONTHL[m-1],m===thisMonth?"This month":null,m===nextMonth?"Next month":null].filter(Boolean):["(not given)"]}},
+ {k:"age",l:"Age group",g:"About them",ic:"users",t:"multi",opts:AGE,get:g=>g.age},
+ {k:"lang",l:"Language",g:"About them",ic:"chat",t:"multi",opts:["English","Arabic","Hindi"],get:g=>g.lang},
+ {k:"device",l:"Phone",g:"About them",ic:"phone",t:"multi",opts:["iPhone","Android"],get:g=>g.device},
+ {k:"tags",l:"Tag",g:"About them",ic:"tag",t:"multi",opts:TAGS,get:g=>g.tags.length?g.tags:["(no tag)"]},
+ {k:"heard",l:"How they heard about you",g:"WiFi form answers",ic:"insta",t:"multi",opts:HEARD,get:g=>g.heard},
+ {k:"drink",l:"Favourite drink",g:"WiFi form answers",ic:"gift",t:"multi",opts:DRINK,get:g=>g.drink},
+ {k:"consent",l:"Allowed offers",g:"Contact",ic:"check",t:"bool",get:g=>g.consent},
+ {k:"email",l:"Gave an e-mail",g:"Contact",ic:"mail",t:"bool",get:g=>!!g.email},
+ {k:"offers",l:"Offers received",g:"Offers",ic:"send",t:"num",get:g=>g.offers,unit:"offers"},
+ {k:"used",l:"Offers used",g:"Offers",ic:"gift",t:"num",get:g=>g.used,unit:"offers"},
+ {k:"name",l:"Name or mobile",g:"Contact",ic:"search",t:"text",get:g=>g.name+" "+g.mobile},
+];
+const F=k=>FIELDS.find(f=>f.k===k);
+const OPS={num:[["gte","at least"],["lte","at most"],["eq","exactly"],["between","between"]],ago:[["within","in the last"],["over","more than … ago"],["between","between … days ago"]],
+  multi:[["in","is any of"],["nin","is none of"]],bool:[["yes","yes"],["no","no"]],text:[["has","contains"],["not","doesn't contain"]]};
+function test(r,g){const f=F(r.f);const v=f.get(g);
+  switch(f.t){
+   case"num":return r.op==="gte"?v>=r.a:r.op==="lte"?v<=r.a:r.op==="eq"?v===r.a:v>=Math.min(r.a,r.b)&&v<=Math.max(r.a,r.b);
+   case"ago":return r.op==="within"?v<=r.a:r.op==="over"?v>r.a:v>=Math.min(r.a,r.b)&&v<=Math.max(r.a,r.b);
+   case"multi":{const vs=Array.isArray(v)?v:[v];const hit=(r.vals||[]).some(x=>vs.includes(x));return r.op==="nin"?!hit:hit}
+   case"bool":return r.op==="yes"?!!v:!v;
+   case"text":{const h=String(v).toLowerCase().includes(String(r.a||"").toLowerCase().trim());return r.op==="not"?!h:h}}
+  return true}
+function ruleText(r){const f=F(r.f);
+  switch(f.t){
+   case"num":return `${f.l}: ${r.op==="between"?`${r.a}–${r.b}`:`${{gte:"at least",lte:"at most",eq:"exactly"}[r.op]} ${r.a}`}`;
+   case"ago":return `${f.l}: ${r.op==="within"?`in the last ${r.a} days`:r.op==="over"?`more than ${r.a} days ago`:`${Math.min(r.a,r.b)}–${Math.max(r.a,r.b)} days ago`}`;
+   case"multi":return `${f.l}${r.op==="nin"?" is not":":"} ${(r.vals||[]).join(", ")||"…"}`;
+   case"bool":return `${f.l}: ${r.op==="yes"?"yes":"no"}`;
+   case"text":return `${f.l} ${r.op==="not"?"doesn't contain":"contains"} "${r.a||""}"`}}
+const newRule=k=>{const f=F(k);return f.t==="num"?{f:k,op:"gte",a:f.k==="visits"?5:1,b:10}:f.t==="ago"?{f:k,op:"within",a:30,b:60}:f.t==="multi"?{f:k,op:"in",vals:[]}:f.t==="bool"?{f:k,op:"yes"}:{f:k,op:"has",a:""}};
+const ruleOk=r=>{const t=F(r.f).t;return t==="multi"?(r.vals||[]).length>0:t==="text"?!!String(r.a||"").trim():t==="bool"?true:Number.isFinite(r.a)&&(r.op!=="between"||Number.isFinite(r.b))};
+
+/* ---------- groups ---------- */
+const BUILT=[
+ {id:"all",name:"All guests",rules:[],match:"all",built:true},
+ {id:"vip",name:"VIP",rules:[{f:"visits",op:"gte",a:5}],match:"all",built:true},
+ {id:"risk",name:"At risk",rules:[{f:"visits",op:"gte",a:2},{f:"lastAgo",op:"over",a:30}],match:"all",built:true},
+ {id:"bday",name:"Birthday this month",rules:[{f:"bmonth",op:"in",vals:["This month"]}],match:"all",built:true},
+ {id:"new",name:"New this week",rules:[{f:"firstAgo",op:"within",a:7}],match:"all",built:true},
+];
+const LS="bg-wifi-filters-proto";
+let S={saved:[],theme:"dark"};try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&Array.isArray(s.saved))S=s}catch(_){}
+document.documentElement.dataset.theme=S.theme||"dark";
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}};
+let cur={id:"all",rules:[],match:"all"},q="",sort={k:"lastAgo",dir:1},shown=25,builder=false,draft=null;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const filtered=(rules=cur.rules,match=cur.match)=>{const ok=rules.filter(ruleOk);return guests.filter(g=>(!ok.length||(match==="any"?ok.some(r=>test(r,g)):ok.every(r=>test(r,g))))&&(!q||(g.name+" "+g.mobile).toLowerCase().includes(q)))};
+const countOf=(rules,match="all")=>{const ok=rules.filter(ruleOk);return guests.filter(g=>!ok.length||(match==="any"?ok.some(r=>test(r,g)):ok.every(r=>test(r,g)))).length};
+const sameRules=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+/* ---------- suggestions (simple rules on the guests' own data) ---------- */
+function suggestions(){
+  const top=[...guests].sort((a,b)=>b.visits-a.visits)[Math.floor(guests.length*.1)].visits;
+  const best=Object.entries(guests.reduce((o,g)=>(o[g.heard]=(o[g.heard]||0)+1,o),{})).sort((a,b)=>b[1]-a[1])[0][0];
+  const list=[
+   {id:"s1",ic:"warn",t:"Regulars who stopped coming",why:"Came 5+ times but not in the last 30 days. A \"We miss you\" offer usually brings a third of them back.",rules:[{f:"visits",op:"gte",a:5},{f:"lastAgo",op:"over",a:30},{f:"consent",op:"yes"}],act:"We miss you",prio:5},
+   {id:"s2",ic:"repeat",t:"One visit, not back yet",why:"First visit in the last 3 weeks and no second one. The 2nd visit is the hardest: a small treat helps.",rules:[{f:"visits",op:"eq",a:1},{f:"firstAgo",op:"within",a:21}],act:"Come back offer",prio:4},
+   {id:"s3",ic:"cake",t:"Birthdays next month",why:"Plan the birthday offer early so it reaches them on the day.",rules:[{f:"bmonth",op:"in",vals:["Next month"]},{f:"consent",op:"yes"}],act:"Birthday offer",prio:3},
+   {id:"s4",ic:"sun",t:"Morning regulars",why:"3+ visits, usually before noon. Good for a breakfast combo.",rules:[{f:"time",op:"in",vals:["Morning"]},{f:"visits",op:"gte",a:3}],act:"Breakfast offer",prio:3},
+   {id:"s5",ic:"cal",t:"Weekday guests to bring on weekends",why:"They only come on weekdays. A weekend offer can fill your quieter Saturday mornings.",rules:[{f:"day",op:"in",vals:["Weekdays"]},{f:"visits",op:"gte",a:2}],act:"Weekend offer",prio:2},
+   {id:"s6",ic:"star",t:`Top 10% by visits`,why:`${top}+ visits. Your best guests: thank them or move them up a loyalty level.`,rules:[{f:"visits",op:"gte",a:top}],act:"Thank-you offer",prio:2},
+   {id:"s7",ic:"gift",t:"Guests who use offers",why:"Used at least one offer before. They're the most likely to use the next one.",rules:[{f:"used",op:"gte",a:1}],act:"Send an offer",prio:2},
+   {id:"s8",ic:"insta",t:`Came from ${best}`,why:`${best} brings you the most new guests. Ask them to tag you or post a review.`,rules:[{f:"heard",op:"in",vals:[best]}],act:"Ask for a post",prio:1},
+   {id:"s9",ic:"check",t:"Not allowed offers yet",why:"You can't message them. Staff can ask at the next visit, or show the opt-in on the WiFi page again.",rules:[{f:"consent",op:"no"}],act:null,prio:1},
+   {id:"s10",ic:"mail",t:"No e-mail address",why:"Ask for an e-mail on the WiFi form to reach them beyond WhatsApp.",rules:[{f:"email",op:"no"},{f:"visits",op:"gte",a:2}],act:null,prio:0},
+  ];
+  return list.map(s=>({...s,n:countOf(s.rules)})).filter(s=>s.n>0).sort((a,b)=>b.prio-a.prio||b.n-a.n);
+}
+
+/* ---------- render ---------- */
+function rGroups(){
+  const all=[...BUILT,...S.saved];
+  $("#groups").innerHTML=all.map(g=>`<button type="button" class="grp${cur.id===g.id?" on":""}" data-grp="${g.id}"><b>${esc(g.name)}</b><em>${countOf(g.rules,g.match)}</em><small>${g.built?["Everyone on your WiFi","5 or more visits","Came 2+ times, away 30+ days","Good time for the birthday offer","First visit in 7 days"][BUILT.indexOf(g)]:`${g.rules.length} filter${g.rules.length===1?"":"s"} · your group`}</small>${g.built?"":`<span class="x" data-delgrp="${g.id}" role="button" aria-label="Delete ${esc(g.name)}">${I("x","width:12px;height:12px")}</span>`}</button>`).join("");
+}
+function rList(){
+  const list=filtered().sort((a,b)=>{const k=sort.k;const va=k==="name"?a.name:a[k],vb=k==="name"?b.name:b[k];return(va>vb?1:va<vb?-1:0)*sort.dir});
+  const consent=list.filter(g=>g.consent).length;
+  const okRules=cur.rules.filter(ruleOk);
+  const head=(k,l)=>`<button type="button" class="${sort.k===k?"on":""}" data-sort="${k}">${l}${sort.k===k?I("sort","width:11px;height:11px"):""}</button>`;
+  $("#listCard").innerHTML=`<div class="fbar"><label class="search">${I("search")}<input id="q" value="${esc(q)}" placeholder="Name or mobile" aria-label="Search guests"></label>
+    ${okRules.length>1?`<span class="andor" title="How the filters combine"><button type="button" class="${cur.match==="all"?"on":""}" data-match="all">Match all</button><button type="button" class="${cur.match==="any"?"on":""}" data-match="any">Match any</button></span>`:""}
+    ${okRules.map((r,i)=>`<span class="fchip"><button type="button" data-editrule="${cur.rules.indexOf(r)}" title="Change"><span class="lbl">${esc(ruleText(r))}</span></button><button class="ib" type="button" data-rmrule="${cur.rules.indexOf(r)}" aria-label="Remove filter">${I("x","width:12px;height:12px")}</button></span>`).join("")}
+    <span style="position:relative"><button class="btn sm addf" type="button" id="addF">${I("plus")}Add filter</button></span>
+    ${okRules.length?`<button class="btn sm" type="button" id="clearF">Clear</button>`:""}</div>
+   ${builder?builderHtml():""}
+   <div class="sumrow"><b class="n">${list.length}</b><span>guest${list.length===1?"":"s"}</span><span class="muted">· ${consent} allowed offers · ${Math.round(list.reduce((n,g)=>n+g.visits,0)/Math.max(1,list.length)*10)/10} visits on average</span><span style="flex:1"></span>
+    <button class="btn sm" type="button" id="saveGrp" ${okRules.length?"":"disabled"}>${I("save")}Save as group</button><button class="btn sm" type="button" id="csv" ${list.length?"":"disabled"}>${I("dl")}Export</button><button class="btn sm pri" type="button" id="sendOffer" ${consent?"":"disabled"}>${I("send")}Send offer to ${consent}</button></div>
+   <div class="tr head">${head("name","Guest")}${head("visits","Visits")}${head("lastAgo","Last visit")}<span>Store</span><span>Tags</span><span>Offers OK</span></div>
+   ${list.slice(0,shown).map(g=>`<div class="tr"><span class="who"><span class="av">${g.name.split(" ").map(w=>w[0]).join("").slice(0,2)}</span><span><b>${esc(g.name)}</b><small>+${g.mobile.slice(0,3)} ••• ${g.mobile.slice(-4)}${g.birthday?` · 🎂 ${+g.birthday.slice(0,2)} ${M[+g.birthday.slice(3)-1]}`:""}</small></span></span><span><b>${g.visits}</b></span><span>${g.lastAgo===0?"Today":g.lastAgo===1?"Yesterday":g.lastAgo+" days ago"}</span><span>${g.store}</span><span>${g.tags.map(t=>`<span class="tag">${t}</span>`).join("")||`<span class="hint">—</span>`}</span><span>${g.consent?`<span class="badge ok">Yes</span>`:`<span class="badge no">No</span>`}</span></div>`).join("")||`<div class="empty">No guest matches these filters.<br><button class="btn sm" type="button" id="clearF2" style="margin-top:10px">Clear filters</button></div>`}
+   ${list.length>shown?`<div class="more"><button class="btn sm" type="button" id="showMore">Show ${Math.min(25,list.length-shown)} more</button></div>`:""}`;
+}
+function rSug(){const sg=suggestions();$("#sug").innerHTML=sg.map(s=>{const on=sameRules(cur.rules,s.rules);return `<div class="sg${on?" on":""}"><span class="tile">${I(s.ic)}</span><b>${esc(s.t)} · <em class="cnt">${s.n}</em></b><p>${esc(s.why)}</p><div class="acts"><button class="btn sm${on?" pri":""}" type="button" data-sug="${s.id}">${on?`${I("check")}Showing`:`${I("filter")}Show them`}</button>${s.act?`<button class="btn sm" type="button" data-sugsend="${s.id}">${I("send")}${esc(s.act)}</button>`:""}</div></div>`}).join("")||`<div class="empty">No suggestions right now.</div>`}
+function render(){rGroups();rList();rSug();save()}
+
+/* ---------- builder: several filters at once ---------- */
+function builderHtml(){
+  return `<div class="builder">${draft.rules.map((r,i)=>{const f=F(r.f);return `<div class="brow"><span class="w">${i?(draft.match==="any"?"or":"and"):"where"}</span>
+    <select class="in" data-bf="${i}" aria-label="Field">${["Visits","About them","WiFi form answers","Contact","Offers"].map(gname=>`<optgroup label="${gname}">${FIELDS.filter(x=>x.g===gname).map(x=>`<option value="${x.k}" ${x.k===r.f?"selected":""}>${x.l}</option>`).join("")}</optgroup>`).join("")}</select>
+    <select class="in" data-bop="${i}" aria-label="Condition">${OPS[f.t].map(([k,l])=>`<option value="${k}" ${k===r.op?"selected":""}>${l}</option>`).join("")}</select>
+    <div>${valHtml(r,i)}</div><button class="ib" type="button" data-brm="${i}" aria-label="Remove">${I("x")}</button></div>`}).join("")}
+   <div class="bfoot"><button class="btn sm" type="button" id="bAdd">${I("plus")}Add another</button>${draft.rules.length>1?`<span class="andor"><button type="button" class="${draft.match==="all"?"on":""}" data-bmatch="all">All must match</button><button type="button" class="${draft.match==="any"?"on":""}" data-bmatch="any">Any can match</button></span>`:""}<span class="sp"></span><span class="hint" id="bCount">${countOf(draft.rules,draft.match)} guests</span><button class="btn sm" type="button" id="bCancel">Cancel</button><button class="btn sm pri" type="button" id="bApply">${I("check")}Apply</button></div></div>`}
+function valHtml(r,i){const f=F(r.f);
+  if(f.t==="num"||f.t==="ago")return `<div style="display:flex;gap:6px;align-items:center"><input class="in" type="number" min="0" data-ba="${i}" value="${r.a??""}" aria-label="Value">${r.op==="between"?`<span class="hint">and</span><input class="in" type="number" min="0" data-bb="${i}" value="${r.b??""}" aria-label="Second value">`:""}<span class="hint">${f.t==="ago"?"days":f.unit}</span></div>`;
+  if(f.t==="multi")return `<div class="multi">${f.opts.map(o=>`<button type="button" class="${(r.vals||[]).includes(o)?"on":""}" data-bv="${i}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  if(f.t==="text")return `<input class="in" data-ba="${i}" value="${esc(r.a||"")}" placeholder="e.g. Sharma or 5012" aria-label="Text">`;
+  return `<span class="hint">—</span>`}
+function openBuilder(focusIdx){builder=true;draft={rules:clone(cur.rules.filter(ruleOk)),match:cur.match};if(!draft.rules.length)draft.rules.push(newRule("visits"));rList();}
+function pickHtml(){return `<div class="pick" id="pick">${["Visits","About them","WiFi form answers","Contact","Offers"].map(g=>`<h6>${g}</h6>${FIELDS.filter(f=>f.g===g).map(f=>`<button type="button" data-pickf="${f.k}">${I(f.ic)}${f.l}</button>`).join("")}`).join("")}</div>`}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{const t=e.target;
+  if(!t.closest("#pick")&&!t.closest("#addF"))$("#pick")?.remove();
+  const dg=t.closest("[data-delgrp]");if(dg){e.stopPropagation();const g=S.saved.find(x=>x.id===dg.dataset.delgrp);S.saved=S.saved.filter(x=>x!==g);if(cur.id===g.id)cur={id:"all",rules:[],match:"all"};render();toast(`"${g.name}" deleted`);return}
+  const gp=t.closest("[data-grp]");if(gp){const g=[...BUILT,...S.saved].find(x=>x.id===gp.dataset.grp);cur={id:g.id,rules:clone(g.rules),match:g.match||"all"};builder=false;shown=25;render();return}
+  if(t.closest("#addF")){if($("#pick")){$("#pick").remove();return}t.closest("span").insertAdjacentHTML("beforeend",pickHtml());return}
+  const pf=t.closest("[data-pickf]");if(pf){$("#pick")?.remove();if(!builder){builder=true;draft={rules:clone(cur.rules.filter(ruleOk)),match:cur.match}}draft.rules.push(newRule(pf.dataset.pickf));rList();return}
+  const er=t.closest("[data-editrule]");if(er){openBuilder();return}
+  const rr=t.closest("[data-rmrule]");if(rr){cur.rules.splice(+rr.dataset.rmrule,1);cur.id="custom";builder=false;render();return}
+  if(t.closest("#clearF")||t.closest("#clearF2")){cur={id:"all",rules:[],match:"all"};q="";builder=false;render();return}
+  const mt=t.closest("[data-match]");if(mt){cur.match=mt.dataset.match;cur.id="custom";render();return}
+  const so=t.closest("[data-sort]");if(so){sort=sort.k===so.dataset.sort?{k:sort.k,dir:-sort.dir}:{k:so.dataset.sort,dir:so.dataset.sort==="visits"?-1:1};rList();return}
+  if(t.closest("#showMore")){shown+=25;rList();return}
+  // builder
+  const bv=t.closest("[data-bv]");if(bv){const r=draft.rules[+bv.dataset.bv];const v=bv.dataset.v;r.vals=(r.vals||[]).includes(v)?r.vals.filter(x=>x!==v):[...(r.vals||[]),v];bv.classList.toggle("on");$("#bCount").textContent=`${countOf(draft.rules,draft.match)} guests`;return}
+  const brm=t.closest("[data-brm]");if(brm){draft.rules.splice(+brm.dataset.brm,1);if(!draft.rules.length){builder=false}rList();return}
+  if(t.closest("#bAdd")){draft.rules.push(newRule("lastAgo"));rList();return}
+  const bm=t.closest("[data-bmatch]");if(bm){draft.match=bm.dataset.bmatch;rList();return}
+  if(t.closest("#bCancel")){builder=false;rList();return}
+  if(t.closest("#bApply")){const bad=draft.rules.find(r=>!ruleOk(r));if(bad){toast(`Finish "${F(bad.f).l}": pick or type a value`);return}cur={id:"custom",rules:clone(draft.rules),match:draft.match};builder=false;shown=25;render();toast(`${filtered().length} guests match`);return}
+  // suggestions
+  const sg=t.closest("[data-sug]");if(sg){const s=suggestions().find(x=>x.id===sg.dataset.sug);cur={id:"custom",rules:clone(s.rules),match:"all"};builder=false;shown=25;render();$("#listCard").scrollIntoView({behavior:"smooth",block:"start"});return}
+  const ss=t.closest("[data-sugsend]");if(ss){const s=suggestions().find(x=>x.id===ss.dataset.sugsend);cur={id:"custom",rules:clone(s.rules),match:"all"};render();sendModal(s.act);return}
+  // actions
+  if(t.closest("#saveGrp"))return saveModal();
+  if(t.closest("#sendOffer"))return sendModal();
+  if(t.closest("#csv")){const list=filtered();const csv="﻿Name,Mobile,Visits,Last visit (days ago),Store,Tags,Allowed offers\r\n"+list.map(g=>[g.name,"+"+g.mobile,g.visits,g.lastAgo,g.store,g.tags.join(" "),g.consent?"Yes":"No"].map(v=>`"${v}"`).join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="wifi-guests.csv";a.click();toast(`Downloaded ${list.length} guests`);return}
+  if(t.closest("#themeBtn")){S.theme=S.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=S.theme;save();return}
+  if(t.closest("#resetBtn")){try{localStorage.removeItem(LS)}catch(_){}location.reload()}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="q"){q=t.value.trim().toLowerCase();const p=t.selectionStart;shown=25;rList();const el=$("#q");el.focus();el.setSelectionRange(p,p);return}
+  if(t.dataset.ba!==undefined){const r=draft.rules[+t.dataset.ba];r.a=F(r.f).t==="text"?t.value:(t.value===""?NaN:Math.max(0,+t.value));$("#bCount").textContent=`${countOf(draft.rules,draft.match)} guests`}
+  if(t.dataset.bb!==undefined){const r=draft.rules[+t.dataset.bb];r.b=t.value===""?NaN:Math.max(0,+t.value);$("#bCount").textContent=`${countOf(draft.rules,draft.match)} guests`}});
+document.addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.bf!==undefined){draft.rules[+t.dataset.bf]=newRule(t.value);rList();return}
+  if(t.dataset.bop!==undefined){const r=draft.rules[+t.dataset.bop];r.op=t.value;rList()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("#pick")?.remove();closeModal()}if(e.key==="Enter"&&builder&&e.target.closest(".builder"))$("#bApply")?.click()});
+
+/* ---------- modals ---------- */
+function closeModal(){$$(".scrim,.modal").forEach(n=>n.remove())}
+function modal(html){closeModal();document.body.insertAdjacentHTML("beforeend",`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true">${html}</div>`);$(".scrim").onclick=closeModal;return $(".modal")}
+function saveModal(){const rules=cur.rules.filter(ruleOk);const m=modal(`<div class="mh"><h3>Save as a group</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+  <div class="mb"><div class="f"><label for="gName">Group name</label><input class="in" id="gName" maxlength="30" placeholder="e.g. Morning regulars"></div><div class="rules">${rules.map(r=>`<span class="fchip" style="padding-right:11px">${esc(ruleText(r))}</span>`).join(`<span class="hint" style="align-self:center">${cur.match==="any"?"or":"and"}</span>`)}</div>
+  <p class="hint">${filtered().length} guests today. The group updates by itself as guests come and go.</p><div class="err" id="gErr"></div></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="gSave">${I("save")}Save group</button></div>`);
+  setTimeout(()=>$("#gName").focus(),20);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(e.target.closest("#gSave")){const n=$("#gName").value.trim();if(!n){$("#gErr").textContent="Give the group a name.";return}if([...BUILT,...S.saved].some(g=>g.name.toLowerCase()===n.toLowerCase())){$("#gErr").textContent="A group with this name already exists.";return}
+    const g={id:"g"+Date.now(),name:n,rules:clone(rules),match:cur.match};S.saved.push(g);cur={id:g.id,rules:clone(rules),match:g.match};closeModal();render();toast(`"${n}" saved`)}};
+  m.onkeydown=e=>{if(e.key==="Enter")$("#gSave").click()}}
+function sendModal(title){const list=filtered().filter(g=>g.consent);const m=modal(`<div class="mh"><h3>Send an offer</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+  <div class="mb"><div class="f"><label for="oName">Offer</label><input class="in" id="oName" value="${esc(title||"15% off your next visit")}" maxlength="40"></div>
+  <div class="f"><label for="oMsg">WhatsApp message</label><textarea class="in" id="oMsg" style="height:90px;padding:9px 10px" maxlength="400">Hi {name}! ${esc(title||"Here's 15% off your next visit")} at Brew &amp; Co. Show this code at the counter: {code}</textarea><span class="hint">{name} becomes the guest's first name, {code} their own code.</span></div>
+  <p class="hint">Goes to <b>${list.length}</b> guests who allowed offers. ${filtered().length-list.length} in this filter didn't allow offers and are left out.</p></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="oSend">${I("send")}Send to ${list.length}</button></div>`);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(e.target.closest("#oSend")){closeModal();toast(`Offer sent to ${list.length} guests (prototype)`)}}}
+
+render();
+})();
+</script>
+</body>
+</html>

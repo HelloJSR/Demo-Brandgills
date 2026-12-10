@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { COLLAB_STAGE_SEQUENCE, COLLAB_STAGE_LABEL, CONTENT_FORMAT_FIELDS, type CollabStage, type CampaignSchedule, type VisitSlot } from "@brandgills/shared";
 import { readSchedule, readVisitSlots } from "@/lib/campaign-schedule";
+import { buildKickoff, KICKOFF_SELECT, type KickoffCampaign, type KickoffRow, type KickoffState } from "@/lib/kickoff";
 import { loadAgreementLayout } from "@/lib/agreement-layout";
 import type { AgreementTemplate } from "@brandgills/shared";
 import type { ChatOffer, ChatFile } from "@/lib/actions/collaboration";
@@ -281,7 +282,7 @@ export interface ChatCampaignBrief {
 }
 
 export const CAMPAIGN_BRIEF_SELECT =
-  "id, title, description, cover_url, category, budget, creator_slots, platforms, deliverables, content_requirements, follower_tier, execution_mode, location, visit_location, visit_date, visit_time, start_date, application_deadline, campaign_type, eligibility";
+  "id, title, description, cover_url, category, budget, creator_slots, platforms, deliverables, content_requirements, follower_tier, execution_mode, location, visit_location, visit_date, visit_time, start_date, application_deadline, campaign_type, eligibility, end_date";
 
 export function buildCampaignBrief(campaign: {
   title: string;
@@ -385,6 +386,8 @@ export interface ChatThreadDetail {
   messages: ChatMessageRow[];
   progressSteps: { label: string; done: boolean }[];
   sharedFiles: { label: string; url: string; sourceLabel: string }[];
+  /** Visit day / product received: what starts the creator's delivery clock (null: none for this campaign). */
+  kickoff: KickoffState | null;
 }
 
 const PROGRESS_LABELS: Partial<Record<CollabStage, string>> = {
@@ -408,7 +411,7 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
   const isBrandViewer = collab.brand_id === viewerId;
   const otherPartyId = isBrandViewer ? collab.creator_id : collab.brand_id;
 
-  const [{ data: thread }, otherPartyById, { data: campaign }, { data: deliverables }, { data: agreementRow }] = await Promise.all([
+  const [{ data: thread }, otherPartyById, { data: campaign }, { data: deliverables }, { data: agreementRow }, kickoffRow] = await Promise.all([
     supabase
       .from("chat_threads")
       .select("id, brand_last_read_at, creator_last_read_at")
@@ -429,6 +432,8 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
       .select("id, amount, scope_of_work, deliverables_text, payment_terms, usage_rights, additional_terms, sent_at, signed_brand_at, signed_creator_at")
       .eq("collaboration_id", collaborationId)
       .maybeSingle(),
+    // Separate, so the chat still opens before migration 0106 has been run.
+    supabase.from("collaborations").select(KICKOFF_SELECT).eq("id", collaborationId).maybeSingle(),
   ]);
 
   const otherParty = otherPartyById.get(otherPartyId);
@@ -560,5 +565,12 @@ export async function getChatThreadDetail(collaborationId: string, viewerId: str
     messages,
     progressSteps,
     sharedFiles,
+    kickoff: campaign && !kickoffRow.error ? withoutClosedAccess(buildKickoff(campaign as KickoffCampaign, kickoffRow.data as KickoffRow | null), (kickoffRow.data as { stage?: string } | null)?.stage) : null,
   };
+}
+
+/** A finished or cancelled deal no longer shows the service login (link, user ID, password). */
+function withoutClosedAccess(k: KickoffState | null, stage: string | undefined): KickoffState | null {
+  if (!k || !k.service || !stage || !["completion", "rating", "declined", "cancelled"].includes(stage)) return k;
+  return { ...k, service: null };
 }

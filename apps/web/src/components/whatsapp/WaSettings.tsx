@@ -3,7 +3,8 @@
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { requestDedicatedNumber, saveWaSettings, type WaActionState } from "@/lib/actions/whatsapp";
-import { WA_BUSINESS_CATEGORIES, formatPhone, type WaAccount, type WaLabel, type WaQuickReply } from "@/lib/whatsapp/types";
+import { formatPhone, type WaAccount, type WaLabel, type WaQuickReply } from "@/lib/whatsapp/types";
+import { WaCategorySelect } from "@/components/whatsapp/WaCategorySelect";
 import { WaAutoReplyModal, WaLabelsModal, WaQuickRepliesModal } from "@/components/whatsapp/WaInboxSettings";
 import { fmtDate } from "@/lib/format";
 
@@ -33,15 +34,8 @@ export function WaSettings({ account, live, labels, quickReplies }: { account: W
               <input id="ws_name" name="display_name" defaultValue={account.display_name} maxLength={60} required />
             </div>
             <div className="field">
-              <label htmlFor="ws_category">Business category</label>
-              <select id="ws_category" name="business_category" defaultValue={account.business_category ?? ""}>
-                <option value="">Select a category</option>
-                {WA_BUSINESS_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <label>Business category</label>
+              <WaCategorySelect name="business_category" defaultValue={account.business_category ?? ""} />
             </div>
             <div className="field">
               <label htmlFor="ws_about">Short description</label>

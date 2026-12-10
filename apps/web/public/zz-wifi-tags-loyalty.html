@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guests, Tags & Loyalty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#f4f4f5;--card:#fff;--text:#18181b;--text2:#52525b;--muted:#71717a;--line:#e4e4e7;--line2:#f0f0f2;--field:#fff;--soft:#f4f4f5;--hover:rgba(24,24,27,.04);
+--gold:#d9a856;--gtext:#8d6416;--pill:linear-gradient(90deg,#060607 0%,#18181b 55%,#3a3a3e 100%);--pill-shadow:0 8px 18px -8px rgba(0,0,0,.45);--pill-ic:#d9a856;
+--tile:linear-gradient(145deg,#3a3a3f 0%,#1c1c1f 50%,#060607 100%);--tile-fg:#d9a856;--ok:#1f7a52;--ok-bg:rgba(31,122,82,.1);--bad:#b13a2c;--warn:#9a6a12;--warn-bg:rgba(154,106,18,.1);
+--shadow:0 18px 40px -18px rgba(0,0,0,.35);--dot-off:#e4e4e7;--dot-on:#18181b}
+:root[data-theme="dark"]{--canvas:#09090d;--card:#111116;--text:#f5f5f2;--text2:#b3b2c0;--muted:#8c8b9c;--line:#22222b;--line2:#1a1a21;--field:#0f0f13;--soft:#17171e;--hover:rgba(255,255,255,.04);--gtext:#efcd8c;
+--pill:linear-gradient(90deg,rgba(150,118,62,.78) 0%,rgba(112,90,52,.46) 46%,rgba(64,54,38,.22) 100%);--pill-shadow:none;--pill-ic:#efcd8c;--ok:#34c98b;--ok-bg:rgba(52,201,139,.12);--bad:#e2685c;--warn:#e7b65a;--warn-bg:rgba(231,182,90,.12);
+--shadow:0 18px 40px -18px rgba(0,0,0,.8);--dot-off:#26262f;--dot-on:#d9a856}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:14px/1.45 "IBM Plex Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}input,select,textarea{font:inherit;color:var(--text)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1320px;margin:0 auto;padding:24px 26px 70px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;letter-spacing:-.02em}.top .sp{flex:1}
+.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+.note{margin-bottom:16px;padding:9px 14px;border:1px dashed var(--line);border-radius:9px;font-size:12.5px;color:var(--text2)}.note b{color:var(--text)}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ch{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 10px;flex-wrap:wrap}
+.ch .tt{flex:1;min-width:0}.ch h2{margin:0;font-size:15.5px}.ch p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.pri{border-color:transparent;background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}.btn.pri svg{color:var(--pill-ic)}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}.btn.del{color:var(--bad)}.btn:disabled{opacity:.5;cursor:default}
+.ib{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted)}.ib:hover{background:var(--hover);color:var(--text)}
+.tile{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:var(--tile);color:var(--tile-fg)}
+.hint{font-size:11.5px;color:var(--muted)}
+.link{border:0;background:none;padding:0;color:var(--gtext);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+/* steps */
+.steps{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:10px;min-width:200px;flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
+.step .n{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--soft);font-size:12px;font-weight:700;color:var(--text2)}
+.step b{display:block;font-size:13.5px}.step small{color:var(--muted);font-size:11.5px}
+.step.on{border-color:transparent;background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}.step.on small{color:rgba(255,255,255,.72)}.step.on .n{background:rgba(255,255,255,.14);color:var(--pill-ic)}
+/* ask */
+.askbox{display:flex;align-items:center;gap:10px;height:50px;margin-bottom:12px;padding:0 8px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.askbox:focus-within{border-color:var(--text)}:root[data-theme="dark"] .askbox:focus-within{border-color:var(--gold)}
+.askbox .ic{color:var(--muted)}
+.askbox input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:14.5px}
+/* quick filters */
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.qk{display:grid;gap:2px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);text-align:left}
+.qk:hover{border-color:var(--text2)}
+.qk b{display:flex;align-items:center;gap:6px;font-size:13px}.qk em{font-style:normal;font-size:20px;font-weight:700}.qk small{font-size:11.5px;color:var(--muted)}
+.qk.on{border-color:transparent;background:var(--pill);color:#fff;box-shadow:var(--pill-shadow)}.qk.on small{color:rgba(255,255,255,.72)}.qk.on svg{color:var(--pill-ic)}
+/* filter row */
+.frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dd{position:relative;display:inline-flex;align-items:center;height:34px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12.5px;font-weight:600}
+.dd select{height:100%;padding:0 30px 0 12px;border:0;border-radius:999px;background:transparent;outline:0;appearance:none;-webkit-appearance:none;cursor:pointer;font-weight:600;color:var(--text2)}
+.dd::after{content:"";position:absolute;right:12px;top:13px;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);pointer-events:none;color:var(--muted)}
+.dd.on{border-color:transparent;background:var(--pill)}.dd.on select{color:#fff}.dd.on::after{color:var(--pill-ic)}
+.dd select option{color:var(--text);background:var(--card)}
+.frow .clear{margin-left:auto}
+.sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.sum b.n{font-size:22px}.sum .muted{color:var(--muted)}.sum .sp{flex:1}
+.search{display:flex;align-items:center;gap:8px;width:220px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--muted)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:13px}
+.bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--soft);font-size:13px}.bulk b{font-size:14px}.bulk .sp{flex:1}
+/* table */
+.tr{display:grid;grid-template-columns:24px minmax(0,1.8fr) 70px 120px 90px 110px minmax(0,1.3fr);gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line2);font-size:13px}
+.tr.head{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tr.head button{border:0;background:none;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;display:inline-flex;align-items:center;gap:4px}
+.tr.head button.on{color:var(--text)}
+.tr.row{cursor:pointer}.tr.row:hover{background:var(--hover)}.tr.row.sel{background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.cbx{width:16px;height:16px;accent-color:#18181b;cursor:pointer}:root[data-theme="dark"] .cbx{accent-color:#d9a856}
+.who{display:flex;align-items:center;gap:10px;min-width:0}.who>span:last-child{min-width:0}
+.who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who small{color:var(--muted);font-size:11.5px}
+.av{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--tile);color:var(--tile-fg);font-size:11.5px;font-weight:700}
+.week{display:flex;gap:3px}.week i{display:block;width:12px;height:12px;border-radius:3px;background:var(--dot-off)}.week i.on{background:var(--dot-on)}
+.sm2{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
+.tg{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;margin:1px 3px 1px 0;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap}
+.tg i{width:7px;height:7px;border-radius:50%;flex:none}
+.tg.auto::after{content:"auto";margin-left:2px;font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.no{background:var(--soft);color:var(--muted)}.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.more{display:flex;justify-content:center;padding:14px}.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+/* tags & loyalty */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.tcard,.pcard{display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.hd{display:flex;align-items:center;gap:10px}.hd .tt{flex:1;min-width:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.tcard h3,.pcard h3{flex:1;margin:0;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .tt p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.nums{display:flex;gap:18px}.nums div{display:grid}.nums b{font-size:18px}.nums small{font-size:11.5px;color:var(--muted)}
+.rule{font-size:12px;color:var(--text2);padding:8px 10px;border-radius:9px;background:var(--soft)}
+.ac{display:flex;gap:6px;flex-wrap:wrap}
+.aud{display:grid;gap:6px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:12.5px}
+.aud .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.aud .k{min-width:58px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+/* modal, drawer, toast */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45)}
+.modal{position:fixed;left:50%;top:50%;z-index:51;width:540px;max-width:calc(100vw - 24px);max-height:calc(100vh - 40px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);transform:translate(-50%,-50%)}
+.modal.wide{width:680px}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}.mh h3{flex:1;margin:0;font-size:16px}
+.mb{display:grid;gap:14px;padding:18px;overflow-y:auto}.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.f{display:grid;gap:6px}.f label,.f .lb{font-size:12px;font-weight:600;color:var(--text2)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.in{width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--field);outline:0}.in:focus{border-color:var(--gold)}
+textarea.in{height:auto;padding:9px 10px;resize:vertical}
+.err{min-height:16px;color:var(--bad);font-size:12.5px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);text-align:left;font-size:13px;font-weight:600}
+.seg button small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.seg button.on{border-color:transparent;background:var(--pill);color:#fff}.seg button.on small{color:rgba(255,255,255,.72)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text2)}
+.chips button.on{border-color:transparent;background:var(--pill);color:#fff}
+.chips button i{width:7px;height:7px;border-radius:50%;flex:none}
+.colors{display:flex;gap:8px;flex-wrap:wrap}.colors button{width:28px;height:28px;border:2px solid transparent;border-radius:50%;padding:0}.colors button.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card) inset}
+.tlist{display:grid;gap:4px;max-height:230px;overflow-y:auto;padding:4px;border:1px solid var(--line);border-radius:10px}
+.tlist label{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px}.tlist label:hover{background:var(--hover)}.tlist label small{margin-left:auto;color:var(--muted);font-size:11.5px}
+.check{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:12.5px;cursor:pointer}.check input{margin-top:2px}.check b{display:block;font-size:13px}
+.preview{display:flex;flex-wrap:wrap;gap:5px}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:51;width:420px;max-width:100vw;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.drawer .mb{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}.kv span{color:var(--muted)}
+.sess{display:grid;gap:4px;font-size:12.5px}.sess div{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--soft)}
+.toast{position:fixed;left:50%;bottom:24px;z-index:70;padding:11px 18px;border-radius:10px;background:var(--text);color:var(--card);font-size:13px;font-weight:600;transform:translate(-50%,20px);opacity:0;transition:.2s;pointer-events:none}.toast.on{transform:translate(-50%,0);opacity:1}
+@media (max-width:1000px){.tr{grid-template-columns:24px minmax(0,1.8fr) 60px 120px 90px}.tr>:nth-child(n+6){display:none}}
+@media (max-width:700px){.wrap{padding:16px}.steps{flex-wrap:nowrap;overflow-x:auto}.step{flex:none}.tr{grid-template-columns:24px minmax(0,1fr) 120px}.tr>:nth-child(3),.tr>:nth-child(n+5){display:none}.f2,.seg{grid-template-columns:1fr}.search{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Guests, Tags &amp; Loyalty</h1><span class="sp"></span><button class="btn" type="button" id="themeBtn">Switch theme</button><button class="btn" type="button" id="resetBtn">Reset demo</button></div>
+  <p class="sub">WiFi Marketing · Brew &amp; Co · everyone who joined your store WiFi</p>
+  <div class="note"><b>Prototype.</b> 150 sample guests. <b>1</b> Pick a quick filter or type what you want, <b>2</b> tick guests and add a tag, <b>3</b> run a loyalty program or coupon for that tag.</div>
+  <div class="steps" id="steps"></div>
+  <div id="page"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const P={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+ star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',warn:'<path d="M12 3 2 21h20zM12 10v4M12 17h.01"/>',
+ users:'<circle cx="9" cy="7" r="3"/><path d="M3 21a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 21a6 6 0 0 0-4-5.7"/>',cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>',
+ repeat:'<path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/>',send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+ gift:'<path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',sort:'<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>',zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+ laptop:'<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',ticket:'<path d="M3 9a3 3 0 0 0 0 6v3h18v-3a3 3 0 0 1 0-6V6H3zM13 6v12"/>',
+ pause:'<path d="M9 5v14M15 5v14"/>',play:'<path d="m7 4 12 8-12 8z"/>',minus:'<path d="M5 12h14"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>'};
+const I=(n,st="")=>`<svg class="i" viewBox="0 0 24 24" style="${st}">${P[n]||""}</svg>`;
+const DAYN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],SLOTS=["Morning","Afternoon","Evening"];
+const NOW=new Date(),DAY=864e5;
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2800)};
+const plural=(n,w,ws)=>`${n} ${n===1?w:(ws||w+"s")}`;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fmtMin=m=>m>=60?`${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m`:`${m} min`;
+const fmtAgo=d=>d===0?"Today":d===1?"Yesterday":`${d} days ago`;
+
+/* ---------- sample guests with every WiFi visit ---------- */
+const rnd=(()=>{let s=11;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}})();
+const pick=a=>a[Math.floor(rnd()*a.length)],between=(a,b)=>a+rnd()*(b-a);
+const FIRST=["Riya","Omar","Fatima","Lucas","Ananya","Ahmed","Sara","Daniel","Meera","Yusuf","Chloe","Arjun","Layla","Noah","Priya","Hamza","Aisha","Ethan","Mariam","Kabir","Nora","Zayd","Elena","Rohan","Hessa","James","Leila","Vikram","Amira","Tom","Dev","Salma","Ivan","Zara","Karan"];
+const LAST=["Sharma","Haddad","Al Ali","Martin","Rao","Khan","Ibrahim","Costa","Nair","Ali","Dubois","Mehta","Hassan","Weber","Kapoor","Saeed","Rahman","Brown","Al Mansoori","Singh"];
+const STORES=["Marina Walk","JLT Cluster D","Downtown"];
+const weighted=list=>{let r=rnd(),acc=0;for(const [k,w] of list){acc+=w;if(r<=acc)return k}return list[list.length-1][0]};
+const dow=d=>new Date(NOW.getTime()-d*DAY).getDay();
+const guests=Array.from({length:150},(_,i)=>{
+  const rhythm=weighted([["daily",.09],["weekly",.2],["monthly",.18],["lapsed",.16],["once",.37]]),stay=weighted([["laptop",.24],["normal",.5],["quick",.26]]);
+  const avg=stay==="laptop"?between(70,190):stay==="quick"?between(6,18):between(25,55);
+  const pref=stay==="laptop"?pick([0,1,1]):pick([0,0,1,2]);const weekend=rnd()<.38;
+  const days=new Set();
+  if(rhythm==="daily"){const k=5+Math.floor(rnd()*3);[0,1,2,3,4,5,6].sort(()=>rnd()-.5).slice(0,k).forEach(d=>days.add(d));let d=7;const back=Math.round(between(20,60));for(let n=0;n<back;n++){d+=Math.round(between(1,2.2));days.add(d)}}
+  else if(rhythm==="weekly"){let d=Math.round(between(0,16));const n=Math.round(between(5,26));for(let k=0;k<n;k++){days.add(d);d+=Math.round(between(4,9))}}
+  else if(rhythm==="monthly"){let d=Math.round(between(1,25));const n=Math.round(between(2,8));for(let k=0;k<n;k++){days.add(d);d+=Math.round(between(18,40))}}
+  else if(rhythm==="lapsed"){let d=Math.round(between(35,120));const n=Math.round(between(3,14));for(let k=0;k<n;k++){days.add(d);d+=Math.round(between(3,12))}}
+  else days.add(Math.round(between(0,200)));
+  let list=[...days];if(weekend&&rhythm!=="daily")list=[...new Set(list.map(d=>{for(let k=0;k<4;k++){if([6,0].includes(dow(d+k)))return d+k;if(d-k>=0&&[6,0].includes(dow(d-k)))return d-k}return d}))];
+  const sessions=list.sort((a,b)=>a-b).map(d=>({d,w:dow(d),s:rnd()<.72?pref:Math.floor(rnd()*3),m:Math.max(3,Math.round(avg*between(.6,1.4)))}));
+  return{id:i,name:`${pick(FIRST)} ${pick(LAST)}`,mobile:"9715"+String(10000000+Math.floor(rnd()*89999999)),store:pick(STORES),consent:rnd()<.8,sessions}});
+guests.forEach(g=>{const s=g.sessions;g.visits=s.length;g.lastAgo=s[0].d;g.firstAgo=s[s.length-1].d;
+  g.days7=s.filter(x=>x.d<=6).length;g.week=[0,1,2,3,4,5,6].map(d=>s.some(x=>x.d===d));
+  g.gap=s.length>1?Math.round((g.firstAgo-g.lastAgo)/(s.length-1)):null;
+  g.avgMin=Math.round(s.reduce((n,x)=>n+x.m,0)/s.length);
+  g.weekendShare=s.filter(x=>x.w===6||x.w===0).length/s.length;
+  const sc=[0,1,2].map(k=>s.filter(x=>x.s===k).length);g.slot=sc.indexOf(Math.max(...sc))});
+
+/* ---------- simple filters: one dropdown each ---------- */
+const FILTERS=[
+ {k:"visits",l:"Visits",o:[["any","Visits: any"],["1","1 visit"],["2+","2 or more"],["5+","5 or more"],["10+","10 or more"]],t:(g,v)=>v==="1"?g.visits===1:g.visits>=parseInt(v)},
+ {k:"last",l:"Last visit",o:[["any","Last visit: any"],["7","This week"],["30","This month"],["31+","Not in 30 days"],["61+","Not in 60 days"]],t:(g,v)=>v.endsWith("+")?g.lastAgo>=parseInt(v):g.lastAgo<parseInt(v)},
+ {k:"stay",l:"Stays",o:[["any","Stays: any"],["short","Under 20 min"],["mid","20 – 60 min"],["long","1 hour or more"]],t:(g,v)=>v==="short"?g.avgMin<20:v==="mid"?g.avgMin>=20&&g.avgMin<60:g.avgMin>=60},
+ {k:"week",l:"Last 7 days",o:[["any","Last 7 days: any"],["1+","Came this week"],["3+","3+ days this week"],["5+","5+ days (daily)"]],t:(g,v)=>g.days7>=parseInt(v)},
+ {k:"when",l:"Comes on",o:[["any","Day: any"],["weekdays","Mostly weekdays"],["weekends","Mostly weekends"]],t:(g,v)=>v==="weekends"?g.weekendShare>=.5:g.weekendShare<.5},
+ {k:"time",l:"Time",o:[["any","Time: any"],["0","Mostly mornings"],["1","Mostly afternoons"],["2","Mostly evenings"]],t:(g,v)=>g.slot===+v},
+ {k:"store",l:"Store",o:[["any","Store: all"],...STORES.map(s=>[s,s])],t:(g,v)=>g.store===v},
+ {k:"tag",l:"Tag",o:()=>[["any","Tag: any"],...S.tags.map(t=>[t.id,t.name]),["none","No tag"]],t:(g,v)=>v==="none"?!tagsOf(g).length:!!T(v)&&inTag(T(v),g)},
+ {k:"offers",l:"Offers",o:[["any","Offers: any"],["yes","Allowed offers"],["no","Didn't allow"]],t:(g,v)=>v==="yes"?g.consent:!g.consent},
+];
+const OPTS=fl=>typeof fl.o==="function"?fl.o():fl.o;
+const optLabel=(k,v)=>(OPTS(FILTERS.find(x=>x.k===k)).find(o=>o[0]===v)||[v,v])[1];
+const matches=(g,f)=>FILTERS.every(fl=>!f[fl.k]||f[fl.k]==="any"||fl.t(g,f[fl.k]));
+const active=f=>FILTERS.filter(fl=>f[fl.k]&&f[fl.k]!=="any");
+const filterText=f=>active(f).map(fl=>optLabel(fl.k,f[fl.k])).join(" · ")||"Everyone";
+const QUICK=[
+ {id:"all",l:"All guests",ic:"users",s:"Everyone on your WiFi",f:{}},
+ {id:"daily",l:"Daily this week",ic:"cal",s:"Came 5+ of the last 7 days",f:{week:"5+"}},
+ {id:"reg",l:"Regulars",ic:"repeat",s:"5+ visits, came this month",f:{visits:"5+",last:"30"}},
+ {id:"long",l:"Stay 1 hour+",ic:"laptop",s:"Laptop and meeting crowd",f:{stay:"long"}},
+ {id:"quick",l:"Quick visits",ic:"zap",s:"Stay under 20 minutes",f:{stay:"short"}},
+ {id:"weekend",l:"Weekend crowd",ic:"sun",s:"Mostly come on weekends",f:{when:"weekends"}},
+ {id:"away",l:"Stopped coming",ic:"warn",s:"2+ visits, none in 30 days",f:{visits:"2+",last:"31+"}},
+ {id:"new",l:"New this week",ic:"plus",s:"First and only visit this week",f:{visits:"1",last:"7"}},
+];
+const sameF=(a,b)=>{const ka=active(a).map(x=>x.k+"="+a[x.k]).sort().join(),kb=active(b).map(x=>x.k+"="+b[x.k]).sort().join();return ka===kb};
+
+/* ---------- tags & programs (saved in this browser) ---------- */
+const COLORS=["#18181b","#b8862b","#1f7a6a","#2f6fb7","#b0455d","#6b4fb3","#3f7a2e","#7a7a85"];
+const LS="bg-wifi-tags-loyalty-proto-v3";
+const SEED=()=>({theme:"light",tags:[
+   {id:"t1",name:"VIP",color:"#18181b",mode:"manual",ids:guests.filter(g=>g.visits>=15).slice(0,14).map(g=>g.id)},
+   {id:"t2",name:"Staff",color:"#7a7a85",mode:"manual",ids:[5,17,42]},
+   {id:"t3",name:"Daily this week",color:"#1f7a6a",mode:"auto",f:{week:"5+"}},
+   {id:"t4",name:"Laptop crowd",color:"#2f6fb7",mode:"auto",f:{stay:"long",last:"30"}},
+   {id:"t5",name:"We miss you",color:"#b0455d",mode:"auto",f:{visits:"2+",last:"31+"}}],
+  programs:[
+   {id:"p1",name:"Morning Club",type:"points",per:10,reward:"Free coffee at 100 points",aud:{mode:"tags",tags:["t3"],match:"any",ex:["t2"]},status:"live"},
+   {id:"p2",name:"Free cookie with any drink",type:"coupon",kind:"free",value:0,item:"cookie",days:14,once:true,aud:{mode:"tags",tags:["t4"],match:"any",ex:[]},status:"live"},
+   {id:"p3",name:"VIP 20% off",type:"coupon",kind:"pct",value:20,days:30,once:true,aud:{mode:"tags",tags:["t1"],match:"any",ex:["t2"]},status:"live"},
+   {id:"p4",name:"Come back: 2 stamps free",type:"stamps",need:8,reward:"Free drink at 8 stamps",start:2,aud:{mode:"tags",tags:["t5"],match:"any",ex:[]},status:"paused"}]});
+let S;try{S=JSON.parse(localStorage.getItem(LS)||"null")}catch(_){S=null}
+if(!S||!Array.isArray(S.tags)||!Array.isArray(S.programs))S=SEED();
+document.documentElement.dataset.theme=S.theme||"light";
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}};
+const T=id=>S.tags.find(t=>t.id===id);
+function inTag(t,g){if(t.mode==="auto"){const f=Object.assign({},t.f);delete f.tag;return matches(g,f)}return t.ids.includes(g.id)}
+const tagsOf=g=>S.tags.filter(t=>inTag(t,g));
+const tagCount=t=>guests.filter(g=>inTag(t,g)).length;
+const tagChip=t=>`<span class="tg${t.mode==="auto"?" auto":""}"><i style="background:${t.color}"></i>${esc(t.name)}</span>`;
+const inAudience=(p,g)=>{const a=p.aud;if(a.ex.some(id=>T(id)&&inTag(T(id),g)))return false;if(a.mode==="all")return true;const live=a.tags.filter(T);if(!live.length)return false;return a.match==="all"?live.every(id=>inTag(T(id),g)):live.some(id=>inTag(T(id),g))};
+const reachOf=p=>guests.filter(g=>inAudience(p,g));
+const TYPE={points:{l:"Points program",ic:"star",sub:"Points every visit"},stamps:{l:"Stamp card",ic:"ticket",sub:"A stamp per visit"},coupon:{l:"Coupon",ic:"gift",sub:"A one-off offer"}};
+const progDesc=p=>p.type==="points"?`${p.per} points a visit · ${p.reward}`:p.type==="stamps"?`${p.need} stamps · ${p.reward}${p.start?` · starts with ${p.start} free`:""}`:`${p.kind==="pct"?`${p.value}% off`:p.kind==="aed"?`AED ${p.value} off`:`Free ${p.item||"item"}`} · valid ${p.days} days${p.once?" · once per guest":""}`;
+const programsUsing=id=>S.programs.filter(p=>p.aud.tags.includes(id)||p.aud.ex.includes(id));
+
+/* ---------- view state ---------- */
+let tab="guests",f={},q="",askText="",sort={k:"lastAgo",dir:1},shown=25,editTagId=null;
+const sel=new Set();
+const filtered=()=>guests.filter(g=>matches(g,f)&&(!q||(g.name+" "+g.mobile).toLowerCase().includes(q)));
+
+/* ---------- type what you want (Claude AI in the real build) ---------- */
+function parseAsk(text){const t=" "+text.toLowerCase()+" ";const n={};
+  if(/daily|every day|roz|everyday/.test(t))n.week="5+";
+  if(/regular/.test(t))n.visits="5+";
+  if(/hour|ghanta|long stay|laptop/.test(t))n.stay="long";
+  if(/quick|short|under 20/.test(t))n.stay="short";
+  if(/stopped|not back|haven.?t come|miss|away|lapsed/.test(t)){n.visits=n.visits||"2+";n.last="31+"}
+  if(/\bnew\b|first time|first visit/.test(t)){n.visits="1";n.last="7"}
+  if(/weekend/.test(t))n.when="weekends";else if(/weekday/.test(t))n.when="weekdays";
+  if(/morning|subah|breakfast/.test(t))n.time="0";else if(/afternoon|lunch/.test(t))n.time="1";else if(/evening|night|shaam/.test(t))n.time="2";
+  if(/this week/.test(t)&&!n.week&&!n.last)n.week="1+";
+  if(/allowed offers|whatsapp|can message/.test(t))n.offers="yes";
+  STORES.forEach(s=>{if(t.includes(s.toLowerCase()))n.store=s});
+  S.tags.forEach(tg=>{if(t.includes(" "+tg.name.toLowerCase()+" ")&&!n.week)n.tag=tg.id});
+  return n}
+
+/* ---------- render ---------- */
+function rSteps(){const st=[["guests",1,"Find guests","Quick filters or type it"],["tags",2,"Tags",plural(S.tags.length,"tag")],["loyalty",3,"Loyalty & coupons",`${S.programs.length} running by tag`]];
+  $("#steps").innerHTML=st.map(([k,n,l,s])=>`<button type="button" class="step${tab===k?" on":""}" data-tab="${k}"><span class="n">${n}</span><span><b>${l}</b><small>${esc(s)}</small></span></button>`).join("")}
+function render(){rSteps();if(tab==="guests")rGuests();else if(tab==="tags")rTags();else rLoyalty();save()}
+
+function rGuests(){
+  $("#page").innerHTML=`<div class="askbox">${I("search","width:18px;height:18px;color:var(--muted)")}<input id="ask" value="${esc(askText)}" placeholder="Type who you want, e.g. regulars who stay over an hour on weekends" aria-label="Type who you want"><button class="btn pri sm" type="button" id="askGo">${I("arrow")}Find</button></div>
+  <div class="quick" id="quick"></div><div class="card" id="list"></div>`;
+  rQuick();rList()}
+function rQuick(){$("#quick").innerHTML=QUICK.map(p=>`<button type="button" class="qk${sameF(f,p.f)?" on":""}" data-qk="${p.id}"><b>${I(p.ic)}${esc(p.l)}</b><em>${guests.filter(g=>matches(g,p.f)).length}</em><small>${esc(p.s)}</small></button>`).join("")}
+function rList(){
+  const list=filtered().sort((a,b)=>{const k=sort.k;const va=k==="name"?a.name:a[k],vb=k==="name"?b.name:b[k];return(va>vb?1:va<vb?-1:0)*sort.dir});
+  const page=list.slice(0,shown);const allPageSel=page.length>0&&page.every(g=>sel.has(g.id));
+  const selCount=sel.size,selAll=selCount>0&&selCount===list.length;
+  const okN=list.filter(g=>g.consent).length,on=active(f);
+  const head=(k,l)=>`<button type="button" class="${sort.k===k?"on":""}" data-sort="${k}">${l}${sort.k===k?I("sort","width:11px;height:11px"):""}</button>`;
+  $("#list").innerHTML=`<div class="frow">${FILTERS.map(fl=>{const v=f[fl.k]||"any";return `<label class="dd${v!=="any"?" on":""}" title="${fl.l}"><select data-f="${fl.k}" aria-label="${fl.l}">${OPTS(fl).map(([ov,ol])=>`<option value="${esc(ov)}" ${ov===v?"selected":""}>${esc(ol)}</option>`).join("")}</select></label>`}).join("")}${on.length?`<button class="btn sm clear" type="button" id="clearAll">Clear</button>`:""}</div>
+   <div class="sum"><b class="n">${list.length}</b><span>${list.length===1?"guest":"guests"}</span><span class="muted">· ${okN} allowed offers · stay ${fmtMin(Math.round(list.reduce((n,g)=>n+g.avgMin,0)/Math.max(1,list.length)))} on average</span><span class="sp"></span>
+    <label class="search">${I("search")}<input id="q" value="${esc(q)}" placeholder="Name or mobile" aria-label="Search guests"></label>
+    ${editTagId&&T(editTagId)?`<button class="btn sm pri" type="button" data-saverule="${editTagId}" ${on.length?"":"disabled"}>${I("check")}Save to "${esc(T(editTagId).name)}"</button><button class="btn sm" type="button" id="cancelRule">Cancel</button>`:on.length?`<button class="btn sm" type="button" id="autoTag" title="Tags new guests who match too">${I("zap")}Auto tag</button>`:""}
+    <button class="btn sm pri" type="button" id="selAll" ${list.length?"":"disabled"}>${I("tag")}Tag all ${list.length}</button></div>
+   ${selCount?`<div class="bulk"><b>${selCount}</b><span>selected</span>${!selAll&&list.length>selCount?`<button type="button" class="link" id="selFiltered">Select all ${list.length}</button>`:""}<span class="sp"></span><button class="btn sm pri" type="button" id="addTag">${I("tag")}Add tag</button><button class="btn sm" type="button" id="rmTag">${I("minus")}Remove tag</button><button class="btn sm" type="button" id="clearSel">Clear</button></div>`:""}
+   <div class="tr head"><input type="checkbox" class="cbx" id="pageSel" ${allPageSel?"checked":""} aria-label="Select this page">${head("name","Guest")}${head("visits","Visits")}${head("days7","Last 7 days")}${head("avgMin","Stays")}${head("lastAgo","Last visit")}<span>Tags</span></div>
+   ${page.map(g=>`<div class="tr row${sel.has(g.id)?" sel":""}" data-guest="${g.id}"><input type="checkbox" class="cbx" data-sel="${g.id}" ${sel.has(g.id)?"checked":""} aria-label="Select ${esc(g.name)}">
+     <span class="who"><span class="av">${g.name.split(" ").map(w=>w[0]).join("").slice(0,2)}</span><span><b>${esc(g.name)}</b><small>${g.store}${g.gap?` · every ~${g.gap} days`:""}</small></span></span>
+     <span><b>${g.visits}</b></span>
+     <span><span class="week" title="Last 7 days, oldest first">${g.week.slice().reverse().map(x=>`<i class="${x?"on":""}"></i>`).join("")}</span><span class="sm2">${g.days7} of 7 days</span></span>
+     <span>${fmtMin(g.avgMin)}</span><span>${fmtAgo(g.lastAgo)}</span>
+     <span>${tagsOf(g).map(tagChip).join("")||`<span class="hint">—</span>`}</span></div>`).join("")||`<div class="empty">No guest matches.<br><button class="btn sm" type="button" id="clearAll2" style="margin-top:10px">Clear filters</button></div>`}
+   ${list.length>shown?`<div class="more"><button class="btn sm" type="button" id="showMore">Show ${Math.min(25,list.length-shown)} more</button></div>`:""}`}
+
+function rTags(){
+  $("#page").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ch"><div class="tt"><h2>Your tags</h2><p><b>Picked</b>: guests you ticked. <b>Auto</b>: everyone who matches a filter, kept up to date.</p></div><button class="btn pri" type="button" id="newTag">${I("plus")}New tag</button></div></div>
+  <div class="grid">${S.tags.map(t=>{const n=tagCount(t);const used=programsUsing(t.id);
+    return `<div class="tcard"><div class="hd"><span class="dot" style="background:${t.color}"></span><h3>${esc(t.name)}</h3><span class="badge ${t.mode==="auto"?"warn":"no"}">${t.mode==="auto"?"Auto":"Picked"}</span></div>
+     <div class="nums"><div><b>${n}</b><small>${n===1?"guest":"guests"}</small></div><div><b>${used.length}</b><small>${used.length===1?"program":"programs"}</small></div></div>
+     ${t.mode==="auto"?`<div class="rule">${esc(filterText(t.f))}</div>`:""}
+     <div class="ac"><button class="btn sm" type="button" data-tshow="${t.id}">${I("users")}Show</button><button class="btn sm" type="button" data-tedit="${t.id}">${I("edit")}Rename</button>${t.mode==="auto"?`<button class="btn sm" type="button" data-trule="${t.id}">${I("filter")}Filter</button>`:""}<button class="btn sm" type="button" data-tprog="${t.id}">${I("gift")}Run a program</button><button class="btn sm del" type="button" data-tdel="${t.id}" aria-label="Delete ${esc(t.name)}">${I("trash")}</button></div></div>`}).join("")}</div>`}
+
+function rLoyalty(){
+  $("#page").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ch"><div class="tt"><h2>Loyalty &amp; coupons</h2><p>Each one runs only for the tags you pick.</p></div><button class="btn pri" type="button" id="newProg">${I("plus")}New program or coupon</button></div></div>
+  <div class="grid">${S.programs.map(p=>{const r=reachOf(p);const ok=r.filter(g=>g.consent).length;const a=p.aud;
+    return `<div class="pcard"><div class="hd"><span class="tile">${I(TYPE[p.type].ic)}</span><div class="tt"><h3>${esc(p.name)}</h3><p>${esc(progDesc(p))}</p></div><span class="badge ${p.status==="live"?"ok":"no"}">${p.status==="live"?"Live":"Paused"}</span></div>
+     <div class="aud"><div class="r"><span class="k">For</span>${a.mode==="all"?`<span class="tg">Every guest</span>`:a.tags.filter(T).map(id=>tagChip(T(id))).join("")||`<span class="hint">pick a tag</span>`}</div>${a.ex.filter(T).length?`<div class="r"><span class="k">Not for</span>${a.ex.filter(T).map(id=>tagChip(T(id))).join("")}</div>`:""}</div>
+     <div class="nums"><div><b>${r.length}</b><small>${r.length===1?"guest":"guests"}</small></div><div><b>${ok}</b><small>on WhatsApp</small></div></div>
+     <div class="ac"><button class="btn sm pri" type="button" data-psend="${p.id}" ${ok&&p.status==="live"?"":"disabled"}>${I("send")}${p.type==="coupon"?"Send":"Invite"} ${ok}</button>
+      <button class="btn sm" type="button" data-pedit="${p.id}">${I("edit")}Edit</button><button class="btn sm" type="button" data-ppause="${p.id}">${p.status==="live"?`${I("pause")}Pause`:`${I("play")}Resume`}</button><button class="btn sm del" type="button" data-pdel="${p.id}" aria-label="Delete ${esc(p.name)}">${I("trash")}</button></div></div>`}).join("")||`<div class="card empty">No programs yet.</div>`}</div>`}
+
+/* ---------- modals ---------- */
+function closeModal(){$$(".scrim,.modal,.drawer").forEach(n=>n.remove())}
+function modal(html,cls=""){closeModal();document.body.insertAdjacentHTML("beforeend",`<div class="scrim"></div><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div>`);$(".scrim").onclick=closeModal;return $(".modal")}
+const colorsHtml=c=>`<div class="colors">${COLORS.map(x=>`<button type="button" class="${x===c?"on":""}" style="background:${x}" data-color="${x}" aria-label="Colour"></button>`).join("")}</div>`;
+const nameTaken=(n,except)=>S.tags.some(t=>t.id!==except&&t.name.toLowerCase()===n.toLowerCase());
+const pickColor=(m,set)=>e=>{const c=e.target.closest("[data-color]");if(!c)return false;set(c.dataset.color);m.querySelectorAll("[data-color]").forEach(b=>b.classList.toggle("on",b===c));return true};
+
+function addTagModal(){const ids=[...sel];let color=COLORS[(S.tags.length+1)%COLORS.length];const manual=S.tags.filter(t=>t.mode==="manual");
+  const m=modal(`<div class="mh"><h3>Add a tag to ${plural(ids.length,"guest")}</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+   <div class="mb">${manual.length?`<div class="tlist">${manual.map(t=>`<label><input type="radio" name="tp" value="${t.id}">${tagChip(t)}<small>${plural(tagCount(t),"guest")}</small></label>`).join("")}</div>`:""}
+    <div class="f"><label for="tNew">${manual.length?"Or a new tag":"New tag"}</label><input class="in" id="tNew" maxlength="24" placeholder="e.g. Morning regulars"></div>
+    <div class="f"><span class="lb">Colour</span>${colorsHtml(color)}</div><div class="err" id="tErr"></div></div>
+   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="tApply">${I("tag")}Add tag</button></div>`);
+  setTimeout(()=>$("#tNew")?.focus(),20);const pc=pickColor(m,c=>color=c);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(pc(e))return;
+    if(e.target.closest("#tApply")){const name=$("#tNew").value.trim();const picked=$("input[name=tp]:checked")?.value;let tag;
+      if(name){if(nameTaken(name)){$("#tErr").textContent="This tag already exists: pick it above.";return}tag={id:"t"+Date.now(),name,color,mode:"manual",ids:[]};S.tags.push(tag)}
+      else if(picked)tag=T(picked);else{$("#tErr").textContent="Pick a tag or type a new one.";return}
+      const before=tag.ids.length;tag.ids=[...new Set([...tag.ids,...ids])];sel.clear();closeModal();render();toast(`"${tag.name}" added to ${plural(tag.ids.length-before,"guest")}`)}};
+  m.oninput=e=>{if(e.target.id==="tNew"&&e.target.value)$$("input[name=tp]").forEach(r=>r.checked=false)};m.onkeydown=e=>{if(e.key==="Enter")$("#tApply").click()}}
+function rmTagModal(){const ids=[...sel];const present=S.tags.filter(t=>t.mode==="manual"&&t.ids.some(id=>ids.includes(id)));
+  const m=modal(`<div class="mh"><h3>Remove a tag</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+   <div class="mb">${present.length?`<div class="tlist">${present.map(t=>`<label><input type="checkbox" value="${t.id}">${tagChip(t)}<small>${t.ids.filter(id=>ids.includes(id)).length} selected</small></label>`).join("")}</div>`:`<p class="hint">None of them has a tag you added yourself.</p>`}</div>
+   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="tRm" ${present.length?"":"disabled"}>${I("minus")}Remove</button></div>`);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(e.target.closest("#tRm")){const ch=$$(".modal .tlist input:checked").map(x=>x.value);if(!ch.length){toast("Tick the tag to remove");return}ch.forEach(id=>{const t=T(id);t.ids=t.ids.filter(x=>!ids.includes(x))});sel.clear();closeModal();render();toast(`Removed ${plural(ch.length,"tag")}`)}}}
+function autoTagModal(editId){const t=editId?T(editId):null;let color=COLORS[(S.tags.length+2)%COLORS.length];const n=guests.filter(g=>matches(g,f)).length;
+  const m=modal(`<div class="mh"><h3>${t?`Save filter to "${esc(t.name)}"`:"Auto tag"}</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+   <div class="mb"><div class="rule">${esc(filterText(f))}</div>${t?"":`<div class="f"><label for="aName">Tag name</label><input class="in" id="aName" maxlength="24" placeholder="e.g. Weekend laptop crowd"></div><div class="f"><span class="lb">Colour</span>${colorsHtml(color)}</div>`}
+    <p class="hint">${plural(n,"guest")} today. New guests who match get it automatically.</p><div class="err" id="aErr"></div></div>
+   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="aSave">${I("zap")}${t?"Save":"Create"}</button></div>`);
+  setTimeout(()=>$("#aName")?.focus(),20);const pc=pickColor(m,c=>color=c);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(pc(e))return;
+    if(e.target.closest("#aSave")){if(t){t.f=clone(f);editTagId=null;closeModal();tab="tags";render();toast(`"${t.name}" saved`);return}
+      const name=$("#aName").value.trim();if(!name){$("#aErr").textContent="Give the tag a name.";return}if(nameTaken(name)){$("#aErr").textContent="This tag already exists.";return}
+      S.tags.push({id:"t"+Date.now(),name,color,mode:"auto",f:clone(f)});closeModal();render();toast(`Auto tag "${name}" · ${plural(n,"guest")}`)}};m.onkeydown=e=>{if(e.key==="Enter")$("#aSave").click()}}
+function tagEditModal(id){const t=id?T(id):null;let color=t?t.color:COLORS[(S.tags.length+1)%COLORS.length];
+  const m=modal(`<div class="mh"><h3>${t?"Rename tag":"New tag"}</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+   <div class="mb"><div class="f"><label for="eName">Name</label><input class="in" id="eName" maxlength="24" value="${esc(t?t.name:"")}" placeholder="e.g. Birthday club"></div><div class="f"><span class="lb">Colour</span>${colorsHtml(color)}</div><div class="err" id="eErr"></div></div>
+   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="eSave">${I("check")}Save</button></div>`);
+  setTimeout(()=>{const el=$("#eName");el.focus();el.select()},20);const pc=pickColor(m,c=>color=c);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(pc(e))return;
+    if(e.target.closest("#eSave")){const n=$("#eName").value.trim();if(!n){$("#eErr").textContent="Give the tag a name.";return}if(nameTaken(n,t?.id)){$("#eErr").textContent="This tag already exists.";return}
+      if(t){const old=t.name;t.name=n;t.color=color;closeModal();render();toast(old!==n?`"${old}" is now "${n}"`:"Saved")}else{S.tags.push({id:"t"+Date.now(),name:n,color,mode:"manual",ids:[]});closeModal();render();toast(`"${n}" created`)}}};m.onkeydown=e=>{if(e.key==="Enter")$("#eSave").click()}}
+
+function progModal(id,presetTag){const p=id?clone(S.programs.find(x=>x.id===id)):{id:"p"+Date.now(),name:"",type:"coupon",kind:"pct",value:15,item:"",days:14,once:true,per:10,need:8,start:0,reward:"",aud:{mode:"tags",tags:presetTag?[presetTag]:[],match:"any",ex:[]},status:"live"};
+  const m=modal("","wide");
+  const draw=()=>{const r=reachOf(p);
+    m.innerHTML=`<div class="mh"><h3>${id?"Edit":"New"} ${TYPE[p.type].l.toLowerCase()}</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+    <div class="mb">${id?"":`<div class="seg">${Object.entries(TYPE).map(([k,v])=>`<button type="button" class="${p.type===k?"on":""}" data-ptype="${k}">${v.l}<small>${v.sub}</small></button>`).join("")}</div>`}
+     <div class="f"><label for="pName">Name</label><input class="in" id="pName" maxlength="40" value="${esc(p.name)}" placeholder="${p.type==="coupon"?"e.g. 15% off for regulars":p.type==="points"?"e.g. Morning Club":"e.g. Coffee card"}"></div>
+     ${p.type==="coupon"?`<div class="f2"><div class="f"><span class="lb">Offer</span><select class="in" id="pKind"><option value="pct" ${p.kind==="pct"?"selected":""}>% off</option><option value="aed" ${p.kind==="aed"?"selected":""}>AED off</option><option value="free" ${p.kind==="free"?"selected":""}>Free item</option></select></div><div class="f">${p.kind==="free"?`<label for="pItem">Free item</label><input class="in" id="pItem" value="${esc(p.item)}" placeholder="e.g. cookie">`:`<label for="pVal">${p.kind==="pct"?"Discount (%)":"Discount (AED)"}</label><input class="in" type="number" min="1" id="pVal" value="${p.value}">`}</div></div>
+       <div class="f2"><div class="f"><label for="pDays">Valid for (days)</label><input class="in" type="number" min="1" id="pDays" value="${p.days}"></div><label class="check" style="align-self:end"><input type="checkbox" id="pOnce" ${p.once?"checked":""}><span><b>Once per guest</b></span></label></div>`
+     :p.type==="points"?`<div class="f2"><div class="f"><label for="pPer">Points per visit</label><input class="in" type="number" min="1" id="pPer" value="${p.per}"></div><div class="f"><label for="pRew">Reward</label><input class="in" id="pRew" value="${esc(p.reward)}" placeholder="e.g. Free coffee at 100 points"></div></div>`
+     :`<div class="f2"><div class="f"><label for="pNeed">Stamps for the reward</label><input class="in" type="number" min="2" id="pNeed" value="${p.need}"></div><div class="f"><label for="pRew">Reward</label><input class="in" id="pRew" value="${esc(p.reward)}" placeholder="e.g. Free drink at 8 stamps"></div></div>`}
+     <div class="f"><span class="lb">For guests tagged</span><div class="chips"><button type="button" class="${p.aud.mode==="all"?"on":""}" data-aall>Everyone</button>${S.tags.map(t=>`<button type="button" class="${p.aud.mode==="tags"&&p.aud.tags.includes(t.id)?"on":""}" data-atag="${t.id}"><i style="background:${t.color}"></i>${esc(t.name)}</button>`).join("")}</div></div>
+     <div class="f"><span class="lb">Leave out</span><div class="chips">${S.tags.filter(t=>!p.aud.tags.includes(t.id)).map(t=>`<button type="button" class="${p.aud.ex.includes(t.id)?"on":""}" data-aex="${t.id}"><i style="background:${t.color}"></i>${esc(t.name)}</button>`).join("")}</div></div>
+     <div class="aud"><div class="r"><b style="font-size:16px">${r.length}</b><span>${r.length===1?"guest gets":"guests get"} it</span></div><div class="preview">${r.slice(0,6).map(g=>`<span class="tg">${esc(g.name)}</span>`).join("")}${r.length>6?`<span class="hint">and ${r.length-6} more</span>`:""}</div></div><div class="err" id="pErr"></div></div>
+    <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="pSave">${I("check")}${id?"Save":p.type==="coupon"?"Create coupon":"Start program"}</button></div>`};
+  const grab=()=>{const v=s=>m.querySelector(s)?.value;p.name=(v("#pName")||"").trim();if(p.type==="coupon"){p.kind=v("#pKind")||p.kind;if(m.querySelector("#pVal"))p.value=Math.max(1,+v("#pVal")||1);if(m.querySelector("#pItem"))p.item=v("#pItem").trim();p.days=Math.max(1,+v("#pDays")||14);p.once=!!m.querySelector("#pOnce")?.checked}
+    else if(p.type==="points"){p.per=Math.max(1,+v("#pPer")||10);p.reward=(v("#pRew")||"").trim()}else{p.need=Math.max(2,+v("#pNeed")||8);p.reward=(v("#pRew")||"").trim()}};
+  draw();setTimeout(()=>m.querySelector("#pName")?.focus(),20);
+  m.onclick=e=>{const x=e.target;if(x.closest("[data-close]"))return closeModal();
+    const pt=x.closest("[data-ptype]");if(pt){grab();p.type=pt.dataset.ptype;draw();return}
+    if(x.closest("[data-aall]")){grab();p.aud.mode="all";p.aud.tags=[];draw();return}
+    const at=x.closest("[data-atag]");if(at){grab();const i=at.dataset.atag;p.aud.mode="tags";p.aud.tags=p.aud.tags.includes(i)?p.aud.tags.filter(z=>z!==i):[...p.aud.tags,i];p.aud.ex=p.aud.ex.filter(z=>z!==i);draw();return}
+    const ax=x.closest("[data-aex]");if(ax){grab();const i=ax.dataset.aex;p.aud.ex=p.aud.ex.includes(i)?p.aud.ex.filter(z=>z!==i):[...p.aud.ex,i];draw();return}
+    if(x.closest("#pSave")){grab();const err=m.querySelector("#pErr");if(!p.name){err.textContent="Give it a name.";return}if(p.aud.mode==="tags"&&!p.aud.tags.length){err.textContent="Pick a tag, or Everyone.";return}
+      if(p.type!=="coupon"&&!p.reward){err.textContent="Write the reward.";return}if(p.type==="coupon"&&p.kind==="free"&&!p.item){err.textContent="Write the free item.";return}
+      const i=S.programs.findIndex(z=>z.id===p.id);if(i>=0)S.programs[i]=p;else S.programs.unshift(p);closeModal();tab="loyalty";render();toast(`"${p.name}" for ${plural(reachOf(p).length,"guest")}`)}};
+  m.onchange=e=>{if(e.target.id==="pKind"){grab();draw()}}}
+function sendModal(pid){const p=S.programs.find(x=>x.id===pid);const list=reachOf(p).filter(g=>g.consent);
+  const msg=p.type==="coupon"?`Hi {name}! Here's ${progDesc(p).split(" · ")[0].toLowerCase()} at Brew & Co. Show code {code} at the counter. Valid ${p.days} days.`:`Hi {name}! Join ${p.name} at Brew & Co: ${progDesc(p)}. Add your card: {link}`;
+  const m=modal(`<div class="mh"><h3>Send "${esc(p.name)}"</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+   <div class="mb"><div class="f"><label for="sMsg">WhatsApp message</label><textarea class="in" id="sMsg" rows="4" maxlength="400">${esc(msg)}</textarea></div><p class="hint">Goes to ${plural(list.length,"guest")} who allowed offers.</p></div>
+   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="sGo">${I("send")}Send to ${list.length}</button></div>`);
+  m.onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();if(e.target.closest("#sGo")){closeModal();toast(`Sent to ${list.length} guests (prototype)`)}}}
+function guestDrawer(gid){const g=guests[gid];closeModal();const programs=S.programs.filter(p=>inAudience(p,g));
+  document.body.insertAdjacentHTML("beforeend",`<div class="scrim"></div><aside class="drawer" role="dialog" aria-modal="true">
+   <div class="mh"><span class="av">${g.name.split(" ").map(w=>w[0]).join("").slice(0,2)}</span><h3>${esc(g.name)}</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div>
+   <div class="mb"><div class="kv"><span>Mobile</span><b>+${g.mobile.slice(0,3)} ••• ${g.mobile.slice(-4)}</b><span>Store</span><b>${g.store}</b><span>Visits</span><b>${g.visits}${g.gap?` · every ~${g.gap} days`:""}</b><span>Stays</span><b>${fmtMin(g.avgMin)} on average</b><span>Usually</span><b>${g.weekendShare>=.5?"Weekends":"Weekdays"}, ${SLOTS[g.slot].toLowerCase()}s</b><span>Allowed offers</span><b>${g.consent?"Yes":"No"}</b></div>
+    <div class="f"><span class="lb">Last 7 days</span><div style="display:flex;gap:6px">${[6,5,4,3,2,1,0].map(d=>{const dt=new Date(NOW.getTime()-d*DAY);const s=g.sessions.find(x=>x.d===d);return `<div style="display:grid;justify-items:center;gap:3px;font-size:10.5px;color:var(--muted)"><span>${DAYN[dt.getDay()]}</span><i style="display:block;width:26px;height:26px;border-radius:7px;background:${s?"var(--dot-on)":"var(--dot-off)"}" title="${s?fmtMin(s.m):"No visit"}"></i><span>${s?s.m+"m":""}</span></div>`}).join("")}</div></div>
+    <div class="f"><span class="lb">Tags</span><div>${S.tags.map(t=>{const has=inTag(t,g);return t.mode==="auto"?(has?tagChip(t):""):`<button type="button" class="tg" data-gtag="${t.id}" style="cursor:pointer;${has?"":"opacity:.45;border-style:dashed"}"><i style="background:${t.color}"></i>${esc(t.name)} ${has?"✓":"+"}</button>`}).join("")}</div></div>
+    <div class="f"><span class="lb">Loyalty &amp; coupons</span><div>${programs.map(p=>`<span class="tg">${esc(p.name)}</span>`).join("")||`<span class="hint">None yet.</span>`}</div></div>
+    <div class="f"><span class="lb">Recent visits</span><div class="sess">${g.sessions.slice(0,6).map(s=>`<div><span>${fmtAgo(s.d)}</span><b>${fmtMin(s.m)}</b></div>`).join("")}</div></div></div></aside>`);
+  $(".scrim").onclick=closeModal;
+  $(".drawer").onclick=e=>{if(e.target.closest("[data-close]"))return closeModal();const b=e.target.closest("[data-gtag]");if(b){const t=T(b.dataset.gtag);t.ids=t.ids.includes(g.id)?t.ids.filter(x=>x!==g.id):[...t.ids,g.id];save();guestDrawer(gid);if(tab==="guests")rList();rSteps()}}}
+
+/* ---------- events ---------- */
+function runAsk(text){askText=text;const n=parseAsk(text);if(!Object.keys(n).length){toast('Try words like "daily", "1 hour", "weekends", "stopped coming", "new"');return}
+  f=n;shown=25;sel.clear();rGuests();toast(`${plural(filtered().length,"guest")} · ${filterText(f)}`)}
+document.addEventListener("click",e=>{const t=e.target;
+  if(t.closest(".modal")||t.closest(".drawer"))return;
+  const tb=t.closest("[data-tab]");if(tb){tab=tb.dataset.tab;editTagId=null;render();window.scrollTo({top:0,behavior:"smooth"});return}
+  if(t.closest("#askGo"))return runAsk($("#ask").value.trim());
+  const qk=t.closest("[data-qk]");if(qk){f=clone(QUICK.find(x=>x.id===qk.dataset.qk).f);askText="";shown=25;sel.clear();rGuests();return}
+  if(t.closest("#clearAll")||t.closest("#clearAll2")){f={};q="";askText="";sel.clear();rGuests();return}
+  const so=t.closest("[data-sort]");if(so){const k=so.dataset.sort;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:["visits","days7","avgMin"].includes(k)?-1:1};rList();return}
+  if(t.closest("#showMore")){shown+=25;rList();return}
+  if(t.matches("[data-sel]")){const id=+t.dataset.sel;t.checked?sel.add(id):sel.delete(id);rList();return}
+  if(t.id==="pageSel"){$$("[data-sel]").forEach(x=>t.checked?sel.add(+x.dataset.sel):sel.delete(+x.dataset.sel));rList();return}
+  if(t.closest("#selFiltered")){filtered().forEach(g=>sel.add(g.id));rList();return}
+  if(t.closest("#selAll")){sel.clear();filtered().forEach(g=>sel.add(g.id));addTagModal();return}
+  if(t.closest("#clearSel")){sel.clear();rList();return}
+  if(t.closest("#addTag"))return addTagModal();
+  if(t.closest("#rmTag"))return rmTagModal();
+  if(t.closest("#autoTag"))return autoTagModal();
+  const sr=t.closest("[data-saverule]");if(sr)return autoTagModal(sr.dataset.saverule);
+  if(t.closest("#cancelRule")){editTagId=null;tab="tags";render();return}
+  const row=t.closest("[data-guest]");if(row&&!t.closest("input")){guestDrawer(+row.dataset.guest);return}
+  if(t.closest("#newTag"))return tagEditModal();
+  const ts=t.closest("[data-tshow]");if(ts){f={tag:ts.dataset.tshow};askText="";tab="guests";sel.clear();shown=25;render();return}
+  const te=t.closest("[data-tedit]");if(te)return tagEditModal(te.dataset.tedit);
+  const trl=t.closest("[data-trule]");if(trl){const tg=T(trl.dataset.trule);editTagId=tg.id;f=clone(tg.f);askText="";tab="guests";render();toast(`Change the filters, then "Save to ${tg.name}"`);return}
+  const tp=t.closest("[data-tprog]");if(tp)return progModal(null,tp.dataset.tprog);
+  const td=t.closest("[data-tdel]");if(td){const tg=T(td.dataset.tdel);
+    const m=modal(`<div class="mh"><h3>Delete "${esc(tg.name)}"?</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div><div class="mb"><p style="margin:0">The tag comes off ${plural(tagCount(tg),"guest")}. The guests stay.</p></div><div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="dGo">${I("trash")}Delete</button></div>`);
+    m.onclick=ev=>{if(ev.target.closest("[data-close]"))return closeModal();if(ev.target.closest("#dGo")){S.tags=S.tags.filter(x=>x!==tg);S.programs.forEach(p=>{p.aud.tags=p.aud.tags.filter(z=>z!==tg.id);p.aud.ex=p.aud.ex.filter(z=>z!==tg.id)});if(f.tag===tg.id)delete f.tag;closeModal();render();toast(`"${tg.name}" deleted`)}};return}
+  if(t.closest("#newProg"))return progModal();
+  const pe=t.closest("[data-pedit]");if(pe)return progModal(pe.dataset.pedit);
+  const ps=t.closest("[data-psend]");if(ps)return sendModal(ps.dataset.psend);
+  const pp=t.closest("[data-ppause]");if(pp){const p=S.programs.find(x=>x.id===pp.dataset.ppause);p.status=p.status==="live"?"paused":"live";render();toast(`"${p.name}" ${p.status==="live"?"is live":"paused"}`);return}
+  const pd=t.closest("[data-pdel]");if(pd){const p=S.programs.find(x=>x.id===pd.dataset.pdel);
+    const m=modal(`<div class="mh"><h3>Delete "${esc(p.name)}"?</h3><button class="ib" type="button" data-close aria-label="Close">${I("x")}</button></div><div class="mb"><p style="margin:0">Guests stop earning or using it.</p></div><div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="dGo">${I("trash")}Delete</button></div>`);
+    m.onclick=ev=>{if(ev.target.closest("[data-close]"))return closeModal();if(ev.target.closest("#dGo")){S.programs=S.programs.filter(x=>x!==p);closeModal();render();toast(`"${p.name}" deleted`)}};return}
+  if(t.closest("#themeBtn")){S.theme=S.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=S.theme;save();return}
+  if(t.closest("#resetBtn")){try{localStorage.removeItem(LS)}catch(_){}location.reload()}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.closest(".modal"))return;if(t.dataset.f){const k=t.dataset.f;if(t.value==="any")delete f[k];else f[k]=t.value;shown=25;sel.clear();rQuick();rList()}});
+document.addEventListener("input",e=>{const t=e.target;if(t.closest(".modal"))return;if(t.id==="q"){q=t.value.trim().toLowerCase();const p=t.selectionStart;shown=25;sel.clear();rList();const el=$("#q");el.focus();el.setSelectionRange(p,p)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Enter"&&e.target.id==="ask")runAsk(e.target.value.trim())});
+render();
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { activateWhatsApp, type WaActionState } from "@/lib/actions/whatsapp";
-import { WA_BUSINESS_CATEGORIES } from "@/lib/whatsapp/types";
+import { WaCategorySelect } from "@/components/whatsapp/WaCategorySelect";
 
 const HANDLED: { icon: IconName; title: string; text: string }[] = [
   { icon: "shield", title: "Meta business verification", text: "BrandGills is already a verified WhatsApp Business provider. You don't open a Meta business account." },
@@ -67,15 +67,8 @@ export function WaActivate({ defaultName, live }: { defaultName: string; live: b
               <input id="wa_display_name" name="display_name" type="text" defaultValue={defaultName} maxLength={60} required placeholder="GlowTech Skincare" />
             </div>
             <div className="field">
-              <label htmlFor="wa_category">Business category</label>
-              <select id="wa_category" name="business_category" defaultValue="">
-                <option value="">Select a category</option>
-                {WA_BUSINESS_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <label>Business category</label>
+              <WaCategorySelect name="business_category" />
             </div>
             <div className="field">
               <label htmlFor="wa_about">Short description</label>

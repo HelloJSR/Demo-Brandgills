@@ -3,6 +3,7 @@ import { runDailyReminders } from "@/lib/reminders";
 import { runRecurringSales } from "@/lib/sales-recurring";
 import { runSalesAutoDeactivate } from "@/lib/sales-auto-deactivate";
 import { runTrialConversions } from "@/lib/plan-trial-billing";
+import { settleStaleAiJobs } from "@/lib/ai-jobs";
 
 // Runs daily via Vercel Cron (see vercel.json): membership ending / ended,
 // credits expiring or running low, deliverables due tomorrow / overdue,
@@ -23,5 +24,7 @@ export async function GET(request: Request) {
   const salesDeactivated = await runSalesAutoDeactivate().then((ids) => ids.length).catch(() => 0);
   // Membership trials with a card: charge the ones ending today that convert, warn 2 days ahead.
   const trials = await runTrialConversions().catch((e: unknown) => ({ error: e instanceof Error ? e.message : "failed" }));
-  return NextResponse.json({ ok: true, sent, recurring, salesDeactivated, trials });
+  // AI Studio videos nobody came back for, and uses that never finished: finish or refund them.
+  const aiJobs = await settleStaleAiJobs().catch(() => ({ checked: 0, settled: 0 }));
+  return NextResponse.json({ ok: true, sent, recurring, salesDeactivated, trials, aiJobs });
 }
