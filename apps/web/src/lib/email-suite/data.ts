@@ -132,7 +132,7 @@ export async function getEmailOverview(brandId: string): Promise<EmailOverview> 
     head("email_automations", (q) => q.eq("active", true)),
     supabase.from("email_campaigns").select("status").eq("brand_id", brandId).limit(1000),
   ]);
-  const statusCounts: Record<EmailCampaignStatus, number> = { draft: 0, queued: 0, sent: 0, failed: 0, cancelled: 0 };
+  const statusCounts: Record<EmailCampaignStatus, number> = { draft: 0, scheduled: 0, queued: 0, sent: 0, failed: 0, cancelled: 0 };
   for (const r of (statuses ?? []) as { status: EmailCampaignStatus }[]) statusCounts[r.status]++;
   return { campaigns, statusCounts, sent, queued, failed, contacts, subscribed, unsubscribed: contacts - subscribed, templates, automations, automationsActive };
 }

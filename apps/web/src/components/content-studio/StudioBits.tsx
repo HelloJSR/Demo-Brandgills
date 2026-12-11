@@ -124,8 +124,21 @@ export function Toast({ toast, onDone }: { toast: ToastState | null; onDone: () 
 export const STUDIO_CREATE_EVENT = "studio:create";
 export type StudioCreateKind = "campaign" | "email" | "message";
 
+/** Calls `onValue` with a one-time ?key=<value> from the address on arrival, then removes it. */
+export function useArrivalParam(key: string, onValue: (value: string) => void) {
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const value = url.searchParams.get(key);
+    if (!value) return;
+    url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, "", url.toString());
+    onValue(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page, on arrival
+  }, [key]);
+}
+
 /** Calls `onCreate` when the shell asks for `kind`, now or via ?create= on arrival. */
-export function useStudioCreate(kind: StudioCreateKind | "ai", onCreate: () => void) {
+export function useStudioCreate(kind: StudioCreateKind | "ai" | "send-email", onCreate: () => void) {
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("create") === kind) {

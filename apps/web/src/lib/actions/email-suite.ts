@@ -5,20 +5,17 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { currentWorkspaceRole, getActor } from "@/lib/workspace";
-import { gateActionFeature } from "@/lib/features";
-import { checkPlanLimit } from "@/lib/plan-limits";
 import { getPublicProfilesByIds } from "@/lib/collaboration-data";
 import { getNetwork } from "@/lib/marketing-audience";
 import { getEmailSettings, senderOf } from "@/lib/email-suite/data";
-import { isMarketingEmailLive, sendQueued, type OutgoingRow, type SendOutcome } from "@/lib/email-suite/dispatch";
+import { isMarketingEmailLive, sendQueued, type OutgoingRow } from "@/lib/email-suite/dispatch";
 import { isStudioDemo } from "@/lib/demo/guard";
+import { audienceContacts, chargeCampaign, cleanAudience, cleanTag, idList, launchCampaign, pumpCampaign, tagsOf } from "@/lib/email-suite/campaign-run";
 import { fillEmail, isValidEmail, normalizeEmail, type EmailAudience, type EmailTrigger } from "@/lib/email-suite/types";
 
 export type EmailActionState = { error?: string; success?: string; id?: string; /** Set when a campaign was saved but could not be sent. */ status?: "failed" } | undefined;
 
 const BASE = "/brand/marketing/email";
-/** Emails handed to the provider in one request: keeps a server action well inside its time limit. */
-const BATCH = 400;
 
 // The brand being worked in, the signed-in person, and a write-capable role.
 async function ctx() {
@@ -35,20 +32,6 @@ type Ctx = Exclude<Awaited<ReturnType<typeof ctx>>, { error: string }>;
 const text = (v: unknown, max = 2000) => String(v ?? "").trim().slice(0, max);
 const refresh = () => revalidatePath(BASE, "layout");
 const plural = (n: number, w: string) => `${n.toLocaleString("en-IN")} ${w}${n === 1 ? "" : "s"}`;
-
-const cleanTag = (t: string) => t.trim().replace(/\s+/g, " ").slice(0, 30);
-function tagsOf(list: unknown): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of Array.isArray(list) ? list : []) {
-    const t = cleanTag(String(raw));
-    if (!t || seen.has(t.toLowerCase())) continue;
-    seen.add(t.toLowerCase());
-    out.push(t);
-  }
-  return out.slice(0, 20);
-}
-const idList = (ids: unknown) => (Array.isArray(ids) ? ids.map((x) => String(x)).slice(0, 5000) : []);
 
 async function sender(c: Ctx) {
   return senderOf(await getEmailSettings(c.profile.id), c.brandName);
@@ -381,105 +364,6 @@ export async function deleteEmailTemplate(id: string): Promise<EmailActionState>
 // Campaigns
 // ---------------------------------------------------------------------------
 
-function cleanAudience(a: EmailAudience | undefined): EmailAudience {
-  const tags = tagsOf(a?.tags);
-  return a?.all === false && tags.length ? { tags } : { all: true };
-}
-
-/** Subscribed contacts of an audience (emails of everyone who has not unsubscribed). */
-async function audienceContacts(c: Ctx, audience: EmailAudience): Promise<{ id: string; name: string | null; email: string }[]> {
-  const out: { id: string; name: string | null; email: string }[] = [];
-  for (let from = 0; from < 20000; from += 1000) {
-    let q = c.supabase.from("email_contacts").select("id, name, email").eq("brand_id", c.profile.id).eq("subscribed", true);
-    if (audience.tags?.length) q = q.overlaps("tags", audience.tags);
-    const { data } = await q.order("created_at", { ascending: true }).range(from, from + 999);
-    out.push(...((data ?? []) as { id: string; name: string | null; email: string }[]));
-    if ((data?.length ?? 0) < 1000) break;
-  }
-  return out;
-}
-
-/** Re-reads a campaign's emails and settles its status and counts. */
-async function settleCampaign(c: Ctx, campaignId: string) {
-  const count = async (status: string) => {
-    const { count: n } = await c.supabase.from("email_messages").select("id", { count: "exact", head: true }).eq("campaign_id", campaignId).eq("status", status);
-    return n ?? 0;
-  };
-  const [sent, failed, queued] = await Promise.all([count("sent"), count("failed"), count("queued")]);
-  const status = queued > 0 ? "queued" : sent > 0 ? "sent" : "failed";
-  await c.supabase
-    .from("email_campaigns")
-    .update({ status, sent_count: sent, failed_count: failed, ...(status !== "queued" ? { sent_at: new Date().toISOString() } : {}) })
-    .eq("id", campaignId)
-    .eq("brand_id", c.profile.id);
-  return { sent, failed, queued };
-}
-
-/** Saves the campaign's emails (one per subscribed contact) and sends what the provider allows right now. */
-async function launch(c: Ctx, campaignId: string): Promise<EmailActionState> {
-  const { data: campaign } = await c.supabase.from("email_campaigns").select("id, subject, body, audience, status").eq("id", campaignId).eq("brand_id", c.profile.id).maybeSingle();
-  if (!campaign) return { error: "Campaign not found." };
-  if (campaign.status !== "draft") return { error: "This campaign has already been sent." };
-
-  const people = await audienceContacts(c, cleanAudience(campaign.audience as EmailAudience));
-  if (!people.length) return { error: "No subscribed contacts match this audience yet. Add contacts under Audience first." };
-
-  const cap = await checkPlanLimit(c.profile.id, "brand.marketing_email", people.length);
-  if (!cap.ok) return { error: cap.error };
-  // Charged once, when the campaign goes out.
-  const gate = await gateActionFeature(c.profile.id, "brand.marketing_send");
-  if (!gate.ok) return { error: gate.error };
-
-  for (let i = 0; i < people.length; i += 500) {
-    const rows = people.slice(i, i + 500).map((p) => ({
-      brand_id: c.profile.id,
-      contact_id: p.id,
-      campaign_id: campaignId,
-      automation_id: null,
-      direction: "out",
-      kind: "campaign",
-      to_email: p.email,
-      to_name: p.name,
-      subject: fillEmail(String(campaign.subject), { name: p.name, brandName: c.brandName }).slice(0, 200),
-      body: fillEmail(String(campaign.body), { name: p.name, brandName: c.brandName }),
-      status: "queued",
-      sent_by: c.personId,
-    }));
-    const { error } = await c.supabase.from("email_messages").insert(rows);
-    if (error) {
-      await c.supabase.from("email_messages").delete().eq("campaign_id", campaignId);
-      return { error: error.message };
-    }
-  }
-  await c.supabase.from("email_campaigns").update({ status: "queued", total: people.length }).eq("id", campaignId);
-  return pump(c, campaignId, people.length);
-}
-
-/** Sends one batch of a campaign's queued emails and reports where it stands. */
-async function pump(c: Ctx, campaignId: string, total?: number): Promise<EmailActionState> {
-  const settings = await sender(c);
-  const live = isMarketingEmailLive();
-  let outcome: SendOutcome | null = null;
-  if (live && !settings.paused) {
-    const { data: camp } = await c.supabase.from("email_campaigns").select("html").eq("id", campaignId).maybeSingle();
-    const { data } = await c.supabase.from("email_messages").select("id, contact_id, kind, to_email, to_name, subject, body").eq("campaign_id", campaignId).eq("status", "queued").order("created_at", { ascending: true }).limit(BATCH);
-    outcome = await sendQueued(c.supabase, (data ?? []) as OutgoingRow[], settings, c.brandName, { brandId: c.profile.id, html: ((camp as { html?: string | null } | null)?.html ?? null) || null });
-  }
-  const { sent, failed, queued } = await settleCampaign(c, campaignId);
-  refresh();
-  const n = total ?? sent + failed + queued;
-  if (queued === 0) {
-    return sent > 0
-      ? { success: `Sent to ${plural(sent, "contact")}${failed ? ` (${failed.toLocaleString("en-IN")} failed)` : ""}.`, id: campaignId }
-      : { error: "Sending failed for every contact. Check the email provider settings, then try again from the campaign page.", id: campaignId, status: "failed" };
-  }
-  if (!live) return { success: `Queued for ${plural(n, "contact")}. The emails go out as soon as BrandGills' email provider is connected.`, id: campaignId };
-  if (settings.paused) return { success: `Queued for ${plural(n, "contact")}. Email is paused in Email Settings, so nothing goes out until you switch it back on.`, id: campaignId };
-  if (outcome?.heldFor === "suspended") return { error: "Sending is on hold for your account (too many bounces or spam reports). Contact BrandGills support to restore it. Your emails stay queued.", id: campaignId };
-  if (outcome?.heldFor === "limit") return { success: `Sent ${sent.toLocaleString("en-IN")} of ${n.toLocaleString("en-IN")}. You've reached today's sending limit; press “Send remaining” tomorrow to send the rest.`, id: campaignId };
-  return { success: `Sent ${sent.toLocaleString("en-IN")} of ${n.toLocaleString("en-IN")} so far. Open the campaign and press “Send remaining” to continue.`, id: campaignId };
-}
-
 interface CampaignInput {
   id?: string;
   name: string;
@@ -488,7 +372,12 @@ interface CampaignInput {
   templateId: string | null;
   audience: EmailAudience;
   send: boolean;
+  /** With send: go out at this time instead of now (ISO). Needs migration 0119. */
+  scheduledAt?: string | null;
 }
+
+/** Latest a campaign can be scheduled ahead. */
+const SCHEDULE_MAX_DAYS = 90;
 
 export async function saveEmailCampaign(input: CampaignInput): Promise<EmailActionState> {
   const c = await ctx();
@@ -500,7 +389,14 @@ export async function saveEmailCampaign(input: CampaignInput): Promise<EmailActi
   if (!subject) return { error: "Add a subject line." };
   if (!body) return { error: "Write the email first." };
   const audience = cleanAudience(input.audience);
-  if (input.audience?.all === false && !audience.tags?.length) return { error: "Choose at least one tag, or send to all subscribers." };
+  if (input.audience?.all === false && !audience.tags?.length && !audience.ids?.length) return { error: "Choose at least one tag or person, or send to all subscribers." };
+  let scheduledAt: Date | null = null;
+  if (input.send && input.scheduledAt) {
+    scheduledAt = new Date(String(input.scheduledAt));
+    if (Number.isNaN(scheduledAt.getTime())) return { error: "Pick a date and time." };
+    if (scheduledAt.getTime() < Date.now() + 60_000) return { error: "Pick a time at least a minute from now." };
+    if (scheduledAt.getTime() > Date.now() + SCHEDULE_MAX_DAYS * 86_400_000) return { error: `Pick a time within the next ${SCHEDULE_MAX_DAYS} days.` };
+  }
 
   const templateId = input.templateId ? String(input.templateId) : null;
   // A template made in the email builder sends its designed HTML.
@@ -536,8 +432,31 @@ export async function saveEmailCampaign(input: CampaignInput): Promise<EmailActi
     refresh();
     return { success: "Draft saved.", id };
   }
-  const res = await launch(c, id);
+  if (scheduledAt) return scheduleCampaign(c, id, scheduledAt);
+  const res = await launchCampaign(c, id);
   return { ...res, id };
+}
+
+/** Charges now and leaves the campaign waiting; /api/cron/email sends it when the time comes. */
+async function scheduleCampaign(c: Ctx, id: string, at: Date): Promise<EmailActionState> {
+  const { data: campaign } = await c.supabase.from("email_campaigns").select("audience").eq("id", id).eq("brand_id", c.profile.id).maybeSingle();
+  const people = campaign ? await audienceContacts(c, cleanAudience(campaign.audience as EmailAudience)) : [];
+  if (!people.length) return { error: "No subscribed contacts match this audience yet. Add contacts under Audience first.", id };
+  const { error } = await c.supabase.from("email_campaigns").update({ status: "scheduled", scheduled_at: at.toISOString(), total: people.length }).eq("id", id).eq("brand_id", c.profile.id).eq("status", "draft");
+  if (error) {
+    // Before migration 0119 there is no 'scheduled' status: the campaign stays a draft.
+    return { error: /scheduled|check constraint|schema cache/i.test(error.message) ? "Scheduling isn't switched on yet (database update 0119 is missing). Your campaign was saved as a draft." : error.message, id };
+  }
+  const paid = await chargeCampaign(c.profile.id, id, people.length);
+  if (!paid.ok) {
+    await c.supabase.from("email_campaigns").update({ status: "draft", scheduled_at: null }).eq("id", id).eq("brand_id", c.profile.id);
+    return { error: paid.error, id };
+  }
+  revalidatePath(BASE, "layout");
+  revalidatePath("/brand/ai-studio", "layout");
+  revalidatePath("/agency/ai-studio", "layout");
+  const when = at.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+  return { success: `Scheduled for ${when}. It goes to ${people.length.toLocaleString("en-IN")} ${people.length === 1 ? "person" : "people"} then.`, id };
 }
 
 /** Sends the next batch of a campaign that is still queued. */
@@ -546,21 +465,26 @@ export async function sendRemainingEmails(campaignId: string): Promise<EmailActi
   if ("error" in c) return { error: c.error };
   const { data: campaign } = await c.supabase.from("email_campaigns").select("id, status").eq("id", String(campaignId)).eq("brand_id", c.profile.id).maybeSingle();
   if (!campaign) return { error: "Campaign not found." };
-  if (campaign.status === "draft") return launch(c, campaign.id as string);
+  if (campaign.status === "draft") return launchCampaign(c, campaign.id as string);
   if (campaign.status === "failed") {
     // "Try again": the emails that failed go back in the queue.
     await c.supabase.from("email_messages").update({ status: "queued", error: null }).eq("campaign_id", campaign.id).eq("status", "failed");
     await c.supabase.from("email_campaigns").update({ status: "queued" }).eq("id", campaign.id);
   } else if (campaign.status !== "queued") return { error: "Nothing is waiting to be sent in this campaign." };
   if (!isMarketingEmailLive()) return { error: "BrandGills' email provider isn't connected yet. The emails stay queued until it is." };
-  return pump(c, campaign.id as string);
+  return pumpCampaign(c, campaign.id as string);
 }
 
 export async function cancelEmailCampaign(id: string): Promise<EmailActionState> {
   const c = await ctx();
   if ("error" in c) return { error: c.error };
   const { data: campaign } = await c.supabase.from("email_campaigns").select("id, status").eq("id", String(id)).eq("brand_id", c.profile.id).maybeSingle();
-  if (!campaign || campaign.status !== "queued") return { error: "Only a queued campaign can be cancelled." };
+  if (campaign?.status === "scheduled") {
+    await c.supabase.from("email_campaigns").update({ status: "cancelled" }).eq("id", campaign.id).eq("status", "scheduled");
+    refresh();
+    return { success: "Scheduled campaign cancelled. Nothing was sent." };
+  }
+  if (!campaign || campaign.status !== "queued") return { error: "Only a queued or scheduled campaign can be cancelled." };
   await c.supabase.from("email_messages").update({ status: "skipped", error: "Campaign cancelled" }).eq("campaign_id", campaign.id).eq("status", "queued");
   await c.supabase.from("email_campaigns").update({ status: "cancelled" }).eq("id", campaign.id);
   refresh();

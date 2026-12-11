@@ -33,12 +33,17 @@ export interface EmailTemplate {
   updated_at: string;
 }
 
-export type EmailCampaignStatus = "draft" | "queued" | "sent" | "failed" | "cancelled";
+export type EmailCampaignStatus = "draft" | "scheduled" | "queued" | "sent" | "failed" | "cancelled";
 
-/** `all` mails every subscribed contact; `tags` only those with at least one of the tags. */
+/**
+ * `all` mails every subscribed contact; `tags` only those with at least one of the tags;
+ * `ids` exactly these contacts. `exclude` then leaves out anyone carrying one of those tags.
+ */
 export interface EmailAudience {
   all?: boolean;
   tags?: string[];
+  ids?: string[];
+  exclude?: string[];
 }
 
 export interface EmailCampaign {
@@ -49,6 +54,8 @@ export interface EmailCampaign {
   template_id: string | null;
   audience: EmailAudience;
   status: EmailCampaignStatus;
+  /** When a scheduled campaign goes out (migration 0119). */
+  scheduled_at?: string | null;
   sent_at: string | null;
   total: number;
   sent_count: number;
@@ -109,18 +116,24 @@ export function fillEmail(text: string, v: FillVars): string {
     .replaceAll("{{first_name}}", first)
     .replaceAll("{{name}}", name)
     .replaceAll("{{creator_name}}", name)
-    .replaceAll("{{brand_name}}", v.brandName);
+    .replaceAll("{{brand_name}}", v.brandName)
+    // Single-brace placeholders, as some templates write them.
+    .replaceAll("{first_name}", first)
+    .replaceAll("{name}", name)
+    .replaceAll("{brand_name}", v.brandName);
 }
 
 export const normalizeEmail = (raw: string) => raw.trim().toLowerCase();
 export const isValidEmail = (raw: string) => raw.length <= 200 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(raw);
 
 export function audienceLabel(a: EmailAudience): string {
-  return a.tags?.length ? `Tagged ${a.tags.join(", ")}` : "All subscribers";
+  const base = a.ids?.length ? `${a.ids.length} chosen ${a.ids.length === 1 ? "person" : "people"}` : a.tags?.length ? `Tagged ${a.tags.join(", ")}` : "All subscribers";
+  return a.exclude?.length ? `${base}, except ${a.exclude.join(", ")}` : base;
 }
 
 export const CAMPAIGN_STATUS: Record<EmailCampaignStatus, { label: string; tone: string }> = {
   draft: { label: "Draft", tone: "neutral" },
+  scheduled: { label: "Scheduled", tone: "info" },
   queued: { label: "Queued", tone: "warning" },
   sent: { label: "Sent", tone: "success" },
   failed: { label: "Failed", tone: "danger" },
@@ -130,6 +143,7 @@ export const CAMPAIGN_STATUS: Record<EmailCampaignStatus, { label: string; tone:
 export const CAMPAIGN_STATUS_TABS: { key: EmailCampaignStatus | ""; label: string }[] = [
   { key: "", label: "All" },
   { key: "draft", label: "Draft" },
+  { key: "scheduled", label: "Scheduled" },
   { key: "queued", label: "Queued" },
   { key: "sent", label: "Sent" },
   { key: "failed", label: "Failed" },

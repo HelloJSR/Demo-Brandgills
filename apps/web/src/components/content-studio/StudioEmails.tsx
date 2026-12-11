@@ -9,15 +9,19 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { EmailMessageFields } from "@/components/email/EmailFields";
 import { addEmailContact } from "@/lib/actions/email-suite";
 import { createStudioTemplate, deleteStudioTemplate, duplicateStudioTemplate, renameTemplateTag, saveStudioTemplate } from "@/lib/actions/content-emails";
-import { getTemplateAudience, sendTemplateTest, sendTemplateToCustomers, type TemplateAudience } from "@/lib/actions/studio-email-send";
+import { SendTemplateDialog } from "@/components/content-studio/SendTemplateDialog";
+import { HtmlThumb, MiniEmail } from "@/components/content-studio/EmailThumbs";
 import { cleanTag, tagsOf, type OkResult, type StudioEmailsMissing, type StudioTemplate } from "@/lib/content-studio/email-types";
 import { fillEmail } from "@/lib/email-suite/types";
-import { StatCard, useStudioCreate, weekly } from "@/components/content-studio/StudioBits";
+import { StatCard, useStudioCreate, weekly, useArrivalParam } from "@/components/content-studio/StudioBits";
 import { isAgencyPath } from "@/lib/portal-path";
+import { StudioCampaigns } from "@/components/content-studio/StudioCampaigns";
+import { recentNumbers, type CampaignSummaryData } from "@/lib/campaigns-summary/types";
 
-// AI Content Studio → Emails: the brand's email templates (shared with Email
-// Marketing), with tags, search, grid / list, a two-step create (name, then the
-// editor) and a reminder to add customers before anything can be sent.
+// AI Content Studio → Emails: two views under one set of numbers.
+// Campaigns: every email sent to customers (overview, list, Action menu; each one opens
+// with Overview / Audience / Billing). Templates: the brand's email templates (shared with
+// Email Marketing), with tags, search, grid / list, a two-step create and Send.
 
 type Layout = "grid" | "list";
 
@@ -51,7 +55,17 @@ export interface StudioEmailsProps {
   sender: string;
   /** Emails that went out in the last 30 days. */
   sent30: number;
+  /** The brand's email campaigns (the Campaigns view). */
+  campaigns?: CampaignSummaryData;
+  /** /brand/ai-studio, or /agency/ai-studio for agencies. */
+  basePath?: string;
+  /** ?view=templates opens on Templates; otherwise Campaigns. */
+  initialView?: EmailsView;
 }
+
+export type EmailsView = "campaigns" | "templates";
+
+const NO_CAMPAIGNS: CampaignSummaryData = { campaigns: [], canArchive: false, whatsappLive: false };
 
 /** The item asked for in ?open=<id> (from Ctrl+K), in the browser only. */
 export function openParam<T extends { id: string }>(list: T[]): T | null {
@@ -70,13 +84,13 @@ export function useDropParam(key: string) {
   }, [key]);
 }
 
-export function StudioEmails({ initialTemplates, initialCustomers, missing, canEdit, isDev, brandName, sender, sent30 }: StudioEmailsProps) {
+export function StudioEmails({ initialTemplates, initialCustomers, missing, canEdit, isDev, brandName, sender, sent30, campaigns = NO_CAMPAIGNS, basePath, initialView = "campaigns" }: StudioEmailsProps) {
   const now = useNow();
   const [templates, setTemplates] = useState(initialTemplates);
   const [customers, setCustomers] = useState(initialCustomers);
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
-  const [layout, setLayout] = useState<Layout>("list");
+  const [layout, setLayout] = useState<Layout>("grid");
   const [creating, setCreating] = useState(false);
   const router = useRouter();
   const agency = isAgencyPath(usePathname() ?? "");
@@ -100,8 +114,48 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
   const [addingCustomer, setAddingCustomer] = useState(false);
   // "Send" from the ⋮ menu: send to customers, or a test copy.
   const [sending, setSending] = useState<StudioTemplate | null>(null);
+  // ?send=<id> (Send again from a campaign's page) opens it for that template on arrival.
+  useArrivalParam("send", (id) => {
+    const t = initialTemplates.find((x) => x.id === id);
+    if (t && canWrite) setSending(t);
+  });
   const [menu, setMenu] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Campaigns | Templates. The choice is kept in the address (?view=templates) without a reload.
+  const [view, setViewState] = useState<EmailsView>(initialView);
+  const setView = (v: EmailsView) => {
+    setViewState(v);
+    const url = new URL(window.location.href);
+    if (v === "templates") url.searchParams.set("view", "templates");
+    else url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url.toString());
+  };
+  // Templates → "N sent" shows only the campaigns sent from that template.
+  const [tplFilter, setTplFilter] = useState<{ id: string; name: string } | null>(null);
+  // "Send a campaign" opens the New campaign wizard (when, who, channel, template, review).
+  const newCampaign = () => router.push(`${basePath ?? studioBase}/campaigns/new?ch=email`);
+  useStudioCreate("send-email", () => {
+    if (canWrite) newCampaign();
+  });
+  const emailCampaigns = useMemo(() => campaigns.campaigns.filter((c) => c.channel === "email"), [campaigns]);
+  const recent = useMemo(() => recentNumbers(emailCampaigns, now), [emailCampaigns, now]);
+  const runningCount = emailCampaigns.filter((c) => c.status === "running" && !c.archived).length;
+  const sentFrom = useMemo(() => {
+    const m = new Map<string, { n: number; last: string | null }>();
+    for (const c of emailCampaigns) {
+      if (!c.templateId || c.status === "draft" || c.status === "scheduled") continue;
+      const cur = m.get(c.templateId) ?? { n: 0, last: null };
+      m.set(c.templateId, { n: cur.n + 1, last: c.start && (!cur.last || c.start > cur.last) ? c.start : cur.last });
+    }
+    return m;
+  }, [emailCampaigns]);
+  const sendFrom = (id: string) => {
+    const t = templates.find((x) => x.id === id);
+    if (!t) return setToast("That template was deleted, so it can't be sent again.");
+    if (!canWrite) return setToast("Your role can't send emails.");
+    setSending(t);
+  };
   const [confirm, confirmUi] = useConfirm();
   const [busy, startBusy] = useTransition();
 
@@ -206,8 +260,23 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
       )}
 
       <section className="st-bento" aria-label="Overview">
-        <StatCard label="Templates" icon="mail" value={templates.length} spark={now ? weekly(templates.map((t) => new Date(t.created_at)), 8, now) : undefined} color="#3b82f6" feature />
-        <StatCard label="Tagged" icon="flag" value={templates.filter((t) => t.tags.length).length} delta={allTags.length ? `${allTags.length} tag${allTags.length === 1 ? "" : "s"}` : undefined} color="#8b5cf6" />
+        <StatCard
+          label="Campaigns"
+          icon="send"
+          value={emailCampaigns.filter((c) => !c.archived).length}
+          delta={runningCount ? `${runningCount} running` : undefined}
+          spark={now ? weekly(emailCampaigns.map((c) => new Date(c.start ?? c.created)), 8, now) : undefined}
+          color="#3b82f6"
+          feature
+        />
+        <StatCard label="Sent · 30 days" icon="trendUp" value={sent30.toLocaleString("en-IN")} color="#16a34a" />
+        <StatCard
+          label="Opened rate · 30 days"
+          icon="eye"
+          value={recent.rate == null ? "—" : `${Math.round(recent.rate * 100)}%`}
+          delta={recent.rate == null ? undefined : `${recent.seen.toLocaleString("en-IN")} people`}
+          color="#8b5cf6"
+        />
         <StatCard
           label="Customers"
           icon="users"
@@ -230,8 +299,34 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
           }
           color="#d97706"
         />
-        <StatCard label="Sent · 30 days" icon="send" value={sent30.toLocaleString("en-IN")} color="#16a34a" />
       </section>
+
+      <div className="cpn cpn-switch">
+        <div className="cpd-tabs" role="tablist" aria-label="Emails">
+          <button type="button" role="tab" aria-selected={view === "campaigns"} className={view === "campaigns" ? "on" : undefined} onClick={() => setView("campaigns")}>
+            <Icon name="send" size={14} /> Campaigns <span className="cpn-n">{emailCampaigns.filter((c) => !c.archived).length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={view === "templates"} className={view === "templates" ? "on" : undefined} onClick={() => setView("templates")}>
+            <Icon name="mail" size={14} /> Templates <span className="cpn-n">{templates.length}</span>
+          </button>
+        </div>
+        <span className="cpn-sp" />
+        <span className="cpn-switch-note">{view === "campaigns" ? "Every email you've sent, with its results" : "Pick a template and press Send to start a campaign"}</span>
+      </div>
+
+      {view === "campaigns" ? (
+        <StudioCampaigns
+          {...campaigns}
+          channel="email"
+          basePath={basePath ?? studioBase}
+          canEdit={canWrite}
+          onSend={sendFrom}
+          onNew={newCampaign}
+          template={tplFilter}
+          onClearTemplate={() => setTplFilter(null)}
+        />
+      ) : (
+        <>
 
       {templates.length > 0 && (
       <div className="ccal-bar">
@@ -348,6 +443,7 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
                   <th>Name</th>
                   <th>Subject</th>
                   <th>Tags</th>
+                  <th>Campaigns</th>
                   <th>Updated</th>
                   <th>
                     <span className="visually-hidden">Actions</span>
@@ -379,9 +475,31 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
                         )}
                       </div>
                     </td>
+                    <td className="ccal-nowrap">
+                      {sentFrom.get(t.id) ? (
+                        <button
+                          type="button"
+                          className="cpd-linkish"
+                          title="Show the campaigns sent from this template"
+                          onClick={() => {
+                            setTplFilter({ id: t.id, name: t.name });
+                            setView("campaigns");
+                          }}
+                        >
+                          {sentFrom.get(t.id)?.n} sent
+                        </button>
+                      ) : (
+                        <span className="ccal-muted">Not sent yet</span>
+                      )}
+                    </td>
                     <td className="ccal-nowrap">{ago(t.updated_at, now)}</td>
                     <td>
                       <div className="ccal-acts">
+                        {canWrite && (
+                          <button type="button" className="btn btn-sm btn-secondary cem-send" onClick={() => setSending(t)}>
+                            <Icon name="send" size={13} /> Send
+                          </button>
+                        )}
                         <RowMenu t={t} open={menu === t.id} canWrite={canWrite} busy={busy} onToggle={() => setMenu(menu === t.id ? null : t.id)} onEdit={() => {
                     setMenu(null);
                     open(t);
@@ -413,6 +531,8 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
             ))}
           </div>
         </div>
+      )}
+        </>
       )}
 
       {creating && (
@@ -480,14 +600,14 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
         />
       )}
       {sending && (
-        <SendTemplate
+        <SendTemplateDialog
           t={sending}
           onClose={() => setSending(null)}
           onAddCustomer={() => {
             setSending(null);
             setAddingCustomer(true);
           }}
-          onDone={(msg) => {
+          onSent={(msg) => {
             setSending(null);
             setToast(msg);
             router.refresh();
@@ -506,43 +626,6 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
 }
 
 // ---------------------------------------------------------------------------
-
-/** A builder-made email, drawn small: its real HTML in a locked-down frame. */
-function HtmlThumb({ html }: { html: string }) {
-  return (
-    <span className="cem-mail cem-mail-html" aria-hidden>
-      <iframe title="" tabIndex={-1} sandbox="" loading="lazy" srcDoc={html} />
-    </span>
-  );
-}
-
-/** A small, always-light picture of the email, the way an inbox would show it. */
-function MiniEmail({ t, brandName }: { t: StudioTemplate; brandName: string }) {
-  const vars = { name: "Aditi Sharma", brandName };
-  const body = fillEmail(t.body, vars).trim();
-  return (
-    <span className="cem-mail" aria-hidden>
-      <span className="cem-mail-paper">
-        <span className="cem-mail-brand">{brandName}</span>
-        <span className="cem-mail-subj">{fillEmail(t.subject, vars)}</span>
-        {body
-          .split(/\n{2,}/)
-          .slice(0, 4)
-          .map((p, i) => (
-            <span key={i} className="cem-mail-p">
-              {p}
-            </span>
-          ))}
-        <span className="cem-mail-foot">
-          {brandName} © {new Date(t.updated_at).getFullYear()} All rights reserved.
-          <br />
-          Click here to <u>unsubscribe</u>
-        </span>
-      </span>
-      <span className="cem-mail-by">Sent through BrandGills</span>
-    </span>
-  );
-}
 
 function RowMenu({
   t,
@@ -978,144 +1061,3 @@ function AddCustomer({ onClose, onAdded }: { onClose: () => void; onAdded: () =>
   );
 }
 
-/** Send a template: to all subscribed customers or chosen tags, or a [Test] copy to one address. */
-function SendTemplate({ t, onClose, onDone, onAddCustomer }: { t: StudioTemplate; onClose: () => void; onDone: (msg: string) => void; onAddCustomer: () => void }) {
-  const [aud, setAud] = useState<TemplateAudience | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"all" | "tags">("all");
-  const [picked, setPicked] = useState<string[]>([]);
-  const [testTo, setTestTo] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const [testing, startTest] = useTransition();
-  const [sure, setSure] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    getTemplateAudience()
-      .then((res) => {
-        if (!live) return;
-        if ("error" in res) return setLoadError(res.error);
-        setAud(res);
-        setTestTo(res.testEmail);
-      })
-      .catch(() => live && setLoadError("Couldn't load your customers. Please try again."));
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  // Customers with any of the chosen tags (a person with two chosen tags counts once at most, so this is an upper bound).
-  const count = !aud ? 0 : mode === "all" ? aud.total : Math.min(aud.total, aud.tags.filter((g) => picked.includes(g.tag)).reduce((n, g) => n + g.count, 0));
-  const overLimit = !!aud && count > aud.remainingToday;
-  const canSend = !!aud && aud.live && !aud.suspended && count > 0 && (mode === "all" || picked.length > 0);
-
-  return (
-    <Modal open onClose={onClose} title={`Send “${t.name}”`}>
-      <div className="ccal-form">
-        {loadError && <p className="ccal-error" role="alert">{loadError}</p>}
-        {!aud && !loadError && <p className="ccal-muted">Loading your customers…</p>}
-        {aud && (
-          <>
-            {!aud.live && <p className="ccal-error" role="alert">BrandGills' email provider isn't connected yet, so nothing can be sent.</p>}
-            {aud.suspended && <p className="ccal-error" role="alert">Sending is on hold for your account (too many bounces or spam reports). Contact BrandGills support.</p>}
-
-            <div className="field">
-              <label>Send a test first</label>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input type="email" value={testTo} maxLength={200} placeholder="you@example.com" onChange={(e) => setTestTo(e.target.value)} style={{ flex: 1 }} aria-label="Test email address" />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={testing || !aud.live || !testTo.trim()}
-                  onClick={() =>
-                    startTest(async () => {
-                      setError(null);
-                      setNote(null);
-                      const res = await sendTemplateTest(t.id, testTo);
-                      if (res?.error) return setError(res.error);
-                      setNote(res?.success ?? "Test sent.");
-                    })
-                  }
-                >
-                  <Icon name="send" size={14} />
-                  {testing ? "Sending…" : "Send test"}
-                </button>
-              </div>
-              <p className="hint">The subject starts with [Test] and {"{{name}}"} shows a sample name.</p>
-            </div>
-
-            {aud.total === 0 ? (
-              <div className="field">
-                <label>Customers</label>
-                <p className="ccal-muted">You have no subscribed customers yet. Add people who agreed to get emails from you.</p>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={onAddCustomer}>
-                  <Icon name="plus" size={14} />
-                  Add customer
-                </button>
-              </div>
-            ) : (
-              <div className="field">
-                <label>Send to</label>
-                <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
-                  <input type="radio" name="cem-send-mode" checked={mode === "all"} onChange={() => (setMode("all"), setSure(false))} />
-                  All subscribed customers ({aud.total.toLocaleString("en-IN")})
-                </label>
-                <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
-                  <input type="radio" name="cem-send-mode" checked={mode === "tags"} disabled={!aud.tags.length} onChange={() => (setMode("tags"), setSure(false))} />
-                  Customers with these tags{aud.tags.length ? "" : " (no tags yet)"}
-                </label>
-                {mode === "tags" && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                    {aud.tags.map((g) => {
-                      const on = picked.includes(g.tag);
-                      return (
-                        <button key={g.tag} type="button" className={`st-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => (setPicked((p) => (on ? p.filter((x) => x !== g.tag) : [...p, g.tag])), setSure(false))}>
-                          {g.tag} · {g.count}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                <p className="hint">
-                  About <b>{count.toLocaleString("en-IN")}</b> {count === 1 ? "person" : "people"} will get this email. You can send {aud.remainingToday.toLocaleString("en-IN")} more today
-                  {overLimit ? "; the rest stay queued and go out when you press “Send remaining” tomorrow." : "."}
-                </p>
-              </div>
-            )}
-          </>
-        )}
-        {note && <p className="ccal-muted" role="status">{note}</p>}
-        {error && (
-          <p className="ccal-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="modal-footer ccal-form-ft">
-          <span className="ccal-sp" />
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={pending}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={pending || !canSend}
-            onClick={() => {
-              if (!sure) return setSure(true);
-              start(async () => {
-                setError(null);
-                const res = await sendTemplateToCustomers(t.id, mode === "tags" ? picked : null);
-                if (res?.error) return setError(res.error);
-                onDone(res?.success ?? "Sent");
-              });
-            }}
-          >
-            <Icon name="send" size={14} />
-            {pending ? "Sending…" : sure ? `Yes, send to ${count.toLocaleString("en-IN")}` : "Send now"}
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-}

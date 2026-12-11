@@ -117,7 +117,8 @@ export async function unlockPageFeature(profileId: string, key: string): Promise
  * the work: blocks it when Off, charges the configured credits when in
  * Credits mode (per use), and lets it through when Free.
  */
-export async function gateActionFeature(profileId: string, key: string): Promise<{ ok: true; charged: number } | { ok: false; error: string }> {
+// `tag` ("email:<campaign id>") starts the charge record, so Campaigns → Billing can find what a campaign cost.
+export async function gateActionFeature(profileId: string, key: string, tag?: string): Promise<{ ok: true; charged: number } | { ok: false; error: string }> {
   if (devUnlocked(key)) return { ok: true, charged: 0 };
   const f = await getFeatureConfig(key, profileId);
   if (f.mode === "off") return { ok: false, error: `${featureItem(key)?.title ?? "This feature"} isn't available on your current plan.` };
@@ -126,6 +127,6 @@ export async function gateActionFeature(profileId: string, key: string): Promise
   if (!limit.ok) return limit;
   const cost = featureCost(f);
   if (cost === 0) return { ok: true, charged: 0 };
-  const res = await charge(profileId, key, randomUUID(), cost);
+  const res = await charge(profileId, key, tag ? `${tag}:${randomUUID()}` : randomUUID(), cost);
   return res.ok ? { ok: true, charged: cost } : res;
 }

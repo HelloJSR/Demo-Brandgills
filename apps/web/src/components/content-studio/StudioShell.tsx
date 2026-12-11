@@ -6,10 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { STUDIO_CREATE_EVENT, type StudioCreateKind } from "@/components/content-studio/StudioBits";
 import { MESSAGES_SUBPATH } from "@/lib/content-studio/paths";
+import { AI_MARKETING_LIVE } from "@/lib/ai-marketing";
 import { useAiTools } from "@/components/ai/useAiTools";
 
 // The frame around every AI Content Studio page: a compact title, then one row with the
 // Content Calendar / Emails / Messaging tabs (sliding pill) and the "Create" split button.
+// Email campaigns live in Emails and WhatsApp campaigns in Messaging (no separate Campaigns tab).
 // Search is the app's own (top bar, Ctrl+K), so the studio has no second search box.
 
 type TabId = "calendar" | "emails" | "messaging";
@@ -28,18 +30,30 @@ const HERO: Record<TabId, { title: ReactNode; sub: string; create: string; kind:
     kind: "campaign",
   },
   emails: {
-    title: "Email templates",
-    sub: "Create email templates and manage them here.",
+    title: "Emails",
+    sub: "Send email campaigns to your customers, see how they did, and manage your templates.",
     create: "Create email",
     kind: "email",
   },
   messaging: {
     title: "WhatsApp messages",
-    sub: "Create messages across different platforms and manage them here.",
+    sub: "Send WhatsApp campaigns, see how they did, and manage your messages and contacts.",
     create: "Create message",
     kind: "message",
   },
 };
+
+type CreateKind = StudioCreateKind | "ai" | "send-email" | "send-wa";
+type MenuRow = [CreateKind, IconName, string, string, string];
+
+const CREATE_MENU: MenuRow[] = [
+  ["campaign", "calendar", "Plan content", "On the calendar, any channel", "social"],
+  ["email", "mail", "Email template", "Reusable email with live preview", "email"],
+  ["message", "chatDouble", "WhatsApp message", "Reviewed by WhatsApp", "whatsapp"],
+  ["send-email", "send", "Email campaign", "Send an email template to customers", "email"],
+  ["send-wa", "send", "WhatsApp campaign", "Send an approved message to contacts", "whatsapp"],
+  ["ai", "ai", "Plan with AI", "AI drafts the next few weeks", "ads"],
+];
 
 const KIND_TAB: Record<StudioCreateKind, TabId> = { campaign: "calendar", email: "emails", message: "messaging" };
 
@@ -54,8 +68,9 @@ export interface StudioShellProps {
 
 export function StudioShell(props: StudioShellProps) {
   const pathname = usePathname();
-  // AI Tools (…/ai) and Media Studio (…/media) have their own layouts, so the calendar header steps aside there.
-  if (["/ai", "/media"].some((p) => pathname === props.basePath + p || pathname.startsWith(`${props.basePath + p}/`))) return <>{props.children}</>;
+  // AI Tools (…/ai), Media Studio (…/media) and the New campaign wizard (…/campaigns) have their own
+  // layouts, so the calendar header steps aside there.
+  if (["/ai", "/media", "/campaigns"].some((p) => pathname === props.basePath + p || pathname.startsWith(`${props.basePath + p}/`))) return <>{props.children}</>;
   return <StudioFrame {...props} />;
 }
 
@@ -111,8 +126,11 @@ function StudioFrame({ basePath, counts, canCreate, children }: StudioShellProps
   }, [menu]);
 
   /** Opens a create flow: on this page right away, on another page once it loads. */
-  const create = (kind: StudioCreateKind | "ai") => {
+  const create = (kind: CreateKind) => {
     setMenu(false);
+    // Email and WhatsApp campaigns are made in the New campaign wizard.
+    if (kind === "send-email") return router.push(`${basePath}/campaigns/new?ch=email`);
+    if (kind === "send-wa") return router.push(`${basePath}/campaigns/new?ch=whatsapp`);
     // A WhatsApp message is made on the Messages page, which sits below the campaigns list
     // while campaigns are open (lib/content-studio/paths.ts).
     if (kind === "message") {
@@ -159,15 +177,8 @@ function StudioFrame({ basePath, counts, canCreate, children }: StudioShellProps
             </button>
             {menu && (
               <div className="st-menu" role="menu">
-                {(
-                  [
-                    ["campaign", "calendar", "Plan content", "On the calendar, any channel", "social"],
-                    ["email", "mail", "Email template", "Reusable email with live preview", "email"],
-                    ["message", "chatDouble", "WhatsApp message", "Reviewed by WhatsApp", "whatsapp"],
-                    ["ai", "ai", "Plan with AI", "AI drafts the next few weeks", "ads"],
-                  ] as [StudioCreateKind | "ai", IconName, string, string, string][]
-                )
-                  .filter(([kind]) => aiOn || kind !== "ai")
+                {CREATE_MENU
+                  .filter(([kind]) => (aiOn || kind !== "ai") && (AI_MARKETING_LIVE || kind !== "send-wa"))
                   .map(([kind, icon, label, sub, tone]) => (
                   <button key={kind} type="button" role="menuitem" onClick={() => create(kind)}>
                     <span className={`ccal-chan ccal-chan-${tone} st-menu-ic`}>

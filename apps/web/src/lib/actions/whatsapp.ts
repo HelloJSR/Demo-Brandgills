@@ -581,11 +581,11 @@ export async function createWaCampaign(input: WaCampaignInput): Promise<{ error?
     if (Number.isNaN(when.getTime())) return { error: "Pick a date and time." };
     if (when.getTime() < Date.now() + 60_000) return { error: "Pick a time in the future." };
     scheduledAt = when.toISOString();
-  } else {
-    // Charged once, when the campaign is sent.
-    const gate = await gateActionFeature(c.profile.id, "brand.marketing_send");
-    if (!gate.ok) return { error: gate.error };
   }
+  // Charged once: now for a send, at scheduling time for a scheduled campaign (the cron that
+  // sends it later doesn't charge), the same as email campaigns.
+  const gate = await gateActionFeature(c.profile.id, "brand.marketing_send");
+  if (!gate.ok) return { error: gate.error };
   const cap = [24, 72, 168].includes(Number(input.frequencyCapHours)) ? Number(input.frequencyCapHours) : null;
 
   // Random, even split so neither variant gets a biased half.
@@ -661,7 +661,7 @@ export async function continueWaCampaign(id: string): Promise<WaActionState & { 
   if (!campaign) return { error: "Campaign not found." };
   if (campaign.status === "cancelled") return { error: "This campaign was cancelled." };
   if (campaign.status === "scheduled" || campaign.status === "draft") {
-    const gate = await gateActionFeature(c.profile.id, "brand.marketing_send");
+    const gate = await gateActionFeature(c.profile.id, "brand.marketing_send", `whatsapp:${id}`);
     if (!gate.ok) return { error: gate.error };
   }
   const run = await runCampaign(id, c.personId);
@@ -700,7 +700,7 @@ export async function resendWaCampaign(id: string, recipientIds: string[]): Prom
   if (campaign.status !== "sent" && campaign.status !== "failed") return { error: campaign.status === "sending" ? "Still sending. Try again in a moment." : "Resend is available after the campaign is sent." };
   const chosen = Array.from(new Set(recipientIds)).slice(0, 20000);
   if (!chosen.length) return { error: "Nothing to resend." };
-  const gate = await gateActionFeature(c.profile.id, "brand.marketing_send");
+  const gate = await gateActionFeature(c.profile.id, "brand.marketing_send", `whatsapp:${id}`);
   if (!gate.ok) return { error: gate.error };
 
   let reset = 0;

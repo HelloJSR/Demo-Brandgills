@@ -1,17 +1,21 @@
+import "../../../../../studio-campaigns.css";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/require-role";
+import { currentWorkspaceRole } from "@/lib/workspace";
 import { isAgencyPortal } from "@/lib/portal";
 import { toAgencyPath } from "@/lib/portal-path";
-import { getWaAccount, getWaCampaign } from "@/lib/whatsapp/data";
-import { whatsappConnected } from "@/lib/whatsapp/provider";
+import { getCampaignDetail } from "@/lib/campaigns-summary/detail";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WaCampaignDetail } from "@/components/whatsapp/WaCampaignDetail";
+import { CampaignDetail, type DetailTab } from "@/components/content-studio/CampaignDetail";
 
-// Brand → AI Content Studio → Messaging → Campaigns → one campaign: its numbers and recipients.
-export default async function StudioCampaignPage({ params }: { params: Promise<{ id: string }> }) {
-  const [profile, { id }, agency] = await Promise.all([getCurrentProfile(), params, isAgencyPortal()]);
-  const [account, detail] = await Promise.all([getWaAccount(profile.id), /^[0-9a-f-]{36}$/i.test(id) ? getWaCampaign(profile.id, id) : Promise.resolve(null)]);
-  const base = agency ? toAgencyPath("/brand/ai-studio/messaging/campaigns") : "/brand/ai-studio/messaging/campaigns";
+// Brand → AI Content Studio → Messaging → one WhatsApp campaign, inside the Messaging tab:
+// Overview (the message and how it did), Audience (who got it) and Billing (credits used).
+const TABS: DetailTab[] = ["overview", "audience", "billing"];
+
+export default async function StudioWaCampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [profile, role, agency, { id }, { tab }] = await Promise.all([getCurrentProfile(), currentWorkspaceRole(), isAgencyPortal(), params, searchParams]);
+  const basePath = agency ? toAgencyPath("/brand/ai-studio") : "/brand/ai-studio";
+  const detail = await getCampaignDetail(profile, "whatsapp", id, role !== "viewer");
   if (!detail) {
     return (
       <EmptyState
@@ -19,12 +23,12 @@ export default async function StudioCampaignPage({ params }: { params: Promise<{
         title="Campaign not found"
         desc="It may have been deleted."
         action={
-          <Link href={base} className="btn btn-gold">
-            Back to Campaigns
+          <Link href={`${basePath}/messaging`} className="btn btn-gold">
+            Back to Messaging
           </Link>
         }
       />
     );
   }
-  return <WaCampaignDetail detail={detail} live={whatsappConnected()} businessName={account?.display_name || profile.business_name || profile.full_name || "Your brand"} base={base} />;
+  return <CampaignDetail {...detail} basePath={basePath} creditsHref={agency ? toAgencyPath("/brand/credits") : "/brand/credits"} initialTab={TABS.find((t) => t === tab) ?? "overview"} />;
 }

@@ -49,12 +49,12 @@ function countryOf(phone: string): string {
 }
 const NO_TAG = "__no_tag__";
 
-interface Values {
+export interface Values {
   variables: Record<string, string>;
   headerValue: string;
   buttonValues: string[];
 }
-const emptyValues = (t: WaTemplate | undefined): Values => ({
+export const emptyValues = (t: WaTemplate | undefined): Values => ({
   // The first variable is almost always the person's name.
   variables: Object.fromEntries(templateVariables(t?.body ?? "").map((v, i) => [v, i === 0 ? CONTACT_NAME : ""])),
   headerValue: "",
@@ -62,7 +62,7 @@ const emptyValues = (t: WaTemplate | undefined): Values => ({
 });
 
 /** What's still missing before this template can be sent ("" when ready). */
-function templateError(t: WaTemplate | undefined, v: Values): string {
+export function templateError(t: WaTemplate | undefined, v: Values): string {
   if (!t) return "Select an approved template";
   if (templateVariables(t.body).some((key) => !String(v.variables[key] ?? "").trim())) return `Fill in a value for every variable in "${t.name}", or switch it to "Contact's name"`;
   if (headerNeedsValue(t) && t.header_type === "text" && !v.headerValue.trim()) return `Fill in the header text for "${t.name}"`;
@@ -73,7 +73,7 @@ function templateError(t: WaTemplate | undefined, v: Values): string {
 }
 
 /** Header value, variables and button values for one template (the main one, or template B in an A/B test). */
-function VariableFields({ template, values, onChange }: { template: WaTemplate | undefined; values: Values; onChange: (next: Values) => void }) {
+export function VariableFields({ template, values, onChange }: { template: WaTemplate | undefined; values: Values; onChange: (next: Values) => void }) {
   if (!template) return null;
   const names = templateVariables(template.body);
   const dyn = dynamicButtons(template.buttons);

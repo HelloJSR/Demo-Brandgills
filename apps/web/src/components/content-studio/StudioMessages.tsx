@@ -48,7 +48,7 @@ export function StudioMessages({ messages, contacts, missing, live, canEdit, isD
   const [extraContacts, setExtraContacts] = useState(0);
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
-  const [layout, setLayout] = useState<Layout>("list");
+  const [layout, setLayout] = useState<Layout>("grid");
   const [status, setStatus] = useState<"all" | StudioMessage["status"]>("all");
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<StudioMessage | null>(() => openParam(messages));
