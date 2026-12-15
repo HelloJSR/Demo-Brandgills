@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { nowMs } from "@/lib/format";
 import { uiZoom } from "@/lib/ui-zoom";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { MicButton } from "@/components/ai/MicButton";
 import { chatAi } from "@/lib/actions/ai-chat";
@@ -891,6 +891,7 @@ const ASKS: Record<string, string> = {
 const IDEAS: Record<string, string[]> = {
   caption: ["Write a caption for our weekend offer", "Write a caption that introduces a new product", "Write a caption to thank our regular customers", "Write a short caption for a festive sale"],
   poster: ["Design a poster for our weekend sale", "Design a poster for a new product launch", "Design a poster for our festive offer", "Design a poster that says we are open late"],
+  video: ["Make a short video of our weekend offer", "Make a reel showing a new product", "Make a short video thanking our customers", "Make a festive sale video"],
 };
 
 /** A suggestion with the words the person typed in bold. */
@@ -945,8 +946,6 @@ function Composer({
   const [sugOn, setSugOn] = useState(false);
   const [sugIdx, setSugIdx] = useState(-1);
   const field = useRef<HTMLTextAreaElement>(null);
-  // Media Studio sits next to AI Tools: …/ai-studio/ai → …/ai-studio/media (brand, agency and demo alike).
-  const mediaHref = usePathname().replace(/\/ai\/?$/, "/media");
   const current = toolById(toolId) ?? visible[0];
   const available = visible.filter((t) => t.available);
   const slash = cmd.startsWith("/");
@@ -1179,9 +1178,11 @@ function Composer({
               <Icon name="grid" size={17} /> Design a poster
             </button>
           )}
-          <Link href={`${mediaHref}?mode=video`}>
-            <Icon name="video" size={17} /> Make a video
-          </Link>
+          {toolById("video")?.available && (
+            <button type="button" className={ideasFor === "video" ? "on" : undefined} aria-expanded={ideasFor === "video"} onClick={() => quick("video")}>
+              <Icon name="video" size={17} /> Make a video
+            </button>
+          )}
           <button type="button" onClick={onPlan}>
             <Icon name="calendar" size={17} /> Plan a campaign
           </button>

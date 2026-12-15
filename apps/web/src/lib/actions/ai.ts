@@ -64,7 +64,7 @@ async function beginAiRun(toolId: string, prompt: string): Promise<AiRun | { err
 
   const settings = await getPlatformSettings();
   const studio = await pageAccess(profile.id, `${portal}.ai_studio`);
-  if (studio.state !== "open") return { error: "Unlock the AI Content Studio first." };
+  if (studio.state !== "open") return { error: "Unlock Marketing first." };
 
   const featureKey = aiToolFeatureKey(portal, tool.id);
   const feature = await getFeatureConfig(featureKey, profile.id);

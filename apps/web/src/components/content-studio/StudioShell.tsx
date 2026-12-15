@@ -68,9 +68,9 @@ export interface StudioShellProps {
 
 export function StudioShell(props: StudioShellProps) {
   const pathname = usePathname();
-  // AI Tools (…/ai), Media Studio (…/media) and the New campaign wizard (…/campaigns) have their own
+  // AI Tools (…/ai) and the New campaign wizard (…/campaigns) have their own
   // layouts, so the calendar header steps aside there.
-  if (["/ai", "/media", "/campaigns"].some((p) => pathname === props.basePath + p || pathname.startsWith(`${props.basePath + p}/`))) return <>{props.children}</>;
+  if (["/ai", "/campaigns"].some((p) => pathname === props.basePath + p || pathname.startsWith(`${props.basePath + p}/`))) return <>{props.children}</>;
   return <StudioFrame {...props} />;
 }
 
@@ -155,7 +155,7 @@ function StudioFrame({ basePath, counts, canCreate, children }: StudioShellProps
         </div>
       </header>
 
-      <nav ref={navRef} className={`st-nav${stuck ? " stuck" : ""}`} aria-label="AI Content Studio">
+      <nav ref={navRef} className={`st-nav${stuck ? " stuck" : ""}`} aria-label="Marketing">
         <div className="st-tabs" ref={tabsRef}>
           <span className="st-pill" ref={pillRef} aria-hidden />
           {TABS.map((t) => (

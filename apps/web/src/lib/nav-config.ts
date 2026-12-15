@@ -75,7 +75,7 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
     AI_MARKETING_LIVE
       ? {
           section: "AI Marketing",
-          items: [{ id: "aiStudio", label: "AI Content Studio", icon: "ai", href: "/creator/ai-studio", tag: "Soon" }],
+          items: [{ id: "aiStudio", label: "Marketing", icon: "ai", href: "/creator/ai-studio", tag: "Soon" }],
         }
       : { section: "", items: [{ id: "aiMarketing", label: "AI Marketing", icon: "ai", href: "/creator/ai-marketing", tag: "Launching soon" }] },
     {
@@ -193,8 +193,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
       ? {
           section: "AI Marketing",
           items: [
-            ...(AI_TOOLS_LIVE ? [{ id: "aiTools", label: "AI Tools", icon: "grid" as IconName, href: "/brand/ai-studio/ai" }, { id: "aiMedia", label: "Media Studio", icon: "video" as IconName, href: "/brand/ai-studio/media" }] : []),
-            { id: "aiStudio", label: AI_TOOLS_LIVE ? "AI Content Studio" : "Content Studio", icon: AI_TOOLS_LIVE ? "ai" : "calendar", href: "/brand/ai-studio", subItems: AI_STUDIO_SUB, subsAlwaysOpen: true },
+            ...(AI_TOOLS_LIVE ? [{ id: "aiTools", label: "AI Tools", icon: "grid" as IconName, href: "/brand/ai-studio/ai" }] : []),
+            { id: "aiStudio", label: "Marketing", icon: AI_TOOLS_LIVE ? "ai" : "calendar", href: "/brand/ai-studio", subItems: AI_STUDIO_SUB, subsAlwaysOpen: true },
             { id: "aiAds", label: "AI Ads Manager", icon: "ads", href: "/brand/ai-ads" },
           ],
         }
@@ -202,8 +202,8 @@ export const NAV_CONFIG: Record<AccountType, NavSection[]> = {
           // The AI Content Studio is open; Marketing Automation and AI Ads are still on the way.
           section: "AI Marketing",
           items: [
-            ...(AI_TOOLS_LIVE ? [{ id: "aiTools", label: "AI Tools", icon: "grid" as IconName, href: "/brand/ai-studio/ai" }, { id: "aiMedia", label: "Media Studio", icon: "video" as IconName, href: "/brand/ai-studio/media" }] : []),
-            { id: "aiStudio", label: AI_TOOLS_LIVE ? "AI Content Studio" : "Content Studio", icon: AI_TOOLS_LIVE ? "ai" : "calendar", href: "/brand/ai-studio", subItems: AI_STUDIO_SUB, subsAlwaysOpen: true },
+            ...(AI_TOOLS_LIVE ? [{ id: "aiTools", label: "AI Tools", icon: "grid" as IconName, href: "/brand/ai-studio/ai" }] : []),
+            { id: "aiStudio", label: "Marketing", icon: AI_TOOLS_LIVE ? "ai" : "calendar", href: "/brand/ai-studio", subItems: AI_STUDIO_SUB, subsAlwaysOpen: true },
             { id: "aiMarketing", label: "Marketing & Ads", icon: "marketing", href: "/brand/ai-marketing", tag: "Launching soon" },
           ],
         },

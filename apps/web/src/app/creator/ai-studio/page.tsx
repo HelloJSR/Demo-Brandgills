@@ -5,7 +5,7 @@ import { ComingSoon } from "@/components/ui/ComingSoon";
 export default function AiStudioPage() {
   return (
     <ComingSoon
-      title="AI Content Studio"
+      title="Marketing"
       icon="ai"
       note="Captions, hashtags, scripts, images and short videos — written and created with AI, all saved to your library. We're polishing it and it will be available soon."
     />

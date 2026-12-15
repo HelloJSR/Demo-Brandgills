@@ -89,7 +89,7 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
         <div className="alert-banner warning mb-16">
           <Icon name="info" size={15} />
           <span>
-            No AI provider key is configured yet, so the AI Content Studio is still &ldquo;Coming Soon&rdquo; in both portals. Usage will appear here as soon
+            No AI provider key is configured yet, so Marketing is still &ldquo;Coming Soon&rdquo; in both portals. Usage will appear here as soon
             as it goes live — every generation is logged with its credits.
           </span>
         </div>

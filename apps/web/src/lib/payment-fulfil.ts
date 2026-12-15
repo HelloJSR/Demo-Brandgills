@@ -271,11 +271,11 @@ export async function fulfilCheckout(sessionId: string, expectProfileId?: string
           profile.account_type === "creator"
             ? [
                 { label: "Find campaigns", link: "/creator/campaigns" },
-                ...(AI_MARKETING_LIVE ? [{ label: "AI Content Studio", link: "/creator/ai-studio" }] : [{ label: "Complete your profile", link: "/creator/profile/edit" }]),
+                ...(AI_MARKETING_LIVE ? [{ label: "Marketing", link: "/creator/ai-studio" }] : [{ label: "Complete your profile", link: "/creator/profile/edit" }]),
               ]
             : [
                 { label: "Find creators", link: "/brand/discovery" },
-                ...(AI_MARKETING_LIVE ? [{ label: "AI Content Studio", link: "/brand/ai-studio" }] : [{ label: "Open wallet", link: "/brand/wallet" }]),
+                ...(AI_MARKETING_LIVE ? [{ label: "Marketing", link: "/brand/ai-studio" }] : [{ label: "Open wallet", link: "/brand/wallet" }]),
               ],
       },
     });

@@ -54,7 +54,7 @@ export function getIntegrations(): Integration[] {
     {
       key: "ai",
       name: "AI provider (OpenAI / Gemini / Claude)",
-      impact: "AI Content Studio shows “Coming Soon”",
+      impact: "Marketing shows “Coming Soon”",
       icon: "ai",
       ok: !!env.OPENAI_API_KEY || !!env.GEMINI_API_KEY || !!env.ANTHROPIC_API_KEY,
       core: true,

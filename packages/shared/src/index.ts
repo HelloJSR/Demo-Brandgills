@@ -1377,10 +1377,10 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
     },
     {
       id: "ai",
-      title: "AI Content Studio",
+      title: "Marketing",
       icon: "ai",
       items: [
-        { key: "creator.ai_studio", title: "Open AI Content Studio", description: "Access to the studio itself. Each tool below is priced per generation.", kind: "page", href: "/creator/ai-studio" },
+        { key: "creator.ai_studio", title: "Open Marketing", description: "Access to the studio itself. Each tool below is priced per generation.", kind: "page", href: "/creator/ai-studio" },
         ...aiToolItems("creator"),
       ],
     },
@@ -1443,10 +1443,10 @@ export const FEATURE_CATALOG: Record<FeaturePortal, FeatureModule[]> = {
     },
     {
       id: "ai",
-      title: "AI Content Studio",
+      title: "Marketing",
       icon: "ai",
       items: [
-        { key: "brand.ai_studio", title: "Open AI Content Studio", description: "Access to the studio itself. Each tool below is priced per generation.", kind: "page", href: "/brand/ai-studio" },
+        { key: "brand.ai_studio", title: "Open Marketing", description: "Access to the studio itself. Each tool below is priced per generation.", kind: "page", href: "/brand/ai-studio" },
         ...aiToolItems("brand"),
       ],
     },

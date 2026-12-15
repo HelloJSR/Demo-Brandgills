@@ -12,7 +12,7 @@ export default async function AiSettingsPage() {
       backHref="/admin/ai-usage"
       backLabel="AI Usage"
       title="AI providers, costs & limits"
-      description="Which AI provider powers the Content Studio, what each generation costs in credits, and the free monthly allowance."
+      description="Which AI provider powers Marketing, what each generation costs in credits, and the free monthly allowance."
       icon="ai"
     >
       <ActionForm action={savePlatformSettings.bind(null, "ai")} submitLabel="Save AI settings" redirectTo="/admin/ai-usage" cancelHref="/admin/ai-usage">
@@ -21,7 +21,7 @@ export default async function AiSettingsPage() {
             <input type="checkbox" name="enabled" defaultChecked={settings.ai.enabled} />
             <div>
               <b>AI tools enabled for users</b>
-              <span>Turn off to hide the AI Content Studio in both portals.</span>
+              <span>Turn off to hide Marketing in both portals.</span>
             </div>
           </label>
         </FormSection>
@@ -54,7 +54,7 @@ export default async function AiSettingsPage() {
         </FormSection>
         <FormSection title="Credit costs" hint="Every AI tool (captions, hashtags, blog, ad copy, image, poster, video…) has its own price — separately for creators and brands.">
           <Link href="/admin/access" className="btn btn-secondary btn-sm">
-            <Icon name="lock" size={13} /> Set prices in Access Control → AI Content Studio
+            <Icon name="lock" size={13} /> Set prices in Access Control → Marketing
           </Link>
         </FormSection>
         <FormSection title="Free allowance" hint="Members get their plan's AI limit instead (set per plan under Membership Plans).">
