@@ -14,8 +14,9 @@
   --ccal-line: var(--color-border);
   --ccal-line-soft: color-mix(in srgb, var(--color-border) 55%, transparent);
   --ccal-hover: color-mix(in srgb, var(--color-text) 5%, transparent);
-  --ccal-invert-bg: var(--color-text);
-  --ccal-invert-fg: var(--color-background);
+  /* Selected toggle and the "+ Add" button: the site's button colours (gold fade on dark, charcoal on light). */
+  --ccal-invert-bg: var(--brand-btn-bg, var(--color-text));
+  --ccal-invert-fg: var(--brand-btn-fg, var(--color-background));
   max-width: 1320px;
   margin: 0 auto;
   padding-bottom: 40px;

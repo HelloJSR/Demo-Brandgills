@@ -285,3 +285,68 @@ html:root[data-theme="light"] :is(#app#app, body) :is(
   -webkit-text-fill-color: #17171a;
   color: #17171a;
 }
+
+/* Light theme: solid gold blocks — avatars without a photo, icon tiles, buttons, "today"
+   dates, small counts and step numbers — are charcoal like the buttons, with white text
+   and a gold icon. Bars, dots and charts keep their gold; dark theme is unchanged. */
+html:root[data-theme="light"] :is(#app#app, body) :is(
+  .ag-av:not([style]),
+  .dch-hero-ic,
+  .adm-aud-icon,
+  .aus-hero-ic,
+  .ta-ov-row.strong .ta-ov-ic,
+  .reconnect-ic,
+  .idn-ic,
+  .nb-ic,
+  .wa-head-ic,
+  .cd-deliv-ic,
+  .kit-share-ic,
+  .dash-locked-icon,
+  .dr-add-country,
+  .dr-save-btn,
+  .ta-highlight-btn,
+  .tv-banner-cta,
+  .ai-ta-go,
+  .ai-ta-use,
+  .chat-ai-chips button.is-primary,
+  .ap-ai button,
+  .db-btn.primary,
+  .xc-btn.gold,
+  .pp-primary,
+  .pms-foot .pms-done,
+  .lp-resume button.go,
+  .wh-tip button.go,
+  .stx-mail-btn,
+  .wa-cl-add,
+  .cs-btn-gold,
+  .drf-pop > .drf-pop-apply,
+  .ccal-day.today .ccal-dn,
+  .ccal-th.today b,
+  .htu-no,
+  .st-toast-ok,
+  .st-aib,
+  .tdd-count,
+  .dlb-tab-count,
+  .hs-new
+) {
+  background: var(--brand-btn-bg, linear-gradient(90deg, #060607 0%, #18181b 55%, #3a3a3e 100%));
+  color: #ffffff;
+  border-color: transparent;
+  text-shadow: none;
+}
+html:root[data-theme="light"] :is(#app#app, body) :is(
+  .ag-av:not([style]),
+  .dch-hero-ic,
+  .adm-aud-icon,
+  .aus-hero-ic,
+  .ta-ov-row.strong .ta-ov-ic,
+  .reconnect-ic,
+  .idn-ic,
+  .nb-ic,
+  .wa-head-ic,
+  .cd-deliv-ic,
+  .kit-share-ic,
+  .dash-locked-icon
+) :is(svg, .nav-ic) {
+  color: #d9a856;
+}
