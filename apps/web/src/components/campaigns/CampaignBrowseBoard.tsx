@@ -22,6 +22,7 @@ import { UnlockButton } from "@/components/access/UnlockButton";
 import { unlockCampaignBrand } from "@/lib/actions/access";
 import { CollabCard, SaveHeart, useSavedCollabs } from "@/components/campaigns/CollabCard";
 import { isAnywhere } from "@/lib/geo-distance";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Creator → Find Collaborations: a sticky "discover" bar (search, status,
 // platforms, type, categories, sort, view) over a grid or list of briefs.
@@ -368,6 +369,7 @@ export function CampaignBrowseBoard({
           <label className="fx-search">
             <Icon name="search" size={16} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by brand, collaboration or niche…" aria-label="Search collaborations" />
+            <FieldSuggest kind="campaign_search" />
             {search && (
               <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
                 <Icon name="close" size={12} />

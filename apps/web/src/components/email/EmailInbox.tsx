@@ -9,6 +9,7 @@ import { sendDirectEmail } from "@/lib/actions/email-suite";
 import { MESSAGE_STATUS, type EmailMessage } from "@/lib/email-suite/types";
 import { fmtWhen } from "@/components/whatsapp/status";
 import { tagColor } from "@/components/whatsapp/WaContacts";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 interface Thread {
   email: string;
@@ -160,6 +161,7 @@ export function EmailInbox({ messages, people, base, sender, live }: { messages:
               <footer className="em-reply">
                 <input value={reply.subject} onChange={(e) => setReply((r) => ({ ...r, subject: e.target.value }))} placeholder={`Subject (e.g. Re: ${active.last.subject.replace(/^Re:\s*/i, "")})`} aria-label="Subject" maxLength={200} />
                 <textarea value={reply.body} onChange={(e) => setReply((r) => ({ ...r, body: e.target.value }))} rows={3} placeholder={`Write to ${active.name || active.email}…`} aria-label="Message" maxLength={5000} />
+                <FieldSuggest kind="email_reply" />
                 {error && <div className="wa-notice err">{error}</div>}
                 <div className="wa-form-actions end">
                   {!live && <span className="wa-muted wa-small">Test mode: it is saved as queued.</span>}
@@ -210,6 +212,7 @@ export function EmailInbox({ messages, people, base, sender, live }: { messages:
                 Message <span className="req">*</span>
               </label>
               <textarea id="ei_body" rows={7} value={compose.body} maxLength={5000} onChange={(e) => setCompose({ ...compose, body: e.target.value })} />
+              <FieldSuggest kind="email_body" />
             </div>
             {error && <div className="wa-notice err">{error}</div>}
             <div className="wa-form-actions end">

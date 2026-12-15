@@ -11,6 +11,7 @@ import { createWaTemplate, deleteWaTemplate, syncWaTemplates, uploadWaMedia } fr
 import { WA_LANGUAGES, WA_TEMPLATE_CATEGORIES, templateVariables, type WaButtonType, type WaHeaderType, type WaTemplate } from "@/lib/whatsapp/types";
 import { WaBubble, WaPhone } from "@/components/whatsapp/WaBubble";
 import { TEMPLATE_STATUS } from "@/components/whatsapp/status";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 import {
   BUTTON_TEXT_MAX,
   MEDIA_META,
@@ -229,6 +230,7 @@ export function TemplateEditor({
               <label htmlFor="wt_body">Body</label>
               <div className="wa-body-box">
                 <textarea id="wt_body" ref={bodyRef} rows={6} value={form.body} onChange={(e) => set("body", e.target.value.slice(0, 1024))} placeholder="Hi {{1}}, …" />
+                <FieldSuggest kind="wa_template" />
                 <div className="wa-body-tools">
                   {FORMATS.map((f) => (
                     <button key={f.label} type="button" className="wa-tool" title={f.label} aria-label={f.label} onClick={() => editBody(f.mark)}>

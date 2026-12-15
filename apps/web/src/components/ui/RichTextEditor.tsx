@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AiTextarea } from "@/components/ai/AiTextarea";
+import type { FieldSuggestKind } from "@/components/ui/FieldSuggest";
 import { useAiTools } from "@/components/ai/useAiTools";
 import { Icon } from "@/components/icons/Icon";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
@@ -211,6 +212,7 @@ export function RichTextEditor({
   templates = [],
   aiContext,
   aiLabel,
+  suggest,
   onValueChange,
 }: {
   id?: string;
@@ -231,6 +233,8 @@ export function RichTextEditor({
   templates?: EditorTemplate[];
   aiContext?: string;
   aiLabel?: string;
+  /** Ready lines to suggest while typing (lib/suggest/phrases.ts). */
+  suggest?: FieldSuggestKind;
   onValueChange?: (value: string) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -517,6 +521,7 @@ export function RichTextEditor({
             defaultValue={controlled ?? defaultValue}
             aiContext={aiContext}
             aiLabel={aiLabel}
+            suggest={suggest}
             onInput={(e) => onInput(e.currentTarget)}
             onSelect={refreshActive}
             onClick={refreshActive}

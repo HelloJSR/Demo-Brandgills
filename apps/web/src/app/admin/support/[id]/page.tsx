@@ -57,7 +57,7 @@ export default async function AdminSupportTicketPage({ params }: { params: Promi
             <div className="form-section">
               <ActionForm action={adminReplyToTicket.bind(null, id)} submitLabel="Send reply">
                 <div className="field">
-                  <AiTextarea name="body" rows={4} placeholder="Reply to the user (also e-mailed when e-mail is enabled)" />
+                  <AiTextarea name="body" suggest="admin_support_reply" rows={4} placeholder="Reply to the user (also e-mailed when e-mail is enabled)" />
                 </div>
                 <ScreenshotField />
                 <div className="field">

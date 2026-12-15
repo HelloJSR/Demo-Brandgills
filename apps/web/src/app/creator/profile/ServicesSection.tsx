@@ -117,7 +117,7 @@ export function PackageForm({
       <div className="field">
         <label htmlFor="description">Package Description &amp; Terms</label>
         <RichTextEditor
-          id="description"
+          id="description" suggest="package_description"
           name="description"
           rows={4}
           maxLength={1200}

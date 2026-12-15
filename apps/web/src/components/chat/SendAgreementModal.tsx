@@ -146,7 +146,7 @@ export function SendAgreementModal({
                   {tag(sec.brand_edit)}
                   {sec.brand_edit ? (
                     <>
-                      <AiTextarea name="scope_of_work" form="send-agreement-form" className="agr-edit-field" rows={3} value={scopeOfWork} onChange={(e) => setScopeOfWork(e.target.value)} />
+                      <AiTextarea name="scope_of_work" suggest="deliverable_notes" form="send-agreement-form" className="agr-edit-field" rows={3} value={scopeOfWork} onChange={(e) => setScopeOfWork(e.target.value)} />
                       <ContactWarning text={scopeOfWork} />
                     </>
                   ) : (
@@ -206,7 +206,7 @@ export function SendAgreementModal({
                   {sec.brand_edit && (
                     <>
                       <AiTextarea
-                        name="payment_terms"
+                        name="payment_terms" suggest="agreement_terms"
                         form="send-agreement-form"
                         className="agr-edit-field"
                         rows={2}
@@ -226,7 +226,7 @@ export function SendAgreementModal({
                   {sec.brand_edit ? (
                     <>
                       <AiTextarea
-                        name="usage_rights"
+                        name="usage_rights" suggest="agreement_terms"
                         form="send-agreement-form"
                         className="agr-edit-field"
                         rows={3}

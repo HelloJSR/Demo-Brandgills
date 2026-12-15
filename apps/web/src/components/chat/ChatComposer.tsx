@@ -9,6 +9,7 @@ import { VoiceRecorderButton } from "./VoiceRecorderButton";
 import { ChatAiButton } from "./ChatAiButton";
 import { useAiTools } from "@/components/ai/useAiTools";
 import type { ReplyTarget, OptimisticChatMessageRow } from "./ChatThreadView";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export function ChatComposer({
   collaborationId,
@@ -97,6 +98,7 @@ export function ChatComposer({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
           />
+          <FieldSuggest kind="chat" starters />
           <button className="btn btn-gold" type="submit">
             <Icon name="send" size={15} /> Send
           </button>

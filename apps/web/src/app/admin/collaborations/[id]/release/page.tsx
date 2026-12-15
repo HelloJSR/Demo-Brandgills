@@ -46,7 +46,7 @@ export default async function ReleasePayoutPage({ params }: { params: Promise<{ 
         <FormSection title="Note" hint="Shown to the brand.">
           <div className="field">
             <label htmlFor="note">Why is BrandGills releasing this?</label>
-            <AiTextarea id="note" name="note" rows={4} placeholder="e.g. Deliverables were posted and the brand didn't respond within 7 days." />
+            <AiTextarea id="note" suggest="admin_collab" name="note" rows={4} placeholder="e.g. Deliverables were posted and the brand didn't respond within 7 days." />
           </div>
         </FormSection>
       </ActionForm>

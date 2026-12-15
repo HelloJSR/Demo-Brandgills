@@ -22,7 +22,7 @@ export default async function MessageBothPartiesPage({ params }: { params: Promi
         <FormSection title="Message">
           <div className="field">
             <label htmlFor="body">Message</label>
-            <AiTextarea id="body" name="body" rows={5} placeholder="e.g. We're reviewing the dispute and will update you within 24 hours." required />
+            <AiTextarea id="body" suggest="admin_collab" name="body" rows={5} placeholder="e.g. We're reviewing the dispute and will update you within 24 hours." required />
           </div>
         </FormSection>
       </ActionForm>

@@ -137,7 +137,7 @@ export function InviteCreatorForm({
         </div>
         <div className="field">
           <label htmlFor="deliverables_notes">Additional Deliverable Notes</label>
-          <AiTextarea id="deliverables_notes" name="deliverables_notes" placeholder="Any extra detail not covered above — tone, must-show shots, hashtags…" />
+          <AiTextarea id="deliverables_notes" suggest="deliverable_notes" name="deliverables_notes" placeholder="Any extra detail not covered above — tone, must-show shots, hashtags…" />
         </div>
       </div>
 
@@ -203,11 +203,11 @@ export function InviteCreatorForm({
         <div className="input-row">
           <div className="field">
             <label htmlFor="guidelines">Content Guidelines (Do&rsquo;s &amp; Don&rsquo;ts)</label>
-            <AiTextarea id="guidelines" name="guidelines" placeholder="e.g. Show the product in natural light. Avoid mentioning competitor brands." />
+            <AiTextarea id="guidelines" suggest="guidelines" name="guidelines" placeholder="e.g. Show the product in natural light. Avoid mentioning competitor brands." />
           </div>
           <div className="field">
             <label htmlFor="message">Message to the Creator</label>
-            <AiTextarea id="message" name="message" placeholder="Introduce yourself and the campaign" />
+            <AiTextarea id="message" suggest="invite_message" name="message" placeholder="Introduce yourself and the campaign" />
           </div>
         </div>
       </div>

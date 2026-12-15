@@ -11,6 +11,7 @@ import { fmtTime } from "@/components/whatsapp/status";
 import { InfoPanel, LabelChip, LabelPicker, LeadModal, TemplatePickerBar, WindowTimer } from "@/components/whatsapp/WaInboxParts";
 import { WaAutoReplyModal, WaLabelsModal } from "@/components/whatsapp/WaInboxSettings";
 import { setupPending } from "@/lib/setup-pending";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Inbox: every chat on the left (search, All / Unread / Mine / Unassigned,
 // Active / Resolved, labels), the open chat on the right with its header
@@ -546,6 +547,7 @@ export function WaInbox({
                 <>
                   <div className="wa-compose-row">
                     <textarea rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} placeholder="Type a message. Enter to send, Shift + Enter for a new line." aria-label="Message" disabled={!canReply} />
+                    <FieldSuggest kind="wa_reply" />
                     <button type="button" className="btn btn-gold" disabled={busy || !draft.trim() || !canReply} onClick={send}>
                       <Icon name="send" size={13} /> Send
                     </button>

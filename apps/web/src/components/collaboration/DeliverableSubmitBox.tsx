@@ -238,7 +238,7 @@ export function DeliverableSubmitBox({
             </ul>
           )}
 
-          <AiTextarea name="notes" placeholder="Note for the brand — caption used, posting time, anything they should know (optional)" rows={2} disabled={busy} />
+          <AiTextarea name="notes" suggest="deliverable_submit_note" placeholder="Note for the brand — caption used, posting time, anything they should know (optional)" rows={2} disabled={busy} />
           <div className="dl-actions">
             {uploading && (
               <span className="dl-progress">

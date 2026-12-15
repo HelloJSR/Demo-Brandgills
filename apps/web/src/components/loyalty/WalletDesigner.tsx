@@ -8,6 +8,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { saveCardDesign, sendCardUpdate } from "@/lib/actions/loyalty";
 import { CARD_COLORS, nextTier, stampsOn, tierOf, type CardDesign, type LoyaltyProgram, type Reward } from "@/lib/loyalty/types";
 import { useFlash } from "@/components/wifi/useFlash";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 const lum = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
@@ -199,6 +200,7 @@ export function WalletDesigner({
           <div className="field">
             <label htmlFor="wd_nb">Message</label>
             <textarea id="wd_nb" rows={3} value={body} maxLength={200} onChange={(e) => setBody(e.target.value)} />
+            <FieldSuggest kind="loyalty_message" />
           </div>
           <div className="field">
             <label>Send to</label>

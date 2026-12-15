@@ -1,6 +1,7 @@
 import type { SalesLead } from "@/lib/sales-leads";
 import { FormSection } from "@/components/admin/AdminFormPage";
 import { LeadLocation } from "./LeadLocation";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // The client's details, shared by "Add a lead" and the lead's own page.
 export function LeadFields({ lead, defaultCountry = "" }: { lead?: SalesLead; /** The member's own country, pre-selected on a new lead. */ defaultCountry?: string }) {
@@ -48,6 +49,7 @@ export function LeadFields({ lead, defaultCountry = "" }: { lead?: SalesLead; /*
       <FormSection title="Requirements" hint="What the client is looking for: services, budget, timeline.">
         <div className="field">
           <textarea id="requirements" name="requirements" rows={4} maxLength={2000} defaultValue={lead?.requirements ?? ""} aria-label="Requirements" />
+          <FieldSuggest kind="lead_requirements" />
         </div>
       </FormSection>
     </>

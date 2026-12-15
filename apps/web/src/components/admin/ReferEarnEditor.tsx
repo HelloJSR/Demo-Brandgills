@@ -9,6 +9,7 @@ import { checkReferLink, markReferralGiven, saveCreatorRefer, uploadReferBanner,
 import type { ReferResults } from "@/lib/creator-refer";
 import { ReferView, rewardLabel } from "@/components/refer/ReferView";
 import type { PlatformSettings } from "@brandgills/shared";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 type Refer = PlatformSettings["creator_refer"];
 const TEMPLATES = [
@@ -253,6 +254,7 @@ export function ReferEarnEditor({ initial, results, countries }: { initial: Refe
               <div className="field">
                 <label htmlFor="re_text">Short description</label>
                 <textarea id="re_text" rows={3} value={r.text} maxLength={400} onChange={(e) => set("text", e.target.value)} />
+                <FieldSuggest kind="refer_text" />
               </div>
             </section>
 

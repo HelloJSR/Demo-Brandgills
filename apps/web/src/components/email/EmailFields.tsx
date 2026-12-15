@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { EMAIL_PLACEHOLDERS, EMAIL_SAMPLES, fillEmail } from "@/lib/email-suite/types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // The subject + message fields shared by templates, campaigns and automations:
 // placeholder chips that insert at the cursor, starter messages, and a live
@@ -95,12 +96,14 @@ export function EmailMessageFields({
             Subject <span className="req">*</span>
           </label>
           <input id={`${idPrefix}_subject`} value={subject} maxLength={200} onChange={(e) => onSubject(e.target.value)} placeholder="e.g. Welcome to {{brand_name}}, {{first_name}}!" />
+          <FieldSuggest kind="email_subject" starters />
         </div>
         <div className="field">
           <label htmlFor={`${idPrefix}_body`}>
             Message <span className="req">*</span>
           </label>
           <textarea id={`${idPrefix}_body`} ref={bodyRef} rows={9} value={body} maxLength={5000} onChange={(e) => onBody(e.target.value)} placeholder={"Hi {{first_name}},\n\nWrite your message here."} />
+          <FieldSuggest kind="email_body" />
           <div className="em-chips em-insert">
             <span className="wa-muted">Insert</span>
             {EMAIL_PLACEHOLDERS.map((p) => (

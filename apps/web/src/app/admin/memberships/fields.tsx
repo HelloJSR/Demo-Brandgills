@@ -96,7 +96,7 @@ export function PlanFields({ plan, audience }: { plan?: MembershipPlan; audience
         </div>
         <div className="field">
           <label htmlFor="features">Benefits (one per line)</label>
-          <AiTextarea id="features" name="features" rows={5} defaultValue={plan?.features.join("\n")} placeholder={"Priority listing in discovery\nVerified-badge fast track"} />
+          <AiTextarea id="features" suggest="plan_features" name="features" rows={5} defaultValue={plan?.features.join("\n")} placeholder={"Priority listing in discovery\nVerified-badge fast track"} />
         </div>
       </FormSection>
 

@@ -12,6 +12,7 @@ import { currencyForCountry, inrToLocal } from "@/lib/currency";
 import type { CreatorProfile } from "@brandgills/shared";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { CREATOR_ABOUT_TEMPLATES } from "@/lib/editor-templates";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 
 
@@ -85,6 +86,7 @@ export function ProfileForm({
             Short Bio <FieldCount value={bio} max={80} />
           </label>
           <input id="bio" name="bio" type="text" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="One line about you" />
+          <FieldSuggest kind="creator_bio" starters />
           <div className="hint">One line shown under your name.</div>
         </div>
         <div className="field">
@@ -105,7 +107,7 @@ export function ProfileForm({
             About <FieldCount value={about} max={3000} aim={300} />
           </label>
           <RichTextEditor
-            id="about"
+            id="about" suggest="creator_about"
             name="about"
             rows={6}
             maxLength={3000}

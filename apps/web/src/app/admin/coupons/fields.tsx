@@ -2,6 +2,7 @@ import { FormSection } from "@/components/admin/AdminFormPage";
 import { toAdmin, ADMIN_CURRENCY_CODE } from "@/lib/format";
 import { CouponAudienceFields, type CouponPlanOption } from "@/components/admin/CouponAudienceFields";
 import type { Coupon } from "@/lib/coupons";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export const AUDIENCE_OPTIONS: { key: "creator" | "brand" | "agency"; label: string; hint: string }[] = [
   { key: "creator", label: "Creators", hint: "Influencers and content creators" },
@@ -25,6 +26,7 @@ export function CouponFields({ coupon, plans }: { coupon?: Coupon; plans: Coupon
           <div className="field">
             <label htmlFor="description">Short note (members see it)</label>
             <input id="description" name="description" defaultValue={coupon?.description ?? ""} placeholder="e.g. Launch offer" maxLength={140} />
+            <FieldSuggest kind="coupon_description" starters />
           </div>
           <div className="field">
             <label htmlFor="discount_type">Type of discount</label>

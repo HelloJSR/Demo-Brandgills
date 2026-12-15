@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { createLead } from "@/lib/actions/sales-leads";
 import { LEAD_STATUSES, LEAD_STATUS_META } from "@/lib/sales-leads";
 import { LeadFields } from "../LeadFields";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export default async function NewLeadPage() {
   const me = await requireRole("sales");
@@ -27,6 +28,7 @@ export default async function NewLeadPage() {
           <div className="field">
             <label htmlFor="status_note">Comment</label>
             <textarea id="status_note" name="status_note" rows={3} maxLength={1000} placeholder="What did the client say?" />
+            <FieldSuggest kind="lead_comment" />
           </div>
         </FormSection>
       </ActionForm>

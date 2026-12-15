@@ -9,6 +9,7 @@ import { deleteLead, setLeadStatus, updateLead } from "@/lib/actions/sales-leads
 import { fmtDate } from "@/lib/format";
 import { LeadFields } from "../LeadFields";
 import "../../../sales-leads.css";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -60,6 +61,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <div className="field">
             <label htmlFor="status_note">Comment</label>
             <textarea id="status_note" name="status_note" rows={3} maxLength={1000} required placeholder="What did the client say?" />
+            <FieldSuggest kind="lead_comment" />
           </div>
         </ActionForm>
       </FormSection>

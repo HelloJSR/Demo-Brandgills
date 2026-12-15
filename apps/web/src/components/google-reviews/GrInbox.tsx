@@ -7,6 +7,7 @@ import { useAiTools } from "@/components/ai/useAiTools";
 import { Avatar, Stars, useGrFlash } from "@/components/google-reviews/ui";
 import { grPublishReply, grSaveDraft, grWriteOptions } from "@/lib/actions/google-reviews";
 import { ago, EMOTION_LABEL, SENTIMENT_LABEL, seoScore, TOPICS, type GrReview, type GrTone } from "@/lib/google-reviews/types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 const FILTERS: { id: string; label: string; test: (r: GrReview) => boolean }[] = [
   { id: "all", label: "All", test: () => true },
@@ -231,6 +232,7 @@ function ReviewDetail({ r, location, keywords, connected, canEdit, now }: { r: G
             </div>
           )}
           <textarea rows={5} value={text} maxLength={4000} placeholder="Write a reply, or let AI write three options for you." onChange={(e) => setText(e.target.value)} aria-label="Reply" />
+          <FieldSuggest kind="review_reply" />
           <div className="gr-seo">
             <span>SEO score</span>
             <i>

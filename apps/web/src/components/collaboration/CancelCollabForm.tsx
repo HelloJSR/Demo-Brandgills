@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { cancelCollaborationByBrand, closeDealByCreator, requestCollaborationCancel, type ActionState } from "@/lib/actions/collaboration";
 import { Icon } from "@/components/icons/Icon";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 /**
  * Cancelling a collaboration, always with a reason:
@@ -43,6 +44,7 @@ export function CancelCollabForm({ collaborationId, mode, otherParty }: { collab
         minLength={request ? 10 : 5}
         placeholder={request ? "e.g. A family emergency means I can't shoot before the deadline." : mode === "brand" ? "e.g. The campaign dates changed and we can't host the visit." : "e.g. I can no longer deliver within the agreed dates."}
       />
+      <FieldSuggest kind="cancel_reason" />
       <p className="text-sm text-muted" style={{ margin: "8px 0" }}>
         {request
           ? "This opens a support ticket. Nothing is cancelled until the team reviews it and decides on the payment; you'll be told in the ticket."

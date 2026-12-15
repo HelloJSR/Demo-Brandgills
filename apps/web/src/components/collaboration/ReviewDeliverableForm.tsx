@@ -73,7 +73,7 @@ export function ReviewDeliverableForm({ deliverable }: { deliverable: Deliverabl
       {canReview && (
         <div className="deliverable-box-form">
           <AiTextarea
-            value={feedback}
+            value={feedback} suggest="deliverable_feedback"
             onChange={(e) => setFeedback(e.target.value)}
             placeholder="Feedback (required if requesting revisions)"
             rows={2}

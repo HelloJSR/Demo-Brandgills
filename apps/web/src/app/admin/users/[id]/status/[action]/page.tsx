@@ -89,7 +89,7 @@ export default async function AccountStatusActionPage({ params }: { params: Prom
         <FormSection title="Message" hint="The user is notified in-app (and by e-mail when enabled).">
           <div className="field">
             <label htmlFor={a.field}>{a.label}</label>
-            <AiTextarea id={a.field} name={a.field} rows={4} placeholder={a.placeholder} required={a.required} />
+            <AiTextarea id={a.field} suggest="user_status_reason" name={a.field} rows={4} placeholder={a.placeholder} required={a.required} />
           </div>
         </FormSection>
       </ActionForm>

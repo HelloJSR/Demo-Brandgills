@@ -1329,7 +1329,7 @@ function CampaignForm({
               What should it say? <span className="ccal-muted">(optional)</span>
             </label>
             <AiTextarea
-              id="ccal-brief"
+              id="ccal-brief" suggest="calendar_note"
               rows={4}
               value={brief}
               onChange={(e) => setBrief(e.target.value)}

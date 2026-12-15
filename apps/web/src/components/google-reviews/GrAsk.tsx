@@ -6,6 +6,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGrFlash } from "@/components/google-reviews/ui";
 import { grCreateRequest } from "@/lib/actions/google-reviews";
 import { ago, AUDIENCES, fillTemplate, REQUEST_TEMPLATES, reviewPagePath, type GrRequest } from "@/lib/google-reviews/types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 type Aud = GrRequest["audience"];
 type When = GrRequest["send_when"];
@@ -84,6 +85,7 @@ export function GrAsk({ brand, locations, requests, sizes, site, canEdit, now }:
           </div>
           <div className="field mt-12">
             <textarea rows={5} value={msg} maxLength={1000} onChange={(e) => setMsg(e.target.value)} aria-label="Message" />
+            <FieldSuggest kind="review_ask" />
             <small className="gr-muted">
               {"{name}"}, {"{brand}"}, {"{location}"} and {"{link}"} are filled in for each customer.{!msg.includes("{link}") && <b className="gr-down"> Keep {"{link}"} in the message.</b>}
             </small>

@@ -1,0 +1,49 @@
+/* Ready lines under a text field (components/ui/FieldSuggest.tsx). Same look in
+   every portal: theme colours, 4px corners, a firm 1px border. */
+.fsg {
+  position: fixed;
+  z-index: 3000;
+  box-sizing: border-box;
+  min-width: 240px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: 4px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.3);
+  cursor: default;
+}
+.fsg-head {
+  padding: 4px 10px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.fsg button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--color-text-secondary, var(--color-muted));
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.fsg button svg { flex: none; opacity: 0.55; }
+.fsg button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsg button b { font-weight: 600; color: var(--color-text); }
+.fsg button.at,
+.fsg button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+@media (max-width: 700px) {
+  .fsg button { min-height: 40px; font-size: 14.5px; }
+}

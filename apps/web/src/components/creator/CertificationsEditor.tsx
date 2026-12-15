@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { saveCertifications, type CertState } from "@/lib/actions/certifications";
 import type { CreatorCertification } from "@brandgills/shared";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 type Row = CreatorCertification & { key: number };
 let nextKey = 1000;
@@ -29,6 +30,7 @@ export function CertificationsEditor({ initial }: { initial: CreatorCertificatio
           {rows.map((r) => (
             <div className="cert-row" key={r.key}>
               <input name="title" placeholder="e.g. Meta Certified Creator" defaultValue={r.title} aria-label="Certification title" />
+              <FieldSuggest kind="certificate_title" starters />
               <input name="issuer" placeholder="Issued by" defaultValue={r.issuer} aria-label="Issuer" />
               <input name="year" type="number" placeholder="Year" defaultValue={r.year ?? ""} aria-label="Year" />
               <input name="url" type="url" placeholder="https:// (optional)" defaultValue={r.url ?? ""} aria-label="Link" />

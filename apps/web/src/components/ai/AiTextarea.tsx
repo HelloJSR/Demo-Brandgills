@@ -3,6 +3,7 @@
 import { useAiTools } from "./useAiTools";
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type Ref, type TextareaHTMLAttributes } from "react";
 import { aiAssist, type AiAssistMode } from "@/lib/actions/ai-assist";
+import { FieldSuggest, type FieldSuggestKind } from "@/components/ui/FieldSuggest";
 
 // Drop-in <textarea> with a Gmail-style "Help me write" bar. Works with
 // controlled and uncontrolled textareas alike: the result is written through
@@ -16,6 +17,8 @@ type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   aiContext?: string;
   /** Label to use when the textarea has no <label> or nearby heading. */
   aiLabel?: string;
+  /** Ready lines to suggest while typing (lib/suggest/phrases.ts). */
+  suggest?: FieldSuggestKind;
 };
 
 const QUICK: { mode: AiAssistMode; label: string }[] = [
@@ -66,7 +69,7 @@ function setNativeValue(el: HTMLTextAreaElement, value: string) {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-export function AiTextarea({ ref, aiContext, aiLabel, className, ...props }: Props) {
+export function AiTextarea({ ref, aiContext, aiLabel, suggest, className, ...props }: Props) {
   const inner = useRef<HTMLTextAreaElement>(null);
   const prompt = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -149,6 +152,7 @@ export function AiTextarea({ ref, aiContext, aiLabel, className, ...props }: Pro
   return (
     <div className={`ai-ta${open ? " is-open" : ""}`}>
       <textarea ref={setRef} className={className} {...props} />
+      {suggest && <FieldSuggest kind={suggest} />}
       {!disabled && (
         <button type="button" className="ai-ta-trigger" onClick={toggle} title="Write with AI" aria-label="Write with AI" aria-expanded={open}>
           <SparkPen />

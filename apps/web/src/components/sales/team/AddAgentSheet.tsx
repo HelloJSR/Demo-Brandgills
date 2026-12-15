@@ -9,6 +9,7 @@ import { LanguageSelect } from "./LanguageSelect";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { addTeamAgent, type AddAgentState, type AgentField } from "@/app/sales/team/actions";
 import { initials } from "./team-types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Sales → My Team → "Add sales agent": one full form (no steps) — personal,
 // address, role and emergency details on the left; a live preview with the
@@ -516,6 +517,7 @@ function AgentForm({
                   <div className="field span-3">
                     <label htmlFor="agf_notes">Notes for the team</label>
                     <textarea id="agf_notes" rows={2} placeholder="Anything their sponsor should know (optional)" maxLength={1000} {...input("notes")} />
+                    <FieldSuggest kind="agent_notes" />
                   </div>
                 </div>
               </Section>

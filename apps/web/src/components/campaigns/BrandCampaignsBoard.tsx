@@ -7,6 +7,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { CollabCard, SavedHeart } from "@/components/campaigns/CollabCard";
 import { currencyForCountry, fmtCurrencyLocalized, localToInr } from "@/lib/currency";
 import { CAMPAIGN_TYPE_META, CAMPAIGN_VISIBILITY_META } from "@brandgills/shared";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Brand → Create Campaign: the brand's own briefs with search, status, type, dates, budget and sorting.
 
@@ -128,6 +129,7 @@ export function BrandCampaignsBoard({
           <label className="fx-search">
             <Icon name="search" size={16} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns, niches or platforms…" aria-label="Search campaigns" />
+            <FieldSuggest kind="campaign_search" />
             {q && (
               <button type="button" onClick={() => setQ("")} aria-label="Clear search">
                 <Icon name="close" size={12} />

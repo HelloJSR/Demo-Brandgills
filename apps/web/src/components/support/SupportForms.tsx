@@ -12,6 +12,7 @@ import { OtherDetailField } from "@/components/ui/OtherDetailField";
 import { ScreenshotField } from "@/components/support/SupportScreenshots";
 
 import { SUPPORT_CATEGORY_LABEL as CATEGORY_LABEL } from "@/lib/support-meta";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export interface TicketPreset {
   category?: SupportCategory;
@@ -69,11 +70,12 @@ export function NewTicketForm({ preset }: { preset?: TicketPreset }) {
       <div className="field">
         <label>Subject</label>
         <input name="subject" maxLength={150} required defaultValue={preset?.subject} />
+        <FieldSuggest kind="support_subject" starters />
       </div>
       <div className="field">
         <label>Describe the issue</label>
         <RichTextEditor
-          name="body"
+          name="body" suggest="support_message"
           rows={5}
           required
           maxLength={5000}

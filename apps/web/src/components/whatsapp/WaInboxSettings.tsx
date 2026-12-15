@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { addDefaultWaLabels, deleteWaLabel, deleteWaQuickReply, saveWaAutoReplies, saveWaLabel, saveWaQuickReply } from "@/lib/actions/whatsapp";
 import { CHAT_VARIABLES, WA_LABEL_COLORS, type WaAccount, type WaLabel, type WaQuickReply } from "@/lib/whatsapp/types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 type Result = { error?: string; success?: string } | undefined;
 
@@ -130,6 +131,7 @@ export function WaQuickRepliesModal({ quickReplies, onClose }: { quickReplies: W
           <input value={shortcut} onChange={(e) => setShortcut(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24))} placeholder="shortcut, e.g. price" aria-label="Shortcut" />
         </div>
         <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value.slice(0, 1000))} placeholder="The message it inserts…" aria-label="Message" />
+        <FieldSuggest kind="wa_reply" />
         <VariableHints onPick={(token) => setMessage((m) => `${m}${token}`.slice(0, 1000))} />
         {error && <div className="wa-notice err">{error}</div>}
         <div className="wa-form-actions end">
@@ -218,6 +220,7 @@ export function WaAutoReplyModal({ account, onClose }: { account: WaAccount; onC
         {greetingOn && (
           <>
             <textarea rows={3} value={greeting} onChange={(e) => setGreeting(e.target.value.slice(0, 600))} placeholder="Hi {{customer name}}, thanks for messaging us! Our team will reply shortly." aria-label="Greeting message" />
+            <FieldSuggest kind="wa_greeting" />
             <VariableHints onPick={(token) => setGreeting((m) => `${m}${token}`.slice(0, 600))} />
           </>
         )}
@@ -234,6 +237,7 @@ export function WaAutoReplyModal({ account, onClose }: { account: WaAccount; onC
         {awayOn && (
           <>
             <textarea rows={3} value={away} onChange={(e) => setAway(e.target.value.slice(0, 600))} placeholder="Thanks for your message. We're closed right now and will reply when we're back." aria-label="Away message" />
+            <FieldSuggest kind="wa_away" />
             <VariableHints onPick={(token) => setAway((m) => `${m}${token}`.slice(0, 600))} />
             <div className="field">
               <label>Business hours</label>

@@ -47,6 +47,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { RichText } from "@/components/ui/RichText";
 import { CAMPAIGN_BRIEF_TEMPLATES } from "@/lib/editor-templates";
 import { countWordsOf, plainText } from "@/lib/markdown-lite";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 const CAMPAIGN_VISIBILITIES = ["public", "invite_only", "private"] as const;
 type CampaignVisibility = (typeof CAMPAIGN_VISIBILITIES)[number];
@@ -658,13 +659,14 @@ export function CreateCampaignForm({
               Campaign Title <span className="req">*</span>
             </label>
             <input id="title" name="title" type="text" placeholder="e.g. Autumn Staycation &amp; Culinary Showcase" defaultValue={prefill?.title} onChange={updatePreview("title")} required />
+            <FieldSuggest kind="campaign_title" starters />
           </div>
           <div className="field">
             <label htmlFor="description">
               Campaign Brief / Description <span className="req">*</span>
             </label>
             <RichTextEditor
-              id="description"
+              id="description" suggest="campaign_brief"
               name="description"
               placeholder="What are you looking for from creators? Pick a template to start fast."
               rows={6}

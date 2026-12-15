@@ -207,7 +207,7 @@ export function ApplyCampaignForm({ campaignId, currencySymbol, context }: { cam
         </div>
 
         <RichTextEditor
-          id="notes"
+          id="notes" suggest="pitch"
           name="notes"
           rows={7}
           maxLength={2000}

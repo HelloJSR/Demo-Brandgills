@@ -8,6 +8,7 @@ import { AiTextarea } from "@/components/ai/AiTextarea";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import { BRAND_ABOUT_TEMPLATES } from "@/lib/editor-templates";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 const BRAND_TIPS = [
   { label: "Says what you sell", test: /\b(sell|make|offer|brand|products?|services?|platform|collection|range|app|store)/i },
@@ -72,6 +73,7 @@ export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { pro
             Tagline <FieldCount value={tagline} max={80} />
           </label>
           <input id="tagline" name="tagline" type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={`One line about your ${orgLower}`} />
+          <FieldSuggest kind="brand_tagline" starters />
           <div className="hint">Shown under your {orgLower} name.</div>
         </div>
         <div className="field is-bio">
@@ -79,7 +81,7 @@ export function BrandProfileForm({ profile, brandProfile, org = "Brand" }: { pro
             Description <FieldCount value={description} max={800} aim={300} />
           </label>
           <RichTextEditor
-            id="description"
+            id="description" suggest="brand_about"
             name="description"
             rows={6}
             maxLength={800}

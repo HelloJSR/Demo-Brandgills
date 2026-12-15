@@ -6,6 +6,7 @@ import { createMarketingCampaign, previewAudience, type CampaignResult } from "@
 import type { AudienceOptions } from "@/lib/marketing-data";
 import { InboxPreview, PhonePreview, Warn } from "./MarketingParts";
 import { TEMPLATES, type Channel } from "./marketing-templates";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Create campaign: audience, message, review & send. The audience is the
 // creators in the brand's network; the live count comes from the server.
@@ -245,6 +246,7 @@ export function MarketingWizard({
                     <div className="field">
                       <label htmlFor="mca_body">Message</label>
                       <textarea id="mca_body" rows={6} value={body} maxLength={email ? 5000 : 1024} onChange={(e) => (setBody(e.target.value), setErrors((x) => ({ ...x, body: "" })))} placeholder="Hi {{creator_name}}, …" aria-invalid={errors.body ? true : undefined} />
+                      <FieldSuggest kind="creator_outreach" />
                       <div className="mca-hint">
                         <span>
                           Use <code>{"{{creator_name}}"}</code> and <code>{"{{brand_name}}"}</code> to personalise.

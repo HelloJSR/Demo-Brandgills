@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar, GrSwitch, Stars, useGrFlash } from "@/components/google-reviews/ui";
 import { grApproveDrafts, grPublishReply, grSaveDraft, grSaveSettings, grSetRule } from "@/lib/actions/google-reviews";
 import { ago, RULE_LABEL, RULE_ROWS, RULE_TEXT, templateReply, type GrReview, type GrSettings, type GrTone, type RuleMode } from "@/lib/google-reviews/types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 type QueueItem = GrReview & { location: string };
 const TONES: { id: GrTone; label: string; sub: string }[] = [
@@ -261,6 +262,7 @@ function EditDraft({ item, busy, onCancel, onSave, onPublish }: { item: QueueIte
   return (
     <>
       <textarea rows={4} value={t} maxLength={4000} onChange={(e) => setT(e.target.value)} aria-label="Edit AI reply" />
+      <FieldSuggest kind="review_reply" />
       <div className="gr-compose-acts">
         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel} disabled={busy}>
           Cancel

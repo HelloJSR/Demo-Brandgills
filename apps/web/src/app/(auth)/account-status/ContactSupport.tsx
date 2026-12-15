@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { contactSupportFromStatus, type ContactState } from "./actions";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Account-status page: a message to the support team, plus their email / phone.
 export function ContactSupport({ email, phone, hasThread }: { email: string; phone: string; hasThread: boolean }) {
@@ -21,6 +22,7 @@ export function ContactSupport({ email, phone, hasThread }: { email: string; pho
         <form action={action} className="acs-form">
           <label htmlFor="acs-body">{hasThread ? "Write to support again" : "Message to support"}</label>
           <textarea id="acs-body" name="body" rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Tell us what happened and how we can reach you." required autoFocus />
+          <FieldSuggest kind="support_message" />
           {state?.error && (
             <div className="auth-error" role="alert">
               {state.error}

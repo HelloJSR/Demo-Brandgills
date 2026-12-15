@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { deleteCourse, reorderCourses, saveCourse, setCourseVisible } from "@/app/admin/tutorials/actions";
 import { COURSE_ICONS, PANEL_ICON, PANEL_LABEL, PANEL_PLURAL, TUTORIAL_PANELS, type TutorialPanel } from "@/lib/tutorials-shared";
 import { Switch, useConfirm, useToast, type AdminLessonRow, type Course } from "./ui";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export function CoursesTab({ courses, lessons, canEdit, onEdit, onGoto }: { courses: Course[]; lessons: AdminLessonRow[]; canEdit: boolean; onEdit: (c: Course | null, panel?: TutorialPanel) => void; onGoto: (courseId: string) => void }) {
   const router = useRouter();
@@ -148,10 +149,12 @@ export function CourseModal({ course, panel, onClose }: { course: Course | null;
         <label className="tu-f">
           <span>Guide name</span>
           <input className={`input${err && !d.title.trim() ? " input-error" : ""}`} value={d.title} onChange={(e) => { setD({ ...d, title: e.target.value }); setErr(null); }} placeholder="e.g. Run a campaign" maxLength={80} autoFocus />
+          <FieldSuggest kind="course_title" starters />
         </label>
         <label className="tu-f">
           <span>Short description</span>
           <textarea className="input" rows={2} value={d.blurb} onChange={(e) => setD({ ...d, blurb: e.target.value })} placeholder="One line about what people learn" maxLength={200} />
+          <FieldSuggest kind="course_blurb" />
         </label>
         <label className="tu-f">
           <span>Panel</span>

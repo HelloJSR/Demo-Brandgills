@@ -30,7 +30,7 @@ export default async function CancelCollaborationPage({ params }: { params: Prom
         <FormSection title="Reason" hint="Sent to both parties.">
           <div className="field">
             <label htmlFor="reason">Reason</label>
-            <AiTextarea id="reason" name="reason" rows={4} placeholder="e.g. Cancelled at the brand's request after a missed deadline." />
+            <AiTextarea id="reason" suggest="admin_collab" name="reason" rows={4} placeholder="e.g. Cancelled at the brand's request after a missed deadline." />
           </div>
         </FormSection>
         {x.escrowHeld && (

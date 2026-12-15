@@ -56,7 +56,7 @@ export default async function ModerateCampaignPage({ params }: { params: Promise
         <FormSection title="Reason" hint="Sent to the brand. Required when cancelling or unpublishing.">
           <div className="field">
             <label htmlFor="reason">Reason</label>
-            <AiTextarea id="reason" name="reason" rows={4} placeholder="e.g. The brief breaks the content guidelines (§3)." />
+            <AiTextarea id="reason" suggest="moderate_reason" name="reason" rows={4} placeholder="e.g. The brief breaks the content guidelines (§3)." />
           </div>
         </FormSection>
         <FormSection title="Refund" hint={`Optional — up to the campaign budget (${fmtAdmin(Number(campaign.budget ?? 0))}).`}>
@@ -76,7 +76,7 @@ export default async function ModerateCampaignPage({ params }: { params: Promise
         <FormSection title="Delete campaign" hint="Only for a campaign with no collaborations. Otherwise cancel or archive it above.">
           <div className="field">
             <label htmlFor="del_reason">Reason (sent to the brand)</label>
-            <AiTextarea id="del_reason" name="reason" rows={3} placeholder="e.g. Duplicate brief posted by mistake." />
+            <AiTextarea id="del_reason" suggest="moderate_reason" name="reason" rows={3} placeholder="e.g. Duplicate brief posted by mistake." />
           </div>
         </FormSection>
       </ActionForm>

@@ -87,7 +87,7 @@ function RejectForm({ collaborationId }: { collaborationId: string }) {
       <label htmlFor="reject_reason" className="text-sm text-muted" style={{ display: "block", marginBottom: 6 }}>
         Let the brand know why (optional)
       </label>
-      <AiTextarea id="reject_reason" name="reason" rows={3} placeholder="e.g. The payment terms don't work for me." />
+      <AiTextarea id="reject_reason" suggest="agreement_reject" name="reason" rows={3} placeholder="e.g. The payment terms don't work for me." />
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>
           Cancel

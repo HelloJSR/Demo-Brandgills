@@ -18,6 +18,7 @@ import { DiscoveryFilterBar, countActiveFilters, DEFAULT_FILTERS, SORT_PRESETS, 
 import { countryName, parseLocation } from "@/lib/geo-regions";
 import { COUNTRY_OPTIONS } from "@/lib/currency";
 import { CAMPAIGN_LANGUAGES } from "@brandgills/shared";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 /** Platforms a creator can connect (social_accounts.platform). */
 const CREATOR_PLATFORMS = ["Instagram", "YouTube", "TikTok", "Facebook", "Snapchat", "X", "LinkedIn", "Pinterest"];
@@ -477,6 +478,7 @@ export function CreatorDiscoveryGrid({
           <label className="fx-search">
             <Icon name="search" size={16} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search creators by name, niche, location or keywords…" aria-label="Search creators" />
+            <FieldSuggest kind="creator_search" />
             {search && (
               <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
                 <Icon name="close" size={12} />

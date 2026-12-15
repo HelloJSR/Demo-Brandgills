@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { createWifiOffer, deleteWifiOffer, setWifiOfferActive } from "@/lib/actions/wifi";
 import { OFFER_CHANNELS, OFFER_TRIGGERS, offerWhen, type OfferChannel, type OfferTrigger, type WifiOffer } from "@/lib/wifi/types";
 import { useFlash } from "@/components/wifi/useFlash";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 const ICON: Record<OfferTrigger, IconName> = { first_visit: "star", no_visit: "refresh", nth_visit: "loyalty", birthday: "heart" };
 const CHANNEL: Record<OfferChannel, string> = { whatsapp: "WhatsApp", sms: "SMS", email: "E-mail" };
@@ -153,6 +154,7 @@ function OfferModal({ open, onClose, onSaved }: { open: boolean; onClose: () => 
         <div className="field">
           <label htmlFor="wfo_msg">Message</label>
           <textarea id="wfo_msg" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} />
+          <FieldSuggest kind="wifi_offer" />
           <div className="hint">{"{name}"} becomes the guest&apos;s first name. Only guests who allowed offers get it.</div>
         </div>
         {error && <div className="form-err mb-12">{error}</div>}

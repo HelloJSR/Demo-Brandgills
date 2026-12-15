@@ -33,7 +33,7 @@ export function RateForm({ collaborationId, otherPartyName }: { collaborationId:
       </div>
       <div className="field">
         <label htmlFor="comment">Comment (optional)</label>
-        <AiTextarea id="comment" name="comment" placeholder="Share how the collaboration went" />
+        <AiTextarea id="comment" suggest="rate_comment" name="comment" placeholder="Share how the collaboration went" />
       </div>
       <button className="btn btn-gold" type="submit" disabled={pending}>
         {pending ? "Submitting…" : "Submit Rating"}

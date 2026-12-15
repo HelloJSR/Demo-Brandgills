@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { fmtNumber } from "@/lib/format";
 import type { DiscoveryCreator } from "@/lib/discovery-types";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 export function InviteCreatorsPicker({
   creators,
@@ -53,6 +54,7 @@ export function InviteCreatorsPicker({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <FieldSuggest kind="creator_search" />
           <div className="invite-picker-list">
             {filtered.length === 0 ? (
               <div className="text-sm text-muted" style={{ padding: 14 }}>

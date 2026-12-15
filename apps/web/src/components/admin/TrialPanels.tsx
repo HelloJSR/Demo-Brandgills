@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ActionForm, type AdminActionState } from "@/components/admin/ActionForm";
+import { FieldSuggest } from "@/components/ui/FieldSuggest";
 
 // Interactive parts of Admin → Trial Version: change history, copy from a
 // plan, the personal nudge, and the automations builder.
@@ -142,6 +143,7 @@ export function TrialNudge({
         <form action={formAction} className="tv-nudge-form">
           <label htmlFor="nudge-text">Message</label>
           <textarea id="nudge-text" name="text" rows={9} defaultValue={text} maxLength={3000} />
+          <FieldSuggest kind="trial_nudge" />
           {state?.error && <div className="admin-form-msg error">{state.error}</div>}
           {state?.success && <div className="admin-form-msg success">{state.success}</div>}
           <div className="tv-dr-actions">
