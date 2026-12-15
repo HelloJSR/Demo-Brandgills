@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { nowMs } from "@/lib/format";
+import { uiZoom } from "@/lib/ui-zoom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { MicButton } from "@/components/ai/MicButton";
 import { chatAi } from "@/lib/actions/ai-chat";
 import { checkAiVideo, generateAi, hideAiHistory, planCampaign, refineAiText, saveBrandVoice, type AiRefineHow, type AiVideoStatus } from "@/lib/actions/ai";
 import { aiAssist } from "@/lib/actions/ai-assist";
 import { parseCampaignPlan, type AiCampaignPlan } from "@/lib/ai-plan";
 import { AI_LENGTHS, AI_TONES } from "@brandgills/shared";
+import "@/app/ai-home.css";
+import { promptSuggestions, type PromptSuggestion } from "@/lib/ai-suggest";
 import type { AiAllowance, AiHistoryItem, AiUsageRow, BrandVoice, StudioTool } from "@/lib/ai-studio";
 
 // Brand → AI Content Studio (proposal 4.2, 4.6, 4.10, 4.12, 4.16): a home with a
@@ -54,7 +59,7 @@ const RATIOS = [
   { v: "16:9", l: "Wide" },
 ];
 const STYLES = ["Photo", "Illustration", "3D", "Minimal", "Cinematic", "Flat lay"];
-const DURATIONS = ["8s", "15s", "30s"];
+const DURATIONS = ["5s", "8s", "15s"];
 const REFINES: { k: AiRefineHow; l: string }[] = [
   { k: "shorter", l: "Shorter" },
   { k: "longer", l: "Longer" },
@@ -62,6 +67,7 @@ const REFINES: { k: AiRefineHow; l: string }[] = [
   { k: "professional", l: "More professional" },
   { k: "emoji", l: "Add emoji" },
   { k: "arabic", l: "Arabic" },
+  { k: "hindi", l: "Hindi" },
   { k: "hinglish", l: "Hinglish" },
 ];
 const TEMPLATES: { id: string; title: string; sub: string; tool: string; prompt: string; tag: string; colors: [string, string, string] }[] = [
@@ -277,7 +283,7 @@ export function AiHub({
   const [length, setLength] = useState<string>("Medium");
   const [ratio, setRatio] = useState("1:1");
   const [style, setStyle] = useState("Photo");
-  const [duration, setDuration] = useState("15s");
+  const [duration, setDuration] = useState("8s");
   const [out, setOut] = useState<Out | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -293,6 +299,9 @@ export function AiHub({
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const tool = toolById(toolId);
+  // Videos come vertical or wide only.
+  const ratios = tool?.kind === "video" ? RATIOS.filter((r) => r.v === "9:16" || r.v === "16:9") : RATIOS;
+  const ratioNow = ratios.some((r) => r.v === ratio) ? ratio : "9:16";
   const freeLeft = allowance.limit === null ? null : Math.max(0, allowance.limit - allowance.used);
   const isFreeFor = (t?: StudioTool) => !!t && (freeLeft === null || freeLeft > 0 || t.credits === 0);
   const shortFor = (t?: StudioTool) => !!t && !isFreeFor(t) && credits < t.credits;
@@ -347,8 +356,8 @@ export function AiHub({
     const extras =
       t.kind === "image"
         ? `\nStyle: ${style}. Format: ${RATIOS.find((r) => r.v === ratio)?.l ?? "Square"} (${ratio}).`
-        : t.kind === "video"
-          ? `\nLength: about ${duration}. Format: ${ratio}.`
+        : t.kind === "video" && tab !== "home"
+          ? `\nLength: about ${duration}. Format: ${ratio === "16:9" ? ratio : "9:16"}.`
           : "";
     const fd = new FormData();
     fd.set("prompt", (text + extras).slice(0, 2000));
@@ -387,21 +396,30 @@ export function AiHub({
     router.refresh();
   }
 
+  /** Rewrites a prompt so the result is better; null (and a message) when it can't. */
+  async function betterPrompt(t: StudioTool, text: string): Promise<string | null> {
+    const res = await aiAssist({
+      mode: "improve",
+      field: `Prompt for the "${t.title}" AI tool`,
+      hint: t.placeholder,
+      current: text,
+      context: [`Brand: ${brandName}`, voice.voice && `Voice: ${voice.voice}`, voice.audience && `Audience: ${voice.audience}`].filter(Boolean).join("\n"),
+      maxLength: 600,
+    }).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
+    if ("error" in res) {
+      say(res.error);
+      return null;
+    }
+    return res.text.slice(0, 2000);
+  }
   async function improvePrompt() {
     if (!tool || improving) return;
     if (prompt.trim().length < 3) return say("Write a few words first, then improve them.");
     setImproving(true);
-    const res = await aiAssist({
-      mode: "improve",
-      field: `Prompt for the "${tool.title}" AI tool`,
-      hint: tool.placeholder,
-      current: prompt,
-      context: [`Brand: ${brandName}`, voice.voice && `Voice: ${voice.voice}`, voice.audience && `Audience: ${voice.audience}`].filter(Boolean).join("\n"),
-      maxLength: 600,
-    }).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
+    const better = await betterPrompt(tool, prompt);
     setImproving(false);
-    if ("error" in res) return say(res.error);
-    setPrompt(res.text.slice(0, 2000));
+    if (better === null) return;
+    setPrompt(better);
     say("Prompt improved");
   }
 
@@ -461,6 +479,7 @@ export function AiHub({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turns]);
   function newChat() {
+    setToolId(visible.find((t) => t.available)?.id ?? visible[0]?.id ?? "caption");
     setTurns([]);
     setChatId(null);
     setHistOpen(false);
@@ -492,14 +511,20 @@ export function AiHub({
     say("All chats deleted");
   }
   const [chatBusy, setChatBusy] = useState(false);
-  /** A prompt from AI home: a plain chat reply ("hii", "make it shorter") or a tool run ("write a caption…"). */
-  async function ask(picked: string, text: string, key = Date.now(), useTool = false) {
-    const chat = !useTool && isChatty(text);
-    // "…image banao" goes to Image, "…video" to Video: the prompt's own words beat the tool chip.
-    const named = useTool ? null : toolFor(text);
-    const id = named && toolById(named) ? named : picked;
+  /**
+   * A prompt from AI home. "tool" runs the chosen tool, "chat" gives a plain reply ("hii",
+   * "make it shorter"). Without a mode the words decide: a tool the person picked, or the
+   * first message under "What should the caption be about?", goes to the tool unless it is small talk.
+   */
+  async function ask(id0: string, text: string, o: { key?: number; mode?: "tool" | "chat"; picked?: boolean; label?: string } = {}) {
+    const key = o.key ?? Date.now();
+    const direct = o.mode === "tool" || !!o.picked;
+    const chat = o.mode ? o.mode === "chat" : o.picked ? isGreeting(text) : turns.length ? isChatty(text) : isTalk(text);
+    // "…image banao" goes to Image, "…video" to Video: the prompt's own words beat the tool nobody picked.
+    const named = direct ? null : toolFor(text);
+    const id = named && toolById(named) ? named : id0;
     if (!chat) setToolId(id);
-    const turn: Turn = { key, toolId: id, prompt: text, chat };
+    const turn: Turn = { key, toolId: id, prompt: o.label ?? text, chat, ...(o.label ? { source: text } : {}) };
     setTurns((ts) => (ts.some((x) => x.key === key) ? ts.map((x) => (x.key === key ? turn : x)) : [...ts, turn]));
     if (chat) {
       const history = turns
@@ -517,19 +542,33 @@ export function AiHub({
     if (!r.out && !r.err) return setTurns((ts) => ts.filter((x) => x.key !== key));
     setTurns((ts) => ts.map((x) => (x.key === key ? { ...x, out: r.out, err: r.err, done: true } : x)));
   }
+  /** The first message: the box glides from the middle of the page to the bottom. */
+  function firstAsk(id: string, text: string, picked: boolean) {
+    const go = () => void ask(id, text, { picked });
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (turns.length || !doc.startViewTransition || window.matchMedia(REDUCED_QUERY).matches) return go();
+    doc.startViewTransition(() => flushSync(go));
+  }
 
-  const [turnBusy, setTurnBusy] = useState<string | null>(null);
-  async function refineTurn(key: number, i: number, how: AiRefineHow) {
-    const t = turns.find((x) => x.key === key);
-    const text = t?.out?.variants?.[i];
-    if (!t || !text || turnBusy) return;
-    setTurnBusy(`${key}:${how}`);
-    const res = await refineAiText(t.toolId, text, how).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
-    setTurnBusy(null);
-    if ("error" in res) return say(res.error);
-    setTurns((ts) => ts.map((x) => (x.key === key && x.out ? { ...x, out: { ...x.out, variants: x.out.variants?.map((v, j) => (j === i ? res.text : v)) } } : x)));
-    say(res.charged ? `Updated · ${res.charged} credit${res.charged === 1 ? "" : "s"} used` : "Updated");
-    router.refresh();
+  /** "Make it shorter", "Write it in Hindi": the changed answer comes as a new message, so the earlier one stays. */
+  async function refineTurn(text: string, toolOf: string, how: AiRefineHow, label: string, many: boolean, key = Date.now()) {
+    if (busy || chatBusy) return;
+    const turn: Turn = { key, toolId: toolOf, prompt: label, refine: { how, text, many } };
+    setTurns((ts) => (ts.some((x) => x.key === key) ? ts.map((x) => (x.key === key ? turn : x)) : [...ts, turn]));
+    setChatBusy(true);
+    const res = await refineAiText(toolOf, text, how).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
+    setChatBusy(false);
+    setTurns((ts) =>
+      ts.map((x) =>
+        x.key !== key ? x : "error" in res ? { ...x, done: true, err: res.error } : { ...x, done: true, out: { toolId: toolOf, prompt: label, variants: many ? splitVariants(res.text) : [res.text], charged: res.charged } },
+      ),
+    );
+    if (!("error" in res)) router.refresh();
+  }
+  function retryTurn(t: Turn) {
+    if (busy || chatBusy) return;
+    if (t.refine) return void refineTurn(t.refine.text, t.toolId, t.refine.how, t.prompt, t.refine.many, t.key);
+    void ask(t.toolId, t.source ?? t.prompt, { key: t.key, mode: t.chat ? "chat" : "tool", label: t.source ? t.prompt : undefined });
   }
 
   // ---- campaign assistant ----
@@ -577,47 +616,61 @@ export function AiHub({
 
       <ChatHistory open={histOpen} chats={chats} currentId={chatId} onClose={() => setHistOpen(false)} onOpen={openChat} onNew={newChat} onDelete={deleteChat} onClear={clearChats} />
 
-      {tab === "home" && turns.length === 0 && chats.length > 0 && (
-        <div className="ahx-topbar">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setHistOpen(true)}>
-            <Icon name="clock" size={14} /> History <span className="ahx-count">{chats.length}</span>
-          </button>
-        </div>
-      )}
-
-      {tab === "home" && turns.length > 0 && (
-        <ChatThread
-          turns={turns}
-          toolById={toolById}
-          onNew={newChat}
-          onHistory={() => setHistOpen(true)}
-          onRetry={(t) => void ask(t.toolId, t.prompt, t.key, !t.chat)}
-          onAsk={(id, text) => void ask(id, text, undefined, true)}
-          onRefine={(key, i, how) => void refineTurn(key, i, how)}
-          refining={turnBusy}
-          busy={busy || chatBusy}
-          brandName={brandName}
-          onOpen={(t) => {
-            if (t.out) setOut(t.out);
-            openTool(t.toolId, t.prompt);
-          }}
-          say={say}
-        />
-      )}
-
       {tab === "home" && (
-        <Home
-          visible={visible}
-          toolId={toolId}
-          onPickTool={setToolId}
-          onGo={(id, text) => void ask(id, text)}
-          onTab={setTab}
-          toolById={toolById}
-          chat={turns.length > 0}
-          busy={busy || chatBusy}
-          recent={chats.slice(0, 3)}
-          onOpenChat={openChat}
-        />
+        <div className={`aih${turns.length ? " chat" : ""}`}>
+          <div className="aih-top">
+            {turns.length > 0 && (
+              <button type="button" className="aih-link" onClick={newChat}>
+                <Icon name="edit" size={16} /> New chat
+              </button>
+            )}
+            <button type="button" className="aih-link" onClick={() => setHistOpen(true)}>
+              <Icon name="clock" size={16} /> History
+            </button>
+          </div>
+          {turns.length > 0 && (
+            <ChatThread
+              turns={turns}
+              toolById={toolById}
+              walletHref={walletHref}
+              onRetry={retryTurn}
+              onAsk={(id, text, label) => void ask(id, text, { mode: "tool", label })}
+              onRefine={(t, how, label) => {
+                const v = t.out?.variants ?? [];
+                void refineTurn(v.length > 1 ? v.map((x, i) => `${i + 1}. ${x}`).join("\n\n") : (v[0] ?? ""), t.toolId, how, label, v.length > 1);
+              }}
+              busy={busy || chatBusy}
+              onOpen={(t) => {
+                if (t.out) setOut(t.out);
+                openTool(t.toolId, t.source ?? t.prompt);
+              }}
+              say={say}
+            />
+          )}
+          <div className="aih-mid">
+            <div className="aih-col">
+              {turns.length === 0 && <h1>What shall we create today?</h1>}
+              <div className="aih-comp">
+                <Composer
+                  visible={visible}
+                  toolId={toolId}
+                  toolById={toolById}
+                  onPickTool={setToolId}
+                  onGo={firstAsk}
+                  onPlan={() => setTab("plan")}
+                  onImprove={async (id, text) => {
+                    const t = toolById(id);
+                    return t ? betterPrompt(t, text) : null;
+                  }}
+                  chat={turns.length > 0}
+                  busy={busy || chatBusy}
+                  onNotice={say}
+                />
+              </div>
+            </div>
+          </div>
+          <p className="aih-foot">BrandGills AI can make mistakes. Check important info.</p>
+        </div>
       )}
 
       {tab === "create" && tool && (
@@ -665,6 +718,7 @@ export function AiHub({
                   }}
                 />
                 <div className="ah-pbar">
+                  <MicButton value={prompt} onChange={setPrompt} onNotice={say} disabled={!tool.available} />
                   <button type="button" className="ah-enh" onClick={improvePrompt} disabled={improving || !tool.available}>
                     {improving ? <span className="spinner" /> : <Icon name="ai" size={13} />} Improve prompt
                   </button>
@@ -674,7 +728,7 @@ export function AiHub({
               {tool.options.includes("tone") && <Chips label="Tone" items={[...AI_TONES]} value={tone} onChange={setTone} />}
               {tool.options.includes("length") && <Seg label="Length" items={[...AI_LENGTHS]} value={length} onChange={setLength} />}
               {tool.kind !== "text" && (
-                <Chips label="Size" items={RATIOS.map((r) => r.v)} labels={RATIOS.map((r) => `${r.l} · ${r.v}`)} value={ratio} onChange={setRatio} />
+                <Chips label="Size" items={ratios.map((r) => r.v)} labels={ratios.map((r) => `${r.l} · ${r.v}`)} value={ratioNow} onChange={setRatio} />
               )}
               {tool.kind === "image" && <Chips label="Style" items={STYLES} value={style} onChange={setStyle} />}
               {tool.kind === "video" && <Seg label="Length" items={DURATIONS} value={duration} onChange={setDuration} />}
@@ -737,7 +791,7 @@ export function AiHub({
                 onToVideo={(text) => {
                   openTool("video", text.slice(0, 1500));
                   setRatio("9:16");
-                  setDuration("30s");
+                  setDuration("15s");
                 }}
                 say={say}
               />
@@ -817,196 +871,339 @@ function Seg({ label, items, value, onChange }: { label: string; items: string[]
 }
 
 // ======================= HOME =======================
-// A single, centred prompt (like a chat home): pick a tool with "+" or "/", type, press Enter.
-const QUICK: { label: string; icon: IconName; tool?: string; tab?: Tab }[] = [
-  { label: "Write or edit a caption", icon: "pen", tool: "caption" },
-  { label: "Plan a campaign", icon: "calendar", tab: "plan" },
-];
+// One page: the prompt box in the middle. After the first message the conversation sits
+// above it and the box moves to the bottom. Styles: app/ai-home.css.
+const ASKS: Record<string, string> = {
+  caption: "What should the caption be about?",
+  hashtags: "What is the post about?",
+  post: "What should the post say?",
+  script: "What is the reel about?",
+  blog: "What is the article about?",
+  ad_copy: "What is the ad for?",
+  email: "What is the email about?",
+  ideas: "What do you need ideas for?",
+  image: "Describe the picture you want",
+  poster: "What is the poster for?",
+  video: "Describe the video you want",
+};
 
-function Home({
+/** Ready prompts under "Write a caption" and "Design a poster". */
+const IDEAS: Record<string, string[]> = {
+  caption: ["Write a caption for our weekend offer", "Write a caption that introduces a new product", "Write a caption to thank our regular customers", "Write a short caption for a festive sale"],
+  poster: ["Design a poster for our weekend sale", "Design a poster for a new product launch", "Design a poster for our festive offer", "Design a poster that says we are open late"],
+};
+
+/** A suggestion with the words the person typed in bold. */
+function Matched({ text, typed }: { text: string; typed: string }) {
+  const words = typed.toLowerCase().split(/[^\p{L}\p{N}%]+/u).filter((w) => w.length >= 2);
+  return (
+    <>
+      {text.split(/(\s+)/).map((part, i) => {
+        const w = part.toLowerCase().replace(/[^\p{L}\p{N}%]/gu, "");
+        return w && words.some((t) => w.startsWith(t)) ? <b key={i}>{part}</b> : part;
+      })}
+    </>
+  );
+}
+
+const costText = (t: StudioTool) => (t.credits === 0 ? "Free" : `${t.credits} credit${t.credits === 1 ? "" : "s"}`);
+
+function Composer({
   visible,
   toolId,
+  toolById,
   onPickTool,
   onGo,
-  onTab,
-  toolById,
+  onPlan,
+  onImprove,
   chat,
   busy,
-  recent = [],
-  onOpenChat,
+  onNotice,
 }: {
   visible: StudioTool[];
   toolId: string;
-  onPickTool: (id: string) => void;
-  onGo: (toolId: string, prompt: string) => void;
-  onTab: (t: Tab) => void;
   toolById: (id: string) => StudioTool | undefined;
-  /** A conversation is showing above: the prompt docks at the bottom like a chat box. */
-  chat?: boolean;
-  busy?: boolean;
-  recent?: SavedChat[];
-  onOpenChat?: (c: SavedChat) => void;
+  onPickTool: (id: string) => void;
+  /** `picked`: the person chose the tool themselves, so the words go straight to it. */
+  onGo: (toolId: string, prompt: string, picked: boolean) => void;
+  onPlan: () => void;
+  /** Rewrites the prompt; null when it couldn't (the reason has been shown). */
+  onImprove: (toolId: string, text: string) => Promise<string | null>;
+  /** A conversation is showing above. */
+  chat: boolean;
+  busy: boolean;
+  onNotice: (msg: string) => void;
 }) {
   const [cmd, setCmd] = useState("");
+  const [before, setBefore] = useState<string | null>(null);
+  const [improving, setImproving] = useState(false);
   const [menuIdx, setMenuIdx] = useState(0);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [picked, setPicked] = useState(false);
+  const [ideasFor, setIdeasFor] = useState<string | null>(null);
+  // Suggestions under the box: shown while typing, hidden once one is chosen or the box is left.
+  const [sugOn, setSugOn] = useState(false);
+  const [sugIdx, setSugIdx] = useState(-1);
+  const field = useRef<HTMLTextAreaElement>(null);
   // Media Studio sits next to AI Tools: …/ai-studio/ai → …/ai-studio/media (brand, agency and demo alike).
   const mediaHref = usePathname().replace(/\/ai\/?$/, "/media");
   const current = toolById(toolId) ?? visible[0];
   const available = visible.filter((t) => t.available);
-  const menu = pickerOpen
-    ? available
-    : cmd.startsWith("/")
-      ? available.filter((t) => t.title.toLowerCase().includes(cmd.slice(1).trim().toLowerCase()))
-      : [];
+  const slash = cmd.startsWith("/");
+  const menu = menuOpen ? available : slash ? available.filter((t) => t.title.toLowerCase().includes(cmd.slice(1).trim().toLowerCase())) : [];
+  const ready = !busy && !improving && !slash && cmd.trim().length >= 2;
+  const ideas = !chat && ideasFor ? IDEAS[ideasFor] : undefined;
+  const allowedIds = useMemo(() => new Set(available.map((t) => t.id)), [available]);
+  const sugs: PromptSuggestion[] = useMemo(() => {
+    if (!sugOn || slash || menuOpen || improving || !current || isTalk(cmd)) return [];
+    const hint = TOOL_WORDS.find(([, re]) => re.test(cmd));
+    return promptSuggestions(cmd, { allowed: allowedIds, current: current.id, toolHint: hint?.[0] ?? null, toolWord: hint?.[1] ?? null });
+  }, [sugOn, slash, menuOpen, improving, current, cmd, allowedIds]);
 
+  // The box grows with the text, up to about six lines.
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+    el.classList.toggle("long", el.scrollHeight > 182);
+  }, [cmd, chat]);
+
+  function focus() {
+    setTimeout(() => field.current?.focus(), 0);
+  }
+  function write(text: string) {
+    setCmd(text);
+    setSugOn(false);
+    setSugIdx(-1);
+    setBefore(null);
+    setMenuIdx(0);
+    setMenuOpen(false);
+  }
   function choose(id: string) {
     onPickTool(id);
-    if (cmd.startsWith("/")) setCmd("");
+    setPicked(true);
+    if (slash) setCmd("");
     setMenuIdx(0);
-    setPickerOpen(false);
-    document.getElementById("ah-cmd")?.focus();
+    setMenuOpen(false);
+    setIdeasFor(null);
+    focus();
+  }
+  function quick(id: string) {
+    onPickTool(id);
+    setPicked(true);
+    setMenuOpen(false);
+    setIdeasFor((x) => (x === id ? null : id));
+  }
+  function takeSuggestion(s: PromptSuggestion) {
+    onPickTool(s.tool);
+    setPicked(true);
+    write(s.text);
+    setIdeasFor(null);
+    setTimeout(() => {
+      const el = field.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  }
+  async function improve() {
+    if (!current || improving) return;
+    const was = cmd;
+    setImproving(true);
+    const better = await onImprove(current.id, was);
+    setImproving(false);
+    if (better === null) return;
+    setCmd(better);
+    setBefore(was);
+    focus();
+  }
+  function send() {
+    if (!ready || !current) return;
+    onGo(current.id, cmd.trim(), picked);
+    write("");
+    setPicked(false);
+    setIdeasFor(null);
+    // On phones the keyboard would cover the answer.
+    if (window.matchMedia("(pointer: fine)").matches) focus();
+    else field.current?.blur();
   }
 
   return (
-    <div className={`ahx-home${chat ? " chat" : ""}`}>
-      {!chat && <h2>What shall we create today?</h2>}
-      {chat && <p className="ahx-note">BrandGills AI can make mistakes. Check important info.</p>}
+    <>
       <form
-        className="ahx-box"
+        className={`aih-box${improving ? " fixing" : ""}`}
         autoComplete="off"
+        onMouseUp={(e) => {
+          // A click on the empty part of the box starts typing.
+          if (!(e.target as Element).closest("button, textarea, .aih-menu")) field.current?.focus();
+        }}
         onKeyDown={(e) => {
-          if (e.key === "Escape") setPickerOpen(false);
+          if (e.key === "Escape") {
+            setMenuOpen(false);
+            setSugOn(false);
+            if (slash) setCmd("");
+          } else if (menu.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            setMenuIdx((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + menu.length) % menu.length);
+          } else if (sugs.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            // -1 is the person's own words.
+            setSugIdx((i) => ((i + 1 + (e.key === "ArrowDown" ? 1 : -1) + sugs.length + 1) % (sugs.length + 1)) - 1);
+          } else if (sugs.length && sugIdx >= 0 && e.key === "Tab" && !e.shiftKey) {
+            e.preventDefault();
+            takeSuggestion(sugs[sugIdx]);
+          }
         }}
         onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPickerOpen(false);
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setMenuOpen(false);
+            setSugOn(false);
+          }
         }}
         onSubmit={(e) => {
           e.preventDefault();
-          if (menu.length) return choose(menu[Math.min(menuIdx, menu.length - 1)].id);
-          if (cmd.trim().length >= 2 && current && !busy) {
-            onGo(current.id, cmd.trim());
-            setCmd("");
-          }
+          if (slash && menu.length) return choose(menu[Math.min(menuIdx, menu.length - 1)].id);
+          if (sugIdx >= 0 && sugs[sugIdx]) return takeSuggestion(sugs[sugIdx]);
+          send();
         }}
       >
-        <button
-          type="button"
-          className="ahx-plus"
-          aria-label="Choose a tool"
-          aria-expanded={pickerOpen}
-          onClick={() => {
-            setPickerOpen((o) => !o);
-            setMenuIdx(0);
-          }}
-        >
-          <Icon name="plus" size={20} />
-        </button>
         <textarea
+          ref={field}
           id="ah-cmd"
           rows={1}
           value={cmd}
+          maxLength={2000}
+          readOnly={improving}
+          aria-label="Describe what to create"
+          aria-autocomplete="list"
+          aria-controls={sugs.length ? "aih-sug" : undefined}
+          aria-activedescendant={sugIdx >= 0 && sugs.length ? `aih-sug-${sugIdx}` : undefined}
+          placeholder={chat && !picked ? "Ask for a change or something new" : ((current && ASKS[current.id]) ?? "Describe what you want")}
           onChange={(e) => {
-            setCmd(e.target.value);
-            setMenuIdx(0);
-            setPickerOpen(false);
-            // Grow with the text, up to about six lines.
-            e.target.style.height = "auto";
-            e.target.style.height = `${Math.min(e.target.scrollHeight, 168)}px`;
+            write(e.target.value);
+            setSugOn(true);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Escape" && cmd.startsWith("/")) setCmd("");
             // Enter sends, Shift + Enter starts a new line.
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
-              e.currentTarget.style.height = "auto";
-              return;
-            }
-            if (!menu.length) return;
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-              e.preventDefault();
-              setMenuIdx((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + menu.length) % menu.length);
             }
           }}
-          placeholder={chat ? "Ask anything, or type / for a tool" : "Ask BrandGills AI anything"}
-          aria-label="Describe what to create"
-          maxLength={2000}
         />
-        {current && (
-          <button type="button" className="ahx-mode" onClick={() => setPickerOpen((o) => !o)} title="Change tool" aria-haspopup="listbox">
-            <Icon name={TOOL_ICON[current.id] ?? "ai"} size={15} />
-            <span>{current.title}</span>
-            <Icon name="chevronDown" size={13} />
+        <div className="aih-bar">
+          {current && (
+            <button
+              type="button"
+              className="aih-tool"
+              aria-haspopup="listbox"
+              aria-expanded={menuOpen}
+              title="Choose what to make"
+              onClick={() => {
+                setMenuOpen((o) => !o);
+                setMenuIdx(Math.max(0, available.findIndex((t) => t.id === current.id)));
+              }}
+            >
+              <Icon name={TOOL_ICON[current.id] ?? "ai"} size={17} />
+              <span>{current.title}</span>
+              <Icon name="chevronDown" size={14} />
+            </button>
+          )}
+          <span className="aih-sp" />
+          {before !== null ? (
+            <button type="button" className="aih-tool aih-fix" onClick={() => write(before)} title="Go back to my words">
+              <Icon name="reply" size={16} />
+              <span>Undo</span>
+            </button>
+          ) : (
+            cmd.trim().length >= 6 &&
+            !slash &&
+            !busy && (
+              <button type="button" className="aih-tool aih-fix" onClick={() => void improve()} disabled={improving} title="Rewrite my text so the result is better">
+                <Icon name={improving ? "refresh" : "ai"} size={16} />
+                <span>{improving ? "Improving" : "Improve"}</span>
+              </button>
+            )
+          )}
+          <MicButton className="aih-mic" size={19} value={cmd} onChange={write} onNotice={onNotice} disabled={improving} />
+          <button type="submit" className={`aih-send${ready ? " ready" : ""}`} aria-label={busy ? "Working" : "Send"} title={busy ? "Working" : "Send (Enter)"} disabled={!ready && !(slash && menu.length)}>
+            {busy ? <span className="aih-spin" aria-hidden /> : <Icon name="arrowRight" size={19} />}
           </button>
+        </div>
+        {sugs.length > 0 && (
+          <div className="aih-sug" id="aih-sug" role="listbox" aria-label="Suggestions">
+            {sugs.map((x, i) => (
+              <button
+                key={x.text}
+                id={`aih-sug-${i}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={i === sugIdx}
+                className={i === sugIdx ? "at" : undefined}
+                onMouseEnter={() => setSugIdx(i)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => takeSuggestion(x)}
+              >
+                <Icon name={TOOL_ICON[x.tool] ?? "ai"} size={16} />
+                <span>
+                  <Matched text={x.text} typed={cmd} />
+                </span>
+                <small>{toolById(x.tool)?.title}</small>
+              </button>
+            ))}
+          </div>
         )}
-        <button type="submit" className={`ahx-send${!busy && cmd.trim().length >= 2 ? " ready" : ""}`} aria-label={busy ? "Working" : "Send"} disabled={!menu.length && (busy || cmd.trim().length < 2)}>
-          {busy ? <span className="ahx-send-spin" aria-hidden /> : <Icon name="arrowRight" size={18} />}
-        </button>
         {menu.length > 0 && (
-          <div className="ah-cmd-menu" role="listbox">
+          <div className="aih-menu" role="listbox" aria-label="Tools">
             {menu.map((t, i) => (
-              <button key={t.id} type="button" role="option" aria-selected={i === menuIdx} className={i === menuIdx ? "on" : ""} onClick={() => choose(t.id)}>
-                <span className="ah-ti sm">
-                  <Icon name={TOOL_ICON[t.id] ?? "ai"} size={14} />
-                </span>
-                <span className="ah-cmd-tx">
-                  <b>{t.title}</b>
-                  <small>{t.description}</small>
-                </span>
-                <span className="ah-cr">{t.credits === 0 ? "Free" : `${t.credits} cr`}</span>
+              <button key={t.id} type="button" role="option" aria-selected={t.id === current?.id} className={`${t.id === current?.id ? "on" : ""}${i === menuIdx ? " at" : ""}`} title={t.description} onMouseEnter={() => setMenuIdx(i)} onClick={() => choose(t.id)}>
+                <Icon name={TOOL_ICON[t.id] ?? "ai"} size={16} />
+                <span>{t.title}</span>
+                <small>{costText(t)}</small>
               </button>
             ))}
           </div>
         )}
       </form>
       {!chat && (
-      <div className="ahx-media">
-        <Link href={`${mediaHref}?mode=video`} className="ahx-media-btn video">
-          <span className="ahx-media-ic">
-            <Icon name="video" size={22} />
-          </span>
-          <span className="ahx-media-tx">
-            <b>Video</b>
-            <small>Reels, ads and product clips</small>
-          </span>
-          <Icon name="arrowRight" size={18} />
-        </Link>
-        <Link href={`${mediaHref}?mode=image`} className="ahx-media-btn image">
-          <span className="ahx-media-ic">
-            <Icon name="image" size={22} />
-          </span>
-          <span className="ahx-media-tx">
-            <b>Image</b>
-            <small>Posts, posters and product shots</small>
-          </span>
-          <Icon name="arrowRight" size={18} />
-        </Link>
-      </div>
+        <div className="aih-quick">
+          {toolById("caption")?.available && (
+            <button type="button" className={ideasFor === "caption" ? "on" : undefined} aria-expanded={ideasFor === "caption"} onClick={() => quick("caption")}>
+              <Icon name="edit" size={17} /> Write a caption
+            </button>
+          )}
+          {toolById("poster")?.available && (
+            <button type="button" className={ideasFor === "poster" ? "on" : undefined} aria-expanded={ideasFor === "poster"} onClick={() => quick("poster")}>
+              <Icon name="grid" size={17} /> Design a poster
+            </button>
+          )}
+          <Link href={`${mediaHref}?mode=video`}>
+            <Icon name="video" size={17} /> Make a video
+          </Link>
+          <button type="button" onClick={onPlan}>
+            <Icon name="calendar" size={17} /> Plan a campaign
+          </button>
+        </div>
       )}
-      {!chat && recent.length > 0 && onOpenChat && (
-        <div className="ahx-recent">
-          <small>Recent chats</small>
-          {recent.map((c) => (
-            <button key={c.id} type="button" onClick={() => onOpenChat(c)}>
-              <Icon name="chat" size={15} />
-              <span>{c.title}</span>
-              <em>{ago(new Date(c.at).toISOString())}</em>
+      {ideas && (
+        <div className="aih-ideas">
+          {ideas.map((x) => (
+            <button
+              key={x}
+              type="button"
+              onClick={() => {
+                write(x);
+                focus();
+              }}
+            >
+              {x}
             </button>
           ))}
         </div>
       )}
-      {!chat && (
-      <div className="ahx-quick">
-        {QUICK.filter((q) => q.tab || toolById(q.tool!)?.available).map((q) => (
-          <button key={q.label} type="button" onClick={() => (q.tab ? onTab(q.tab) : choose(q.tool!))}>
-            <Icon name={q.icon} size={20} />
-            <span>{q.label}</span>
-          </button>
-        ))}
-      </div>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -1194,7 +1391,12 @@ function ChatHistory({
 interface Turn {
   key: number;
   toolId: string;
+  /** What the person asked, as shown in the conversation. */
   prompt: string;
+  /** The full prompt behind a short label ("Add hashtags"). */
+  source?: string;
+  /** A changed version of an earlier answer. */
+  refine?: { how: AiRefineHow; text: string; many: boolean };
   /** A plain chat message (no tool): the answer is `reply`. */
   chat?: boolean;
   reply?: string;
@@ -1227,6 +1429,19 @@ function toolFor(text: string): string | null {
   return TOOL_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
 }
 
+/** Asking for advice in words, not naming a topic ("mujhe batao…", "tell me…"). */
+const TALK_RE = /^(tell|explain|suggest|help|advise|i (want|need|have|am)|i'm|my |mujhe|mera|mere|meri|main|batao|bataiye|samjh\w*|मुझे|मेरा|मेरी|मैं|बताओ|बताइए)/i;
+/** Just "hii" or "thanks", even though a tool is chosen. */
+function isGreeting(text: string): boolean {
+  const t = text.trim();
+  return CHAT_RE.test(t) && t.split(/\s+/).length <= 3;
+}
+/** Small talk, a question or a change: never a topic for a tool. */
+function isTalk(text: string): boolean {
+  const t = text.trim();
+  return CHAT_RE.test(t) || ASK_RE.test(t) || EDIT_RE.test(t) || (TALK_RE.test(t) && !MAKE_RE.test(t));
+}
+
 function isChatty(text: string): boolean {
   const t = text.trim();
   if (CHAT_RE.test(t) || ASK_RE.test(t) || EDIT_RE.test(t)) return true;
@@ -1234,320 +1449,365 @@ function isChatty(text: string): boolean {
 }
 
 const answerText = (o?: Out) => (o?.variants?.length ? (o.variants.length > 1 ? o.variants.map((v, i) => `Option ${i + 1}\n${v}`).join("\n\n") : o.variants[0]) : "");
+/** Markdown signs taken out, for copying. */
+const plainText = (t: string) => t.replace(/^#{1,6}\s+/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").trim();
 
-function Thumb({ down }: { down?: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={down ? { transform: "scaleY(-1)" } : undefined}>
-      <path d="M7 10v11M7 10l4-8a2.5 2.5 0 0 1 2.5 2.5V9h5.2a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 17.4 21H7m0-11H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3" />
-    </svg>
-  );
-}
+const CARD_TITLE: Record<string, string> = { caption: "Caption", post: "Social post", script: "Reel script", blog: "Article", ideas: "Ideas", image: "Image", poster: "Poster", video: "Video", email: "Email" };
+const WAIT_TITLE = { text: "Writing", image: "Making your picture", video: "Starting your video" } as const;
 
-const CHAT_REFINES: { k: AiRefineHow; l: string }[] = [
-  { k: "shorter", l: "Shorter" },
-  { k: "longer", l: "Longer" },
-  { k: "fun", l: "More fun" },
-  { k: "professional", l: "Professional" },
-  { k: "emoji", l: "Add emoji" },
-  { k: "hinglish", l: "Hinglish" },
-];
-
-/** What to make next from a finished answer: tool, label, icon, and the prompt it gets. */
-function nextSteps(toolId: string, text: string, prompt: string): { tool: string; label: string; icon: IconName; prompt: string }[] {
-  const base = (text || prompt).slice(0, 1200);
-  const all: { tool: string; label: string; icon: IconName; prompt: string }[] = [
-    { tool: "script", label: "Turn into a reel script", icon: "video", prompt: `Reel script based on this:\n${base}` },
-    { tool: "hashtags", label: "Get hashtags", icon: "target", prompt: `Hashtags for this post:\n${base}` },
-    { tool: "image", label: "Create a matching image", icon: "image", prompt: `Image for this post: ${prompt}` },
-    { tool: "ad_copy", label: "Write ad copy", icon: "ads", prompt: `Ad copy based on this:\n${base}` },
-    { tool: "caption", label: "Write captions", icon: "pen", prompt: `Captions for: ${prompt}` },
+/** What people usually ask next. `how` reworks the answer, `tool` makes something new from it. */
+type NextStep = { label: string; how?: AiRefineHow; tool?: string; prompt?: string };
+function nextSteps(toolId: string, kind: StudioTool["kind"], text: string, prompt: string): { main: NextStep[]; more: NextStep[] } {
+  const base = text.slice(0, 1200);
+  const hashtags: NextStep = { label: "Add hashtags", tool: "hashtags", prompt: `Hashtags for this post:\n${base}` };
+  if (kind === "image") {
+    const caption: NextStep = { label: "Write a caption for it", tool: "caption", prompt: `Caption for a post with this picture: ${prompt}` };
+    const light: NextStep = { label: "Light background", tool: toolId, prompt: `${prompt}. Use a light background.` };
+    return { main: toolId === "poster" ? [light, { label: "Bigger heading", tool: toolId, prompt: `${prompt}. Make the heading much bigger.` }, caption] : [light, caption], more: [] };
+  }
+  if (kind === "video") return { main: [{ label: "Write a caption for it", tool: "caption", prompt: `Caption for a reel: ${prompt}` }], more: [] };
+  if (toolId === "hashtags") return { main: [{ label: "Write a caption", tool: "caption", prompt: `Caption for: ${prompt}` }], more: [] };
+  const shorter: NextStep = { label: "Make it shorter", how: "shorter" };
+  const hindi: NextStep = { label: "Write it in Hindi", how: "hindi" };
+  const main: NextStep[] =
+    toolId === "script"
+      ? [shorter, { label: "Write the caption", tool: "caption", prompt: `Caption for this reel:\n${base}` }, hashtags]
+      : toolId === "ideas"
+        ? [{ label: "Write a reel script", tool: "script", prompt: `Reel script for the first idea here:\n${base}` }, { label: "Write the captions", tool: "caption", prompt: `Captions for the first idea here:\n${base}` }, hindi]
+        : toolId === "blog"
+          ? [shorter, { label: "Turn it into a post", tool: "post", prompt: `Social post based on this article:\n${base}` }, hindi]
+          : [shorter, hindi, hashtags];
+  const more: NextStep[] = [
+    { label: "Longer", how: "longer" },
+    { label: "More fun", how: "fun" },
+    { label: "More professional", how: "professional" },
+    { label: "Add emoji", how: "emoji" },
+    { label: "Hinglish", how: "hinglish" },
+    { label: "Arabic", how: "arabic" },
   ];
-  return all.filter((s) => s.tool !== toolId && !(s.tool === "image" && toolId === "poster")).slice(0, 3);
+  return { main, more };
 }
 
-/** Text with #hashtags shown as chips. */
-function RichText({ text }: { text: string }) {
-  const parts = text.split(/(#[\p{L}\p{N}_]+)/gu);
+/** Copy that is posted as it is: shown exactly as written. */
+const VERBATIM = new Set(["caption", "post", "ad_copy", "email"]);
+type Block = { k: "h" | "p" | "li"; t: string } | { k: "row"; a: string; t: string } | { k: "tags"; a: string; tags: string[] };
+const LABEL_RE = /^(?:[-*•]\s*)?([\p{L}][\p{L}\p{N}&/' -]{0,22}(?:\([^)]{1,16}\))?)\s*:\s+(.+)$/u; // Scene 1: text
+const ROW_RES = [
+  /^(?:[-*•]\s*)?\*\*([^*]{1,40}?):?\*\*\s*[:–-]?\s+(.+)$/, // **Hook:** text
+  /^\[?(\d{1,2}(?::\d{2})?\s*[-–]\s*\d{1,2}(?::\d{2})?\s*(?:s|sec|secs|seconds)?)\]?\s*[:.)–-]?\s+(.+)$/i, // 0:00–0:03 text
+  LABEL_RE,
+  /^(\d{1,2})[.)]\s+(.+)$/, // 1. text
+];
+/** Splits an answer into headings, rows (label + text), lists and paragraphs, so it reads as one tidy page. */
+function toBlocks(text: string): Block[] {
+  const out: Block[] = [];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length) out.push({ k: "p", t: para.join("\n") });
+    para = [];
+  };
+  // The numbered point a plain line right under it belongs to.
+  const open: { row: { a: string; t: string } | null } = { row: null };
+  const add = (b: Block) => {
+    flush();
+    out.push(b);
+    open.row = b.k === "row" && /^\d+$/.test(b.a) ? b : null;
+  };
+  // "Word: text" is a row only when the answer is built that way, not for one title with a colon.
+  const labelled = text.split("\n").filter((l) => LABEL_RE.test(l.trim())).length > 1;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line || /^[-*_]{3,}$/.test(line)) {
+      flush();
+      open.row = null;
+      continue;
+    }
+    const head = line.match(/^#{1,6}\s+(.+)$/) ?? line.match(/^\*\*([^*]+)\*\*:?$/);
+    if (head) {
+      add({ k: "h", t: head[1].replace(/\*\*/g, "").replace(/:$/, "") });
+      continue;
+    }
+    const tags = line.match(/#[\p{L}\p{N}_]+/gu) ?? [];
+    const rest = line.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[*,:;•–-]/g, " ").replace(/\s+/g, " ").trim();
+    if (tags.length && rest.length <= 28 && (tags.length > 1 || !rest)) {
+      add({ k: "tags", a: rest, tags });
+      continue;
+    }
+    const row = ROW_RES.map((re) => (re === LABEL_RE && !labelled ? null : line.match(re))).find(Boolean);
+    if (row) {
+      add({ k: "row", a: row[1].trim(), t: row[2] });
+      continue;
+    }
+    const li = line.match(/^[-*•]\s+(.+)$/);
+    if (li) {
+      add({ k: "li", t: li[1] });
+      continue;
+    }
+    if (open.row) {
+      // First line of the point becomes its title.
+      const t = open.row.t;
+      open.row.t = t.includes("\n") || t.includes("**") ? `${t}\n${line}` : `**${t}**\n${line}`;
+      continue;
+    }
+    para.push(line);
+  }
+  flush();
+  return out;
+}
+/** **bold** shown as bold. */
+function Inline({ text }: { text: string }) {
+  return <>{text.split(/\*\*(.+?)\*\*/g).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p))}</>;
+}
+function Answer({ text }: { text: string }) {
   return (
-    <div className="ahx-ai-text">
-      {parts.map((p, i) => (p.startsWith("#") && p.length > 1 ? <span key={i} className="ahx-tag">{p}</span> : p))}
-    </div>
+    <>
+      {toBlocks(text).map((b, i) =>
+        b.k === "h" ? (
+          <h3 key={i}>{b.t}</h3>
+        ) : b.k === "row" ? (
+          <div key={i} className={`aih-row${/^\d+$/.test(b.a) ? " num" : ""}`}>
+            <b>{b.a}</b>
+            <span>
+              <Inline text={b.t} />
+            </span>
+          </div>
+        ) : b.k === "tags" ? (
+          <div key={i} className={b.a ? "aih-row" : "aih-tags only"}>
+            {b.a && <b>{b.a}</b>}
+            <span className="aih-tags">
+              {b.tags.map((t, j) => (
+                <span key={j}>{t} </span>
+              ))}
+            </span>
+          </div>
+        ) : b.k === "li" ? (
+          <p key={i} className="aih-li">
+            <Inline text={b.t} />
+          </p>
+        ) : (
+          <p key={i}>
+            <Inline text={b.t} />
+          </p>
+        ),
+      )}
+    </>
   );
+}
+
+/** Saves a picture under a readable name; opens it in a new tab when the browser can't fetch it. */
+async function saveMedia(src: string, name: string): Promise<boolean> {
+  try {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error("download failed");
+    const blob = await res.blob();
+    const ext = (blob.type.split("/")[1] || "png").replace("jpeg", "jpg").replace(/\W.*/, "");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 50) || "brandgills"}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  } catch {
+    window.open(src, "_blank", "noopener");
+    return false;
+  }
 }
 
 function ChatThread({
   turns,
   toolById,
-  onNew,
-  onHistory,
+  walletHref,
   onRetry,
   onOpen,
   onAsk,
   onRefine,
-  refining,
   busy,
-  brandName,
   say,
 }: {
   turns: Turn[];
   toolById: (id: string) => StudioTool | undefined;
-  onNew: () => void;
-  onHistory: () => void;
+  walletHref: string;
   onRetry: (t: Turn) => void;
   onOpen: (t: Turn) => void;
-  onAsk: (toolId: string, prompt: string) => void;
-  onRefine: (key: number, i: number, how: AiRefineHow) => void;
-  /** "key:how" while a change is being made. */
-  refining: string | null;
+  onAsk: (toolId: string, prompt: string, label: string) => void;
+  onRefine: (t: Turn, how: AiRefineHow, label: string) => void;
   busy: boolean;
-  brandName: string;
   say: (t: string) => void;
 }) {
-  const [vote, setVote] = useState<Record<number, "up" | "down">>({});
-  const [pick, setPick] = useState<Record<number, number>>({});
   const [more, setMore] = useState<number | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const lastTurn = turns[turns.length - 1];
+  const opened = useRef(false);
+  // Keep the last question at the top, so an answer is read from its first line.
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [turns.length, turns[turns.length - 1]?.done]);
-  useEffect(() => {
-    if (more === null) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element | null)?.closest?.(".ahx-more")) setMore(null);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [more]);
+    const el = box.current;
+    const q = el?.querySelector<HTMLElement>(".aih-turn:last-child");
+    if (!el || !q) return;
+    const top = el.scrollTop + (q.getBoundingClientRect().top - el.getBoundingClientRect().top) / uiZoom() - 12;
+    // A saved chat opens right at its last message; new messages scroll there.
+    el.scrollTo({ top, behavior: opened.current ? "smooth" : "auto" });
+    opened.current = true;
+  }, [lastTurn?.key, lastTurn?.done]);
 
-  const copy = (text: string, what = "Copied") =>
-    navigator.clipboard.writeText(text).then(
-      () => say(what),
-      () => say("Couldn't copy — select the text instead"),
-    );
-  async function share(text: string, image?: string) {
-    if (navigator.share) {
-      try {
-        await navigator.share(image && !image.startsWith("data:") ? { url: image } : { text });
-      } catch {
-        /* closed */
-      }
-      return;
-    }
-    copy(text || image || "");
-  }
+  const copy = async (text: string, what = "Copied") => say((await copyText(text)) ? what : "Couldn't copy. Select the text instead.");
 
   return (
-    <div className="ahx-thread">
-      <div className="ahx-thread-bar">
-        <span className="ahx-thread-tt">
-          <Icon name="ai" size={15} /> Chat · {turns.length} {turns.length === 1 ? "prompt" : "prompts"}
-        </span>
-        <span className="ahx-thread-acts">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onHistory}>
-            <Icon name="clock" size={13} /> History
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onNew}>
-            <Icon name="plus" size={13} /> New chat
-          </button>
-        </span>
-      </div>
-      {turns.map((t, ti) => {
-        const tool = toolById(t.toolId);
-        const variants = t.out?.variants ?? [];
-        const many = variants.length > 1;
-        const chosen = Math.min(pick[t.key] ?? 0, Math.max(0, variants.length - 1));
-        const text = t.chat ? (t.reply ?? "") : (variants[chosen] ?? "");
-        const last = ti === turns.length - 1;
-        const steps = t.done && !t.err && !t.chat && last ? nextSteps(t.toolId, text, t.prompt).filter((s) => toolById(s.tool)?.available) : [];
-        return (
-          <div key={t.key} className="ahx-turn">
-            <div className="ahx-me">
-              <div>{t.prompt}</div>
-            </div>
-            <div className="ahx-ai">
-              {!t.chat && (
-              <div className="ahx-ai-h">
-                <span className="ahx-ai-av">
-                  <Icon name="ai" size={15} />
-                </span>
-                <b>BrandGills AI</b>
-                {tool && (
-                  <span className="ahx-ai-tool">
-                    <Icon name={TOOL_ICON[tool.id] ?? "ai"} size={12} /> {tool.title}
-                  </span>
-                )}
-                {t.done && many && <span className="ahx-ai-sub">{variants.length} options for {brandName}</span>}
-              </div>
-              )}
-
-              {!t.done && t.chat ? (
-                <div className="ahx-typing" aria-label="Writing">
-                  <i />
-                  <i />
-                  <i />
-                </div>
+    <div className="aih-thread" ref={box}>
+      <div className="aih-col" aria-live="polite">
+        {turns.map((t, ti) => {
+          const tool = toolById(t.toolId);
+          const kind = tool?.kind ?? "text";
+          const variants = t.out?.variants ?? [];
+          const many = variants.length > 1;
+          const image = t.out?.image;
+          const last = ti === turns.length - 1;
+          const text = variants.join("\n\n");
+          const steps = t.done && !t.err && !t.chat && last ? nextSteps(t.toolId, kind, text, t.source ?? t.prompt) : null;
+          const can = (s: NextStep) => !s.tool || !!toolById(s.tool)?.available;
+          const run = (s: NextStep) => {
+            setMore(null);
+            if (s.how) onRefine(t, s.how, s.label);
+            else onAsk(s.tool!, s.prompt!, s.label);
+          };
+          const chip = (s: NextStep) => (
+            <button key={s.label} type="button" disabled={busy} title={tool ? `Uses ${costText(toolById(s.tool ?? t.toolId) ?? tool).toLowerCase()}, or your monthly free limit` : undefined} onClick={() => run(s)}>
+              {s.label}
+            </button>
+          );
+          return (
+            <div key={t.key} className="aih-turn">
+              <div className="aih-me">{t.prompt}</div>
+              {t.chat && !t.err ? (
+                t.done ? (
+                  <div className="aih-say">
+                    <Answer text={t.reply ?? ""} />
+                    <button type="button" className="aih-ic" aria-label="Copy" title="Copy" onClick={() => void copy(plainText(t.reply ?? ""))}>
+                      <Icon name="copy" size={16} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="aih-dots" aria-label="Writing">
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                )
               ) : !t.done ? (
-                <div className="ahx-skel" aria-label="Writing">
-                  <span className="ahx-skel-tx">{tool?.kind === "image" ? "Creating your image…" : tool?.kind === "video" ? "Starting your video…" : `Writing ${tool?.title.toLowerCase() ?? "your answer"}…`}</span>
-                  {tool?.kind === "image" ? <i className="ahx-skel-img" /> : (
-                    <>
-                      <i style={{ width: "92%" }} />
-                      <i style={{ width: "78%" }} />
-                      <i style={{ width: "55%" }} />
-                    </>
-                  )}
-                </div>
+                <article className="aih-card wait" aria-label={WAIT_TITLE[kind]}>
+                  <header>
+                    <span className="aih-mark" aria-hidden />
+                    <div>
+                      <h2>{WAIT_TITLE[kind]}</h2>
+                      <small>{kind === "image" ? "This can take up to a minute" : "This takes a few seconds"}</small>
+                    </div>
+                  </header>
+                  <div className="aih-body">
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                </article>
               ) : t.err ? (
-                <div className="ahx-ai-err" role="alert">
-                  <Icon name="warning" size={15} />
-                  <span>{t.err}</span>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onRetry(t)}>
-                    <Icon name="refresh" size={13} /> Try again
-                  </button>
-                </div>
-              ) : t.chat ? (
-                <RichText text={text} />
+                <article className="aih-card err" role="alert">
+                  <header>
+                    <span className="aih-mark" aria-hidden />
+                    <div>
+                      <h2>That didn&apos;t work</h2>
+                      <small>No credits were used</small>
+                    </div>
+                    {/top up|credits? for this/i.test(t.err) ? (
+                      <Link href={walletHref} className="aih-main">
+                        <Icon name="wallet" size={15} />
+                        <span>Buy credits</span>
+                      </Link>
+                    ) : (
+                      <button type="button" className="aih-main" disabled={busy} onClick={() => onRetry(t)}>
+                        <Icon name="refresh" size={15} />
+                        <span>Try again</span>
+                      </button>
+                    )}
+                  </header>
+                  <div className="aih-body">
+                    <p>{t.err}</p>
+                  </div>
+                </article>
               ) : (
-                <>
-                  {many ? (
-                    <div className="ahx-opts">
-                      {variants.map((v, i) => (
-                        <div
-                          key={i}
-                          role="button"
-                          tabIndex={0}
-                          className={`ahx-opt${i === chosen ? " on" : ""}`}
-                          onClick={() => setPick((p) => ({ ...p, [t.key]: i }))}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setPick((p) => ({ ...p, [t.key]: i }));
-                            }
-                          }}
-                        >
-                          <div className="ahx-opt-h">
-                            <span className="ahx-opt-n">{i === chosen ? <Icon name="check" size={12} /> : i + 1}</span>
+                <article className="aih-card">
+                  <header>
+                    <span className="aih-mark" aria-hidden />
+                    <div>
+                      <h2>{many ? (tool?.title ?? "Options") : (CARD_TITLE[t.toolId] ?? tool?.title ?? "Result")}</h2>
+                      <small>
+                        {many ? `${variants.length} options · ` : ""}
+                        {t.out?.charged ? `${t.out.charged} credit${t.out.charged === 1 ? "" : "s"} used` : "No credits used"}
+                      </small>
+                    </div>
+                    {last && (
+                      <button type="button" className="aih-ic" aria-label="Try again" title="Try again" disabled={busy} onClick={() => onRetry(t)}>
+                        <Icon name="refresh" size={17} />
+                      </button>
+                    )}
+                    {image ? (
+                      <button type="button" className="aih-main" onClick={async () => say((await saveMedia(image, t.prompt)) ? "Downloaded" : "Opened in a new tab. Save it from there.")}>
+                        <Icon name="download" size={15} />
+                        <span>Download</span>
+                      </button>
+                    ) : (
+                      text && (
+                        <button type="button" className="aih-main" onClick={() => void copy(variants.map(plainText).join("\n\n"))}>
+                          <Icon name="copy" size={15} />
+                          <span>{many ? "Copy all" : "Copy"}</span>
+                        </button>
+                      )
+                    )}
+                  </header>
+                  <div className="aih-body">
+                    {many
+                      ? variants.map((v, i) => (
+                          <div key={i} className="aih-row opt">
                             <b>Option {i + 1}</b>
-                            <span className="ahx-opt-c">{v.length} chars</span>
-                            <button
-                              type="button"
-                              className="ahx-opt-copy"
-                              aria-label={`Copy option ${i + 1}`}
-                              title="Copy"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                copy(v, `Option ${i + 1} copied`);
-                              }}
-                            >
-                              <Icon name="copy" size={14} />
+                            <span>
+                              <Inline text={v} />
+                            </span>
+                            <button type="button" className="aih-ic" aria-label={`Copy option ${i + 1}`} title={`Copy option ${i + 1}`} onClick={() => void copy(plainText(v), `Option ${i + 1} copied`)}>
+                              <Icon name="copy" size={15} />
                             </button>
                           </div>
-                          <RichText text={v} />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    text && <RichText text={text} />
-                  )}
-                  {t.out?.image && (
-                    <figure className="ahx-ai-media">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={t.out.image} alt={t.prompt} />
-                      <a className="btn btn-secondary btn-sm" href={t.out.image} download="brandgills-image">
-                        <Icon name="download" size={13} /> Download
-                      </a>
-                    </figure>
-                  )}
-                  {t.out?.videoJob && (
-                    <div className="ahx-ai-note">
-                      <Icon name="clock" size={15} /> Your video is rendering. It will appear in your Library when it's ready.
-                    </div>
-                  )}
-                  {text && (
-                    <div className="ahx-refine" aria-label="Change this answer">
-                      {many && <span className="ahx-refine-l">Option {chosen + 1}:</span>}
-                      {CHAT_REFINES.map((r) => {
-                        const on = refining === `${t.key}:${r.k}`;
-                        return (
-                          <button key={r.k} type="button" disabled={!!refining} className={on ? "on" : undefined} onClick={() => onRefine(t.key, chosen, r.k)}>
-                            {on && <span className="ahx-spin" aria-hidden />}
-                            {r.l}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {t.done && (
-                <div className="ahx-acts">
-                  {!t.err && (
-                    <>
-                      <button type="button" title="Copy" aria-label="Copy" onClick={() => copy(many ? variants.map((v, i) => `Option ${i + 1}\n${v}`).join("\n\n") : text || t.out?.image || "")}>
-                        <Icon name="copy" size={17} />
-                      </button>
-                      <button type="button" title="Good answer" aria-label="Good answer" className={vote[t.key] === "up" ? "on" : undefined} onClick={() => { setVote((v) => ({ ...v, [t.key]: "up" })); say("Thanks for the feedback"); }}>
-                        <Thumb />
-                      </button>
-                      <button type="button" title="Bad answer" aria-label="Bad answer" className={vote[t.key] === "down" ? "on" : undefined} onClick={() => { setVote((v) => ({ ...v, [t.key]: "down" })); say("Thanks — we'll use this to improve"); }}>
-                        <Thumb down />
-                      </button>
-                      <button type="button" title="Share" aria-label="Share" onClick={() => void share(text, t.out?.image)}>
-                        <Icon name="upload" size={17} />
-                      </button>
-                    </>
-                  )}
-                  <span className="ahx-more">
-                    <button type="button" title="More" aria-label="More" aria-expanded={more === t.key} onClick={() => setMore((m) => (m === t.key ? null : t.key))}>
-                      <Icon name="moreHoriz" size={17} />
-                    </button>
-                    {more === t.key && (
-                      <span className="ahx-more-menu" role="menu">
-                        <button type="button" role="menuitem" disabled={busy} onClick={() => { setMore(null); onRetry(t); }}>
-                          <Icon name="refresh" size={14} /> Regenerate
-                        </button>
-                        {!t.err && !t.chat && (
-                          <button type="button" role="menuitem" onClick={() => { setMore(null); onOpen(t); }}>
-                            <Icon name="edit" size={14} /> Open in editor
-                          </button>
-                        )}
-                        <button type="button" role="menuitem" onClick={() => { setMore(null); copy(t.prompt, "Prompt copied"); }}>
-                          <Icon name="copy" size={14} /> Copy prompt
-                        </button>
-                      </span>
+                        ))
+                      : text && (VERBATIM.has(t.toolId) ? <p>{<Inline text={text} />}</p> : <Answer text={text} />)}
+                    {image && (
+                      <div className="aih-art">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={image} alt={t.prompt} />
+                      </div>
                     )}
-                  </span>
-                  {t.chat ? null : (t.out?.charged ?? 0) > 0 ? (
-                    <span className="ahx-meta">
-                      <Icon name="coin" size={12} /> {t.out!.charged} credit{t.out!.charged === 1 ? "" : "s"}
-                    </span>
-                  ) : !t.err ? (
-                    <span className="ahx-meta free">Free</span>
-                  ) : null}
-                </div>
-              )}
-
-              {steps.length > 0 && (
-                <div className="ahx-next">
-                  <span>Next</span>
-                  {steps.map((s) => (
-                    <button key={s.tool} type="button" disabled={busy} onClick={() => onAsk(s.tool, s.prompt)}>
-                      <Icon name={s.icon} size={14} /> {s.label}
-                      <Icon name="arrowRight" size={13} />
-                    </button>
-                  ))}
-                </div>
+                    {t.out?.videoJob && <VideoJob jobId={t.out.videoJob} />}
+                    {!text && !image && !t.out?.videoJob && <p>This result is saved in your Library.</p>}
+                  </div>
+                  {steps && (
+                    <footer>
+                      {steps.main.filter(can).map(chip)}
+                      {more === t.key && steps.more.map(chip)}
+                      {steps.more.length === 0 || more === t.key ? (
+                        <button type="button" disabled={busy} onClick={() => onOpen(t)}>
+                          Open in editor
+                        </button>
+                      ) : (
+                        <button type="button" aria-expanded={false} onClick={() => setMore(t.key)}>
+                          More <Icon name="chevronDown" size={13} />
+                        </button>
+                      )}
+                    </footer>
+                  )}
+                </article>
               )}
             </div>
-          </div>
-        );
-      })}
-      <div ref={end} className="ahx-end" />
+          );
+        })}
+      </div>
     </div>
   );
 }

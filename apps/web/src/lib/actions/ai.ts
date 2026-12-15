@@ -13,6 +13,7 @@ import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, feature
 import { setupPending } from "@/lib/setup-pending";
 import { parseCampaignPlan, type AiCampaignPlan } from "@/lib/ai-plan";
 import { isStudioDemo } from "@/lib/demo/guard";
+import { personaSystem } from "@/lib/ai-persona";
 
 // The local AI Studio demo (/zz-ai-studio, dev only) answers every action here from
 // lib/demo/studio-ai.ts: no AI provider, no credits, nothing written to Supabase.
@@ -23,6 +24,8 @@ export type AiGenerateState =
       error?: string;
       text?: string;
       image?: string;
+      /** The image's Library row (ai_usage_logs id), so it can be removed right away. */
+      logId?: string;
       /** Video job id (ai_usage_logs row) to poll with checkAiVideo. */
       videoJob?: string;
       charged?: number;
@@ -176,12 +179,15 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
       // fails twice, the image itself is kept in the log so the Library still shows it.
       const stored = await storeImage(profile.id, img.src);
       await log({ model: img.model, credits_used: cost, status: "success", output: stored ?? img.src });
+      const logId =
+        heldId ??
+        ((await admin.from("ai_usage_logs").select("id").eq("profile_id", profile.id).eq("tool", `${portal}.${tool.id}`).order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.id as string | undefined);
       revalidatePath(`/${portal}/ai-studio`, "layout");
-      return { image: stored ?? img.src, charged: cost, freeLeft: nextFree, at: Date.now() };
+      return { image: stored ?? img.src, logId, charged: cost, freeLeft: nextFree, at: Date.now() };
     }
 
     const system = [
-      "You are BrandGills' AI marketing assistant for influencers and brands.",
+      personaSystem(profile, "content"),
       tool.instruction,
       platform ? `Platform: ${platform}.` : "",
       tone ? `Tone: ${tone}.` : "",
@@ -205,7 +211,7 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
 // AI Studio extras: rework a result, plan a campaign, Library and brand voice.
 // ---------------------------------------------------------------------------
 
-export type AiRefineHow = "shorter" | "longer" | "fun" | "professional" | "emoji" | "arabic" | "hinglish";
+export type AiRefineHow = "shorter" | "longer" | "fun" | "professional" | "emoji" | "arabic" | "hindi" | "hinglish";
 const REFINE: Record<AiRefineHow, string> = {
   shorter: "Make it noticeably shorter and punchier. Keep the key message and the call to action.",
   longer: "Make it a little longer with more useful, relevant detail. Don't invent prices, dates or names.",
@@ -213,6 +219,7 @@ const REFINE: Record<AiRefineHow, string> = {
   professional: "Make it polished and professional. Remove slang and most emoji.",
   emoji: "Add a few fitting emoji. Change nothing else.",
   arabic: "Translate it into natural Modern Standard Arabic, keeping the same meaning and line breaks.",
+  hindi: "Translate it into natural, everyday Hindi in Devanagari script, keeping the same meaning and line breaks. Keep brand names, links and hashtags as they are.",
   hinglish: "Rewrite it in natural Hinglish (Hindi written in Latin letters, mixed with English), keeping the same meaning.",
 };
 
@@ -231,7 +238,8 @@ export async function refineAiText(toolId: string, text: string, how: AiRefineHo
   if (run.tool.kind !== "text") return failRun(run, new Error("Only text can be reworked."));
   try {
     const system = [
-      "You are BrandGills' AI marketing assistant. Rework the content the user sends.",
+      personaSystem(run.profile, "content"),
+      "Rework the content the user sends.",
       REFINE[how],
       await brandVoiceLines(run),
       "Reply with the reworked content only — no preamble, no quotes.",
@@ -272,7 +280,8 @@ export async function planCampaign(input: AiPlanInput): Promise<{ plan: AiCampai
   const planDays = days;
   try {
     const system = [
-      "You are BrandGills' AI campaign planner for brands that work with influencers.",
+      personaSystem(run.profile, "content"),
+      "Act as the campaign planner now.",
       "Plan a social media campaign for the brief. Be specific to the business; no generic filler.",
       await brandVoiceLines(run),
       `Reply with JSON only, exactly this shape: {"ideas":[{"title":"","detail":""}],"persona":{"name":"","age":"","summary":"","activeTimes":""},"pillars":[{"name":"","share":0}],"schedule":[{"day":1,"platform":"Instagram","format":"Reel","time":"8 am","topic":""}],"tips":[""]}.`,

@@ -118,7 +118,7 @@ export async function settleVideoJob(row: AiJobRow): Promise<AiVideoStatus> {
     if (status.state === "running") return tooOld ? failJob(row, "The video took too long.") : { state: "running" };
     if (status.state === "failed") return failJob(row, status.error);
 
-    const url = await storeMedia(row.profile_id, await downloadVideo(status.uri), "video/mp4", "mp4");
+    const url = await storeMedia(row.profile_id, "bytes" in status ? status.bytes : await downloadVideo(status.uri), "video/mp4", "mp4");
     if (!url) return failJob(row, setupPending("Couldn't save the video (AI media storage isn't set up — run migration 0038)."));
     const admin = createAdminClient();
     const { data: flipped } = await admin.from("ai_usage_logs").update({ status: "success", output: url }).eq("id", row.id).eq("status", "pending").select("id");
@@ -134,7 +134,7 @@ export async function settleVideoJob(row: AiJobRow): Promise<AiVideoStatus> {
   }
 }
 
-const isVideoJob = (output: string | null) => !!output && (output.startsWith("kling:") || output.startsWith("models/"));
+const isVideoJob = (output: string | null) => !!output && /^(omni:|kling:|models\/)/.test(output);
 
 /** This user's video jobs still rendering: finish the ones that are done (page load). */
 export async function settleMyVideoJobs(profileId: string): Promise<number> {

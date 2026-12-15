@@ -12,6 +12,8 @@ import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { checkAiVideo, generateAi, hideAiHistory, type AiGenerateState } from "@/lib/actions/ai";
 import type { AiAllowance, AiHistoryItem, StudioTool } from "@/lib/ai-studio";
+import { MediaViewer, type ViewerItem } from "@/components/ai/MediaViewer";
+import { MicButton } from "@/components/ai/MicButton";
 
 export type MediaMode = "video" | "image";
 type Mode = MediaMode;
@@ -50,7 +52,7 @@ const ISTYLES: { id: string; label: string; art: [string, string, string] }[] = 
   { id: "poster", label: "Poster", art: ["#3b0f0f", "#b13a2c", "#f2a08f"] },
   { id: "flat", label: "Flat lay", art: ["#2e2a24", "#8b7a5e", "#f3ead8"] },
 ];
-const VIDEO_RATIOS = ["9:16", "16:9", "1:1"];
+const VIDEO_RATIOS = ["9:16", "16:9"];
 const IMAGE_RATIOS = ["1:1", "4:5", "9:16", "16:9"];
 const DURATIONS = [5, 8, 10];
 const MAX_COUNT: Record<Mode, number> = { video: 2, image: 4 };
@@ -133,7 +135,7 @@ export function MediaStudio({
   const [assets, setAssets] = useState<Asset[]>(() => history.map((h) => fromHistory(h, kindOf)).filter((a): a is Asset => !!a));
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
-  const [preview, setPreview] = useState<Asset | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [credits, setCredits] = useState(initialCredits);
   const [freeLeft, setFreeLeft] = useState<number | null>(allowance.limit === null ? null : Math.max(0, allowance.limit - allowance.used));
   const [toast, setToast] = useState<string | null>(null);
@@ -201,17 +203,25 @@ export function MediaStudio({
       });
   }, [assets, router]);
 
-  async function generate() {
-    if (!canGo || !tool) return;
-    const text = brief();
-    const temp: Asset[] = Array.from({ length: n }, (_, i) => ({ id: `tmp-${Date.now()}-${i}`, kind: mode, toolId: tool.id, prompt: text, busy: true, at: new Date().toISOString() }));
+  async function generate(again?: { text: string; toolId: string; kind: Mode }) {
+    const useTool = again ? byId(again.toolId) : tool;
+    if (again) {
+      if (!useTool) return setToast("This tool is switched off for your account.");
+      if (!useTool.available) return setToast(useTool.unavailableReason ?? "This tool isn't available right now.");
+      const due = freeLeft === null || freeLeft > 0 ? 0 : useTool.credits;
+      if (due > credits) return setToast(`You need ${due} credits for this.`);
+    } else if (!canGo) return;
+    if (!useTool) return;
+    const text = again?.text ?? brief();
+    const kindNow = again?.kind ?? mode;
+    const temp: Asset[] = Array.from({ length: again ? 1 : n }, (_, i) => ({ id: `tmp-${Date.now()}-${i}`, kind: kindNow, toolId: useTool.id, prompt: text, busy: true, at: new Date().toISOString() }));
     setAssets((l) => [...temp, ...l]);
     setFilter("all");
     // One request per result, one after another, so the allowance and credits are counted right.
     for (const t of temp) {
       const fd = new FormData();
       fd.set("prompt", text);
-      const res: AiGenerateState = await generateAi(tool.id, undefined, fd).catch(() => ({ error: "Couldn't reach the server. Please try again." }));
+      const res: AiGenerateState = await generateAi(useTool.id, undefined, fd).catch(() => ({ error: "Couldn't reach the server. Please try again." }));
       if (!res || res.error) {
         setAssets((l) => l.filter((x) => !temp.some((tt) => tt.id === x.id && x.busy)));
         setToast(res?.error ?? "Something went wrong. Please try again.");
@@ -219,7 +229,7 @@ export function MediaStudio({
       }
       if (res.charged) setCredits((c) => c - (res.charged ?? 0));
       if (res.freeLeft !== undefined) setFreeLeft(res.freeLeft);
-      setAssets((l) => l.map((x) => (x.id !== t.id ? x : res.videoJob ? { ...x, id: res.videoJob, busy: false, job: res.videoJob } : { ...x, busy: false, src: res.image })));
+      setAssets((l) => l.map((x) => (x.id !== t.id ? x : res.videoJob ? { ...x, id: res.videoJob, busy: false, job: res.videoJob } : { ...x, id: res.logId ?? x.id, busy: false, src: res.image })));
     }
     router.refresh();
   }
@@ -244,6 +254,20 @@ export function MediaStudio({
     shown.forEach((a) => (g[dayGroup(a.at)] ??= []).push(a));
     return Object.entries(g);
   }, [shown]);
+
+  // What the viewer can browse: everything ready in the current Library view, in order.
+  const viewItems: ViewerItem[] = useMemo(
+    () =>
+      groups
+        .flatMap(([, list]) => list)
+        .filter((a) => a.src && !a.busy && !a.job)
+        .map((a) => {
+          const t = tools.find((x) => x.id === a.toolId);
+          return { id: a.id, kind: a.kind, src: a.src!, prompt: a.prompt, at: a.at, toolTitle: t?.title ?? (a.kind === "video" ? "AI video" : "AI image"), cost: freeLeft === null || freeLeft > 0 ? 0 : (t?.credits ?? 0) };
+        }),
+    [groups, tools, freeLeft],
+  );
+  const viewIndex = previewId ? viewItems.findIndex((v) => v.id === previewId) : -1;
 
   const modelList = mode === "video" ? (videoTool ? [videoTool] : []) : imageTools;
   const isVideo = mode === "video";
@@ -313,6 +337,7 @@ export function MediaStudio({
               placeholder={tool?.placeholder ?? (isVideo ? "Describe the video" : "Describe the image")}
             />
             <div className="ms-prompt-bar">
+              <MicButton value={prompt} onChange={setPrompt} onNotice={setToast} maxLength={1700} />
               <button type="button" className="ms-icon-btn" title="Surprise me" onClick={() => setPrompt(IDEAS[mode][Math.floor(Math.random() * IDEAS[mode].length)])}>
                 <Icon name="refresh" size={15} />
               </button>
@@ -488,7 +513,7 @@ export function MediaStudio({
                     key={a.id}
                     a={a}
                     art={a.kind === "video" ? VSTYLES[0].art : ISTYLES[0].art}
-                    onOpen={() => setPreview(a)}
+                    onOpen={() => setPreviewId(a.id)}
                     onRemix={() => {
                       setMode(a.kind);
                       if (a.kind === "image") setImgToolId(a.toolId);
@@ -504,45 +529,36 @@ export function MediaStudio({
         </div>
       </section>
 
-      {preview?.src && (
-        <div className="ms-modal" role="dialog" aria-modal="true" onClick={() => setPreview(null)}>
-          <div className="ms-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="ms-modal-media">
-              {preview.kind === "video" || isVideoUrl(preview.src) ? (
-                <video src={preview.src} controls autoPlay playsInline />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview.src} alt={preview.prompt} />
-              )}
-            </div>
-            <div className="ms-modal-side">
-              <h3>{tools.find((t) => t.id === preview.toolId)?.title ?? "Creation"}</h3>
-              <p>{preview.prompt}</p>
-              <dl>
-                <dt>Made</dt>
-                <dd>{ago(preview.at)}</dd>
-              </dl>
-              <div className="ms-modal-actions">
-                <a className="btn btn-primary btn-sm" href={preview.src} download target="_blank" rel="noreferrer">
-                  <Icon name="download" size={14} /> Download
-                </a>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(preview.prompt);
-                    setToast("Prompt copied.");
-                  }}
-                >
-                  <Icon name="copy" size={14} /> Copy prompt
-                </button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreview(null)}>
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {viewIndex >= 0 && (
+        <MediaViewer
+          items={viewItems}
+          index={viewIndex}
+          onIndex={(i) => setPreviewId(viewItems[i]?.id ?? null)}
+          onClose={() => setPreviewId(null)}
+          onToast={setToast}
+          onRemix={(v) => {
+            setPreviewId(null);
+            const a = assets.find((x) => x.id === v.id);
+            setMode(v.kind);
+            if (a && v.kind === "image") setImgToolId(a.toolId);
+            setPrompt(v.prompt.split(/\.\s*Style:/i)[0].trim() || v.prompt);
+            setToast("Prompt loaded on the left. Edit it and generate.");
+          }}
+          onVariation={(v) => {
+            const a = assets.find((x) => x.id === v.id);
+            if (!a) return;
+            setPreviewId(null);
+            setToast("Making a variation…");
+            void generate({ text: a.prompt, toolId: a.toolId, kind: a.kind });
+          }}
+          onDelete={(v) => {
+            const a = assets.find((x) => x.id === v.id);
+            const next = viewItems[viewIndex + 1] ?? viewItems[viewIndex - 1];
+            setPreviewId(next && next.id !== v.id ? next.id : null);
+            if (a) void remove(a);
+            setToast("Removed from your Library.");
+          }}
+        />
       )}
 
       {toast && <div className="ms-toast">{toast}</div>}

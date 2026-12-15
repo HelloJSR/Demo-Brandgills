@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { aiAvailability, generateText } from "@/lib/ai";
 import { isStudioDemo } from "@/lib/demo/guard";
+import { personaIdentity } from "@/lib/ai-persona";
 
 // Inline "Help me write" for any free-text field (AiTextarea). Free for the
 // user and kept out of the AI Content Studio allowance (getAiAllowance skips
@@ -70,7 +71,8 @@ export async function aiAssist(input: AiAssistInput): Promise<AiAssistResult> {
 
   const maxLength = Number(input.maxLength) > 0 ? Math.min(Number(input.maxLength), 10_000) : null;
   const system = [
-    "You are BrandGills' writing assistant. BrandGills is an influencer-marketing platform where brands run campaigns and creators collaborate with them.",
+    personaIdentity(profile),
+    "Here you are filling in a form field inside BrandGills, the influencer-marketing platform where brands run campaigns and creators collaborate with them.",
     `The user is a ${profile.account_type} filling in a text field in the app. Write the text that goes into that field.`,
     "Reply with the field's text only — no preamble, no quotes around it, no markdown headings or bold. Plain line breaks and simple '-' bullets are fine where the field suits a list.",
     "Write in the same language and script the user writes in (English, Hindi or Hinglish); default to English.",

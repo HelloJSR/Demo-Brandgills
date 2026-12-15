@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { aiAvailability, generateText } from "@/lib/ai";
 import { isStudioDemo } from "@/lib/demo/guard";
+import { personaSystem } from "@/lib/ai-persona";
 
 // AI home's plain chat: "hii", "what can you do?", "make it shorter" — a short
 // conversational answer, like a chat assistant. Free, logged under the
@@ -41,15 +42,12 @@ export async function chatAi(input: { message: string; history?: AiChatTurn[] })
     .gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT) return { error: `You've chatted with AI ${DAILY_LIMIT} times today. Please try again tomorrow.` };
 
-  const name = profile.business_name || profile.full_name || "";
   const system = [
-    "You are BrandGills AI, a friendly marketing assistant inside BrandGills, an influencer-marketing platform for brands and creators.",
-    name ? `You're talking with ${name} (${profile.account_type}).` : `You're talking with a ${profile.account_type}.`,
-    "Chat naturally, like a helpful assistant. Keep replies short: one to four short lines unless the user asks for more.",
-    "Reply in the same language and script the user writes in. If they write Hindi in Devanagari, reply in Devanagari; Hinglish in Latin letters, reply in Hinglish; otherwise English.",
-    "For a greeting, greet back warmly and ask what they'd like to create today. You can help with captions, hashtags, social posts, reel scripts, ad copy, emails, blogs, images, posters, videos and campaign plans.",
+    personaSystem(profile, "chat"),
+    "Chat naturally, like an expert colleague. Keep replies short: one to four short lines unless the user asks for more or the task needs it (a caption, a script, a plan).",
+    "For a greeting, greet back warmly by name if you know it and ask what they'd like to work on today.",
     "If the user asks to change something from earlier in the conversation, do it and reply with the changed content only.",
-    "Plain text only: no markdown headings or bold. Never invent facts about the user's business (prices, dates, names).",
+    "Plain text only: no markdown headings or bold.",
   ].join("\n");
   const prompt = [
     ...history.flatMap((t) => [`User: ${t.q}`, `Assistant: ${t.a}`]),

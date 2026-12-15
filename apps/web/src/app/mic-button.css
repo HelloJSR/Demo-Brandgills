@@ -1,0 +1,16 @@
+/* Voice typing button (components/ai/MicButton.tsx). */
+.mic { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.mic-btn { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--color-text-secondary); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.mic-btn:hover:not(:disabled) { background: var(--color-surface-alt); color: var(--color-text); }
+.mic-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.mic.on .mic-btn { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger); animation: mic-ring 1.4s ease-out infinite; }
+.mic-lang { height: 22px; min-width: 24px; padding: 0 5px; border: 1px solid var(--color-border); border-radius: 3px; background: var(--color-surface); color: var(--color-muted); font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+.mic-lang:hover:not(:disabled) { border-color: var(--color-border-strong); color: var(--color-text); }
+.mic-lang:disabled { opacity: 0.4; cursor: not-allowed; }
+.mic-waves { position: absolute; right: -2px; bottom: -2px; display: flex; align-items: flex-end; gap: 1px; height: 9px; padding: 1px 2px; border-radius: 2px; background: var(--color-danger); }
+.mic-waves i { width: 2px; height: 3px; border-radius: 1px; background: #fff; animation: mic-wave 0.9s ease-in-out infinite; }
+.mic-waves i:nth-child(2) { animation-delay: 0.15s; }
+.mic-waves i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes mic-wave { 50% { height: 7px; } }
+@keyframes mic-ring { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); } 100% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); } }
+@media (prefers-reduced-motion: reduce) { .mic.on .mic-btn, .mic-waves i { animation: none; } }

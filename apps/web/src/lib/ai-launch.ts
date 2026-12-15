@@ -14,7 +14,12 @@ const DEV_AI_TOOLS =
     .map((p) => p.trim())
     .includes("/ai");
 
-export const AI_TOOLS_LIVE = AI_TOOLS_LIVE_IN_PRODUCTION || DEV_AI_TOOLS;
+// ONE SITE ONLY: NEXT_PUBLIC_AI_TOOLS_LIVE=1 in that site's hosting settings (e.g. the demo
+// site on Vercel) turns AI on there alone, with no code change. Read when the site is built,
+// so redeploy after changing it. Leave it unset on the real site until launch day.
+const SITE_AI_TOOLS = process.env.NEXT_PUBLIC_AI_TOOLS_LIVE === "1" || process.env.NEXT_PUBLIC_AI_TOOLS_LIVE === "true";
+
+export const AI_TOOLS_LIVE = AI_TOOLS_LIVE_IN_PRODUCTION || SITE_AI_TOOLS || DEV_AI_TOOLS;
 
 /** Whether AI buttons show on this page: always in the admin panel, elsewhere only once AI is launched. */
 export function aiToolsVisibleAt(pathname: string | null | undefined): boolean {

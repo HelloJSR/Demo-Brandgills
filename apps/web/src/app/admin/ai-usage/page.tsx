@@ -11,7 +11,7 @@ import { displayName, getProfilesMap, humanize, dateRange } from "@/lib/admin/da
 import { getLocationScope } from "@/lib/admin/location";
 import { OWNER_JOIN, geoCols, geoWhere } from "@/lib/admin/geo-scope";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { imageProviderOf, videoProviderOf } from "@/lib/ai";
+import { imageProviderOf, videoModelOf, videoProviderOf } from "@/lib/ai";
 import { fmtDateTime, nowMs } from "@/lib/format";
 
 interface UsageRow {
@@ -177,7 +177,7 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
               <div>
                 <span>Video model</span>
                 <b>
-                  {settings.ai.video_model || "—"} <small className="text-muted">({videoProviderOf(settings) === "kling" ? "Kling AI" : videoProviderOf(settings) === "veo" ? "Google Veo" : "not set up"})</small>
+                  {videoModelOf(settings)} <small className="text-muted">({videoProviderOf(settings) === "kling" ? "Kling AI" : "Google"})</small>
                 </b>
               </div>
               <div>

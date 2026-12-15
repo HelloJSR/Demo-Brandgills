@@ -53,9 +53,7 @@ export function aiAvailability(settings: PlatformSettings, kind: AiToolKind, for
     const env = imageProviderOf(settings) === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY";
     return process.env[env] ? { ok: true } : { ok: false, reason: "The AI image provider isn't connected yet." };
   }
-  const video = videoProviderOf(settings);
-  if (!video) return { ok: false, reason: "AI video needs a Kling (kling-3.0) or Google Veo model (Admin → AI Usage → settings)." };
-  const key = video === "kling" ? "KLING_API_KEY" : "GEMINI_API_KEY";
+  const key = videoRoute(settings).provider === "kling" ? "KLING_API_KEY" : "GEMINI_API_KEY";
   return process.env[key] ? { ok: true } : { ok: false, reason: "The AI video provider isn't connected yet." };
 }
 
@@ -215,17 +213,24 @@ export async function generateImage(settings: PlatformSettings, prompt: string):
   throw new Error("The image provider returned no image.");
 }
 
-// ---- Video: Kling AI (kling-3.0, the proposal's choice) or Google Veo ----
+// ---- Video: Google Gemini Omni Flash, or Kling AI (kling-3.0, the proposal's choice) ----
 // Renders take a minute or more, so it's a job: start it, then poll until the
 // video is ready, download it and keep our own copy (Kling keeps files 30 days).
 
-/** Which video API the video model uses: Kling for kling-…, Google for veo-…. */
-export function videoProviderOf(settings: PlatformSettings): "kling" | "veo" | null {
-  const m = settings.ai.video_model || "";
-  if (/^kling/i.test(m)) return "kling";
-  if (/^veo-/i.test(m)) return "veo";
-  return null;
+const OMNI_MODEL = "gemini-omni-1.2-flash";
+
+/**
+ * Which video API and model to call: the one picked in Admin → AI Usage → settings, or,
+ * when Kling is picked but its key isn't set, Google's if the Gemini key is there. Google
+ * shut its Veo models down in October 2026, so a saved veo-… runs on their replacement.
+ */
+function videoRoute(settings: PlatformSettings): { provider: "kling" | "google"; model: string } {
+  const picked = (settings.ai.video_model || "").trim();
+  if (/^kling/i.test(picked) && (process.env.KLING_API_KEY || !process.env.GEMINI_API_KEY)) return { provider: "kling", model: picked };
+  return { provider: "google", model: /^gemini-omni-/i.test(picked) ? picked : OMNI_MODEL };
 }
+export const videoProviderOf = (settings: PlatformSettings) => videoRoute(settings).provider;
+export const videoModelOf = (settings: PlatformSettings) => videoRoute(settings).model;
 
 // https://kling.ai/document-api — API key auth ("Authorization: Bearer …"), global endpoint.
 const KLING_API = "https://api-singapore.klingai.com";
@@ -271,53 +276,78 @@ async function checkKlingVideo(id: string): Promise<VideoStatus> {
   return uri ? { state: "done", uri } : { state: "failed", error: task.message || "The video provider returned no video." };
 }
 
+// https://aistudio.google.com/docs/omni — the Interactions API, run in the background.
+// Billed by the second (about $0.07 at 720p), so the length is always set.
+const OMNI_JOB = /^omni:([\w.-]{1,400})$/;
+const OMNI_SECONDS = { min: 3, max: 15, usual: 8 };
+const omniHeaders = () => ({ ...geminiKey(), "Api-Revision": "2026-05-20" });
+
+/** The length and shape asked for in the brief ("Aspect ratio 16:9, about 8 seconds", "10 second video"). */
+export function videoFormat(prompt: string): { seconds: number; ratio: "9:16" | "16:9" } {
+  const asked =
+    [...prompt.matchAll(/\babout (\d{1,2}) ?s(?:ec(?:ond)?s?)?\b/gi)].pop()?.[1] ??
+    /\b(\d{1,2})[\s-]*sec(?:ond)?s?\s+(?:\p{L}+\s+){0,2}?(?:videos?|reels?|clips?|ads?|showcase)\b/iu.exec(prompt)?.[1];
+  const seconds = asked ? Math.min(OMNI_SECONDS.max, Math.max(OMNI_SECONDS.min, Number(asked))) : OMNI_SECONDS.usual;
+  const ratio = [...prompt.matchAll(/\b(9:16|16:9)\b/g)].pop()?.[1];
+  return { seconds, ratio: ratio === "16:9" ? "16:9" : "9:16" };
+}
+
+async function startOmniVideo(model: string, prompt: string): Promise<VideoJob> {
+  const { seconds, ratio } = videoFormat(prompt);
+  const body = { model, input: prompt, response_format: { type: "video", aspect_ratio: ratio, resolution: "720p", duration: `${seconds}s` } };
+  const json = await postJson(`${GEMINI_API}/interactions`, omniHeaders(), { ...body, background: true });
+  const id = typeof json.id === "string" ? json.id : "";
+  if (!OMNI_JOB.test(`omni:${id}`)) throw new Error("The video provider didn't start the job.");
+  return { operation: `omni:${id}`, model };
+}
+
+async function checkOmniVideo(id: string): Promise<VideoStatus> {
+  const res = await fetch(`${GEMINI_API}/interactions/${encodeURIComponent(id)}`, { headers: omniHeaders(), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  type ApiError = { message?: string; code?: string | number };
+  const json = (await res.json().catch(() => null)) as {
+    status?: string;
+    error?: ApiError;
+    errors?: ApiError[];
+    steps?: { type?: string; content?: { type?: string; data?: string; uri?: string }[] }[];
+  } | null;
+  const error = json?.errors?.[0] ?? json?.error;
+  const why = error?.message || (error?.code ? String(error.code) : "");
+  // Busy, a server error or a cut-off answer while checking: try again later rather than failing the video.
+  if (!json || res.status === 429 || res.status >= 500) throw new Error(why || `Video provider returned ${res.status}`);
+  if (!res.ok) return { state: "failed", error: why || `Video provider returned ${res.status}` };
+  if (json.status === "in_progress" || json.status === "queued") return { state: "running" };
+  const video = (json.steps ?? [])
+    .filter((s) => s.type === "model_output")
+    .flatMap((s) => s.content ?? [])
+    .findLast((c) => c.type === "video" && (c.data || c.uri));
+  if (video?.data) return { state: "done", bytes: Buffer.from(video.data, "base64") };
+  if (video?.uri) return { state: "done", uri: video.uri };
+  return { state: "failed", error: why || (json.status === "completed" ? "The video was blocked — try describing it differently." : "The video couldn't be generated.") };
+}
+
 export interface VideoJob {
-  /** Google operation name ("models/veo-…/operations/abc") or "kling:<task id>". */
+  /** "omni:<interaction id>" (Google) or "kling:<task id>". */
   operation: string;
   model: string;
 }
 
 export async function startVideo(settings: PlatformSettings, prompt: string): Promise<VideoJob> {
-  const model = settings.ai.video_model;
-  if (videoProviderOf(settings) === "kling") return startKlingVideo(model, prompt);
-  const url = `${GEMINI_API}/models/${encodeURIComponent(model)}:predictLongRunning`;
-  let json: Record<string, unknown>;
-  try {
-    // Vertical for reels / shorts; not every Veo model accepts 9:16.
-    json = await postJson(url, geminiKey(), { instances: [{ prompt }], parameters: { aspectRatio: "9:16" } });
-  } catch (e) {
-    if (!/aspect/i.test(e instanceof Error ? e.message : "")) throw e;
-    json = await postJson(url, geminiKey(), { instances: [{ prompt }] });
-  }
-  const operation = typeof json.name === "string" ? json.name : "";
-  if (!operation) throw new Error("The video provider didn't start the job.");
-  return { operation, model };
+  const { provider, model } = videoRoute(settings);
+  return provider === "kling" ? startKlingVideo(model, prompt) : startOmniVideo(model, prompt);
 }
 
-export type VideoStatus = { state: "running" } | { state: "done"; uri: string } | { state: "failed"; error: string };
+/** A finished video comes as a link to download or as the file itself. */
+export type VideoStatus = { state: "running" } | { state: "done"; uri: string } | { state: "done"; bytes: Buffer } | { state: "failed"; error: string };
 
 export async function checkVideo(operation: string): Promise<VideoStatus> {
   const kling = KLING_JOB.exec(operation);
   if (kling) return checkKlingVideo(kling[1]);
-  if (!/^models\/[\w.-]+\/operations\/[\w-]+$/.test(operation)) return { state: "failed", error: "Unknown video job." };
-  const res = await fetch(`${GEMINI_API}/${operation}`, { headers: geminiKey(), signal: AbortSignal.timeout(TIMEOUT_MS) });
-  const json = (await res.json().catch(() => ({}))) as {
-    done?: boolean;
-    error?: { message?: string };
-    response?: { generateVideoResponse?: { generatedSamples?: { video?: { uri?: string } }[]; raiMediaFilteredReasons?: string[] } };
-  };
-  // Busy or a server error while checking: try again later rather than failing the video.
-  if (res.status === 429 || res.status >= 500) throw new Error(json.error?.message || `Video provider returned ${res.status}`);
-  if (!res.ok) return { state: "failed", error: json.error?.message || `Video provider returned ${res.status}` };
-  if (!json.done) return { state: "running" };
-  if (json.error) return { state: "failed", error: json.error.message || "The video couldn't be generated." };
-  const out = json.response?.generateVideoResponse;
-  const uri = out?.generatedSamples?.[0]?.video?.uri;
-  if (uri) return { state: "done", uri };
-  return { state: "failed", error: out?.raiMediaFilteredReasons?.[0] || "The video was blocked — try describing it differently." };
+  const omni = OMNI_JOB.exec(operation);
+  if (omni) return checkOmniVideo(omni[1]);
+  return { state: "failed", error: "Unknown video job." };
 }
 
-/** Downloads a finished video: Veo files need the Google key; Kling hands back a plain HTTPS link. */
+/** Downloads a finished video: Google files need the Google key; Kling hands back a plain HTTPS link. */
 export async function downloadVideo(uri: string): Promise<ArrayBuffer> {
   const google = uri.startsWith("https://generativelanguage.googleapis.com/");
   if (!google && !/^https:\/\/[\w.-]+\//.test(uri)) throw new Error("Unexpected video location.");

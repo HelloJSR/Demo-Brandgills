@@ -59,7 +59,12 @@ function writeText(tool: string, prompt: string, o: { platform?: string | null; 
       const body = short
         ? `Find it at ${BRAND}.`
         : `Fresh coffee, warm bakes and a seat by the window, all waiting for you.${long ? `\nWe roast our beans in small batches and bake every morning, so it tastes as good as it looks. Come early, the cardamom buns go fast!` : ""}`;
-      return `${hook}\n${body}\n${fun ? "Tag the friend who owes you a coffee" : "Tag someone you'd bring along"} ${e("👇")}\n\n${hashtags(prompt, 6)}`;
+      // Three numbered options, like the real AI.
+      return [
+        `1. ${hook}\n${body}\n${fun ? "Tag the friend who owes you a coffee" : "Tag someone you'd bring along"} ${e("👇")}\n\n${hashtags(prompt, 6)}`,
+        `2. You bring the gossip, we'll bring the coffee.\n${cap(topic)}, all week at ${BRAND}. Who are you coming with?\n\n${hashtags(prompt, 4)}`,
+        `3. Your table is ready.\n${cap(topic)}. Message us to save a seat.\n\n${hashtags(prompt, 4)}`,
+      ].join("\n\n");
     }
     case "post": {
       if (o.platform === "linkedin")
@@ -146,7 +151,14 @@ const HINGLISH: [RegExp, string][] = [
   [/\bthe best\b/gi, "sabse best"],
   [/\bsee you\b/gi, "milte hain"],
 ];
-export async function demoRefineAiText(toolId: string, text: string, how: string) {
+export async function demoRefineAiText(toolId: string, text: string, how: string): Promise<{ text: string; charged: number; freeLeft: number }> {
+  // Numbered options: change each one and keep the numbers.
+  const parts = text.split(/^\d\.\s+/m).map((p) => p.trim()).filter(Boolean);
+  if (/^1\.\s/.test(text.trim()) && parts.length > 1) {
+    const done = [];
+    for (const p of parts) done.push((await demoRefineAiText(toolId, p, how)).text);
+    return { text: done.map((t, i) => `${i + 1}. ${t}`).join("\n\n"), charged: 0, freeLeft: demoFreeLeft() };
+  }
   let out = text.trim();
   const sentences = out.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
   switch (how) {
@@ -167,6 +179,9 @@ export async function demoRefineAiText(toolId: string, text: string, how: string
       break;
     case "arabic":
       out = `استمتع بأفضل قهوة في مومباي مع ${BRAND}! ☕\nقهوة طازجة ومخبوزات دافئة كل صباح.\nزورونا هذا الأسبوع في باندرا أو بواي أو كالا غودا أو جوهو.`;
+      break;
+    case "hindi":
+      out = `${BRAND} में इस हफ़्ते कुछ ख़ास है। ☕\nताज़ी कॉफ़ी, गरमागरम बेक और खिड़की वाली सीट आपका इंतज़ार कर रही है।\nइस हफ़्ते ज़रूर आइए, अपने दोस्तों को भी साथ लाइए।`;
       break;
     case "hinglish":
       for (const [re, w] of HINGLISH) out = out.replace(re, w);

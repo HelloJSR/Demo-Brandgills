@@ -27,7 +27,7 @@ export default async function AiSettingsPage() {
         </FormSection>
         <FormSection
           title="Provider & models"
-          hint="Text tools use the provider below. Images follow the image model: gpt-image-2 (or any gpt-image-…) uses OpenAI, Gemini / Imagen models (gemini-3.1-flash-image, imagen-…) use Google. Video follows the video model: kling-3.0 uses Kling AI (as in the proposal), veo-… uses Google Veo. Keys are server environment variables: OPENAI_API_KEY (gpt-image-…), KLING_API_KEY (Kling video), GEMINI_API_KEY, ANTHROPIC_API_KEY. Example text models — Gemini: gemini-3.6-flash (falls back to gemini-3.5-flash-lite when busy) · OpenAI: gpt-5-mini · Claude: claude-sonnet-5."
+          hint="Text tools use the provider below. Images follow the image model: gpt-image-2 (or any gpt-image-…) uses OpenAI, Gemini / Imagen models (gemini-3.1-flash-image, imagen-…) use Google. Video follows the video model: gemini-omni-1.2-flash uses Google (3–15 seconds with sound, about $0.07 a second), kling-3.0 uses Kling AI; if the Kling key is missing, Google makes the video instead. Keys are server environment variables: OPENAI_API_KEY (gpt-image-…), KLING_API_KEY (Kling video), GEMINI_API_KEY, ANTHROPIC_API_KEY. Example text models — Gemini: gemini-3.6-flash (falls back to gemini-3.5-flash-lite when busy) · OpenAI: gpt-5-mini · Claude: claude-sonnet-5."
         >
           <div className="adm-fields-2">
             <div className="field">
