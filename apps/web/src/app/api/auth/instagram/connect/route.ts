@@ -1,4 +1,6 @@
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
+import { IG_STATE_COOKIE } from "@/lib/meta-oauth";
 import { createClient } from "@/lib/supabase/server";
 import { getExternalOrigin } from "@/lib/external-origin";
 
@@ -25,12 +27,16 @@ export async function GET(request: Request) {
   // asking for them only adds ways for the login to be refused.
   const scopes = ["instagram_business_basic"].join(",");
 
+  // A random state in an httpOnly cookie ties the callback to this browser.
+  const state = randomBytes(16).toString("hex");
   const authUrl = new URL("https://www.instagram.com/oauth/authorize");
   authUrl.searchParams.set("client_id", appId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("scope", scopes);
-  authUrl.searchParams.set("state", user.id);
+  authUrl.searchParams.set("state", state);
   authUrl.searchParams.set("response_type", "code");
 
-  return NextResponse.redirect(authUrl.toString());
+  const res = NextResponse.redirect(authUrl.toString());
+  res.cookies.set(IG_STATE_COOKIE, state, { httpOnly: true, secure: appUrl.startsWith("https://"), sameSite: "lax", path: "/api/auth/instagram", maxAge: 600 });
+  return res;
 }

@@ -813,6 +813,18 @@ button {
   gap: 8px;
   margin-top: 12px;
 }
+/* Continue with Google (components/auth/LoginScreen.tsx) */
+.google-login-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  text-decoration: none;
+}
+.google-login-btn svg {
+  flex: none;
+}
 .otp-login-sent {
   margin: 0 0 4px;
   text-align: center;

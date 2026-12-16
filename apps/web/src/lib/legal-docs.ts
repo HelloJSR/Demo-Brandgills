@@ -1,4 +1,5 @@
 import "server-only";
+import { withAppAdditions } from "@/lib/legal-additions";
 
 // The Terms of Service and Privacy Policy shown in the sign-up consent popup.
 // They live on the BrandGills website (WordPress) and are read from its REST API,
@@ -64,8 +65,11 @@ export async function getLegalDoc(key: LegalKey): Promise<LegalDoc | null> {
     const start = raw.search(/<section[^>]*class="[^"]*lg-sec/i);
     const end = raw.search(/<footer\b/i);
     const body = start >= 0 ? raw.slice(start, end > start ? end : undefined) : raw;
-    const html = clean(body);
-    return html ? { key, title: page.title, updated, html, url } : null;
+    const cleaned = clean(body);
+    if (!cleaned) return null;
+    // Plus the sections Google and Meta require, until WordPress has them too.
+    const { html, updated: shownDate } = withAppAdditions(key, cleaned, updated);
+    return { key, title: page.title, updated: shownDate, html, url };
   } catch {
     return null;
   }

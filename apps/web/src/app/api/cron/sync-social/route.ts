@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchYoutubeChannelStats } from "@/lib/youtube";
+import { fetchFacebookFans, fetchInstagramStats } from "@/lib/meta-oauth";
 
 // Runs daily via Vercel Cron (see vercel.json). Re-pulls follower/engagement
 // numbers for every connected account across every creator, so profiles stay
@@ -21,39 +22,17 @@ async function syncYoutube(account: SocialAccountRow) {
 
 async function syncInstagram(account: SocialAccountRow) {
   if (!account.access_token || !account.platform_account_id) throw new Error("Missing Instagram token.");
-  const res = await fetch(
-    `https://graph.instagram.com/${account.platform_account_id}?fields=followers_count&access_token=${account.access_token}`,
-  );
-  const detail = await res.json();
-  if (!res.ok) throw new Error(detail?.error?.message || "Instagram refresh failed.");
-  const followers = Number(detail.followers_count ?? 0);
-
-  const mediaRes = await fetch(
-    `https://graph.instagram.com/${account.platform_account_id}/media?fields=like_count,comments_count&limit=10&access_token=${account.access_token}`,
-  );
-  const mediaData = await mediaRes.json();
-  const items = (mediaData.data ?? []) as { like_count?: number; comments_count?: number }[];
-  let engagementPct = 0;
-  if (items.length > 0 && followers > 0) {
-    const total = items.reduce((s, m) => s + Number(m.like_count ?? 0) + Number(m.comments_count ?? 0), 0);
-    engagementPct = (total / items.length / followers) * 100;
-  }
-  return { followers, engagement: Math.round(engagementPct * 100) / 100 };
+  return fetchInstagramStats(account.platform_account_id, account.access_token);
 }
 
 async function syncFacebook(account: SocialAccountRow) {
   if (!account.access_token || !account.platform_account_id) throw new Error("Missing Facebook token.");
-  const res = await fetch(
-    `https://graph.facebook.com/v19.0/${account.platform_account_id}?fields=fan_count&access_token=${account.access_token}`,
-  );
-  const detail = await res.json();
-  if (!res.ok) throw new Error(detail?.error?.message || "Facebook refresh failed.");
-  return { followers: Number(detail.fan_count ?? 0), engagement: undefined as number | undefined };
+  return { followers: await fetchFacebookFans(account.platform_account_id, account.access_token), engagement: undefined as number | undefined };
 }
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

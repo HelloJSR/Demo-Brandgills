@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { IG_STATE_COOKIE } from "@/lib/meta-oauth";
 import { createClient } from "@/lib/supabase/server";
 import { getExternalOrigin } from "@/lib/external-origin";
 import { ALREADY_LINKED_MESSAGE, findPlatformAccountOwner, isUniqueViolation } from "@/lib/identity";
@@ -24,7 +25,7 @@ function friendlyError(raw: string): string {
   return raw;
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const appUrl = getExternalOrigin(request);
   const code = url.searchParams.get("code");
@@ -41,6 +42,12 @@ export async function GET(request: Request) {
   }
   if (!code) {
     return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent("Missing authorization code.")}`);
+  }
+
+  const state = url.searchParams.get("state");
+  const expected = request.cookies.get(IG_STATE_COOKIE)?.value;
+  if (!state || !expected || state !== expected) {
+    return NextResponse.redirect(`${appUrl}/creator/social?meta_error=${encodeURIComponent("That Instagram login didn't start from this browser. Please try again.")}`);
   }
 
   const supabase = await createClient();

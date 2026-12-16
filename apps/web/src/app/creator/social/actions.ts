@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/require-role";
 import { fetchYoutubeChannelStats } from "@/lib/youtube";
+import { fetchFacebookFans, fetchInstagramStats } from "@/lib/meta-oauth";
 import { ALREADY_LINKED_MESSAGE, VERIFIED_ONLY_PLATFORMS, findHandleOwner, findPlatformAccountOwner, isUniqueViolation, normalizeHandle, ownershipCode } from "@/lib/identity";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -192,35 +193,14 @@ export async function refreshMetaAccount(id: string) {
 
   try {
     if (account.platform === "Instagram") {
-      const res = await fetch(
-        `https://graph.instagram.com/${account.platform_account_id}?fields=followers_count&access_token=${account.access_token}`,
-      );
-      const detail = await res.json();
-      const followers = Number(detail.followers_count ?? 0);
-
-      const mediaRes = await fetch(
-        `https://graph.instagram.com/${account.platform_account_id}/media?fields=like_count,comments_count&limit=10&access_token=${account.access_token}`,
-      );
-      const mediaData = await mediaRes.json();
-      const items = (mediaData.data ?? []) as { like_count?: number; comments_count?: number }[];
-      let engagementPct = 0;
-      if (items.length > 0 && followers > 0) {
-        const total = items.reduce((s, m) => s + Number(m.like_count ?? 0) + Number(m.comments_count ?? 0), 0);
-        engagementPct = (total / items.length / followers) * 100;
-      }
-
-      const roundedEngagement = Math.round(engagementPct * 100) / 100;
+      const { followers, engagement } = await fetchInstagramStats(account.platform_account_id, account.access_token);
       await supabase
         .from("social_accounts")
-        .update({ followers, engagement: roundedEngagement, last_synced_at: new Date().toISOString() })
+        .update({ followers, engagement, last_synced_at: new Date().toISOString() })
         .eq("id", id);
-      await logEngagementSnapshot(supabase, profile.id, "Instagram", followers, roundedEngagement);
+      await logEngagementSnapshot(supabase, profile.id, "Instagram", followers, engagement);
     } else if (account.platform === "Facebook") {
-      const res = await fetch(
-        `https://graph.facebook.com/v19.0/${account.platform_account_id}?fields=fan_count&access_token=${account.access_token}`,
-      );
-      const detail = await res.json();
-      const followers = Number(detail.fan_count ?? 0);
+      const followers = await fetchFacebookFans(account.platform_account_id, account.access_token);
       await supabase.from("social_accounts").update({ followers, last_synced_at: new Date().toISOString() }).eq("id", id);
       await logEngagementSnapshot(supabase, profile.id, "Facebook", followers, 0);
     }
