@@ -15,15 +15,33 @@ const STUCK_USE_MS = 30 * 60_000;
 
 // What the user sees when a provider fails. The raw provider message (with
 // its links and model names) stays in ai_usage_logs for Admin → AI Usage.
-export function friendlyError(raw: string): string {
+/** A photo Google won't work from: almost always a real (often famous) person in it. */
+const PICTURE_REFUSED =
+  "Google won't use this photo. Photos of real people, especially famous people, can't be turned into pictures or videos. Try a photo of a product, food or place.";
+
+export function friendlyError(raw: string, withPicture = false): string {
   // Includes the provider's own account running dry (Kling: "Account balance not enough") —
   // that's BrandGills' balance with the provider, not the user's credits.
   if (/quota|billing|rate.?limit|exceeded|resource.?exhausted|429|balance|insufficient|not enough|arrear|payment required|402|no credits remaining|add credits/i.test(raw)) {
     return "This AI tool has reached its usage limit for now. Please try again later — BrandGills has been notified.";
   }
   if (/high demand|overloaded|unavailable|try again later|503/i.test(raw)) return "The AI is busy right now. Please try again in a minute.";
+  // Key and access problems first: Google words some of them "… are blocked" too.
+  if (/api.?key|permission|unauthori[sz]ed|service_blocked|\b40[13]\b/i.test(raw)) return "The AI service isn't set up correctly yet. BrandGills has been notified.";
+  // With a photo, a safety stop (Google often says only "OTHER") is about who is in it.
+  if (withPicture && /safety|blocked|prohibited|\bOTHER\b|recogni[sz]able|real (people|person)|likeness|celebrit|public figure/i.test(raw)) return PICTURE_REFUSED;
+  // Google won't draw or film real people (a name, a celebrity, a face): say so plainly.
+  if (/recogni[sz]able (people|person|faces?)|(face|people|person) in (the|your) (picture|image|photo)/i.test(raw)) {
+    return "Google can't make a video or picture from a photo of a real person's face. Use a photo of a product, food or place instead.";
+  }
+  if (/real (people|person)|likeness|celebrit|public figure|prominent people/i.test(raw)) {
+    return "Google doesn't make videos or pictures of real people. Take out any person's name (a celebrity, yourself or someone you know) and describe the scene instead.";
+  }
+  // "Input blocked: <the provider's reason>" — the reason is written for people, so show it.
+  const reason = /^(?:input|output|prompt|request) blocked:\s*(.{10,220})$/i.exec(raw.trim())?.[1];
+  if (reason && !/https?:\/\//.test(reason)) return `The AI couldn't make this: ${reason}`;
   if (/safety|blocked|policy|filtered|responsible/i.test(raw)) return "That request was blocked by the AI's safety filters — try describing it differently.";
-  if (/api key|permission|unauthori[sz]ed|401|403/i.test(raw)) return "The AI service isn't set up correctly yet. BrandGills has been notified.";
+  if (/without a (picture|video)/i.test(raw)) return raw;
   // A retired or misspelt model name (e.g. an old Veo preview): the admin has to pick a current one.
   if (/not found|not supported|no longer available|does not exist|unknown model|model_not_found|deprecated/i.test(raw)) {
     return "This AI model isn't available any more. BrandGills needs to pick a current model (Admin → AI Usage → Settings).";
@@ -91,6 +109,8 @@ const titleOf = (tool: string) => AI_TOOLS.find((t) => tool.endsWith(`.${t.id}`)
 
 /** Marks a pending use failed and refunds it. Only the call that flips it out of "pending" refunds. */
 async function failJob(row: AiJobRow, message: string): Promise<AiVideoStatus> {
+  // The provider's own words, for the server log (the user sees the friendly version).
+  console.warn(`[ai] ${row.tool} failed: ${message.slice(0, 500)}`);
   const { data: flipped } = await createAdminClient()
     .from("ai_usage_logs")
     .update({ status: "failed", error: message.slice(0, 500), credits_used: 0 })
@@ -109,7 +129,8 @@ async function failJob(row: AiJobRow, message: string): Promise<AiVideoStatus> {
  */
 export async function settleVideoJob(row: AiJobRow): Promise<AiVideoStatus> {
   if (row.status === "success") return { state: "done", video: row.output ?? "" };
-  if (row.status === "failed") return { state: "failed", error: row.error || "The video couldn't be generated." };
+  // The log keeps the provider's own words; show the friendly version, as when it first failed.
+  if (row.status === "failed") return { state: "failed", error: row.error ? friendlyError(row.error) : "The video couldn't be generated." };
   const tooOld = Date.now() - new Date(row.created_at).getTime() > VIDEO_GIVE_UP_MS;
   if (!row.output) return tooOld ? failJob(row, "The video didn't start.") : { state: "running" };
 

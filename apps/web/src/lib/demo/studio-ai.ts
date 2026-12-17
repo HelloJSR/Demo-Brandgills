@@ -3,7 +3,7 @@ import { AI_TOOLS } from "@brandgills/shared";
 import type { AiCampaignPlan } from "@/lib/ai-plan";
 import { demoDb, demoStore } from "@/lib/demo/store";
 import { DEMO_AI_LIMIT } from "@/lib/demo/studio-env";
-import { cap, drawImage, topicOf } from "@/lib/demo/ai-art";
+import { cap, drawFromPicture, drawImage, topicOf } from "@/lib/demo/ai-art";
 
 // The AI Studio demo's "AI" (/zz-ai-studio, dev only): every AI action answers here with
 // writing built from the prompt and the brand voice, and images drawn as SVG. No AI
@@ -22,8 +22,10 @@ export function demoFreeLeft(): number {
   return Math.max(0, DEMO_AI_LIMIT - used);
 }
 
-async function log(tool: string, prompt: string, output: string | null) {
-  await demoDb().from("ai_usage_logs").insert({ tool, provider: "demo", model: "demo", prompt, output, credits_used: 0, status: "success" });
+/** Logs one use; returns its Library id. */
+async function log(tool: string, prompt: string, output: string | null): Promise<string | undefined> {
+  const { data } = await demoDb().from("ai_usage_logs").insert({ tool, provider: "demo", model: "demo", prompt, output, credits_used: 0, status: "success" }).select("id").single();
+  return (data as { id?: string } | null)?.id;
 }
 
 const words = (s: string) => s.toLowerCase().match(/[a-zऀ-ॿ]{3,}/g) ?? [];
@@ -83,14 +85,15 @@ function writeText(tool: string, prompt: string, o: { platform?: string | null; 
 // The actions
 // ---------------------------------------------------------------------------
 
-export async function demoGenerateAi(toolId: string, prompt: string, o: { platform: string | null; tone: string | null; length: string | null }) {
+/** `pic`: the starting picture (uploaded or from the Library), shown with the new look. */
+export async function demoGenerateAi(toolId: string, prompt: string, o: { platform: string | null; tone: string | null; length: string | null }, pic?: string) {
   const tool = AI_TOOLS.find((t) => t.id === toolId && t.portals.includes("brand"));
   if (!tool) return { error: "Unknown AI tool." };
   if (tool.kind === "video") return { error: "AI video isn't in the demo: it needs the paid video model." };
   if (tool.kind === "image") {
-    const image = drawImage(tool.id, prompt);
-    await log(`brand.${tool.id}`, prompt, image);
-    return { image, charged: 0, freeLeft: demoFreeLeft(), at: Date.now() };
+    const image = pic ? drawFromPicture(tool.id, prompt, pic) : drawImage(tool.id, prompt);
+    const logId = await log(`brand.${tool.id}`, prompt, image);
+    return { image, logId, charged: 0, freeLeft: demoFreeLeft(), at: Date.now() };
   }
   const text = writeText(tool.id, prompt, o);
   await log(`brand.${tool.id}`, prompt, text);

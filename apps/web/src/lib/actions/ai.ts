@@ -6,7 +6,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getFeatureConfig, pageAccess } from "@/lib/features";
-import { aiAvailability, generateImage, generateText, imageProviderOf, startVideo, videoProviderOf } from "@/lib/ai";
+import { aiAvailability, generateImage, generateText, imageProviderOf, startVideo, videoJobProvider, videoProviderOf, type RefImage } from "@/lib/ai";
 import { cleanVoice, freeLeft, getAiAllowance, getAiMedia, getBrandVoice, monthStartIso, portalOf, voiceInstruction, withoutFreeTools, type AiMediaPage, type AiMediaQuery, type BrandVoice } from "@/lib/ai-studio";
 import { AI_JOB_COLS, friendlyError, refundAi, settleVideoJob, storeImage, type AiJobRow, type AiVideoStatus } from "@/lib/ai-jobs";
 import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, featureCost, type AiTool, type FeaturePortal, type PlatformSettings, type Profile } from "@brandgills/shared";
@@ -130,11 +130,76 @@ async function brandVoiceLines(run: AiRun): Promise<string> {
   return voiceInstruction(name, await getBrandVoice(run.profile.id));
 }
 
-async function failRun(run: AiRun, e: unknown): Promise<{ error: string }> {
+/** `withPicture`: the person sent a photo, so a safety stop is explained as being about the photo. */
+async function failRun(run: AiRun, e: unknown, withPicture = false): Promise<{ error: string }> {
   const message = e instanceof Error ? e.message : "The AI provider failed.";
+  console.warn(`[ai] ${run.portal}.${run.tool.id} failed: ${message.slice(0, 500)}`);
   if (run.cost > 0) await refundAi(run.profile.id, run.tool.title, run.cost);
   await run.log({ model: null, credits_used: 0, status: "failed", error: message.slice(0, 500) });
-  return { error: `${friendlyError(message)}${run.cost > 0 ? " Your credits were refunded." : ""}` };
+  return { error: `${friendlyError(message, withPicture)}${run.cost > 0 ? " Your credits were refunded." : ""}` };
+}
+
+// ---------------------------------------------------------------------------
+// A starting picture: uploaded with the prompt ("ref"), or one of the user's own
+// Library images ("refId"). Checked before anything is charged.
+// ---------------------------------------------------------------------------
+
+const REF_MAX_BYTES = 10 * 1024 * 1024;
+const REF_TYPES = /^image\/(jpeg|png|webp)$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NO_LIBRARY_PICTURE = "That picture isn't in your Library any more. Pick another one.";
+
+/** A stored Library picture as bytes: our own copy (storage link) or the image kept in the log. */
+async function refFromOutput(output: string): Promise<RefImage | { error: string }> {
+  const inline = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(output);
+  if (inline) return { mime: inline[1] as RefImage["mime"], data: inline[2] };
+  if (!/^https:\/\//.test(output)) return { error: NO_LIBRARY_PICTURE };
+  try {
+    const res = await fetch(output, { signal: AbortSignal.timeout(30_000) });
+    const type = (res.headers.get("content-type") ?? "").split(";")[0];
+    if (!res.ok || !REF_TYPES.test(type)) return { error: NO_LIBRARY_PICTURE };
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > REF_MAX_BYTES) return { error: "That picture is over 10 MB. Pick a smaller one." };
+    return { mime: type as RefImage["mime"], data: bytes.toString("base64") };
+  } catch {
+    return { error: "Couldn't open that picture. Please try again." };
+  }
+}
+
+const isImageTool = (tool: unknown) => /\.(image|poster)$/.test(String(tool));
+
+/** An uploaded picture's bytes after the type and size checks; null when none was sent. */
+async function readRefFile(formData: FormData): Promise<RefImage | { error: string } | null> {
+  const file = formData.get("ref");
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (!REF_TYPES.test(file.type)) return { error: "Use a JPG, PNG or WebP picture." };
+  if (file.size > REF_MAX_BYTES) return { error: "That picture is over 10 MB. Pick a smaller one." };
+  return { mime: file.type as RefImage["mime"], data: Buffer.from(await file.arrayBuffer()).toString("base64") };
+}
+
+/** The starting picture sent with a generation, or null when there is none. */
+async function readRefImage(formData: FormData): Promise<RefImage | { error: string } | null> {
+  const file = await readRefFile(formData);
+  if (file) return file;
+  const id = String(formData.get("refId") ?? "");
+  if (!id) return null;
+  if (!UUID_RE.test(id)) return { error: NO_LIBRARY_PICTURE };
+  const profile = await getCurrentProfile();
+  const { data } = await createAdminClient().from("ai_usage_logs").select("tool, output, status").eq("id", id).eq("profile_id", profile.id).maybeSingle();
+  if (!data?.output || data.status !== "success" || !isImageTool(data.tool)) return { error: NO_LIBRARY_PICTURE };
+  return refFromOutput(data.output as string);
+}
+
+/** The demo's starting picture as a link to show (its Library pictures are drawings). */
+async function readDemoRef(formData: FormData): Promise<string | { error: string } | null> {
+  const file = await readRefFile(formData);
+  if (file) return "error" in file ? file : `data:${file.mime};base64,${file.data}`;
+  const id = String(formData.get("refId") ?? "");
+  if (!id) return null;
+  const { demoDb } = await import("@/lib/demo/store");
+  const { data } = await demoDb().from("ai_usage_logs").select("tool, output, status").eq("id", id).maybeSingle();
+  const row = data as { tool?: string; output?: string | null; status?: string } | null;
+  return row?.output && row.status === "success" && isImageTool(row.tool) ? row.output : { error: NO_LIBRARY_PICTURE };
 }
 
 // One AI Content Studio generation. Order matters: every check that can fail
@@ -148,25 +213,33 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
   const platform = pick(AI_PLATFORMS, formData.get("platform"));
   const tone = pick(AI_TONES, formData.get("tone"));
   const length = pick(AI_LENGTHS, formData.get("length"));
-  if (await isStudioDemo()) return (await demoAi()).demoGenerateAi(toolId, prompt, { platform, tone, length });
+  if (await isStudioDemo()) {
+    const pic = await readDemoRef(formData);
+    if (pic && typeof pic !== "string") return { error: pic.error };
+    return (await demoAi()).demoGenerateAi(toolId, prompt, { platform, tone, length }, pic ?? undefined);
+  }
+  const ref = await readRefImage(formData);
+  if (ref && "error" in ref) return { error: ref.error };
 
   const begun = await beginAiRun(toolId, prompt);
   if ("error" in begun) return { error: begun.error };
   const run = begun;
-  const { profile, portal, tool, settings, cost, nextFree, admin, heldId, provider, log } = run;
+  const { profile, portal, tool, settings, cost, nextFree, admin, heldId, log } = run;
 
   const brief = tool.instruction ? `${tool.instruction} ${prompt}` : prompt;
   try {
     if (tool.kind === "video") {
-      const job = await startVideo(settings, brief);
+      // With a picture, the video begins from it: say so, so the AI keeps what's in it.
+      const job = await startVideo(settings, ref ? `Bring the attached picture to life as the first frame. ${brief}` : brief, ref ?? undefined);
+      const jobProvider = videoJobProvider(job.operation);
       if (heldId) {
-        const { error } = await admin.from("ai_usage_logs").update({ model: job.model, output: job.operation }).eq("id", heldId);
+        const { error } = await admin.from("ai_usage_logs").update({ provider: jobProvider, model: job.model, output: job.operation }).eq("id", heldId);
         if (error) throw new Error("Couldn't keep track of the video job. Please try again.");
         return { videoJob: heldId, charged: cost, freeLeft: nextFree, at: Date.now() };
       }
       const { data, error } = await admin
         .from("ai_usage_logs")
-        .insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider, model: job.model, prompt, credits_used: cost, status: "pending", output: job.operation })
+        .insert({ profile_id: profile.id, tool: `${portal}.${tool.id}`, provider: jobProvider, model: job.model, prompt, credits_used: cost, status: "pending", output: job.operation })
         .select("id")
         .single();
       if (error || !data) throw new Error(setupPending("AI video history isn't set up yet (run migration 0038)."));
@@ -174,7 +247,7 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
     }
 
     if (tool.kind === "image") {
-      const img = await generateImage(settings, brief);
+      const img = await generateImage(settings, ref ? `Use the attached picture as the starting point. ${brief}` : brief, ref ?? undefined);
       // Keep our own copy so it stays in the Library (provider links expire). If storage
       // fails twice, the image itself is kept in the log so the Library still shows it.
       const stored = await storeImage(profile.id, img.src);
@@ -193,17 +266,18 @@ export async function generateAi(toolId: string, _prev: AiGenerateState, formDat
       tone ? `Tone: ${tone}.` : "",
       length ? `Length: ${length}.` : "",
       await brandVoiceLines(run),
+      ref ? "The user attached a picture: look at it closely and write about what it shows, together with their request." : "",
       "Reply with the content only — no preamble.",
     ]
       .filter(Boolean)
       .join("\n");
-    const res = await generateText(settings, system, prompt);
+    const res = await generateText(settings, system, prompt, ref ?? undefined);
     if (!res.text) throw new Error("The AI returned an empty answer — try rephrasing.");
     await log({ model: res.model, credits_used: cost, tokens_used: res.tokens, status: "success", output: res.text });
     revalidatePath(`/${portal}/ai-studio`, "layout");
     return { text: res.text, charged: cost, freeLeft: nextFree, at: Date.now() };
   } catch (e) {
-    return failRun(run, e);
+    return failRun(run, e, !!ref);
   }
 }
 

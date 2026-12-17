@@ -226,3 +226,44 @@ html:root .aih.chat .aih-box textarea { min-height: 24px; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .aih *, .aih { animation: none !important; }
 }
+
+/* ---- a starting picture in the box (📎, drag in, paste) ---- */
+.aih-clip { margin-right: 4px; color: var(--color-muted); }
+.aih-clip:hover:not(:disabled), .aih-clip.on, .aih-clip[aria-expanded="true"] { color: var(--color-text); background: var(--aih-hover); }
+.aih-clip:disabled { opacity: 0.45; cursor: not-allowed; }
+.aih-picmenu { width: 280px; }
+.aih .aih-picmenu button { height: auto; min-height: 46px; padding: 7px 11px; }
+.aih .aih-picmenu button span { white-space: normal; line-height: 1.35; }
+.aih .aih-picmenu button small { display: block; }
+.aih-att { display: flex; align-items: center; gap: 12px; margin: -4px 0 12px; cursor: default; }
+.aih-att-pic { position: relative; display: grid; place-items: center; flex: none; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--aih-line); border-radius: 3px; background: var(--aih-tint); }
+.aih-att-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.aih-att-x { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 3px; background: rgba(10, 10, 12, 0.78); color: #fff; cursor: pointer; }
+.aih-att-x:hover { background: #000; }
+.aih-att-txt { min-width: 0; color: var(--color-muted); font-size: 13px; line-height: 1.45; }
+.aih-att-txt b { display: block; overflow: hidden; max-width: 420px; color: var(--color-text); font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.aih-att-txt button { padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.aih-box.dropping { border-color: var(--aih-ink); box-shadow: 0 0 0 1px var(--aih-ink); }
+.aih-drop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, var(--aih-card) 92%, transparent); color: var(--color-text); font-size: 15px; font-weight: 600; pointer-events: none; }
+.aih-drop span { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px dashed var(--aih-line-strong); border-radius: 4px; }
+.aih-pichint { margin: 8px 2px 0; color: var(--color-muted); font-size: 12.5px; }
+.aih-me-pic { display: block; width: 120px; height: 120px; margin: 3px 0 8px auto; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 3px; }
+
+/* Choose from Library */
+.aih-pick-scrim { position: fixed; inset: 0; z-index: 210; display: grid; place-items: center; padding: 24px; background: rgba(8, 8, 10, 0.6); }
+.aih-pick { display: flex; flex-direction: column; width: min(640px, 100%); max-height: 86vh; border: 1px solid var(--aih-line-strong); border-radius: 4px; background: var(--color-surface); color: var(--color-text); }
+.aih-pick header { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--aih-line); }
+.aih-pick header b { flex: 1; font-size: 15px; }
+.aih-pick-body { padding: 14px 16px; overflow: auto; }
+.aih-pick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.aih-pick-grid button { position: relative; aspect-ratio: 4 / 5; overflow: hidden; padding: 0; border: 0; border-radius: 3px; background: var(--aih-tint); cursor: pointer; }
+.aih-pick-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.aih-pick-grid button::after { content: ""; position: absolute; inset: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 10%, transparent); }
+.aih-pick-grid button:hover::after, .aih-pick-grid button:focus-visible::after { box-shadow: inset 0 0 0 2px var(--aih-ink); }
+.aih-pick footer { padding: 11px 16px; border-top: 1px solid var(--aih-line); color: var(--color-muted); font-size: 12.5px; }
+.aih-pick-empty { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 34px 10px; color: var(--color-muted); font-size: 14px; text-align: center; }
+@media (max-width: 640px) {
+  .aih-pick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .aih-att-txt b { max-width: 190px; }
+  .aih-pick-scrim { padding: 12px; }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { nowMs } from "@/lib/format";
 import { uiZoom } from "@/lib/ui-zoom";
@@ -10,7 +10,7 @@ import { Icon, type IconName } from "@/components/icons/Icon";
 import { MicButton } from "@/components/ai/MicButton";
 import { AiLibrary, RecentCreations, saveMedia } from "@/components/ai/AiLibrary";
 import { chatAi } from "@/lib/actions/ai-chat";
-import { checkAiVideo, generateAi, planCampaign, refineAiText, saveBrandVoice, type AiRefineHow, type AiVideoStatus } from "@/lib/actions/ai";
+import { checkAiVideo, generateAi, listAiMedia, planCampaign, refineAiText, saveBrandVoice, type AiRefineHow, type AiVideoStatus } from "@/lib/actions/ai";
 import { aiAssist } from "@/lib/actions/ai-assist";
 import type { AiCampaignPlan } from "@/lib/ai-plan";
 import { AI_LENGTHS, AI_TONES } from "@brandgills/shared";
@@ -89,8 +89,62 @@ interface Out {
   video?: string;
   videoJob?: string;
   charged?: number;
+  /** An image's Library id, so it can be the starting picture for the next one. */
+  logId?: string;
   /** Fresh from the AI: type the text out. */
   fresh?: boolean;
+}
+
+/** A starting picture in the box: a file the person added (made smaller here) or one of their Library images. */
+interface RefPic {
+  /** A small copy, shown in the box and in the conversation. */
+  preview: string;
+  name: string;
+  /** "1080 × 1350 · 420 KB", or "From your Library". */
+  meta: string;
+  /** An upload, made smaller, to send with the prompt. */
+  blob?: Blob;
+  /** A Library image's id, sent instead of the picture itself. */
+  libId?: string;
+}
+const PIC_TYPES = /^image\/(jpeg|png|webp)$/;
+const PIC_MAX_BYTES = 10 * 1024 * 1024;
+/** Longest side sent to the AI: plenty for it, and quick to upload. */
+const PIC_MAX_SIDE = 1600;
+const fileSize = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/** Checks a picture and makes it small enough to send quickly (JPEG, longest side 1600 px). */
+async function preparePicture(file: File): Promise<RefPic | { error: string }> {
+  if (!PIC_TYPES.test(file.type)) return { error: "Use a JPG, PNG or WebP picture." };
+  if (file.size > PIC_MAX_BYTES) return { error: "That picture is over 10 MB. Pick a smaller one." };
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const draw = (max: number) => {
+      const k = Math.min(1, max / Math.max(w, h));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      const x = c.getContext("2d");
+      if (!x) throw new Error("no canvas");
+      // See-through parts go white, as JPEG has no transparency.
+      x.fillStyle = "#fff";
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    };
+    const blob = await new Promise<Blob | null>((done) => draw(PIC_MAX_SIDE).toBlob(done, "image/jpeg", 0.88));
+    if (!blob) return { error: "Couldn't open that picture. Try another one." };
+    return { preview: draw(240).toDataURL("image/jpeg", 0.8), name: file.name || "Pasted picture", meta: `${w} × ${h} · ${fileSize(file.size)}`, blob };
+  } catch {
+    return { error: "Couldn't open that picture. Try another one." };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 // A saved link, or (when saving to storage failed) the image itself kept in the log.
@@ -300,6 +354,8 @@ export function AiHub({
   const [toast, setToast] = useState<string | null>(null);
   /** A creation to open in the Library viewer (from the recent row on the AI home). */
   const [libOpen, setLibOpen] = useState<string | null>(null);
+  /** The starting picture in the AI home box. */
+  const [pic, setPic] = useState<RefPic | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const tool = toolById(toolId);
@@ -345,7 +401,7 @@ export function AiHub({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  async function generate(override?: { toolId: string; prompt: string }): Promise<{ out?: Out; err?: string }> {
+  async function generate(override?: { toolId: string; prompt: string; pic?: RefPic }): Promise<{ out?: Out; err?: string }> {
     const t = toolById(override?.toolId ?? toolId);
     const text = (override?.prompt ?? prompt).trim();
     const fail = (m: string) => {
@@ -367,6 +423,9 @@ export function AiHub({
     if (t.options.includes("platform")) fd.set("platform", platform);
     if (t.options.includes("tone")) fd.set("tone", tone);
     if (t.options.includes("length")) fd.set("length", length);
+    const ref = override?.pic;
+    if (ref?.blob) fd.set("ref", ref.blob, "picture.jpg");
+    else if (ref?.libId) fd.set("refId", ref.libId);
     setBusy(true);
     setErr(null);
     setOut(null);
@@ -376,7 +435,7 @@ export function AiHub({
       const res = await generateAi(t.id, undefined, fd);
       if (!res || res.error) return fail(res?.error ?? "Couldn't generate this time. Please try again.");
       const variants = res.text ? (t.id === "caption" ? splitVariants(res.text) : [res.text.trim()]) : undefined;
-      const o: Out = { toolId: t.id, prompt: text, variants, image: res.image, videoJob: res.videoJob, charged: res.charged, fresh: true };
+      const o: Out = { toolId: t.id, prompt: text, variants, image: res.image, videoJob: res.videoJob, charged: res.charged, logId: res.logId, fresh: true };
       setOut(o);
       if (t.id === "hashtags" && res.text) setPicked(new Set(hashtagGroups(res.text).flatMap((g) => g.tags).slice(0, 15)));
       router.refresh();
@@ -494,15 +553,16 @@ export function AiHub({
    * "make it shorter"). Without a mode the words decide: a tool the person picked, or the
    * first message under "What should the caption be about?", goes to the tool unless it is small talk.
    */
-  async function ask(id0: string, text: string, o: { key?: number; mode?: "tool" | "chat"; picked?: boolean; label?: string } = {}) {
+  async function ask(id0: string, text: string, o: { key?: number; mode?: "tool" | "chat"; picked?: boolean; label?: string; pic?: RefPic } = {}) {
     const key = o.key ?? Date.now();
     const direct = o.mode === "tool" || !!o.picked;
-    const chat = o.mode ? o.mode === "chat" : o.picked ? isGreeting(text) : turns.length ? isChatty(text) : isTalk(text);
+    // A message with a picture always goes to a tool: the picture is what to work from.
+    const chat = o.pic ? false : o.mode ? o.mode === "chat" : o.picked ? isGreeting(text) : turns.length ? isChatty(text) : isTalk(text);
     // "…image banao" goes to Image, "…video" to Video: the prompt's own words beat the tool nobody picked.
-    const named = direct ? null : toolFor(text);
+    const named = direct ? null : toolFor(text, !!o.pic);
     const id = named && toolById(named) ? named : id0;
     if (!chat) setToolId(id);
-    const turn: Turn = { key, toolId: id, prompt: o.label ?? text, chat, ...(o.label ? { source: text } : {}) };
+    const turn: Turn = { key, toolId: id, prompt: o.label ?? text, chat, ...(o.label ? { source: text } : {}), ...(o.pic ? { pic: o.pic.preview, ref: o.pic } : {}) };
     startChat();
     setTurns((ts) => (ts.some((x) => x.key === key) ? ts.map((x) => (x.key === key ? turn : x)) : [...ts, turn]));
     if (chat) {
@@ -516,17 +576,23 @@ export function AiHub({
       setTurns((ts) => ts.map((x) => (x.key === key ? { ...x, done: true, ...("error" in r ? { err: r.error } : { reply: r.text }) } : x)));
       return;
     }
-    const r = await generate({ toolId: id, prompt: text });
+    const r = await generate({ toolId: id, prompt: text, pic: o.pic });
     setErr(null);
     if (!r.out && !r.err) return setTurns((ts) => ts.filter((x) => x.key !== key));
     setTurns((ts) => ts.map((x) => (x.key === key ? { ...x, out: r.out, err: r.err, done: true } : x)));
   }
   /** The first message: the box glides from the middle of the page to the bottom. */
-  function firstAsk(id: string, text: string, picked: boolean) {
-    const go = () => void ask(id, text, { picked });
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (turns.length || !doc.startViewTransition || window.matchMedia(REDUCED_QUERY).matches) return go();
-    doc.startViewTransition(() => flushSync(go));
+  function firstAsk(id: string, text: string, picked: boolean, withPic?: RefPic) {
+    const go = () => void ask(id, text, { picked, pic: withPic });
+    type Transition = { ready?: Promise<void>; finished?: Promise<void>; updateCallbackDone?: Promise<void> };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => Transition | undefined };
+    if (turns.length || !doc.startViewTransition || document.hidden || window.matchMedia(REDUCED_QUERY).matches) return go();
+    const vt = doc.startViewTransition(() => flushSync(go));
+    // The browser may skip the animation (tab in the background, layout changing): the chat still opens.
+    const quiet = () => undefined;
+    vt?.ready?.catch(quiet);
+    vt?.finished?.catch(quiet);
+    vt?.updateCallbackDone?.catch(quiet);
   }
 
   /** "Make it shorter", "Write it in Hindi": the changed answer comes as a new message, so the earlier one stays. */
@@ -548,7 +614,9 @@ export function AiHub({
   function retryTurn(t: Turn) {
     if (busy || chatBusy) return;
     if (t.refine) return void refineTurn(t.refine.text, t.toolId, t.refine.how, t.prompt, t.refine.many, t.key);
-    void ask(t.toolId, t.source ?? t.prompt, { key: t.key, mode: t.chat ? "chat" : "tool", label: t.source ? t.prompt : undefined });
+    // A saved chat keeps only a small copy of the picture, not the picture itself.
+    if (t.pic && !t.ref) return say("Add the picture again with the paperclip to try this one more time.");
+    void ask(t.toolId, t.source ?? t.prompt, { key: t.key, mode: t.chat ? "chat" : "tool", label: t.source ? t.prompt : undefined, pic: t.ref });
   }
 
   // ---- campaign assistant ----
@@ -618,6 +686,11 @@ export function AiHub({
               walletHref={walletHref}
               onRetry={retryTurn}
               onLibrary={() => setTab("library")}
+              onUsePic={(t) => {
+                if (!t.out?.image || !t.out.logId) return;
+                setPic({ preview: t.out.image, name: `Your ${(CARD_TITLE[t.toolId] ?? "picture").toLowerCase()}`, meta: "From your Library", libId: t.out.logId });
+                setTimeout(() => document.getElementById("ah-cmd")?.focus(), 60);
+              }}
               onAsk={(id, text, label) => void ask(id, text, { mode: "tool", label })}
               onRefine={(t, how, label) => {
                 const v = t.out?.variants ?? [];
@@ -641,6 +714,8 @@ export function AiHub({
                   toolById={toolById}
                   onPickTool={setToolId}
                   onGo={firstAsk}
+                  pic={pic}
+                  onPic={setPic}
                   onPlan={() => setTab("plan")}
                   onImprove={async (id, text) => {
                     const t = toolById(id);
@@ -918,12 +993,86 @@ function Matched({ text, typed }: { text: string; typed: string }) {
 
 const costText = (t: StudioTool) => (t.credits === 0 ? "Free" : `${t.credits} credit${t.credits === 1 ? "" : "s"}`);
 
+/** What to write when a picture is in the box, by the kind of tool. */
+const PIC_ASKS: Record<StudioTool["kind"], string> = {
+  text: "What should it say about this picture?",
+  image: "What should change? e.g. put it on a marble table",
+  video: "How should it move? e.g. slow zoom in, steam rising",
+};
+const picAsk = (t: StudioTool) => (t.id === "poster" ? "What is the poster for? e.g. 20% off this weekend" : PIC_ASKS[t.kind]);
+/** Ideas under the box once a picture is in. */
+const PIC_IDEAS: { tool: string; label: string; prompt: string }[] = [
+  { tool: "image", label: "Remove the background", prompt: "Remove the background and place it on a clean white background" },
+  { tool: "image", label: "Festive look", prompt: "Put it on a warm festive backdrop with soft lights" },
+  { tool: "poster", label: "Sale poster with this", prompt: "A weekend sale poster: 20% off, visit us today" },
+  { tool: "video", label: "Turn it into a short video", prompt: "Slow zoom in with gentle movement, cosy mood, about 5 seconds" },
+  { tool: "caption", label: "Caption for this photo", prompt: "A fun Instagram caption for this photo" },
+];
+
+/** Picks one of the person's own Library images as a starting picture. */
+function PicturePicker({ onPick, onClose }: { onPick: (p: RefPic) => void; onClose: () => void }) {
+  const [items, setItems] = useState<AiHistoryItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    let live = true;
+    listAiMedia({ kind: "image", q: "", when: "any", sort: "new", offset: 0 })
+      .then((r) => live && setItems(r.items.filter((h) => h.status === "success" && !!h.output && /^(https?:\/\/|data:image\/)/.test(h.output))))
+      .catch(() => live && setFailed(true));
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      live = false;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+  const title = (h: AiHistoryItem) => (h.prompt ?? "").split(/\n/)[0].trim() || "Your picture";
+  return (
+    <div className="aih-pick-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="aih-pick" role="dialog" aria-modal="true" aria-labelledby="aih-pick-h">
+        <header>
+          <b id="aih-pick-h">Choose from your Library</b>
+          <button type="button" className="aih-ic" aria-label="Close" onClick={onClose}>
+            <Icon name="close" size={16} />
+          </button>
+        </header>
+        <div className="aih-pick-body">
+          {failed ? (
+            <p className="aih-pick-empty">Couldn&apos;t reach BrandGills. Close this and try again.</p>
+          ) : !items ? (
+            <p className="aih-pick-empty">
+              <span className="aih-spin" aria-hidden /> Loading your pictures…
+            </p>
+          ) : items.length === 0 ? (
+            <p className="aih-pick-empty">No pictures yet. Images and posters you make show up here.</p>
+          ) : (
+            <div className="aih-pick-grid">
+              {items.map((h) => (
+                <button key={h.id} type="button" title={title(h)} aria-label={title(h)} onClick={() => onPick({ preview: h.output!, name: title(h), meta: "From your Library", libId: h.id })}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={h.output!} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <footer>Pick one picture. Videos can&apos;t be used as a starting picture.</footer>
+      </div>
+    </div>
+  );
+}
+
 function Composer({
   visible,
   toolId,
   toolById,
   onPickTool,
   onGo,
+  pic,
+  onPic,
   onPlan,
   onImprove,
   chat,
@@ -935,7 +1084,10 @@ function Composer({
   toolById: (id: string) => StudioTool | undefined;
   onPickTool: (id: string) => void;
   /** `picked`: the person chose the tool themselves, so the words go straight to it. */
-  onGo: (toolId: string, prompt: string, picked: boolean) => void;
+  onGo: (toolId: string, prompt: string, picked: boolean, pic?: RefPic) => void;
+  /** The starting picture in the box. */
+  pic: RefPic | null;
+  onPic: (pic: RefPic | null) => void;
   onPlan: () => void;
   /** Rewrites the prompt; null when it couldn't (the reason has been shown). */
   onImprove: (toolId: string, text: string) => Promise<string | null>;
@@ -954,6 +1106,12 @@ function Composer({
   // Suggestions under the box: shown while typing, hidden once one is chosen or the box is left.
   const [sugOn, setSugOn] = useState(false);
   const [sugIdx, setSugIdx] = useState(-1);
+  const [picMenu, setPicMenu] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const [reading, setReading] = useState(false);
+  const dragDepth = useRef(0);
+  const fileInput = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const current = toolById(toolId) ?? visible[0];
   const available = visible.filter((t) => t.available);
@@ -1026,9 +1184,26 @@ function Composer({
     setBefore(was);
     focus();
   }
+  /** A picture is in: a picture usually means "change this picture", so captions switch to Image. */
+  function attach(p: RefPic) {
+    onPic(p);
+    // Not counted as the person's choice: "…make a video" still goes to Video.
+    if (current?.kind === "text" && current.id === "caption" && !cmd.trim() && toolById("image")?.available) onPickTool("image");
+    setIdeasFor(null);
+    focus();
+  }
+  async function addFile(file?: File | null) {
+    if (!file || reading) return;
+    setReading(true);
+    const p = await preparePicture(file);
+    setReading(false);
+    if ("error" in p) return onNotice(p.error);
+    attach(p);
+  }
   function send() {
     if (!ready || !current) return;
-    onGo(current.id, cmd.trim(), picked);
+    onGo(current.id, cmd.trim(), picked, pic ?? undefined);
+    onPic(null);
     write("");
     setPicked(false);
     setIdeasFor(null);
@@ -1040,15 +1215,36 @@ function Composer({
   return (
     <>
       <form
-        className={`aih-box${improving ? " fixing" : ""}`}
+        className={`aih-box${improving ? " fixing" : ""}${dropping ? " dropping" : ""}`}
         autoComplete="off"
+        onDragEnter={(e) => {
+          if (!Array.from(e.dataTransfer.types).includes("Files")) return;
+          e.preventDefault();
+          dragDepth.current += 1;
+          setDropping(true);
+        }}
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
+        }}
+        onDragLeave={() => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (!dragDepth.current) setDropping(false);
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          dragDepth.current = 0;
+          setDropping(false);
+          void addFile(e.dataTransfer.files[0]);
+        }}
         onMouseUp={(e) => {
           // A click on the empty part of the box starts typing.
-          if (!(e.target as Element).closest("button, textarea, .aih-menu")) field.current?.focus();
+          if (!(e.target as Element).closest("button, textarea, .aih-menu, .aih-att")) field.current?.focus();
         }}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             setMenuOpen(false);
+            setPicMenu(false);
             setSugOn(false);
             if (slash) setCmd("");
           } else if (menu.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
@@ -1066,6 +1262,7 @@ function Composer({
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
             setMenuOpen(false);
+            setPicMenu(false);
             setSugOn(false);
           }
         }}
@@ -1076,6 +1273,41 @@ function Composer({
           send();
         }}
       >
+        {dropping && (
+          <div className="aih-drop" aria-hidden>
+            <span>
+              <Icon name="upload" size={18} /> Drop the picture here
+            </span>
+          </div>
+        )}
+        {(pic || reading) && (
+          <div className="aih-att">
+            <span className="aih-att-pic">
+              {pic ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={pic.preview} alt="Your picture" />
+              ) : (
+                <span className="aih-spin" aria-hidden />
+              )}
+              {pic && (
+                <button type="button" className="aih-att-x" aria-label="Remove picture" title="Remove picture" onClick={() => onPic(null)}>
+                  <Icon name="close" size={12} />
+                </button>
+              )}
+            </span>
+            <span className="aih-att-txt">
+              <b>{pic ? pic.name : "Adding your picture…"}</b>
+              {pic && (
+                <>
+                  {pic.meta} ·{" "}
+                  <button type="button" onClick={() => setPicMenu(true)}>
+                    Change
+                  </button>
+                </>
+              )}
+            </span>
+          </div>
+        )}
         <textarea
           ref={field}
           id="ah-cmd"
@@ -1087,7 +1319,13 @@ function Composer({
           aria-autocomplete="list"
           aria-controls={sugs.length ? "aih-sug" : undefined}
           aria-activedescendant={sugIdx >= 0 && sugs.length ? `aih-sug-${sugIdx}` : undefined}
-          placeholder={chat && !picked ? "Ask for a change or something new" : ((current && ASKS[current.id]) ?? "Describe what you want")}
+          placeholder={pic && current ? picAsk(current) : chat && !picked ? "Ask for a change or something new" : ((current && ASKS[current.id]) ?? "Describe what you want")}
+          onPaste={(e) => {
+            const file = Array.from(e.clipboardData.files).find((x) => x.type.startsWith("image/"));
+            if (!file) return;
+            e.preventDefault();
+            void addFile(file);
+          }}
           onChange={(e) => {
             write(e.target.value);
             setSugOn(true);
@@ -1101,6 +1339,21 @@ function Composer({
           }}
         />
         <div className="aih-bar">
+          <button
+            type="button"
+            className={`aih-ic aih-clip${pic ? " on" : ""}`}
+            aria-label="Add a picture"
+            title="Add a picture"
+            aria-haspopup="menu"
+            aria-expanded={picMenu}
+            disabled={busy}
+            onClick={() => {
+              setMenuOpen(false);
+              setPicMenu((o) => !o);
+            }}
+          >
+            <Icon name="paperclip" size={18} />
+          </button>
           {current && (
             <button
               type="button"
@@ -1109,6 +1362,7 @@ function Composer({
               aria-expanded={menuOpen}
               title="Choose what to make"
               onClick={() => {
+                setPicMenu(false);
                 setMenuOpen((o) => !o);
                 setMenuIdx(Math.max(0, available.findIndex((t) => t.id === current.id)));
               }}
@@ -1164,6 +1418,48 @@ function Composer({
             ))}
           </div>
         )}
+        {picMenu && (
+          <div className="aih-menu aih-picmenu" role="menu" aria-label="Add a picture">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPicMenu(false);
+                fileInput.current?.click();
+              }}
+            >
+              <Icon name="upload" size={16} />
+              <span>
+                Upload a picture
+                <small>JPG, PNG or WebP, up to 10 MB</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPicMenu(false);
+                setPicker(true);
+              }}
+            >
+              <Icon name="grid" size={16} />
+              <span>
+                Choose from Library
+                <small>Something you made before</small>
+              </span>
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={(e) => {
+            void addFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
         {menu.length > 0 && (
           <div className="aih-menu" role="listbox" aria-label="Tools">
             {menu.map((t, i) => (
@@ -1176,7 +1472,31 @@ function Composer({
           </div>
         )}
       </form>
-      {!chat && (
+      {pic && current && (
+        <p className="aih-pichint">
+          {current.kind === "video" ? "Faces of real people can't be turned into a video." : "The AI starts from your picture."}
+          {!chat && " Paste or drag in another picture to swap it."}
+        </p>
+      )}
+      {picker && (
+        <PicturePicker
+          onClose={() => setPicker(false)}
+          onPick={(p) => {
+            setPicker(false);
+            attach(p);
+          }}
+        />
+      )}
+      {!chat && pic && !cmd.trim() && (
+        <div className="aih-quick">
+          {PIC_IDEAS.filter((x) => toolById(x.tool)?.available).map((x) => (
+            <button key={x.label} type="button" onClick={() => takeSuggestion({ tool: x.tool, text: x.prompt })}>
+              <Icon name={TOOL_ICON[x.tool] ?? "ai"} size={16} /> {x.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {!chat && !(pic && !cmd.trim()) && (
         <div className="aih-quick">
           {toolById("caption")?.available && (
             <button type="button" className={ideasFor === "caption" ? "on" : undefined} aria-expanded={ideasFor === "caption"} onClick={() => quick("caption")}>
@@ -1239,7 +1559,11 @@ function loadChats(account: string): SavedChat[] {
 function storableTurns(turns: Turn[]): Turn[] {
   return turns
     .filter((t) => t.done)
-    .map((t) => {
+    .map((t0) => {
+      // The picture itself (an upload) isn't kept, only its small copy.
+      const t: Turn = { ...t0 };
+      delete t.ref;
+      if (t.pic && t.pic.length > 250_000) delete t.pic;
       if (!t.out) return t;
       const { fresh: _fresh, ...out } = t.out;
       if (out.image?.startsWith("data:") && out.image.length > 250_000) delete out.image;
@@ -1406,6 +1730,10 @@ interface Turn {
   prompt: string;
   /** The full prompt behind a short label ("Add hashtags"). */
   source?: string;
+  /** A small copy of the starting picture sent with it. */
+  pic?: string;
+  /** The starting picture itself, for "Try again" (not saved with the chat). */
+  ref?: RefPic;
   /** A changed version of an earlier answer. */
   refine?: { how: AiRefineHow; text: string; many: boolean };
   /** A plain chat message (no tool): the answer is `reply`. */
@@ -1436,8 +1764,9 @@ const TOOL_WORDS: [string, RegExp][] = [
   ["post", /\b(posts?)\b/i],
   ["caption", /\b(captions?)\b/i],
 ];
-function toolFor(text: string): string | null {
-  return TOOL_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
+/** With a picture, "this photo" / "this image" means the picture itself, not "make an image". */
+function toolFor(text: string, withPic = false): string | null {
+  return TOOL_WORDS.find(([id, re]) => !(withPic && id === "image") && re.test(text))?.[0] ?? null;
 }
 
 /** Asking for advice in words, not naming a topic ("mujhe batao…", "tell me…"). */
@@ -1467,14 +1796,18 @@ const CARD_TITLE: Record<string, string> = { caption: "Caption", post: "Social p
 const WAIT_TITLE = { text: "Writing", image: "Making your picture", video: "Starting your video" } as const;
 
 /** What people usually ask next. `how` reworks the answer, `tool` makes something new from it. */
-type NextStep = { label: string; how?: AiRefineHow; tool?: string; prompt?: string };
+type NextStep = { label: string; how?: AiRefineHow; tool?: string; prompt?: string; usePic?: boolean };
 function nextSteps(toolId: string, kind: StudioTool["kind"], text: string, prompt: string): { main: NextStep[]; more: NextStep[] } {
   const base = text.slice(0, 1200);
   const hashtags: NextStep = { label: "Add hashtags", tool: "hashtags", prompt: `Hashtags for this post:\n${base}` };
   if (kind === "image") {
     const caption: NextStep = { label: "Write a caption for it", tool: "caption", prompt: `Caption for a post with this picture: ${prompt}` };
     const light: NextStep = { label: "Light background", tool: toolId, prompt: `${prompt}. Use a light background.` };
-    return { main: toolId === "poster" ? [light, { label: "Bigger heading", tool: toolId, prompt: `${prompt}. Make the heading much bigger.` }, caption] : [light, caption], more: [] };
+    const startFrom: NextStep = { label: "Use as a starting picture", usePic: true };
+    return {
+      main: toolId === "poster" ? [light, { label: "Bigger heading", tool: toolId, prompt: `${prompt}. Make the heading much bigger.` }, caption, startFrom] : [light, caption, startFrom],
+      more: [],
+    };
   }
   if (kind === "video") return { main: [{ label: "Write a caption for it", tool: "caption", prompt: `Caption for a reel: ${prompt}` }], more: [] };
   if (toolId === "hashtags") return { main: [{ label: "Write a caption", tool: "caption", prompt: `Caption for: ${prompt}` }], more: [] };
@@ -1611,6 +1944,7 @@ function ChatThread({
   walletHref,
   onRetry,
   onLibrary,
+  onUsePic,
   onOpen,
   onAsk,
   onRefine,
@@ -1622,6 +1956,8 @@ function ChatThread({
   walletHref: string;
   onRetry: (t: Turn) => void;
   onLibrary: () => void;
+  /** Puts this turn's picture in the box as the starting picture. */
+  onUsePic: (t: Turn) => void;
   onOpen: (t: Turn) => void;
   onAsk: (toolId: string, prompt: string, label: string) => void;
   onRefine: (t: Turn, how: AiRefineHow, label: string) => void;
@@ -1657,20 +1993,33 @@ function ChatThread({
           const last = ti === turns.length - 1;
           const text = variants.join("\n\n");
           const steps = t.done && !t.err && !t.chat && last ? nextSteps(t.toolId, kind, text, t.source ?? t.prompt) : null;
-          const can = (s: NextStep) => !s.tool || !!toolById(s.tool)?.available;
+          const can = (s: NextStep) => (s.usePic ? !!t.out?.logId && !!image : !s.tool || !!toolById(s.tool)?.available);
           const run = (s: NextStep) => {
             setMore(null);
+            if (s.usePic) return onUsePic(t);
             if (s.how) onRefine(t, s.how, s.label);
             else onAsk(s.tool!, s.prompt!, s.label);
           };
           const chip = (s: NextStep) => (
-            <button key={s.label} type="button" disabled={busy} title={tool ? `Uses ${costText(toolById(s.tool ?? t.toolId) ?? tool).toLowerCase()}, or your monthly free limit` : undefined} onClick={() => run(s)}>
+            <button
+              key={s.label}
+              type="button"
+              disabled={busy}
+              title={s.usePic ? "Make something new from this picture" : tool ? `Uses ${costText(toolById(s.tool ?? t.toolId) ?? tool).toLowerCase()}, or your monthly free limit` : undefined}
+              onClick={() => run(s)}
+            >
               {s.label}
             </button>
           );
           return (
             <div key={t.key} className="aih-turn">
-              <div className="aih-me">{t.prompt}</div>
+              <div className="aih-me">
+                {t.pic && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="aih-me-pic" src={t.pic} alt="Your picture" />
+                )}
+                {t.prompt}
+              </div>
               {t.chat && !t.err ? (
                 t.done ? (
                   <div className="aih-say">
@@ -1775,15 +2124,8 @@ function ChatThread({
                         <img src={image} alt={t.prompt} />
                       </div>
                     )}
-                    {t.out?.videoJob && <VideoJob jobId={t.out.videoJob} />}
-                    {(image || t.out?.videoJob) && (
-                      <p className="alib-saved">
-                        <Icon name="check" size={14} /> Saved to your Library.{" "}
-                        <button type="button" onClick={onLibrary}>
-                          Open Library
-                        </button>
-                      </p>
-                    )}
+                    {t.out?.videoJob && <VideoJob jobId={t.out.videoJob} saved={<SavedNote onLibrary={onLibrary} />} />}
+                    {image && <SavedNote onLibrary={onLibrary} />}
                     {!text && !image && !t.out?.videoJob && <p>This result is saved in your Library.</p>}
                   </div>
                   {steps && (
@@ -2101,7 +2443,20 @@ function VideoPlayer({ src }: { src: string }) {
   );
 }
 
-function VideoJob({ jobId }: { jobId: string }) {
+/** "Saved to your Library" under a picture or video that was made. */
+function SavedNote({ onLibrary }: { onLibrary: () => void }) {
+  return (
+    <p className="alib-saved">
+      <Icon name="check" size={14} /> Saved to your Library.{" "}
+      <button type="button" onClick={onLibrary}>
+        Open Library
+      </button>
+    </p>
+  );
+}
+
+/** `saved`: shown while the video renders and once it's ready, not when it failed. */
+function VideoJob({ jobId, saved }: { jobId: string; saved?: ReactNode }) {
   const router = useRouter();
   const status = useVideoJob(jobId);
   useEffect(() => {
@@ -2109,6 +2464,7 @@ function VideoJob({ jobId }: { jobId: string }) {
   }, [status.state, router]);
   if (status.state === "running")
     return (
+      <>
       <div className="ah-render">
         <span className="spinner" />
         <div>
@@ -2116,6 +2472,8 @@ function VideoJob({ jobId }: { jobId: string }) {
           <span>Usually 1–3 minutes. You can leave this page; it will be in your Library when it&apos;s ready.</span>
         </div>
       </div>
+      {saved}
+      </>
     );
   if (status.state === "failed")
     return (
@@ -2123,7 +2481,12 @@ function VideoJob({ jobId }: { jobId: string }) {
         <Icon name="warning" size={14} /> {status.error}
       </div>
     );
-  return <VideoPlayer src={status.video} />;
+  return (
+    <>
+      <VideoPlayer src={status.video} />
+      {saved}
+    </>
+  );
 }
 
 // ======================= CAMPAIGN ASSISTANT =======================

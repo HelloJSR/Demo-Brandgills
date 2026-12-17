@@ -73,6 +73,12 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
   return json;
 }
 
+/** A picture the user gave the AI to start from: base64 bytes, no "data:" prefix. */
+export interface RefImage {
+  mime: "image/jpeg" | "image/png" | "image/webp";
+  data: string;
+}
+
 export interface TextResult {
   text: string;
   tokens: number | null;
@@ -85,16 +91,16 @@ const RECOVERABLE =
   /high demand|overloaded|unavailable|try again later|no longer available|not found|not supported|resource.exhausted|quota|rate.?limit|server.?error|bad gateway|returned 5\d\d/i;
 const BUSY = "The AI is very busy right now and didn't answer in time. Please try again in a minute.";
 
-export async function generateText(settings: PlatformSettings, system: string, prompt: string): Promise<TextResult> {
+export async function generateText(settings: PlatformSettings, system: string, prompt: string, ref?: RefImage): Promise<TextResult> {
   const route = textRoute(settings);
   if (!route) throw new Error("The AI text provider isn't connected yet.");
   const { provider, model } = route;
   const first =
     provider === "anthropic"
-      ? () => anthropicText(model, system, prompt)
+      ? () => anthropicText(model, system, prompt, ref)
       : provider === "gemini"
-        ? () => geminiText(model, system, prompt, model === GEMINI_TEXT_FALLBACK ? GEMINI_TEXT_FALLBACK_MS : GEMINI_TEXT_FIRST_TRY_MS)
-        : () => openaiText(model, system, prompt);
+        ? () => geminiText(model, system, prompt, model === GEMINI_TEXT_FALLBACK ? GEMINI_TEXT_FALLBACK_MS : GEMINI_TEXT_FIRST_TRY_MS, ref)
+        : () => openaiText(model, system, prompt, ref);
   try {
     return await first();
   } catch (e) {
@@ -104,18 +110,21 @@ export async function generateText(settings: PlatformSettings, system: string, p
     const canFallBack = !!process.env.GEMINI_API_KEY && !(provider === "gemini" && model === GEMINI_TEXT_FALLBACK);
     if (!canFallBack || !(isTimeout(e) || RECOVERABLE.test(e instanceof Error ? e.message : ""))) throw isTimeout(e) ? new Error(BUSY) : e;
     try {
-      return await geminiText(GEMINI_TEXT_FALLBACK, system, prompt, GEMINI_TEXT_FALLBACK_MS);
+      return await geminiText(GEMINI_TEXT_FALLBACK, system, prompt, GEMINI_TEXT_FALLBACK_MS, ref);
     } catch (e2) {
       throw isTimeout(e2) ? new Error(BUSY) : e2;
     }
   }
 }
 
-async function geminiText(m: string, system: string, prompt: string, timeoutMs: number): Promise<TextResult> {
+/** Gemini's request parts: the picture first, then the words. */
+const geminiParts = (prompt: string, ref?: RefImage) => [...(ref ? [{ inlineData: { mimeType: ref.mime, data: ref.data } }] : []), { text: prompt }];
+
+async function geminiText(m: string, system: string, prompt: string, timeoutMs: number, ref?: RefImage): Promise<TextResult> {
   const json = await postJson(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
     { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-    { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] },
+    { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: geminiParts(prompt, ref) }] },
     timeoutMs,
   );
   const parts = ((json.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]?.content?.parts ?? []) as { text?: string }[];
@@ -123,12 +132,22 @@ async function geminiText(m: string, system: string, prompt: string, timeoutMs: 
   return { text: parts.map((p) => p.text ?? "").join("").trim(), tokens: usage?.totalTokenCount ?? null, model: m };
 }
 
-async function anthropicText(model: string, system: string, prompt: string): Promise<TextResult> {
+async function anthropicText(model: string, system: string, prompt: string, ref?: RefImage): Promise<TextResult> {
   const json = await postJson(
     "https://api.anthropic.com/v1/messages",
     { "x-api-key": process.env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01" },
     // Room for a month's campaign plan (JSON); everyday texts are far shorter.
-    { model, max_tokens: 4096, system, messages: [{ role: "user", content: prompt }] },
+    {
+      model,
+      max_tokens: 4096,
+      system,
+      messages: [
+        {
+          role: "user",
+          content: ref ? [{ type: "image", source: { type: "base64", media_type: ref.mime, data: ref.data } }, { type: "text", text: prompt }] : prompt,
+        },
+      ],
+    },
     OTHER_TEXT_FIRST_TRY_MS,
   );
   const content = (json.content as { type: string; text?: string }[] | undefined) ?? [];
@@ -144,7 +163,7 @@ async function anthropicText(model: string, system: string, prompt: string): Pro
   };
 }
 
-async function openaiText(model: string, system: string, prompt: string): Promise<TextResult> {
+async function openaiText(model: string, system: string, prompt: string, ref?: RefImage): Promise<TextResult> {
   const json = await postJson(
     "https://api.openai.com/v1/chat/completions",
     { authorization: `Bearer ${process.env.OPENAI_API_KEY ?? ""}` },
@@ -152,7 +171,7 @@ async function openaiText(model: string, system: string, prompt: string): Promis
       model,
       messages: [
         { role: "system", content: system },
-        { role: "user", content: prompt },
+        { role: "user", content: ref ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: `data:${ref.mime};base64,${ref.data}` } }] : prompt },
       ],
     },
     OTHER_TEXT_FIRST_TRY_MS,
@@ -176,38 +195,77 @@ export function imageProviderOf(settings: PlatformSettings): "openai" | "gemini"
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta";
 const geminiKey = () => ({ "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" });
 
-async function generateGeminiImage(model: string, prompt: string): Promise<ImageResult> {
+/** Google's own reasons for stopping a picture on safety grounds (finishReason / blockReason). */
+const GEMINI_BLOCKED = /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION/i;
+
+/** Google's image model that can start from a picture (Imagen can't). */
+const GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image";
+
+async function generateGeminiImage(model0: string, prompt: string, ref?: RefImage): Promise<ImageResult> {
+  // Imagen only draws from words, so a picture to start from goes to Gemini's image model.
+  const model = ref && /^imagen/i.test(model0) ? GEMINI_IMAGE_MODEL : model0;
   // Imagen models use :predict; Gemini image models answer through generateContent.
   if (/^imagen/i.test(model)) {
     const json = await postJson(`${GEMINI_API}/models/${encodeURIComponent(model)}:predict`, geminiKey(), {
       instances: [{ prompt }],
       parameters: { sampleCount: 1 },
     });
-    const p = (json.predictions as { bytesBase64Encoded?: string; mimeType?: string }[] | undefined)?.[0];
+    const p = (json.predictions as { bytesBase64Encoded?: string; mimeType?: string; raiFilteredReason?: string }[] | undefined)?.[0];
     if (p?.bytesBase64Encoded) return { src: `data:${p.mimeType ?? "image/png"};base64,${p.bytesBase64Encoded}`, model };
-    throw new Error("The image was blocked or empty — try describing it differently.");
+    // Imagen leaves the picture out only when its safety filter removed it.
+    throw new Error(`The image was blocked by the provider's safety filter${p?.raiFilteredReason ? `: ${p.raiFilteredReason}` : "."}`);
   }
-  const json = await postJson(`${GEMINI_API}/models/${encodeURIComponent(model)}:generateContent`, geminiKey(), {
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-  });
-  const parts = ((json.candidates as { content?: { parts?: unknown[] } }[] | undefined)?.[0]?.content?.parts ?? []) as {
-    inlineData?: { mimeType?: string; data?: string };
-  }[];
-  const img = parts.find((p) => p.inlineData?.data)?.inlineData;
-  if (img?.data) return { src: `data:${img.mimeType ?? "image/png"};base64,${img.data}`, model };
-  throw new Error("The image was blocked or empty — try describing it differently.");
+  // Gemini image models sometimes answer with words only (a question, or "Sure, here it is")
+  // and no picture. That isn't a block, so ask once more, plainly, before giving up.
+  for (const ask of [prompt, `Create this image now. Reply with the image only, without questions or text.\n\n${prompt}`]) {
+    const json = await postJson(`${GEMINI_API}/models/${encodeURIComponent(model)}:generateContent`, geminiKey(), {
+      contents: [{ role: "user", parts: geminiParts(ask, ref) }],
+      generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+    });
+    const blockReason = (json.promptFeedback as { blockReason?: string } | undefined)?.blockReason;
+    if (blockReason) throw new Error(`The request was blocked by the provider's safety filter: ${blockReason}`);
+    const candidate = (json.candidates as { finishReason?: string; content?: { parts?: unknown[] } }[] | undefined)?.[0];
+    const parts = (candidate?.content?.parts ?? []) as { inlineData?: { mimeType?: string; data?: string } }[];
+    const img = parts.find((p) => p.inlineData?.data)?.inlineData;
+    if (img?.data) return { src: `data:${img.mimeType ?? "image/png"};base64,${img.data}`, model };
+    if (candidate?.finishReason && GEMINI_BLOCKED.test(candidate.finishReason)) {
+      throw new Error(`The image was blocked by the provider's safety filter: ${candidate.finishReason}`);
+    }
+  }
+  throw new Error("The AI answered without a picture. Try describing the picture you want in a few clear words.");
 }
 
-export async function generateImage(settings: PlatformSettings, prompt: string): Promise<ImageResult> {
-  if (imageProviderOf(settings) === "gemini") return generateGeminiImage(settings.ai.image_model, prompt);
+export async function generateImage(settings: PlatformSettings, prompt: string, ref?: RefImage): Promise<ImageResult> {
+  if (imageProviderOf(settings) === "gemini") return generateGeminiImage(settings.ai.image_model, prompt, ref);
   const model = settings.ai.image_model || "gpt-image-2";
+  if (ref) return editOpenaiImage(model, prompt, ref);
   const json = await postJson(
     "https://api.openai.com/v1/images/generations",
     { authorization: `Bearer ${process.env.OPENAI_API_KEY ?? ""}` },
     { model, prompt, size: "1024x1024", n: 1 },
   );
   const first = (json.data as { b64_json?: string; url?: string }[] | undefined)?.[0];
+  if (first?.b64_json) return { src: `data:image/png;base64,${first.b64_json}`, model };
+  if (first?.url) return { src: first.url, model };
+  throw new Error("The image provider returned no image.");
+}
+
+/** OpenAI: a new picture made from the user's own (the edits endpoint takes the file itself). */
+async function editOpenaiImage(model: string, prompt: string, ref: RefImage): Promise<ImageResult> {
+  const form = new FormData();
+  form.set("model", model);
+  form.set("prompt", prompt);
+  form.set("size", "1024x1024");
+  form.set("image", new Blob([Buffer.from(ref.data, "base64")], { type: ref.mime }), `picture.${ref.mime.split("/")[1]}`);
+  const res = await fetch("https://api.openai.com/v1/images/edits", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.OPENAI_API_KEY ?? ""}` },
+    body: form,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const json = (await res.json().catch(() => ({}))) as { data?: { b64_json?: string; url?: string }[]; error?: { message?: string } };
+  if (!res.ok) throw new Error(json.error?.message || `AI provider returned ${res.status}`);
+  const first = json.data?.[0];
   if (first?.b64_json) return { src: `data:image/png;base64,${first.b64_json}`, model };
   if (first?.url) return { src: first.url, model };
   throw new Error("The image provider returned no image.");
@@ -292,9 +350,16 @@ export function videoFormat(prompt: string): { seconds: number; ratio: "9:16" | 
   return { seconds, ratio: ratio === "16:9" ? "16:9" : "9:16" };
 }
 
-async function startOmniVideo(model: string, prompt: string): Promise<VideoJob> {
+async function startOmniVideo(model: string, prompt: string, ref?: RefImage): Promise<VideoJob> {
   const { seconds, ratio } = videoFormat(prompt);
-  const body = { model, input: prompt, response_format: { type: "video", aspect_ratio: ratio, resolution: "720p", duration: `${seconds}s` } };
+  // With a picture, the video starts from it: the image first, then what should happen.
+  const input = ref
+    ? [
+        { type: "image", data: ref.data, mime_type: ref.mime },
+        { type: "text", text: prompt },
+      ]
+    : prompt;
+  const body = { model, input, response_format: { type: "video", aspect_ratio: ratio, resolution: "720p", duration: `${seconds}s` } };
   const json = await postJson(`${GEMINI_API}/interactions`, omniHeaders(), { ...body, background: true });
   const id = typeof json.id === "string" ? json.id : "";
   if (!OMNI_JOB.test(`omni:${id}`)) throw new Error("The video provider didn't start the job.");
@@ -322,7 +387,7 @@ async function checkOmniVideo(id: string): Promise<VideoStatus> {
     .findLast((c) => c.type === "video" && (c.data || c.uri));
   if (video?.data) return { state: "done", bytes: Buffer.from(video.data, "base64") };
   if (video?.uri) return { state: "done", uri: video.uri };
-  return { state: "failed", error: why || (json.status === "completed" ? "The video was blocked — try describing it differently." : "The video couldn't be generated.") };
+  return { state: "failed", error: why || "The AI finished without a video. Try describing the video you want in a few clear words." };
 }
 
 export interface VideoJob {
@@ -331,10 +396,17 @@ export interface VideoJob {
   model: string;
 }
 
-export async function startVideo(settings: PlatformSettings, prompt: string): Promise<VideoJob> {
+export async function startVideo(settings: PlatformSettings, prompt: string, ref?: RefImage): Promise<VideoJob> {
   const { provider, model } = videoRoute(settings);
-  return provider === "kling" ? startKlingVideo(model, prompt) : startOmniVideo(model, prompt);
+  if (provider === "google") return startOmniVideo(model, prompt, ref);
+  if (!ref) return startKlingVideo(model, prompt);
+  // A video from a picture is made by Google's video model, even when Kling is picked.
+  if (!process.env.GEMINI_API_KEY) throw new Error("Videos from a picture need Google's video model. BrandGills needs to connect it.");
+  return startOmniVideo(OMNI_MODEL, prompt, ref);
 }
+
+/** Which company a video job runs at, from its id ("omni:…" or "kling:…"). */
+export const videoJobProvider = (operation: string) => (operation.startsWith("kling:") ? "kling" : "gemini");
 
 /** A finished video comes as a link to download or as the file itself. */
 export type VideoStatus = { state: "running" } | { state: "done"; uri: string } | { state: "done"; bytes: Buffer } | { state: "failed"; error: string };
