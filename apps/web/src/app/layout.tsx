@@ -46,6 +46,7 @@ import "./admin-skin.css";
 import "./commission-rules.css";
 import "./checkout-offers.css";
 import "./legal-page.css";
+import "./complete-account.css";
 import "./responsive.css";
 // Light theme: selected options / tabs / chips in the charcoal of the selected menu item (see the file).
 import "./gold-highlight.css";
