@@ -1140,3 +1140,230 @@
   border-color: #e4e4e7;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
 }
+
+/* ==========================================================================
+   Finish your account — /complete-account, after "Continue with Google" for
+   someone new. Both themes (built on the Register classes above).
+   ========================================================================== */
+.ca-gacct {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  background: var(--color-surface);
+  max-width: 440px;
+}
+.ca-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  font-weight: 700;
+  font-size: 16px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+}
+.ca-who {
+  min-width: 0;
+  flex: 1;
+}
+.ca-who b {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text);
+}
+.ca-who span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ca-verified,
+.ca-locked-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+.ca-steps {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  max-width: 440px;
+}
+.ca-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+.ca-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--color-border-strong);
+}
+.ca-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-muted);
+  background: var(--color-surface);
+}
+.ca-steps li.done .ca-dot {
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 50%, transparent);
+}
+.ca-steps li.now .ca-dot {
+  color: var(--gold-ink);
+  border-color: var(--color-gold);
+}
+.ca-steps b {
+  display: block;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+.ca-steps span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.ca-card .auth-form-sub .req,
+.ca-card .reg-role-label .req {
+  color: var(--color-danger);
+}
+.ca-sec {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+.ca-sec h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+.ca-sec h3 span {
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-muted);
+}
+.ca-opt {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.ca-locked {
+  position: relative;
+}
+.ca-locked input {
+  padding-right: 128px;
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+.ca-locked-tag {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--color-surface);
+}
+.ca-check {
+  cursor: pointer;
+  margin: 2px 0 10px;
+}
+.ca-check input {
+  accent-color: var(--color-gold);
+  flex: none;
+}
+:root[data-theme="light"] .ca-check input {
+  accent-color: #18181b;
+}
+.ca-check b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.ca-reveal {
+  margin: 4px 0 12px;
+}
+.ca-terms {
+  margin-top: 14px;
+  padding: 10px 12px 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+.ca-terms a {
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+.ca-note {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  border-left: 2px solid var(--color-gold);
+  background: var(--color-gold-soft);
+  border-radius: 0 4px 4px 0;
+}
+:root[data-theme="light"] .ca-note {
+  border-left-color: #18181b;
+  background: var(--color-surface-alt);
+}
+.ca-card .btn-gold {
+  margin-top: 16px;
+}
+.ca-below {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+.ca-below button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--gold-ink);
+  cursor: pointer;
+}
+.ca-below button:hover {
+  text-decoration: underline;
+}

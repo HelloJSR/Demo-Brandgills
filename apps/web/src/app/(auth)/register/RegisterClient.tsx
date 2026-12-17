@@ -45,7 +45,7 @@ const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice
 // Referral code from a BrandGills Business Consultant: filled in from a /register?ref=CODE
 // link, or typed by hand. Checked live; the signup links the account to the
 // agent, and their first paid membership gets the referral discount.
-function ReferralField({ initial, country }: { initial: string; country: string }) {
+export function ReferralField({ initial, country }: { initial: string; country: string }) {
   const [open, setOpen] = useState(!!initial);
   const [code, setCode] = useState(cleanCode(initial));
   const [check, setCheck] = useState<{ code: string; result: ReferralCheck } | null>(null);
@@ -128,7 +128,7 @@ function ReferralField({ initial, country }: { initial: string; country: string 
 
 // The creator's username: letters and numbers only, one per person. Checked live;
 // when the name is taken the form offers free names close to it.
-function UsernameField() {
+export function UsernameField() {
   const [value, setValue] = useState("");
   const [stripped, setStripped] = useState(false);
   const [check, setCheck] = useState<{ name: string; result: UsernameCheck } | null>(null);
@@ -212,11 +212,11 @@ function UsernameField() {
   );
 }
 
-function Req() {
+export function Req() {
   return <span className="req">*</span>;
 }
 
-function IndustrySelect({ required, placeholder }: { required?: boolean; placeholder: string }) {
+export function IndustrySelect({ required, placeholder }: { required?: boolean; placeholder: string }) {
   const [value, setValue] = useState("");
   return (
     <SearchSelect
@@ -235,7 +235,7 @@ function IndustrySelect({ required, placeholder }: { required?: boolean; placeho
 
 /** A creator's Primary Category: the niches the admin keeps (Admin → Niches), the same list
  *  the creator profile, campaigns and the Find Creators filter use. Searchable. */
-function CreatorCategorySelect({ niches }: { niches: string[] }) {
+export function CreatorCategorySelect({ niches }: { niches: string[] }) {
   const [value, setValue] = useState("");
   return (
     <SearchSelect

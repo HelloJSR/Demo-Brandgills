@@ -112,6 +112,16 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
   const isAdminAccount = profile.account_type === "admin";
   const countryLabel = COUNTRY_OPTIONS.find((c) => c.code === profile.country)?.label ?? profile.country;
   const base = `/admin/users/${id}`;
+  // Extra details from the sign-up form after "Continue with Google" (profiles.metadata.signup).
+  const signupRaw = (profile.metadata as Record<string, unknown> | null)?.signup;
+  const signup = (signupRaw && typeof signupRaw === "object" ? signupRaw : {}) as Record<string, string | undefined>;
+  const signInMethods = [...new Set((authUser?.user?.identities ?? []).map((i) => (i.provider === "email" ? "Email" : i.provider === "google" ? "Google" : humanize(i.provider))))];
+  const websiteHref = (w: string) => (/^https?:\/\//i.test(w) ? w : w.startsWith("@") ? `https://instagram.com/${w.slice(1)}` : `https://${w}`);
+  const signupWebsite = signup.website ? (
+    <a className="link" href={websiteHref(signup.website)} target="_blank" rel="noreferrer">
+      {signup.website}
+    </a>
+  ) : null;
 
   // ---- tabs: only the ones that apply to this kind of account ----
   const tabs: { key: TabKey; label: string; icon: IconName; count?: number }[] = [
@@ -158,8 +168,30 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
                 { label: "Email", value: email },
                 { label: "Mobile", value: profile.mobile },
                 { label: "Country", value: countryLabel },
+                { label: "WhatsApp", value: signup.whatsapp },
+                { label: "City", value: signup.city },
+                { label: "State / region", value: signup.state },
               ],
             },
+            ...(signup.method
+              ? [
+                  {
+                    title: "Sign-up details",
+                    icon: "agreement" as IconName,
+                    rows: [
+                      { label: "Signed up with", value: signup.method === "google" ? "Google" : humanize(signup.method) },
+                      { label: "Heard about BrandGills", value: signup.heard_from },
+                      ...(isBusiness
+                        ? [
+                            { label: "Website / Instagram", value: signupWebsite },
+                            ...(profile.country === "IN" ? [{ label: "GST number", value: signup.gst_number }] : []),
+                          ]
+                        : []),
+                      ...(signup.brands_managed ? [{ label: "Brands managed", value: signup.brands_managed }] : []),
+                    ],
+                  },
+                ]
+              : []),
             {
               title: "Plan & balances",
               icon: "wallet",
@@ -175,6 +207,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
               rows: [
                 { label: "Joined", value: fmtDateTime(profile.created_at) },
                 { label: "Last sign-in", value: lastSignIn ? fmtDateTime(lastSignIn) : "Never" },
+                { label: "Signs in with", value: signInMethods.join(", ") || null },
                 {
                   label: "Referred by",
                   value: profile.referred_by ? (
@@ -279,8 +312,11 @@ export default async function AdminUserDetailPage({ params, searchParams }: { pa
                     <a className="link" href={brandProfile.website} target="_blank" rel="noreferrer">
                       {brandProfile.website}
                     </a>
-                  ) : null,
+                  ) : (
+                    signupWebsite
+                  ),
                 },
+                ...(signup.gst_number ? [{ label: "GST number", value: signup.gst_number }] : []),
                 { label: "Description", value: brandProfile?.description ? plainText(brandProfile.description) : null },
               ],
             },

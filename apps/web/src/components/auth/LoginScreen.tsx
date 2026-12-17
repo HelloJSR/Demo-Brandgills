@@ -52,7 +52,7 @@ function GoogleMark() {
   );
 }
 
-export function LoginScreen({ variant = "public", notice }: { variant?: "public" | "sales"; notice?: string }) {
+export function LoginScreen({ variant = "public", notice, noticeOk }: { variant?: "public" | "sales"; notice?: string; noticeOk?: boolean }) {
   const copy = COPY[variant];
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     loginAction,
@@ -107,7 +107,7 @@ export function LoginScreen({ variant = "public", notice }: { variant?: "public"
               <OtpLogin initialEmail={email} onBack={() => setMode("password")} />
             ) : (
               <>
-            {state?.error ? <div className="auth-error">{state.error}</div> : notice ? <div className="auth-error">{notice}</div> : null}
+            {state?.error ? <div className="auth-error">{state.error}</div> : notice ? <div className={noticeOk ? "auth-success" : "auth-error"}>{notice}</div> : null}
 
             <form action={formAction}>
               <div className="field">
