@@ -8,14 +8,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { MicButton } from "@/components/ai/MicButton";
+import { AiLibrary, RecentCreations, saveMedia } from "@/components/ai/AiLibrary";
 import { chatAi } from "@/lib/actions/ai-chat";
-import { checkAiVideo, generateAi, hideAiHistory, planCampaign, refineAiText, saveBrandVoice, type AiRefineHow, type AiVideoStatus } from "@/lib/actions/ai";
+import { checkAiVideo, generateAi, planCampaign, refineAiText, saveBrandVoice, type AiRefineHow, type AiVideoStatus } from "@/lib/actions/ai";
 import { aiAssist } from "@/lib/actions/ai-assist";
-import { parseCampaignPlan, type AiCampaignPlan } from "@/lib/ai-plan";
+import type { AiCampaignPlan } from "@/lib/ai-plan";
 import { AI_LENGTHS, AI_TONES } from "@brandgills/shared";
 import "@/app/ai-home.css";
 import { promptSuggestions, type PromptSuggestion } from "@/lib/ai-suggest";
-import type { AiAllowance, AiHistoryItem, AiUsageRow, BrandVoice, StudioTool } from "@/lib/ai-studio";
+import type { AiAllowance, AiHistoryItem, AiMediaPage, AiUsageRow, BrandVoice, StudioTool } from "@/lib/ai-studio";
 
 // Brand → AI Content Studio (proposal 4.2, 4.6, 4.10, 4.12, 4.16): a home with a
 // command bar, a Create workspace, a campaign assistant, the Library and Usage.
@@ -93,8 +94,6 @@ interface Out {
 }
 
 // A saved link, or (when saving to storage failed) the image itself kept in the log.
-const isMediaUrl = (v: string | null | undefined) => !!v && /^(https?:\/\/|data:image\/)/.test(v);
-const isVideoUrl = (v: string | null | undefined) => isMediaUrl(v) && /\.mp4(\?|$)/i.test(v!);
 const toolIdOf = (item: AiHistoryItem) => item.tool.split(".").pop() ?? item.tool;
 const initials = (s: string) =>
   s
@@ -105,7 +104,6 @@ const initials = (s: string) =>
     .join("")
     .toUpperCase() || "AI";
 const compact = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 100) / 10}K` : String(n));
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function ago(iso: string): string {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   if (m < 1) return "just now";
@@ -247,6 +245,7 @@ export function AiHub({
   allowance,
   credits,
   history,
+  media,
   usage,
   voice: savedVoice,
   picks,
@@ -261,6 +260,8 @@ export function AiHub({
   allowance: AiAllowance;
   credits: number;
   history: AiHistoryItem[];
+  /** First page of the Library: images and videos. */
+  media: AiMediaPage;
   usage: AiUsageRow[];
   voice: BrandVoice;
   picks: AiPick[];
@@ -295,7 +296,8 @@ export function AiHub({
   const [voice, setVoice] = useState<BrandVoice>(savedVoice);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  /** A creation to open in the Library viewer (from the recent row on the AI home). */
+  const [libOpen, setLibOpen] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const tool = toolById(toolId);
@@ -305,7 +307,6 @@ export function AiHub({
   const freeLeft = allowance.limit === null ? null : Math.max(0, allowance.limit - allowance.used);
   const isFreeFor = (t?: StudioTool) => !!t && (freeLeft === null || freeLeft > 0 || t.credits === 0);
   const shortFor = (t?: StudioTool) => !!t && !isFreeFor(t) && credits < t.credits;
-  const library = history.filter((h) => !hidden.has(h.id));
 
   function say(t: string) {
     setToast(t);
@@ -423,62 +424,38 @@ export function AiHub({
     say("Prompt improved");
   }
 
-  function openHistory(item: AiHistoryItem) {
-    const id = toolIdOf(item);
-    if (id === "ideas" && item.output) {
-      const plan = parseCampaignPlan(item.output);
-      if (plan) {
-        setPlanResult(plan);
-        setTab("plan");
-        return;
-      }
-    }
-    if (!toolById(id)) return say("This tool isn't available any more.");
-    setToolId(id);
-    setPrompt(item.prompt ?? "");
-    const o: Out = { toolId: id, prompt: item.prompt ?? "", charged: item.credits_used };
-    if (item.status === "pending") o.videoJob = item.id;
-    else if (isVideoUrl(item.output)) o.video = item.output!;
-    else if (isMediaUrl(item.output)) o.image = item.output!;
-    else if (item.output && item.output !== "[image]") o.variants = id === "caption" ? splitVariants(item.output) : [item.output];
-    setOut(o);
-    setPick(0);
-    setErr(null);
-    if (id === "hashtags" && item.output) setPicked(new Set(hashtagGroups(item.output).flatMap((g) => g.tags)));
-    setTab("create");
-  }
-
-  async function removeItem(id: string) {
-    const res = await hideAiHistory(id).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
-    if ("error" in res) return say(res.error);
-    setHidden((h) => new Set(h).add(id));
-    say("Removed from your Library");
-    router.refresh();
-  }
-
   // ---- AI home: a chat thread, one turn per prompt ----
   const [turns, setTurns] = useState<Turn[]>([]);
   // ---- chat history (this browser): every finished turn is saved into the open chat ----
   const account = accountId ?? brandName;
-  const [chats, setChats] = useState<SavedChat[]>([]);
+  const [stored, setStored] = useState<SavedChat[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
   const [histOpen, setHistOpen] = useState(false);
-  useEffect(() => setChats(loadChats(account)), [account]);
+  // Saved chats live in this browser's storage, so they are read after the page has loaded.
   useEffect(() => {
+    let live = true;
+    void Promise.resolve().then(() => live && setStored(loadChats(account)));
+    return () => {
+      live = false;
+    };
+  }, [account]);
+  /** A new chat gets its id with its first message, so every later turn is saved into the same chat. */
+  const startChat = () => {
+    if (!chatId) setChatId(`c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`);
+  };
+  // The open chat, built from its finished turns; it sits on top of the saved list.
+  const current = useMemo<SavedChat | null>(() => {
     const done = storableTurns(turns);
-    if (!done.length) return;
-    const id = chatId ?? `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    if (!chatId) setChatId(id);
-    setChats((cs) => {
-      const prev = cs.find((c) => c.id === id);
-      const chat: SavedChat = { id, title: (prev?.title ?? done[0].prompt).replace(/\s+/g, " ").slice(0, 70), at: Date.now(), turns: done };
-      const next = [chat, ...cs.filter((c) => c.id !== id)];
-      saveChats(account, next);
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turns]);
+    if (!chatId || !done.length) return null;
+    const prev = stored.find((c) => c.id === chatId);
+    return { id: chatId, title: (prev?.title ?? done[0].prompt).replace(/\s+/g, " ").slice(0, 70), at: Math.max(...done.map((t) => t.key)), turns: done };
+  }, [turns, chatId, stored]);
+  const chats = useMemo(() => (current ? [current, ...stored.filter((c) => c.id !== current.id)] : stored), [current, stored]);
+  useEffect(() => {
+    if (current) saveChats(account, chats);
+  }, [account, chats, current]);
   function newChat() {
+    setStored(chats);
     setToolId(visible.find((t) => t.available)?.id ?? visible[0]?.id ?? "caption");
     setTurns([]);
     setChatId(null);
@@ -486,17 +463,16 @@ export function AiHub({
     setTimeout(() => document.getElementById("ah-cmd")?.focus(), 60);
   }
   function openChat(c: SavedChat) {
+    setStored(chats);
     setTurns(c.turns.map((t) => ({ ...t, done: true })));
     setChatId(c.id);
     setHistOpen(false);
     if (tab !== "home") setTab("home");
   }
   function deleteChat(id: string) {
-    setChats((cs) => {
-      const next = cs.filter((c) => c.id !== id);
-      saveChats(account, next);
-      return next;
-    });
+    const next = chats.filter((c) => c.id !== id);
+    saveChats(account, next);
+    setStored(next);
     if (id === chatId) {
       setTurns([]);
       setChatId(null);
@@ -505,7 +481,7 @@ export function AiHub({
   }
   function clearChats() {
     saveChats(account, []);
-    setChats([]);
+    setStored([]);
     setTurns([]);
     setChatId(null);
     say("All chats deleted");
@@ -525,6 +501,7 @@ export function AiHub({
     const id = named && toolById(named) ? named : id0;
     if (!chat) setToolId(id);
     const turn: Turn = { key, toolId: id, prompt: o.label ?? text, chat, ...(o.label ? { source: text } : {}) };
+    startChat();
     setTurns((ts) => (ts.some((x) => x.key === key) ? ts.map((x) => (x.key === key ? turn : x)) : [...ts, turn]));
     if (chat) {
       const history = turns
@@ -554,6 +531,7 @@ export function AiHub({
   async function refineTurn(text: string, toolOf: string, how: AiRefineHow, label: string, many: boolean, key = Date.now()) {
     if (busy || chatBusy) return;
     const turn: Turn = { key, toolId: toolOf, prompt: label, refine: { how, text, many } };
+    startChat();
     setTurns((ts) => (ts.some((x) => x.key === key) ? ts.map((x) => (x.key === key ? turn : x)) : [...ts, turn]));
     setChatBusy(true);
     const res = await refineAiText(toolOf, text, how).catch(() => ({ error: "Couldn't reach BrandGills — try again." }));
@@ -606,7 +584,7 @@ export function AiHub({
   return (
     <div className="ah">
 
-      {tab !== "home" && (
+      {tab !== "home" && tab !== "library" && (
         <div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab("home")}>
             <Icon name="chevronLeft" size={14} /> Back to AI home
@@ -624,6 +602,9 @@ export function AiHub({
                 <Icon name="edit" size={16} /> New chat
               </button>
             )}
+            <button type="button" className="aih-link" onClick={() => setTab("library")}>
+              <Icon name="grid" size={16} /> Library
+            </button>
             <button type="button" className="aih-link" onClick={() => setHistOpen(true)}>
               <Icon name="clock" size={16} /> History
             </button>
@@ -634,6 +615,7 @@ export function AiHub({
               toolById={toolById}
               walletHref={walletHref}
               onRetry={retryTurn}
+              onLibrary={() => setTab("library")}
               onAsk={(id, text, label) => void ask(id, text, { mode: "tool", label })}
               onRefine={(t, how, label) => {
                 const v = t.out?.variants ?? [];
@@ -667,6 +649,16 @@ export function AiHub({
                   onNotice={say}
                 />
               </div>
+              {turns.length === 0 && (
+                <RecentCreations
+                  items={media.items}
+                  onAll={() => setTab("library")}
+                  onOpen={(id) => {
+                    setLibOpen(id);
+                    setTab("library");
+                  }}
+                />
+              )}
             </div>
           </div>
           <p className="aih-foot">BrandGills AI can make mistakes. Check important info.</p>
@@ -816,9 +808,24 @@ export function AiHub({
         />
       )}
 
-      {tab === "library" && <LibraryTab items={library} toolById={toolById} onOpen={openHistory} onRemove={removeItem} say={say} />}
+      {tab === "library" && (
+        <AiLibrary
+          initial={media}
+          openId={libOpen}
+          onBack={() => {
+            setLibOpen(null);
+            setTab("home");
+          }}
+          onMakeSimilar={(h) => {
+            setLibOpen(null);
+            openTool(toolIdOf(h), h.prompt ?? "");
+          }}
+          onChanged={() => router.refresh()}
+          renderPending={(id) => <VideoJob jobId={id} />}
+        />
+      )}
 
-      {tab === "usage" && <UsageTab usage={usage} allowance={allowance} freeLeft={freeLeft} credits={credits} planName={planName} history={library} toolById={toolById} walletHref={walletHref} />}
+      {tab === "usage" && <UsageTab usage={usage} allowance={allowance} freeLeft={freeLeft} credits={credits} planName={planName} history={history} toolById={toolById} walletHref={walletHref} />}
 
       {voiceOpen && (
         <VoiceModal
@@ -1596,33 +1603,12 @@ function Answer({ text }: { text: string }) {
   );
 }
 
-/** Saves a picture under a readable name; opens it in a new tab when the browser can't fetch it. */
-async function saveMedia(src: string, name: string): Promise<boolean> {
-  try {
-    const res = await fetch(src);
-    if (!res.ok) throw new Error("download failed");
-    const blob = await res.blob();
-    const ext = (blob.type.split("/")[1] || "png").replace("jpeg", "jpg").replace(/\W.*/, "");
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 50) || "brandgills"}.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    return true;
-  } catch {
-    window.open(src, "_blank", "noopener");
-    return false;
-  }
-}
-
 function ChatThread({
   turns,
   toolById,
   walletHref,
   onRetry,
+  onLibrary,
   onOpen,
   onAsk,
   onRefine,
@@ -1633,6 +1619,7 @@ function ChatThread({
   toolById: (id: string) => StudioTool | undefined;
   walletHref: string;
   onRetry: (t: Turn) => void;
+  onLibrary: () => void;
   onOpen: (t: Turn) => void;
   onAsk: (toolId: string, prompt: string, label: string) => void;
   onRefine: (t: Turn, how: AiRefineHow, label: string) => void;
@@ -1787,6 +1774,14 @@ function ChatThread({
                       </div>
                     )}
                     {t.out?.videoJob && <VideoJob jobId={t.out.videoJob} />}
+                    {(image || t.out?.videoJob) && (
+                      <p className="alib-saved">
+                        <Icon name="check" size={14} /> Saved to your Library.{" "}
+                        <button type="button" onClick={onLibrary}>
+                          Open Library
+                        </button>
+                      </p>
+                    )}
                     {!text && !image && !t.out?.videoJob && <p>This result is saved in your Library.</p>}
                   </div>
                   {steps && (
@@ -2406,131 +2401,6 @@ function PlanTab({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-// ======================= LIBRARY =======================
-type LibFilter = "all" | "write" | "visual" | "plan";
-function LibraryTab({
-  items,
-  toolById,
-  onOpen,
-  onRemove,
-  say,
-}: {
-  items: AiHistoryItem[];
-  toolById: (id: string) => StudioTool | undefined;
-  onOpen: (item: AiHistoryItem) => void;
-  onRemove: (id: string) => void;
-  say: (t: string) => void;
-}) {
-  const [f, setF] = useState<LibFilter>("all");
-  const [q, setQ] = useState("");
-  const [confirm, setConfirm] = useState<string | null>(null);
-  const groupOf = (h: AiHistoryItem): LibFilter => {
-    const id = toolIdOf(h);
-    if (id === "ideas") return "plan";
-    return toolById(id)?.kind === "text" || !toolById(id) ? (isMediaUrl(h.output) ? "visual" : "write") : "visual";
-  };
-  const term = q.trim().toLowerCase();
-  const list = items.filter((h) => (f === "all" || groupOf(h) === f) && (!term || `${h.prompt ?? ""} ${h.output ?? ""}`.toLowerCase().includes(term)));
-  return (
-    <div className="card">
-      <div className="ah-lib-h">
-        <label className="ah-search">
-          <Icon name="search" size={14} />
-          <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your creations" aria-label="Search your creations" />
-        </label>
-        <div className="ah-chips">
-          {(
-            [
-              ["all", "All"],
-              ["write", "Writing"],
-              ["visual", "Images & video"],
-              ["plan", "Plans"],
-            ] as [LibFilter, string][]
-          ).map(([k, l]) => (
-            <button key={k} type="button" className={f === k ? "on" : ""} aria-pressed={f === k} onClick={() => setF(k)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <span className="ah-sp" />
-        <span className="ah-muted">
-          {list.length} of {items.length}
-        </span>
-      </div>
-      {list.length === 0 ? (
-        <div className="ah-empty">
-          <span className="ah-empty-ic">
-            <Icon name="archive" size={26} />
-          </span>
-          <h3>{items.length ? "Nothing matches" : "Your Library is empty"}</h3>
-          <p>Everything you create is saved here automatically.</p>
-        </div>
-      ) : (
-        <div className="ah-lib">
-          {list.map((h) => {
-            const id = toolIdOf(h);
-            const t = toolById(id);
-            const media = h.status === "success" && isMediaUrl(h.output) ? h.output : null;
-            const plan = id === "ideas" && h.output ? parseCampaignPlan(h.output) : null;
-            const text = plan ? plan.ideas.map((i) => `• ${i.title}`).join("\n") : media || h.output === "[image]" ? "" : (h.output ?? "");
-            return (
-              <div key={h.id} className="ah-li">
-                <div className="ah-li-a">
-                  <span className="ah-li-ty">
-                    <Icon name={TOOL_ICON[id] ?? "ai"} size={11} /> {plan ? "Campaign plan" : (t?.title ?? "AI")}
-                  </span>
-                  {media ? (
-                    isVideoUrl(media) ? <video src={media} muted playsInline preload="metadata" /> : <img src={media} alt="" loading="lazy" />
-                  ) : h.status === "pending" ? (
-                    <div className="ah-li-tx">Rendering…</div>
-                  ) : (
-                    <div className="ah-li-tx">{text || "Saved before the Library kept copies."}</div>
-                  )}
-                </div>
-                <div className="ah-li-b">
-                  <b>{h.prompt || t?.title || "Creation"}</b>
-                  <small>
-                    {day(h.created_at)} · {h.credits_used ? `${h.credits_used} credit${h.credits_used === 1 ? "" : "s"}` : "included"}
-                  </small>
-                </div>
-                <div className="ah-li-f">
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpen(h)}>
-                    <Icon name="eye" size={13} /> Open
-                  </button>
-                  {media ? (
-                    <a className="ah-ib" href={media} download target="_blank" rel="noreferrer" aria-label="Download">
-                      <Icon name="download" size={15} />
-                    </a>
-                  ) : text ? (
-                    <button type="button" className="ah-ib" aria-label="Copy" onClick={async () => say((await copyText(plan ? (h.output ?? "") : text)) ? "Copied" : "Couldn't copy")}>
-                      <Icon name="copy" size={15} />
-                    </button>
-                  ) : null}
-                  <span className="ah-sp" />
-                  {confirm === h.id ? (
-                    <>
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => onRemove(h.id)}>
-                        Remove
-                      </button>
-                      <button type="button" className="ah-ib" aria-label="Keep" onClick={() => setConfirm(null)}>
-                        <Icon name="close" size={15} />
-                      </button>
-                    </>
-                  ) : (
-                    <button type="button" className="ah-ib" aria-label="Remove from Library" onClick={() => setConfirm(h.id)}>
-                      <Icon name="trash" size={15} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

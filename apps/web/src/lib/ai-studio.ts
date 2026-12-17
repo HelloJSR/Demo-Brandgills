@@ -110,6 +110,93 @@ export async function getAiHistory(profileId: string, limit = 60): Promise<AiHis
   return ((data ?? []) as AiHistoryItem[]).filter((r) => r.status === "success" || !!r.output);
 }
 
+// ---- Library: the images and videos the user made (writing isn't kept there) ----
+
+/** ai_usage_logs.tool values for pictures and videos ("brand.image", "creator.video"…). */
+export const AI_IMAGE_TOOLS = AI_TOOLS.filter((t) => t.kind === "image").flatMap((t) => t.portals.map((p) => `${p}.${t.id}`));
+export const AI_VIDEO_TOOLS = AI_TOOLS.filter((t) => t.kind === "video").flatMap((t) => t.portals.map((p) => `${p}.${t.id}`));
+export const AI_MEDIA_PAGE = 36;
+
+export type AiMediaKind = "all" | "image" | "video";
+export interface AiMediaQuery {
+  kind?: AiMediaKind;
+  /** Words from what the user asked for. */
+  q?: string;
+  /** "any", "7", "30" (days) or a month "2026-11". */
+  when?: string;
+  sort?: "new" | "old";
+  offset?: number;
+}
+export interface AiMediaPage {
+  items: AiHistoryItem[];
+  more: boolean;
+  /** Everything in the Library, whatever the filters. */
+  counts: { image: number; video: number };
+  /** Months that have something in them, newest first ("2026-11"). */
+  months: string[];
+}
+
+export const mediaKindOf = (tool: string): "image" | "video" => (AI_VIDEO_TOOLS.includes(tool) ? "video" : "image");
+
+/** The created_at window for a "when" filter (months are calendar months in UTC). */
+export function mediaWhenRange(when: string | undefined, now = Date.now()): { from?: string; to?: string } {
+  if (when === "7" || when === "30") return { from: new Date(now - Number(when) * 86_400_000).toISOString() };
+  const m = /^(\d{4})-(\d{2})$/.exec(when ?? "");
+  if (!m) return {};
+  const y = Number(m[1]);
+  const mo = Number(m[2]) - 1;
+  return { from: new Date(Date.UTC(y, mo, 1)).toISOString(), to: new Date(Date.UTC(y, mo + 1, 1)).toISOString() };
+}
+
+/** Months (newest first) and per-kind counts, from created_at + tool of every visible creation. */
+export function mediaSummary(rows: { tool: string; created_at: string }[]): Pick<AiMediaPage, "counts" | "months"> {
+  const counts = { image: 0, video: 0 };
+  const months = new Set<string>();
+  for (const r of rows) {
+    counts[mediaKindOf(r.tool)]++;
+    months.add(String(r.created_at).slice(0, 7));
+  }
+  return { counts, months: Array.from(months).sort().reverse() };
+}
+
+/**
+ * One page of the user's images and videos, newest first by default. A row counts once
+ * it has an output: the picture's link, or a video job still being made. Hidden ones
+ * (deleted from the Library, migration 0099) are left out.
+ */
+export async function getAiMedia(profileId: string, query: AiMediaQuery = {}): Promise<AiMediaPage> {
+  const offset = Math.max(0, Math.floor(query.offset ?? 0));
+  if (offset === 0) await settleMyVideoJobs(profileId).catch(() => 0);
+  const admin = createAdminClient();
+  const tools = query.kind === "image" ? AI_IMAGE_TOOLS : query.kind === "video" ? AI_VIDEO_TOOLS : [...AI_IMAGE_TOOLS, ...AI_VIDEO_TOOLS];
+  const base = (cols: string, list: string[], withHidden: boolean) => {
+    let q = admin.from("ai_usage_logs").select(cols).eq("profile_id", profileId).in("tool", list).in("status", ["success", "pending"]).not("output", "is", null);
+    if (withHidden) q = q.is("hidden_at", null);
+    return q;
+  };
+  const page = (withHidden: boolean) => {
+    let q = base("id, tool, prompt, output, credits_used, status, created_at", tools, withHidden);
+    const term = (query.q ?? "").trim().slice(0, 80).replace(/[%_\\]/g, (c) => `\\${c}`);
+    if (term) q = q.ilike("prompt", `%${term}%`);
+    const { from, to } = mediaWhenRange(query.when);
+    if (from) q = q.gte("created_at", from);
+    if (to) q = q.lt("created_at", to);
+    return q.order("created_at", { ascending: query.sort === "old" }).range(offset, offset + AI_MEDIA_PAGE);
+  };
+  const run = async (withHidden: boolean) =>
+    Promise.all([offset === 0 ? base("tool, created_at", [...AI_IMAGE_TOOLS, ...AI_VIDEO_TOOLS], withHidden).limit(10000) : Promise.resolve({ data: [], error: null }), page(withHidden)]);
+  let [all, rows] = await run(true);
+  // Before migration 0099 there's no hidden_at column: show everything.
+  if (all.error || rows.error) [all, rows] = await run(false);
+  if (rows.error) return { items: [], more: false, counts: { image: 0, video: 0 }, months: [] };
+  const list = (rows.data ?? []) as unknown as AiHistoryItem[];
+  return {
+    items: list.slice(0, AI_MEDIA_PAGE),
+    more: list.length > AI_MEDIA_PAGE,
+    ...mediaSummary((all.data ?? []) as unknown as { tool: string; created_at: string }[]),
+  };
+}
+
 /** One AI use for the Usage tab: when, which tool, credits. */
 export interface AiUsageRow {
   tool: string;

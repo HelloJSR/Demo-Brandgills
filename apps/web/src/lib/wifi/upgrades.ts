@@ -257,11 +257,16 @@ export interface QuickOffer {
 
 /** Ready-made offers, plus the brand's own (Dashboard → Offers). {name} becomes the guest's first name. */
 export function quickOffers(brand: string, own: { id: string; name: string; message: string }[]): QuickOffer[] {
-  return [
+  const ready: QuickOffer[] = [
     { key: "miss", name: "We miss you", message: `Hi {name}, we haven't seen you in a while! Here's 15% off your next visit to ${brand}.`, icon: "heart" },
     { key: "bday", name: "Birthday treat", message: `Happy birthday {name}! Your next treat is on us at ${brand} this week.`, icon: "calendar" },
     { key: "vip", name: "VIP thank you", message: `Thank you for being a regular, {name}. Enjoy a little extra on us at your next visit to ${brand}.`, icon: "star" },
-    ...own.map<QuickOffer>((o) => ({ key: o.id, name: o.name, message: o.message, icon: "target" })),
+  ];
+  // A brand offer with the same name as a ready-made one gets a tag, so the list never shows the name twice.
+  const taken = new Set(ready.map((o) => o.name.trim().toLowerCase()));
+  return [
+    ...ready,
+    ...own.map<QuickOffer>((o) => ({ key: o.id, name: taken.has(o.name.trim().toLowerCase()) ? `${o.name} (your offer)` : o.name, message: o.message, icon: "target" })),
   ];
 }
 

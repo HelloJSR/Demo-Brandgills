@@ -60,6 +60,12 @@ export function limitMobile(country: string, value: string): string {
   return digits.replace(/^0+/, "").slice(0, mobileDigits(country)[1]);
 }
 
+/** The mobile placeholder for a dial code ("+91" → "10-digit number"); "Mobile number" when unknown. */
+export function mobilePlaceholderForDial(dial: string): string {
+  const country = Object.keys(DIAL_CODES).find((c) => DIAL_CODES[c] === dial);
+  return country ? mobilePlaceholder(country) : "Mobile number";
+}
+
 const countryLabel = (code: string) => COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? code;
 
 /** The dial code ("+971") of a country, or "" when unknown. */

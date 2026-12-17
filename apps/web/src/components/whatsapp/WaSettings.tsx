@@ -135,7 +135,7 @@ export function WaSettings({ account, live, labels, quickReplies }: { account: W
               <div className="wa-notice ok">Your own number is active.</div>
             ) : (
               <form action={reqAction} className="wa-inline-form">
-                <input name="dedicated_phone" type="tel" placeholder="+971 50 123 4567" aria-label="Number to register" maxLength={30} required />
+                <input name="dedicated_phone" type="tel" placeholder="+91 98765 43210" aria-label="Number to register" maxLength={30} required />
                 <button type="submit" className="btn btn-secondary" disabled={requesting}>
                   {requesting ? "Sending…" : "Request"}
                 </button>

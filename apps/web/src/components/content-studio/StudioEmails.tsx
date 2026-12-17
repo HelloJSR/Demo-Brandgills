@@ -269,7 +269,7 @@ export function StudioEmails({ initialTemplates, initialCustomers, missing, canE
           color="#3b82f6"
           feature
         />
-        <StatCard label="Sent · 30 days" icon="trendUp" value={sent30.toLocaleString("en-IN")} color="#16a34a" />
+        <StatCard label="All emails sent · 30 days" icon="trendUp" value={sent30.toLocaleString("en-IN")} color="#16a34a" />
         <StatCard
           label="Opened rate · 30 days"
           icon="eye"

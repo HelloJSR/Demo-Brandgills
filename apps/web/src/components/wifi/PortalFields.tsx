@@ -2,6 +2,7 @@
 
 import type { WifiField } from "@/lib/wifi/types";
 import { PIcon } from "@/components/wifi/PortalHero";
+import { mobilePlaceholderForDial } from "@/lib/phone";
 
 const FIELD_ICON: Record<string, string> = {
   name: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
@@ -56,7 +57,7 @@ export function PortalFields({
             input = (
               <div className={`wp-in wp-phone${bad ? " bad" : ""}`}>
                 {dial && <span>{dial}</span>}
-                <input {...common} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="50 123 4567" value={str(f.id)} onChange={(e) => set(f.id, e.target.value)} />
+                <input {...common} type="tel" inputMode="tel" autoComplete="tel-national" placeholder={mobilePlaceholderForDial(dial)} value={str(f.id)} onChange={(e) => set(f.id, e.target.value)} />
               </div>
             );
           } else if (f.type === "long") {

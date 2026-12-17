@@ -1,0 +1,164 @@
+/* AI Tools → Library (components/ai/AiLibrary.tsx): the images and videos the user made,
+   grouped by date, with a viewer. Same lines and corners as the AI home (ai-home.css). */
+.alib, .alib-recent {
+  --al-ink: #d9a856;
+  --al-ink-fg: #141008;
+  --al-card: var(--color-surface);
+  --al-hover: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
+  --al-line: color-mix(in srgb, var(--color-text) 17%, var(--color-surface));
+  --al-line-strong: color-mix(in srgb, var(--color-text) 32%, var(--color-surface));
+  --al-tint: color-mix(in srgb, var(--color-text) 4%, var(--color-surface));
+  --al-danger: #e2685c;
+}
+:root[data-theme="light"] .alib, :root[data-theme="light"] .alib-recent {
+  --al-ink: #16161a;
+  --al-ink-fg: #fff;
+  --al-line: color-mix(in srgb, var(--color-text) 20%, var(--color-surface));
+  --al-line-strong: color-mix(in srgb, var(--color-text) 38%, var(--color-surface));
+  --al-danger: #c2410c;
+}
+.alib, .alib *, .alib-recent, .alib-recent * { box-sizing: border-box; }
+.alib button, .alib input, .alib select, .alib-recent button { font-family: inherit; }
+.alib button:focus-visible, .alib select:focus-visible, .alib-recent button:focus-visible { outline: 2px solid var(--al-ink); outline-offset: 2px; }
+
+.alib { width: 100%; max-width: 1180px; margin: 0 auto; padding: 6px 24px 40px; color: var(--color-text); }
+.alib-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 0; border: 0; background: none; color: var(--color-text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; }
+.alib-back:hover { color: var(--color-text); }
+.alib-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.alib-head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.alib-head p { margin: 4px 0 0; color: var(--color-text-muted, var(--color-text-secondary)); font-size: 13.5px; }
+
+.alib-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 12px; border: 1px solid var(--al-line); border-radius: 3px; background: var(--al-card); color: var(--color-text); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.alib-btn:hover:not(:disabled) { border-color: var(--al-line-strong); }
+.alib-btn.main { background: var(--al-ink); border-color: var(--al-ink); color: var(--al-ink-fg); }
+.alib-btn.main:hover:not(:disabled) { filter: brightness(1.12); }
+.alib-btn.danger { color: var(--al-danger); }
+.alib-btn.danger:hover:not(:disabled) { border-color: var(--al-danger); }
+.alib-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.alib-tools { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 14px; border-bottom: 1px solid var(--al-line); background: var(--color-background); }
+.alib-seg { display: inline-flex; padding: 3px; border: 1px solid var(--al-line); border-radius: 4px; background: var(--al-card); }
+.alib-seg button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 3px; background: none; color: var(--color-text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; }
+.alib-seg button small { font-size: 11.5px; font-weight: 600; opacity: 0.7; }
+.alib-seg button:hover { color: var(--color-text); }
+.alib-seg button.on { background: var(--al-ink); color: var(--al-ink-fg); }
+.alib-search { display: flex; align-items: center; gap: 8px; width: 260px; height: 36px; padding: 0 10px; border: 1px solid var(--al-line); border-radius: 3px; background: var(--al-card); color: var(--color-text-secondary); }
+.alib-search:focus-within { border-color: var(--al-ink); }
+.alib-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--color-text); font-size: 13.5px; }
+.alib-sel { height: 36px; padding: 0 30px 0 10px; border: 1px solid var(--al-line); border-radius: 3px; background: var(--al-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; color: var(--color-text); font-size: 13.5px; font-weight: 500; appearance: none; cursor: pointer; }
+.alib-sel:focus { outline: 0; border-color: var(--al-ink); }
+.alib .alib-sel, .alib .alib-search input { width: auto; min-height: 0; margin: 0; box-shadow: none; }
+.alib .alib-sel { flex: none; }
+.alib .alib-search input { flex: 1; height: 100%; padding: 0; border: 0; }
+.alib-sp { flex: 1; }
+.alib-view { display: inline-flex; overflow: hidden; border: 1px solid var(--al-line); border-radius: 3px; }
+.alib-view button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; background: var(--al-card); color: var(--color-text-secondary); cursor: pointer; }
+.alib-view button.on { background: var(--al-hover); color: var(--color-text); }
+
+.alib-selbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--al-ink); border-radius: 4px; background: var(--al-card); }
+.alib-selbar b { margin-right: auto; font-size: 14px; }
+
+.alib-body { transition: opacity 0.15s; }
+.alib-body.loading { opacity: 0.55; }
+.alib-group { margin-top: 22px; }
+.alib-group h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+.alib-group h2 small { font-weight: 500; opacity: 0.75; }
+.alib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+
+.alib-tile { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 1px solid var(--al-line); border-radius: 4px; background: var(--al-card); color: inherit; text-align: left; cursor: pointer; }
+.alib-tile:hover { border-color: var(--al-line-strong); }
+.alib-tile.picked { border-color: var(--al-ink); box-shadow: 0 0 0 1px var(--al-ink); }
+.alib-th { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--al-tint); }
+.alib-th img, .alib-th video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.alib-ph { display: grid; place-items: center; width: 100%; height: 100%; color: var(--color-text-secondary); background: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, var(--color-text) 4%, transparent) 10px 20px); }
+.alib-badge { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 3px; background: rgba(10, 10, 12, 0.78); color: #fff; font-size: 11.5px; font-weight: 600; }
+.alib-spin { width: 10px; height: 10px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; animation: alib-turn 0.8s linear infinite; }
+@keyframes alib-turn { to { transform: rotate(360deg); } }
+.alib-check { position: absolute; top: 8px; left: 8px; display: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid #fff; border-radius: 3px; background: rgba(0, 0, 0, 0.35); color: transparent; }
+.alib-grid.selecting .alib-check { display: grid; }
+.alib-tile.picked .alib-check { border-color: var(--al-ink); background: var(--al-ink); color: var(--al-ink-fg); }
+.alib-meta { display: block; padding: 9px 10px 10px; border-top: 1px solid var(--al-line); }
+.alib-meta b { display: block; overflow: hidden; font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.alib-meta span { display: block; margin-top: 2px; color: var(--color-text-secondary); font-size: 12px; }
+
+.alib-list { overflow: hidden; border: 1px solid var(--al-line); border-radius: 4px; background: var(--al-card); }
+.alib-row { display: grid; grid-template-columns: 0 56px minmax(0, 1fr) 120px 170px 90px; align-items: center; gap: 14px; width: 100%; padding: 8px 12px; border: 0; border-top: 1px solid var(--al-line); background: none; color: inherit; text-align: left; cursor: pointer; }
+.alib-row:first-child { border-top: 0; }
+.alib-row:hover { background: var(--al-hover); }
+.alib-list.selecting .alib-row { grid-template-columns: 20px 56px minmax(0, 1fr) 120px 170px 90px; }
+.alib-rcheck { display: grid; visibility: hidden; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--al-line-strong); border-radius: 3px; color: transparent; }
+.alib-list.selecting .alib-rcheck { visibility: visible; }
+.alib-row.picked .alib-rcheck { border-color: var(--al-ink); background: var(--al-ink); color: var(--al-ink-fg); }
+.alib-mini { display: block; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--al-line); border-radius: 3px; background: var(--al-tint); }
+.alib-mini img, .alib-mini video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.alib-rt { min-width: 0; }
+.alib-rt b { display: block; overflow: hidden; font-size: 13.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.alib-rt small { display: block; overflow: hidden; color: var(--color-text-secondary); white-space: nowrap; text-overflow: ellipsis; }
+.alib-row > small { color: var(--color-text-secondary); font-size: 12.5px; }
+
+.alib-empty { max-width: 380px; margin: 60px auto; color: var(--color-text-secondary); text-align: center; }
+.alib-empty > span { display: inline-grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border: 1px solid var(--al-line); border-radius: 4px; }
+.alib-empty b { display: block; margin-bottom: 6px; color: var(--color-text); font-size: 16px; }
+.alib-empty p { margin: 0 0 16px; font-size: 13.5px; }
+.alib-more { display: flex; justify-content: center; margin-top: 22px; }
+.alib-keep { display: flex; align-items: center; gap: 8px; margin: 30px 0 0; padding-top: 14px; border-top: 1px solid var(--al-line); color: var(--color-text-secondary); font-size: 12.5px; }
+
+/* Viewer */
+.alib-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 8, 10, 0.72); }
+.alib-overlay.top { z-index: 210; }
+.alib-viewer { display: grid; grid-template-columns: minmax(0, 1fr) 330px; width: min(1120px, 100%); height: min(760px, 100%); overflow: hidden; border: 1px solid var(--al-line-strong); border-radius: 4px; background: var(--al-card); }
+.alib-stage { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; background: #0c0c0e; }
+.alib-stage > img, .alib-stage > video { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.alib-pending { width: 100%; max-width: 420px; padding: 24px; color: #fff; }
+.alib-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; background: rgba(12, 12, 14, 0.6); color: #fff; cursor: pointer; transform: translateY(-50%); }
+.alib-nav:hover:not(:disabled) { background: rgba(12, 12, 14, 0.9); }
+.alib-nav:disabled { opacity: 0.3; cursor: default; }
+.alib-nav.prev { left: 12px; }
+.alib-nav.next { right: 12px; }
+.alib-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--al-line); }
+.alib-side-h { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--al-line); }
+.alib-side-h b { flex: 1; font-size: 15px; }
+.alib-side-h span { color: var(--color-text-secondary); font-size: 12px; }
+.alib-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 3px; background: none; color: var(--color-text-secondary); cursor: pointer; }
+.alib-x:hover { background: var(--al-hover); color: var(--color-text); }
+.alib-side-b { flex: 1; overflow: auto; padding: 14px 16px; }
+.alib-side-b dl { display: grid; grid-template-columns: 80px 1fr; gap: 8px 10px; margin: 0 0 16px; font-size: 13px; }
+.alib-side-b dt { color: var(--color-text-secondary); }
+.alib-side-b dd { margin: 0; }
+.alib-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--color-text-secondary); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.alib-label button { padding: 0; border: 0; background: none; color: var(--color-text-secondary); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.alib-label button:hover { color: var(--color-text); }
+.alib-prompt { margin: 0; padding: 10px 12px; border: 1px solid var(--al-line); border-radius: 3px; background: var(--al-tint); font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.alib-side-f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--al-line); }
+.alib-side-f .wide { grid-column: 1 / -1; }
+
+.alib-dialog { width: min(400px, 100%); padding: 18px; border: 1px solid var(--al-line-strong); border-radius: 4px; background: var(--al-card); color: var(--color-text); }
+.alib-dialog h3 { margin: 0 0 6px; font-size: 16px; }
+.alib-dialog p { margin: 0 0 16px; color: var(--color-text-secondary); font-size: 13.5px; line-height: 1.5; }
+.alib-dialog div { display: flex; justify-content: flex-end; gap: 8px; }
+
+.alib-toast { position: fixed; bottom: 28px; left: 50%; z-index: 220; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid #333; border-radius: 4px; background: #17171a; color: #fff; font-size: 13.5px; transform: translateX(-50%); }
+.alib-toast button { padding: 0; border: 0; background: none; color: #d9a856; font-weight: 600; cursor: pointer; }
+
+/* AI home: the last few creations under the prompt box */
+.alib-recent { margin-top: 34px; }
+/* The box sits at a fixed place from the top, so the room kept for the ideas under it isn't needed above the recent row. */
+html .aih:not(.chat) .aih-comp:has(+ .alib-recent) { min-height: 0; }
+.alib-recent-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.alib-recent-h b { color: var(--color-text-secondary); font-size: 13px; font-weight: 600; }
+.alib-recent-h button { padding: 0; border: 0; background: none; color: var(--color-text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; }
+.alib-recent-h button:hover { color: var(--color-text); text-decoration: underline; }
+.alib-recent-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.alib-saved { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--color-text-secondary); font-size: 13px; }
+.alib-saved button { padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 860px) {
+  .alib { padding: 6px 14px 32px; }
+  .alib-search { order: 9; width: 100%; }
+  .alib-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .alib-row, .alib-list.selecting .alib-row { grid-template-columns: auto 48px minmax(0, 1fr) 90px; }
+  .alib-row .alib-rc, .alib-row > small:nth-last-child(2) { display: none; }
+  .alib-viewer { grid-template-columns: 1fr; grid-template-rows: 55% 45%; height: 100%; }
+  .alib-side { border-top: 1px solid var(--al-line); border-left: 0; }
+  .alib-recent-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

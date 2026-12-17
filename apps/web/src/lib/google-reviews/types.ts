@@ -369,7 +369,10 @@ export function reviewPosterSvg(d: PosterDesign, o: { brand: string; location: s
 
 export const ago = (iso: string, now: number): string => {
   const d = (now - new Date(iso).getTime()) / DAY;
-  if (d < 1) return `${Math.max(1, Math.round(d * 24))} hours ago`;
+  if (d < 1) {
+    const h = Math.max(1, Math.round(d * 24));
+    return `${h} hour${h > 1 ? "s" : ""} ago`;
+  }
   if (d < 2) return "Yesterday";
   if (d < 7) return `${Math.round(d)} days ago`;
   if (d < 31) return `${Math.round(d / 7)} week${Math.round(d / 7) > 1 ? "s" : ""} ago`;

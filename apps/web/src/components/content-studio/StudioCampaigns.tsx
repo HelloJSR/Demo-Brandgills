@@ -450,7 +450,7 @@ export function StudioCampaigns({ campaigns: initial, canArchive, channel, baseP
         </div>
         <div className="cpn-tiles cpn-totals">
           <div className="cpn-tile">
-            <span>{email ? "Emails" : "Messages"} sent</span>
+            <span>Sent by campaigns</span>
             <b>{fmt(totals.sent)}</b>
             <small>
               in {totals.out} campaign{totals.out === 1 ? "" : "s"}

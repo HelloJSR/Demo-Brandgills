@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getFeatureConfig, pageAccess } from "@/lib/features";
 import { aiAvailability, generateImage, generateText, imageProviderOf, startVideo, videoProviderOf } from "@/lib/ai";
-import { cleanVoice, freeLeft, getAiAllowance, getBrandVoice, monthStartIso, portalOf, voiceInstruction, withoutFreeTools, type BrandVoice } from "@/lib/ai-studio";
+import { cleanVoice, freeLeft, getAiAllowance, getAiMedia, getBrandVoice, monthStartIso, portalOf, voiceInstruction, withoutFreeTools, type AiMediaPage, type AiMediaQuery, type BrandVoice } from "@/lib/ai-studio";
 import { AI_JOB_COLS, friendlyError, refundAi, settleVideoJob, storeImage, type AiJobRow, type AiVideoStatus } from "@/lib/ai-jobs";
 import { AI_LENGTHS, AI_PLATFORMS, AI_TONES, AI_TOOLS, aiToolFeatureKey, featureCost, type AiTool, type FeaturePortal, type PlatformSettings, type Profile } from "@brandgills/shared";
 import { setupPending } from "@/lib/setup-pending";
@@ -314,6 +314,41 @@ export async function hideAiHistory(id: string): Promise<{ ok: true } | { error:
   if (!data?.length) return { error: "That creation wasn't found." };
   revalidatePath(`/${portalOf(profile)}/ai-studio`, "layout");
   return { ok: true };
+}
+
+/** A page of the Library (images and videos) for its filters and "Show older". */
+export async function listAiMedia(query: AiMediaQuery): Promise<AiMediaPage> {
+  const clean: AiMediaQuery = {
+    kind: query.kind === "image" || query.kind === "video" ? query.kind : "all",
+    q: String(query.q ?? "").slice(0, 80),
+    when: /^(any|7|30|\d{4}-\d{2})$/.test(String(query.when ?? "")) ? String(query.when) : "any",
+    sort: query.sort === "old" ? "old" : "new",
+    offset: Math.max(0, Math.min(100_000, Math.floor(Number(query.offset) || 0))),
+  };
+  if (await isStudioDemo()) return (await import("@/lib/demo/studio-env")).getAiMedia("", clean);
+  const profile = await getCurrentProfile();
+  return getAiMedia(profile.id, clean);
+}
+
+/**
+ * Deletes creations from the Library (hidden, so the Usage numbers stay right), or with
+ * restore = true puts them back (the Undo right after). Needs migration 0099.
+ */
+export async function setAiCreationsHidden(ids: string[], hidden: boolean): Promise<{ ok: true; count: number } | { error: string }> {
+  const list = Array.from(new Set((Array.isArray(ids) ? ids : []).map(String))).slice(0, 200);
+  if (!list.length) return { error: "Pick something first." };
+  const at = hidden ? new Date().toISOString() : null;
+  if (await isStudioDemo()) {
+    const { demoDb } = await import("@/lib/demo/store");
+    const { data } = await demoDb().from("ai_usage_logs").update({ hidden_at: at }).in("id", list).select("id");
+    return { ok: true, count: (data as unknown[] | null)?.length ?? 0 };
+  }
+  const profile = await getCurrentProfile();
+  const { data, error } = await createAdminClient().from("ai_usage_logs").update({ hidden_at: at }).in("id", list).eq("profile_id", profile.id).select("id");
+  if (error) return { error: setupPending("Deleting from the Library needs migration 0099_ai_studio.sql.") };
+  if (!data?.length) return { error: "That creation wasn't found." };
+  revalidatePath(`/${portalOf(profile)}/ai-studio`, "layout");
+  return { ok: true, count: data.length };
 }
 
 /** Saves the brand voice the AI writes in. Needs migration 0099. */

@@ -155,7 +155,7 @@ export async function requestDedicatedNumber(_prev: WaActionState, fd: FormData)
   const c = await ctx();
   if ("error" in c) return { error: c.error };
   const phone = normalizePhone(text(fd, "dedicated_phone", 30), dialOf(c));
-  if (!phone) return { error: "Enter the number with its country code, e.g. +971 50 123 4567." };
+  if (!phone) return { error: "Enter the number with its country code, e.g. +91 98765 43210." };
   const { error } = await c.supabase.from("wa_accounts").update({ dedicated_phone: phone, dedicated_requested_at: new Date().toISOString() }).eq("brand_id", c.profile.id);
   if (error) return { error: error.message };
   revalidatePath(`${BASE}/settings`);

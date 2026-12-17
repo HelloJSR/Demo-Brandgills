@@ -3,7 +3,7 @@ import { getCurrentProfile } from "@/lib/auth/require-role";
 import { isAgencyPortal } from "@/lib/portal";
 import { toAgencyPath } from "@/lib/portal-path";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { getAiAllowance, getAiHistory, getAiUsage, getBrandVoice, studioTools } from "@/lib/ai-studio";
+import { getAiAllowance, getAiHistory, getAiMedia, getAiUsage, getBrandVoice, studioTools } from "@/lib/ai-studio";
 import { AiHub, type AiPick } from "@/components/ai/AiHub";
 import { effectiveAccess } from "@/lib/plan-access";
 import { getBrandPrefs, getDiscoverableCreators } from "@/lib/discovery-data";
@@ -22,9 +22,10 @@ export default async function AiStudioPage({ searchParams }: { searchParams: Pro
   if (!AI_TOOLS_LIVE) redirect((await isAgencyPortal()) ? toAgencyPath("/brand/ai-studio") : "/brand/ai-studio");
   const [{ tab }, profile, settings, agency] = await Promise.all([searchParams, getCurrentProfile(), getPlatformSettings(), isAgencyPortal()]);
   const supabase = await createClient();
-  const [allowance, history, plan, usage, voice, picks, { data: bp }] = await Promise.all([
+  const [allowance, history, media, plan, usage, voice, picks, { data: bp }] = await Promise.all([
     getAiAllowance(profile, settings),
     getAiHistory(profile.id, 80),
+    getAiMedia(profile.id),
     effectiveAccess(profile.id),
     getAiUsage(profile.id, 30),
     getBrandVoice(profile.id),
@@ -38,6 +39,7 @@ export default async function AiStudioPage({ searchParams }: { searchParams: Pro
       allowance={allowance}
       credits={profile.credits ?? 0}
       history={history}
+      media={media}
       usage={usage}
       voice={voice}
       picks={picks}

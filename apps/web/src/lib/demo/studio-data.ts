@@ -1,4 +1,5 @@
 import "server-only";
+import { drawImage } from "@/lib/demo/ai-art";
 
 // Sample data for the AI Studio demo (/zz-ai-studio, dev only): the same café brand as the
 // Captive Portal demo, "Brew & Co" in Mumbai, with its email templates and customers,
@@ -70,6 +71,20 @@ const AI_LIBRARY: [string, string, string, number][] = [
   ["post", "LinkedIn post about corporate catering for offices in BKC", "Coffee that keeps your team going ☕\n\nBrew & Co now caters fresh coffee and bakes for offices across Mumbai — from 10-person standups to 200-person townhalls in BKC.\n\n• Freshly brewed on site\n• Vegan and gluten-free bakes\n• Order by 6 pm, delivered by 9 am\n\nDM us for the catering menu.", 9],
   ["script", "30 sec reel: how we make our cold brew", "HOOK (0–3s): Close-up of ice cracking. \"18 hours. That's how long our cold brew takes.\"\nSHOT 1 (3–10s): Coarse-grinding the Coorg beans. VO: \"We start with single-origin beans from Coorg…\"\nSHOT 2 (10–18s): Steeping jars, time-lapse. VO: \"…steeped cold for 18 hours. No heat, no bitterness.\"\nSHOT 3 (18–26s): The pour over ice, slow motion.\nCTA (26–30s): \"Try it at any Brew & Co. Link in bio.\"", 14],
   ["ideas", "Ideas to get more weekday morning customers", "1. Commuter Club: a ₹99 coffee + bun before 9 am, stamped on a card.\n2. Desk-side delivery for offices within 1 km of each café.\n3. \"Early bird\" Instagram story every weekday at 7:30 with the day's bake.\n4. Pre-order on WhatsApp, skip the queue.\n5. Monday free refill for regulars tagged in the WiFi list.", 21],
+];
+
+// Pictures in the Library: [tool, prompt, days ago, credits].
+const AI_PICTURES: ["image" | "poster", string, number, number][] = [
+  ["poster", "Christmas menu, gingerbread latte and plum cake", 0.1, 0],
+  ["image", "Weekend brunch table, eggs benedict, morning sun", 1.2, 0],
+  ["poster", "Diwali offer, 20% off all bakes", 3.3, 6],
+  ["image", "Fresh cardamom buns on a wooden tray", 5.4, 0],
+  ["poster", "Monsoon special, hot chocolate and pakoras", 11.2, 0],
+  ["image", "Cold brew poured over ice, close up", 16.6, 0],
+  ["poster", "Powai cafe turns two, birthday week", 27.5, 6],
+  ["image", "Single-origin Coorg coffee beans", 38.4, 0],
+  ["poster", "Latte art workshop in Bandra", 52.1, 0],
+  ["image", "Iced coffee summer launch, mango", 81.3, 0],
 ];
 
 export function seedStudio(now = Date.now()): Record<string, Row[]> {
@@ -204,6 +219,9 @@ export function seedStudio(now = Date.now()): Record<string, Row[]> {
     hidden_at: null,
     created_at: at(daysAgo * DAY + 4 * HOUR),
   }));
+  AI_PICTURES.forEach(([tool, prompt, daysAgo, credits], i) =>
+    ai_usage_logs.push({ id: uid(10, 50 + i), tool: `brand.${tool}`, provider: "demo", model: "demo", prompt, output: drawImage(tool, prompt), credits_used: credits, status: "success", hidden_at: null, created_at: at(Math.round(daysAgo * DAY)) }),
+  );
   // A few more uses for the Usage chart (no output kept).
   for (let k = 0; k < 18; k++) ai_usage_logs.push({ id: uid(10, 100 + k), tool: `brand.${pick(["caption", "hashtags", "post", "image", "ideas"])}`, provider: "demo", model: "demo", prompt: null, output: null, credits_used: k % 6 === 0 ? 2 : 0, status: "success", hidden_at: null, created_at: at(Math.floor(r() * 28) * DAY + Math.floor(r() * 12) * HOUR) });
 

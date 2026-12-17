@@ -43,7 +43,11 @@ function buildTips(guests: WifiGuest[], outlets: WifiOutlet[], health: Record<st
   const riskLeft = risk.filter((g) => g.consent_offers && !missed.has(g.id));
   const riskSent = risk.filter((g) => missed.has(g.id));
   if (riskLeft.length)
-    tips.push({ id: `risk-${riskLeft.length}`, tone: "warn", icon: "warning", kicker: "Needs attention", text: [{ t: plural(riskLeft.length, "regular guest"), em: true }, { t: ` ${riskLeft.length === 1 ? "hasn't" : "haven't"} come back in ${AT_RISK_DAYS} days.` }], actions: [{ label: 'Send "We miss you"', href: `${C}?seg=risk&send=1` }, { label: "See them", href: `${C}?seg=risk` }] });
+    tips.push({ id: `risk-${riskLeft.length}`, tone: "warn", icon: "warning", kicker: "Needs attention", text: [
+        { t: plural(risk.length, "regular guest"), em: true },
+        { t: ` ${risk.length === 1 ? "hasn't" : "haven't"} come back in ${AT_RISK_DAYS} days.` },
+        ...(riskLeft.length < risk.length ? [{ t: ` ${riskLeft.length} can get an offer.` }] : []),
+      ], actions: [{ label: 'Send "We miss you"', href: `${C}?seg=risk&send=1` }, { label: "See them", href: `${C}?seg=risk` }] });
   else if (riskSent.length)
     tips.push({ id: `riskdone-${riskSent.length}`, tone: "up", icon: "checkCircle", kicker: "Done", text: [{ t: '"We miss you" went to ' }, { t: plural(riskSent.length, "guest"), em: true }, { t: ". Who comes back shows up in Customers." }], actions: [{ label: "See them", href: `${C}?seg=risk` }] });
 

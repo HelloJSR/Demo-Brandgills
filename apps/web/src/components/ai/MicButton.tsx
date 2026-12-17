@@ -35,6 +35,19 @@ const ctor = (): RecognitionCtor | null => {
 };
 const noop = () => () => {};
 
+// The voice language lives in this browser's storage; every mic button follows it.
+const langListeners = new Set<() => void>();
+function subscribeLang(cb: () => void) {
+  langListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    langListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+const readLang = (): Lang => (window.localStorage.getItem(LANG_KEY) === "hi-IN" ? "hi-IN" : "en-IN");
+const serverLang = (): Lang => "en-IN";
+
 const ERRORS: Record<string, string> = {
   "not-allowed": "Microphone is blocked. Allow it from the lock icon in the address bar.",
   "service-not-allowed": "Microphone is blocked. Allow it from the lock icon in the address bar.",
@@ -63,15 +76,12 @@ export function MicButton({
 }) {
   const supported = useSyncExternalStore(noop, () => !!ctor(), () => true);
   const [on, setOn] = useState(false);
-  const [lang, setLang] = useState<Lang>("en-IN");
+  const lang = useSyncExternalStore(subscribeLang, readLang, serverLang);
   const rec = useRef<Recognition | null>(null);
   const valueRef = useRef(value);
-  valueRef.current = value;
-
   useEffect(() => {
-    const saved = window.localStorage.getItem(LANG_KEY);
-    if (saved === "hi-IN" || saved === "en-IN") setLang(saved);
-  }, []);
+    valueRef.current = value;
+  }, [value]);
   useEffect(() => () => rec.current?.abort(), []);
 
   const stop = () => rec.current?.stop();
@@ -116,8 +126,8 @@ export function MicButton({
   };
 
   const pickLang = (l: Lang) => {
-    setLang(l);
     window.localStorage.setItem(LANG_KEY, l);
+    langListeners.forEach((f) => f());
     if (on) {
       rec.current?.abort();
       setOn(false);
