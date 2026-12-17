@@ -240,12 +240,14 @@ function pickWhy(p: AiPick): { label: string; v: number }[] {
   ];
 }
 
+const NO_MEDIA: AiMediaPage = { items: [], more: false, counts: { image: 0, video: 0 }, months: [] };
+
 export function AiHub({
   tools,
   allowance,
   credits,
   history,
-  media,
+  media = NO_MEDIA,
   usage,
   voice: savedVoice,
   picks,
@@ -261,7 +263,7 @@ export function AiHub({
   credits: number;
   history: AiHistoryItem[];
   /** First page of the Library: images and videos. */
-  media: AiMediaPage;
+  media?: AiMediaPage;
   usage: AiUsageRow[];
   voice: BrandVoice;
   picks: AiPick[];
