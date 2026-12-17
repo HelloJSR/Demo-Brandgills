@@ -1104,7 +1104,7 @@ function Composer({
                 setMenuIdx(Math.max(0, available.findIndex((t) => t.id === current.id)));
               }}
             >
-              <Icon name={TOOL_ICON[current.id] ?? "ai"} size={17} />
+              <Icon name={TOOL_ICON[current.id] ?? "ai"} size={16} />
               <span>{current.title}</span>
               <Icon name="chevronDown" size={14} />
             </button>
@@ -1125,9 +1125,10 @@ function Composer({
               </button>
             )
           )}
-          <MicButton className="aih-mic" size={19} value={cmd} onChange={write} onNotice={onNotice} disabled={improving} />
+          <MicButton className="aih-mic" size={18} value={cmd} onChange={write} onNotice={onNotice} disabled={improving} />
+          <span className="aih-div" aria-hidden />
           <button type="submit" className={`aih-send${ready ? " ready" : ""}`} aria-label={busy ? "Working" : "Send"} title={busy ? "Working" : "Send (Enter)"} disabled={!ready && !(slash && menu.length)}>
-            {busy ? <span className="aih-spin" aria-hidden /> : <Icon name="arrowRight" size={19} />}
+            {busy ? <span className="aih-spin" aria-hidden /> : <Icon name="arrowRight" size={18} />}
           </button>
         </div>
         {sugs.length > 0 && (
@@ -1170,21 +1171,21 @@ function Composer({
         <div className="aih-quick">
           {toolById("caption")?.available && (
             <button type="button" className={ideasFor === "caption" ? "on" : undefined} aria-expanded={ideasFor === "caption"} onClick={() => quick("caption")}>
-              <Icon name="edit" size={17} /> Write a caption
+              <Icon name="edit" size={16} /> Write a caption
             </button>
           )}
           {toolById("poster")?.available && (
             <button type="button" className={ideasFor === "poster" ? "on" : undefined} aria-expanded={ideasFor === "poster"} onClick={() => quick("poster")}>
-              <Icon name="grid" size={17} /> Design a poster
+              <Icon name="grid" size={16} /> Design a poster
             </button>
           )}
           {toolById("video")?.available && (
             <button type="button" className={ideasFor === "video" ? "on" : undefined} aria-expanded={ideasFor === "video"} onClick={() => quick("video")}>
-              <Icon name="video" size={17} /> Make a video
+              <Icon name="video" size={16} /> Make a video
             </button>
           )}
           <button type="button" onClick={onPlan}>
-            <Icon name="calendar" size={17} /> Plan a campaign
+            <Icon name="calendar" size={16} /> Plan a campaign
           </button>
         </div>
       )}

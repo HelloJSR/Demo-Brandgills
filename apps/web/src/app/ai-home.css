@@ -34,43 +34,51 @@ html body #app .content:has(.aih.chat) > .ah { flex: 1 1 0; min-height: 0; }
 
 .aih-top { display: flex; justify-content: flex-end; gap: 4px; margin: 0 -8px; padding: 14px 0; }
 .aih.chat .aih-top { padding: 10px 0 6px; }
-.aih-link { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 3px; background: none; color: var(--color-text); font-size: 14.5px; font-weight: 500; cursor: pointer; }
-.aih-link:hover { background: var(--aih-hover); }
+.aih-link { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 3px; background: none; color: var(--color-text-secondary); font-size: 14px; font-weight: 500; cursor: pointer; }
+.aih-link:hover { background: var(--aih-hover); color: var(--color-text); }
 .aih-mid { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; }
 .aih.chat .aih-mid { flex: none; }
-.aih-col { width: 100%; max-width: 840px; margin: 0 auto; }
+/* First screen: a little above the middle, where the eye lands. */
+.aih:not(.chat) .aih-mid { align-items: flex-start; padding-top: max(10vh, 56px); }
+.aih-col { width: 100%; max-width: 760px; margin: 0 auto; }
 .aih.chat .aih-col { max-width: 760px; }
-.aih .aih-col > h1 { margin: 0 0 34px; font-size: 38px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; text-align: center; text-wrap: balance; color: var(--color-text); }
+.aih .aih-col > h1 { margin: 0 0 26px; font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.03em; text-align: center; text-wrap: balance; color: var(--color-text); }
 /* Room for the buttons and the ideas, so the box stays put when they change. */
-.aih:not(.chat) .aih-comp { min-height: 336px; }
-.aih-foot { margin: 0; padding: 12px 0 16px; font-size: 13px; text-align: center; color: var(--color-muted); }
+.aih:not(.chat) .aih-comp { min-height: 300px; }
+.aih-foot { margin: 0; padding: 12px 0 16px; font-size: 12px; text-align: center; color: var(--color-muted); }
 .aih.chat .aih-foot { padding: 10px 0 12px; font-size: 12.5px; }
 
 /* ---- prompt box ---- */
-.aih-box { position: relative; padding: 18px 14px 12px; border: 1px solid var(--aih-line-strong); border-radius: 4px; background: var(--aih-card); cursor: text; view-transition-name: aih-box; }
-.aih-box:focus-within { border-color: var(--aih-ink); }
+.aih-box { position: relative; padding: 18px 18px 12px; border: 1px solid var(--aih-line); border-radius: 4px; background: var(--aih-card); cursor: text; view-transition-name: aih-box; transition: border-color 0.15s, box-shadow 0.15s; }
+.aih-box:hover { border-color: var(--aih-line-strong); }
+/* A crisp 1px ring on focus: no blur, no glow. */
+.aih-box:focus-within { border-color: var(--aih-ink); box-shadow: 0 0 0 1px var(--aih-ink); }
 html:root .aih .aih-box textarea, html:root .aih .aih-box textarea:focus, html:root .aih .aih-box textarea:focus-visible {
-  display: block; width: 100%; min-height: 28px; max-height: 180px; margin: 0; padding: 0 10px; resize: none; overflow-y: hidden;
+  display: block; width: 100%; min-height: 28px; max-height: 180px; margin: 0; padding: 0 2px; resize: none; overflow-y: hidden;
   border: 0 !important; border-radius: 0; outline: 0 !important; box-shadow: none !important; background: transparent !important;
-  font-size: 18px; line-height: 1.55; color: var(--color-text);
+  font-size: 17px; line-height: 1.6; color: var(--color-text);
 }
+/* First screen: room for two lines, so it reads as a place to write. */
+html:root .aih:not(.chat) .aih-box textarea { min-height: 54px; }
 html:root .aih .aih-box textarea.long { overflow-y: auto; }
 .aih-box textarea::placeholder { color: var(--color-muted); opacity: 1; }
 .aih-box.fixing textarea { opacity: 0.45; }
-.aih-bar { display: flex; align-items: center; gap: 4px; margin-top: 22px; cursor: default; }
+.aih-bar { display: flex; align-items: center; gap: 2px; margin-top: 10px; cursor: default; }
 .aih-sp { flex: 1; }
-.aih-tool { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 11px; border: 0; border-radius: 3px; background: none; color: var(--color-text); font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.aih-tool:hover, .aih-tool[aria-expanded="true"] { background: var(--aih-hover); }
-.aih-tool[aria-haspopup] svg:last-child { opacity: 0.7; }
+.aih-tool { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px 0 9px; border: 1px solid var(--aih-line); border-radius: 3px; background: none; color: var(--color-text-secondary); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.aih-tool:hover, .aih-tool[aria-expanded="true"] { border-color: var(--aih-line-strong); color: var(--color-text); }
+.aih-tool[aria-haspopup] svg:last-child { opacity: 0.6; }
+.aih-fix { margin-right: 4px; }
 .aih-box.fixing .aih-fix svg { animation: aih-turn 0.9s linear infinite; }
 .aih-ic { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--color-text); cursor: pointer; }
 .aih-ic:hover:not(:disabled) { background: var(--aih-hover); }
 .aih .aih-mic { flex-direction: row-reverse; gap: 4px; }
-.aih .aih-mic .mic-btn { width: 40px; height: 40px; border-radius: 3px; color: var(--color-text); }
+.aih .aih-mic .mic-btn { width: 34px; height: 34px; border-radius: 3px; color: var(--color-muted); }
 .aih .aih-mic.on .mic-btn { color: var(--color-danger); }
-.aih .aih-mic .mic-lang { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--color-text); font-size: 13.5px; font-weight: 600; }
-.aih .aih-mic .mic-btn:hover:not(:disabled), .aih .aih-mic .mic-lang:hover:not(:disabled) { background: var(--aih-hover); }
-.aih-send { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-left: 6px; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 9%, var(--aih-card)); color: var(--color-muted); cursor: not-allowed; transition: background 0.15s, color 0.15s; }
+.aih .aih-mic .mic-lang { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--color-muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; }
+.aih .aih-mic .mic-btn:hover:not(:disabled), .aih .aih-mic .mic-lang:hover:not(:disabled) { background: var(--aih-hover); color: var(--color-text); }
+.aih-div { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--aih-line); }
+.aih-send { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 7%, var(--aih-card)); color: color-mix(in srgb, var(--color-text) 35%, var(--aih-card)); cursor: not-allowed; transition: background 0.15s, color 0.15s; }
 .aih-send svg { transform: rotate(-90deg); }
 .aih-send.ready { background: var(--aih-ink); color: var(--aih-ink-fg); cursor: pointer; }
 .aih-spin { width: 16px; height: 16px; border: 2px solid color-mix(in srgb, var(--color-text) 25%, transparent); border-top-color: var(--color-text); border-radius: 50%; animation: aih-turn 0.8s linear infinite; }
@@ -96,9 +104,12 @@ html:root .aih .aih-box textarea.long { overflow-y: auto; }
 .aih-sug button.at { background: var(--aih-hover); color: var(--color-text); }
 
 /* ---- starting points ---- */
-.aih-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
-.aih-quick > * { display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1px solid var(--aih-line-strong); border-radius: 3px; background: var(--aih-card); color: var(--color-text); font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
-.aih-quick > *:hover { border-color: var(--aih-ink); }
+.aih-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+.aih-quick > * { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--aih-line); border-radius: 3px; background: var(--aih-card); color: var(--color-text-secondary); font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.aih-quick > * svg { color: var(--color-muted); }
+.aih-quick > *:hover { border-color: var(--aih-line-strong); color: var(--color-text); }
+.aih-quick > *:hover svg { color: var(--color-text); }
+.aih-quick > .on svg { color: currentColor; }
 .aih-quick > .on { border-color: var(--aih-ink); background: var(--aih-ink); color: var(--aih-ink-fg); }
 .aih-ideas { margin-top: 12px; border: 1px solid var(--aih-line-strong); border-radius: 4px; background: var(--aih-card); animation: aih-in 0.2s ease-out; }
 .aih-ideas button { display: block; width: 100%; padding: 13px 24px; border: 0; border-bottom: 1px solid var(--aih-line); background: none; color: var(--color-text); font-size: 16px; line-height: 1.4; text-align: left; cursor: pointer; }
